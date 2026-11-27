@@ -173,6 +173,61 @@
       x Duplicate observed-data set name across sources: "Digitized plasma".
       i Each loaded <DataSet> must have a unique name; rename the source or the data set.
 
+# loadObservedData aborts on an unknown source id, listing the ids
+
+    Code
+      loadObservedData(project, sources = c("aciclovir_timevaluesdata", "laskin_po"))
+    Condition
+      Error in `loadObservedData()`:
+      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma", "cohort_b_export", and "digitized_plasma_session".
+
+---
+
+    Code
+      emptyProject$loadObservedData(sources = "laskin_po")
+    Condition
+      Error:
+      ! Unknown `sources`: "laskin_po". The project has no observed-data sources.
+
+# loadObservedData rejects sources that are not source ids
+
+    Code
+      loadObservedData(project, sources = NA_character_)
+    Condition
+      Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
+
+# loadObservedData canonicalizes a source id as removeObservedData does
+
+    Code
+      result <- loadObservedData(project, sources = "Laskin IV")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin IV" -> "laskin_iv"
+
+# loadObservedData warns only about a selected programmatic source with no data
+
+    Code
+      result <- loadObservedData(project, sources = "lost_cohort")
+    Condition
+      Warning:
+      ! 1 programmatic observed-data source resolved to no data: "lost_cohort".
+      i A programmatic source holds its <DataSet> in the session that added it until `saveProject()` writes the <DataSet> to a PKML file.
+      i Re-add it with `addObservedData()` in this session, or declare it as a `pkml` source to persist across a reload.
+      This warning is displayed once per session.
+
+# a warning about selected sources leaves the warning of a full load
+
+    Code
+      result <- loadObservedData(project)
+    Condition
+      Warning:
+      ! 2 programmatic observed-data sources resolved to no data: "lost_cohort_a" and "lost_cohort_b".
+      i A programmatic source holds its <DataSet> in the session that added it until `saveProject()` writes the <DataSet> to a PKML file.
+      i Re-add them with `addObservedData()` in this session, or declare them as a `pkml` source to persist across a reload.
+      This warning is displayed once per session.
+
 # sources whose files share a name take one id, and the second add aborts
 
     Code

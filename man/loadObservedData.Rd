@@ -40,6 +40,6 @@ ever saved) resolves to nothing, and the load warns you, naming its id.
 project <- loadProject("path/to/Project.json")
 dataSets <- loadObservedData(project)
 # Only the data of one source
-dataSets <- loadObservedData(project, sources = "Aciclovir_TimeValuesData.xlsx")
+dataSets <- loadObservedData(project, sources = "aciclovir_timevaluesdata")
 }
 }

@@ -159,7 +159,7 @@ The project now declares three sources. This loads two of them, and the Excel so
 ```{r}
 observed <- loadObservedData(
   project,
-  sources = c("extra_cohort.pkml", "Scratch measurement")
+  sources = c("extra_cohort", "scratch_measurement")
 )
 names(observed)
 ```

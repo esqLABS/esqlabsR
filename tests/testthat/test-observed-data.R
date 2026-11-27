@@ -587,13 +587,18 @@ digitizedPlasmaDataSet <- function() {
 }
 
 # A project whose full load fails: next to the Excel source it declares a PKML
-# source holding a data set named "Digitized plasma", a PKML source whose file
-# was never exported, and a DataSet added in the session under that same name.
+# source `digitized_plasma` holding a data set named "Digitized plasma", a PKML
+# source `cohort_b_export` whose file was never exported, and a DataSet of that
+# same name added in the session as `digitized_plasma_session`.
 .projectWithBrokenSources <- function(envir = parent.frame()) {
   project <- testProject(envir)
   .addDigitizedPkmlSource(project)
   addObservedData(project, list(type = "pkml", file = "cohort_b_export.pkml"))
-  suppressMessages(addObservedData(project, digitizedPlasmaDataSet()))
+  suppressMessages(addObservedData(
+    project,
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
+  ))
   project
 }
 
@@ -603,7 +608,7 @@ test_that("loadObservedData loads only the selected sources", {
   expect_no_warning(
     result <- loadObservedData(
       project,
-      sources = c("Digitized plasma", "Aciclovir_TimeValuesData.xlsx")
+      sources = c("digitized_plasma_session", "aciclovir_timevaluesdata")
     )
   )
 
@@ -634,7 +639,7 @@ test_that("loadObservedData loads only the selected sources", {
 test_that("loadObservedData reads a selected PKML source and no other", {
   project <- .projectWithBrokenSources()
 
-  result <- loadObservedData(project, sources = "digitized_plasma.pkml")
+  result <- loadObservedData(project, sources = "digitized_plasma")
 
   # Only the data set the PKML file holds: the DataSet of the same name added in
   # this session is not added, which would abort the load on the duplicate name.
@@ -660,15 +665,15 @@ test_that("loadObservedData aborts on an unknown source id, listing the ids", {
     error = TRUE,
     loadObservedData(
       project,
-      sources = c("Aciclovir_TimeValuesData.xlsx", "laskin_po.pkml")
+      sources = c("aciclovir_timevaluesdata", "laskin_po")
     )
   )
 
   emptyProject <- testProject()
-  removeObservedData(emptyProject, "Aciclovir_TimeValuesData.xlsx")
+  removeObservedData(emptyProject, "aciclovir_timevaluesdata")
   expect_snapshot(
     error = TRUE,
-    emptyProject$loadObservedData(sources = "laskin_po.pkml")
+    emptyProject$loadObservedData(sources = "laskin_po")
   )
 })
 
@@ -679,29 +684,25 @@ test_that("loadObservedData rejects sources that are not source ids", {
   })
 })
 
-test_that("loadObservedData finds a source by its id as given or as stored", {
+test_that("loadObservedData canonicalizes a source id as removeObservedData does", {
   project <- testProject()
   ospsuite::saveDataSetToPKML(
     digitizedPlasmaDataSet(),
     file.path(project$paths$dataFolder, "laskin_1982_iv.pkml")
   )
-  suppressWarnings(addObservedData(
+  addObservedData(
     project,
-    list(id = "Laskin_IV", type = "pkml", file = "laskin_1982_iv.pkml")
-  ))
+    list(type = "pkml", file = "laskin_1982_iv.pkml"),
+    id = "laskin_iv"
+  )
   expected <- ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
 
-  for (id in c("Laskin_IV", "laskin_iv")) {
-    expect_equal(
-      ospsuite::dataSetToDataFrame(loadObservedData(project, sources = id)),
-      expected,
-      info = id
-    )
-  }
-  # Both spellings name one source, which is loaded once.
+  expect_snapshot(result <- loadObservedData(project, sources = "Laskin IV"))
+  expect_equal(ospsuite::dataSetToDataFrame(result), expected)
+  # A source named twice is loaded once.
   expect_equal(
     ospsuite::dataSetToDataFrame(
-      loadObservedData(project, sources = c("Laskin_IV", "laskin_iv"))
+      loadObservedData(project, sources = c("laskin_iv", "laskin_iv"))
     ),
     expected
   )
@@ -724,7 +725,7 @@ test_that("loadObservedData returns selected sources in the order the project de
 
   result <- loadObservedData(
     project,
-    sources = c("cohort_b.pkml", "laskin_1982_iv.pkml")
+    sources = c("cohort_b", "laskin_1982_iv")
   )
   expect_named(result, c("Digitized plasma", "Cohort B plasma"))
 })
@@ -735,7 +736,7 @@ test_that("loadObservedData of selected sources leaves the data-set names alone"
   # Adding a source clears the data-set names found so far.
   addObservedData(project, list(type = "pkml", file = "cohort_b_export.pkml"))
   expect_null(seam$.observedDataNamesCache)
-  loadObservedData(project, sources = "Aciclovir_TimeValuesData.xlsx")
+  loadObservedData(project, sources = "aciclovir_timevaluesdata")
   expect_null(seam$.observedDataNamesCache)
 
   project <- testProject()
@@ -743,7 +744,7 @@ test_that("loadObservedData of selected sources leaves the data-set names alone"
   suppressMessages(addObservedData(project, digitizedPlasmaDataSet()))
   allNames <- getObservedDataNames(project)
   expect_identical(allNames, c(testObservedDataId, "Digitized plasma"))
-  loadObservedData(project, sources = "Digitized plasma")
+  loadObservedData(project, sources = "digitized_plasma")
   expect_identical(seam$.observedDataNamesCache, allNames)
 })
 
@@ -756,21 +757,21 @@ test_that("loadObservedData warns only about a selected programmatic source with
   ))
   # A reload loses the DataSet of a source that was never saved.
   seam <- .projectSeam(project)
-  seam$.programmaticDataSets[["Lost cohort"]] <- NULL
+  seam$.programmaticDataSets[["lost_cohort"]] <- NULL
   rlang::reset_warning_verbosity(paste0(
     "esqlabsR_observed_data_unresolved_programmatic_",
     .projectWarningKey(project)
   ))
 
   expect_no_warning(
-    result <- loadObservedData(project, sources = "Digitized plasma")
+    result <- loadObservedData(project, sources = "digitized_plasma")
   )
   expect_equal(
     ospsuite::dataSetToDataFrame(result),
     ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
   )
 
-  expect_snapshot(result <- loadObservedData(project, sources = "Lost cohort"))
+  expect_snapshot(result <- loadObservedData(project, sources = "lost_cohort"))
   expect_identical(result, list())
 })
 
@@ -791,8 +792,8 @@ test_that("a warning about selected sources leaves the warning of a full load", 
   ))
 
   expect_warning(
-    loadObservedData(project, sources = "Lost cohort A"),
-    "Lost cohort A"
+    loadObservedData(project, sources = "lost_cohort_a"),
+    "lost_cohort_a"
   )
   # The full load, as createDataCombined() runs it, still names every source
   # that resolved to no data.
