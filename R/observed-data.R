@@ -13,8 +13,8 @@
 #   - programmatic : DataSets added at runtime via addObservedDataSource(project).
 #                    The DataSet itself is not JSON-serializable, so it
 #                    is held on the Project's private slot
-#                    (.programmaticDataSets), keyed by its name, and the
-#                    JSON sentinel `{id: <DataSet name>, type: "programmatic"}`
+#                    (.programmaticDataSets), keyed by its source id, and the
+#                    JSON sentinel `{id: <source id>, type: "programmatic"}`
 #                    is what survives a round-trip.
 #
 # Every declaration stores its id as its first field, and the section is a list
@@ -266,11 +266,11 @@ print.ObservedDataSource <- function(x, ...) {
 #' types: `excel` (via importer configuration), `pkml`, and
 #' `programmatic`. A `programmatic` declaration is a sentinel for a
 #' `DataSet` added at runtime with [addObservedDataSource()]; its data lives in
-#' the session until you save, and [saveProject()] persists it to a PKML
-#' file and rewrites the entry as a `pkml` source. A `programmatic` sentinel
-#' read from disk with no matching in-session `DataSet` (a hand-authored
-#' declaration, or a project opened before it was ever saved) resolves to
-#' nothing, and the load warns you by name.
+#' the session until you save, and [saveProject()] writes it to `<id>.pkml`
+#' in the data folder and rewrites the entry as a `pkml` source. A
+#' `programmatic` sentinel read from disk with no matching in-session
+#' `DataSet` (a declaration written by hand, or a project opened before it was
+#' ever saved) resolves to nothing, and the load warns you, naming its id.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -290,7 +290,7 @@ print.ObservedDataSource <- function(x, ...) {
 #' project <- loadProject("path/to/Project.json")
 #' dataSets <- loadObservedData(project)
 #' # Only the data of one source
-#' dataSets <- loadObservedData(project, sources = "Aciclovir_TimeValuesData.xlsx")
+#' dataSets <- loadObservedData(project, sources = "aciclovir_timevaluesdata")
 #' }
 #' @export
 loadObservedData <- function(project, sources = NULL) {
@@ -314,16 +314,14 @@ loadObservedData <- function(project, sources = NULL) {
   selected <- seq_along(observedData)
   programmaticDataSets <- private$.programmaticDataSets
   if (!is.null(sources)) {
-    matched <- lapply(
-      sources,
-      .observedDataIndicesOfId,
-      sectionIds = sectionIds
-    )
-    unknown <- unique(sources[lengths(matched) == 0L])
+    # Canonicalized and matched exactly, as `removeObservedDataSource()` does.
+    sources <- .canonicalizeId(sources)
+    matched <- match(sources, sectionIds)
+    unknown <- unique(sources[is.na(matched)])
     if (length(unknown) > 0L) {
       cli::cli_abort(messages$observedDataUnknownSources(unknown, sectionIds))
     }
-    selected <- sort(unique(unlist(matched)))
+    selected <- sort(unique(matched))
     programmaticDataSets <- programmaticDataSets[intersect(
       names(programmaticDataSets),
       sectionIds[selected]
@@ -346,16 +344,19 @@ loadObservedData <- function(project, sources = NULL) {
       allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
     }
   }
-  # Merge the DataSets this session added.
-  allDataSets <- .mergeObservedDataSets(allDataSets, programmaticDataSets)
+  # Merge the DataSets this session added, under their own names.
+  allDataSets <- .mergeObservedDataSets(
+    allDataSets,
+    .programmaticDataSetsByName(programmaticDataSets)
+  )
   # A `programmatic` sentinel resolves to nothing unless this session added its
   # DataSet: the data lives only in the runtime store, so a sentinel read from
   # disk (a reload, or a project opened elsewhere) has no backing DataSet and
-  # would silently vanish from the result. Warn by name so the drop is loud
+  # would silently vanish from the result. Warn by id so the drop is loud
   # instead of surfacing later as an obscure dangling DataCombined reference.
-  unresolved <- .unresolvedProgrammaticNames(
+  unresolved <- .unresolvedProgrammaticIds(
     observedData[selected],
-    names(allDataSets)
+    names(private$.programmaticDataSets)
   )
   if (length(unresolved) > 0) {
     # `.loadObservedData_impl()` is reentered often (from `getObservedDataNames()`
@@ -398,28 +399,39 @@ loadObservedData <- function(project, sources = NULL) {
   self$info$projectFilePath %||% "session"
 }
 
-# Names of `programmatic` sentinels with no backing DataSet in the resolved set
-# (their data was never added this session, or was lost across a reload).
+# Ids of `programmatic` sentinels with no DataSet in the session's store, which
+# is keyed by source id (their data was never added this session, or was lost
+# across a reload).
 #
 # @keywords internal
 # @noRd
-.unresolvedProgrammaticNames <- function(observedData, resolvedNames) {
-  programmatic <- Filter(
-    function(e) identical(e$type, "programmatic"),
-    observedData
+.unresolvedProgrammaticIds <- function(observedData, storeIds) {
+  isProgrammatic <- vapply(
+    observedData %||% list(),
+    \(e) identical(e$type, "programmatic"),
+    logical(1)
   )
-  names <- vapply(
-    programmatic,
-    .observedDataEntryIdOrNA,
-    character(1),
-    USE.NAMES = FALSE
+  ids <- names(observedData)[isProgrammatic]
+  setdiff(ids, storeIds)
+}
+
+# The session's DataSets, which the store keeps under their source ids, named
+# by their own current names: a `DataSet` can be renamed after it is added, and
+# a load returns every data set under its name.
+#
+# @keywords internal
+# @noRd
+.programmaticDataSetsByName <- function(store) {
+  stats::setNames(
+    unname(store),
+    vapply(store, \(ds) ds$name, character(1), USE.NAMES = FALSE)
   )
-  setdiff(names[!is.na(names)], resolvedNames)
 }
 
 # Merge a batch of loaded DataSets into the accumulator, aborting on a name
 # collision instead of letting `c()` silently keep both (a duplicate name would
-# then shadow the earlier set when the list is indexed by name).
+# then shadow the earlier set when the list is indexed by name). A batch can
+# repeat a name itself: two session DataSets renamed to one name.
 #' @keywords internal
 #' @noRd
 .mergeObservedDataSets <- function(
@@ -430,7 +442,11 @@ loadObservedData <- function(project, sources = NULL) {
   if (length(incoming) == 0) {
     return(accumulated)
   }
-  duplicates <- intersect(names(accumulated), names(incoming))
+  incomingNames <- names(incoming)
+  duplicates <- unique(c(
+    intersect(names(accumulated), incomingNames),
+    incomingNames[duplicated(incomingNames)]
+  ))
   if (length(duplicates) > 0) {
     cli::cli_abort(messages$observedDataNameCollision(duplicates), call = call)
   }
@@ -484,43 +500,53 @@ getObservedDataNames <- function(project) {
 #' Paths are relative to the project's data folder: `"observed.xlsx"`, not
 #' `"Data/observed.xlsx"`.
 #'
-#' `id` names the source: it is the name of its definition file and what
-#' [removeObservedDataSource()] takes. It is lowercased and made a safe file name,
-#' with a message when that changes it, unless it already names a source of
-#' the project or is the `file` basename. Left out, the `file` basename is used
-#' as it is. The source stores its id, so `project$definitions$observedDataSources[[id]]`
-#' reads it, and a file source read that way and passed back with
-#' `overwrite = TRUE` keeps it. Ids that differ only in case count as the same
-#' id. A `dataCombined` entry refers to the name of a data set inside the
-#' source, not to this id.
+#' Every source has an id: it names the source's definition file and is what
+#' [removeObservedDataSource()] takes. The id is the `id` argument, else the `id`
+#' field of a list `entry`, else it is taken from the source: the `file` name
+#' without its extension, or the name of the `DataSet`. Like every other
+#' definition id, it is lowercased and made a safe file name, so
+#' `"Laskin 1982.xlsx"` gives the id `laskin_1982`. An id you give warns when
+#' that changes it. The source stores its id, so
+#' `project$definitions$observedDataSources[[id]]` reads it, and a source read that
+#' way, changed and passed back with `overwrite = TRUE` replaces itself. A
+#' `dataCombined` entry refers to the name of a data set inside the source,
+#' not to this id.
 #'
 #' @details
-#' A `DataSet` is stored as a `type = "programmatic"` entry whose id is its
-#' name, and its data stays in the R session until [saveProject()] writes it to
-#' `<name>.pkml` in the data folder. Saving therefore needs a data folder. From
-#' then on it is a `pkml` source that keeps its name as id.
+#' A `DataSet` is stored as a `type = "programmatic"` source, and its data
+#' stays in the R session until [saveProject()] writes it to `<id>.pkml` in the
+#' data folder. Saving therefore needs a data folder. From then on it is a
+#' `pkml` source with the same id, and the `DataSet` keeps its own name inside
+#' that file.
+#'
+#' Two files with the same name, such as `data.xlsx` and `data.pkml`, give the
+#' same id, so the second is refused. Give it another `id`.
 #'
 #' Adding a `DataSet` reads no source. Its name is refused at once when the
-#' project already knows it, for example from a `DataSet` of that name added or
-#' saved earlier. A clash with a data set inside an Excel or PKML source that
-#' has not been loaded yet stops the next [loadObservedData()] with an error
-#' naming the duplicate. Then remove the `DataSet` with [removeObservedDataSource()],
-#' rename it, and add it again.
+#' project already knows it, for example from a `DataSet` added or saved
+#' earlier, also with `overwrite = TRUE`. A clash with a data set inside an
+#' Excel or PKML source that has not been loaded yet stops the next
+#' [loadObservedData()] with an error naming the duplicate. Then remove the
+#' `DataSet`'s source with [removeObservedDataSource()], rename the `DataSet`, and
+#' add it again.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
 #'   type's fields (see the table above).
-#' @param overwrite Logical scalar. When `FALSE` (default), an id or `DataSet`
-#'   name that already exists aborts. When `TRUE`, the existing source is
-#'   replaced, but only by one of the same kind (a `DataSet` by a `DataSet`, a
-#'   list by a list). To replace one kind with the other, remove the existing
-#'   source with [removeObservedDataSource()] first.
+#' @param id Character scalar, the id of the new source. `NULL` (default) uses
+#'   the `id` field of a list `entry`, or else takes the id from the source (see
+#'   Description).
+#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
+#'   exists aborts. When `TRUE`, the source with that id is replaced, but only
+#'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
+#'   replace one kind with the other, remove the existing source with
+#'   [removeObservedDataSource()] first.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
-addObservedDataSource <- function(project, entry, overwrite = FALSE) {
+addObservedDataSource <- function(project, entry, id = NULL, overwrite = FALSE) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$addObservedDataSource(entry, overwrite)
+  project$addObservedDataSource(entry, id, overwrite)
 }
 
 # Implementation behind `project$addObservedDataSource()` / `addObservedDataSource()`.
@@ -532,136 +558,20 @@ addObservedDataSource <- function(project, entry, overwrite = FALSE) {
   self,
   private,
   entry,
+  id = NULL,
   overwrite = FALSE,
   .call
 ) {
   rlang::local_error_call(.call)
-  if (inherits(entry, "DataSet")) {
-    name <- entry$name
-    # The DataSet name is the source's id: it names the definition file
-    # (`<name>.json`) and, at save, the PKML file (`<name>.pkml`). Reject a name
-    # that is not a safe filename segment now (a `/` in the name, e.g. from a
-    # unit like "mg/kg", would otherwise fail later with an opaque low-level
-    # path error at save).
-    .validateObservedDataId(name, call = .call)
-    # Check only the names known without reading a source: the names cache, when
-    # a lookup has filled it, and the session's DataSets. Reading the sources
-    # would import every file and stop on any unreadable one. A clash
-    # with a name inside a source not read yet aborts the next load instead
-    # (`.mergeObservedDataSets()`).
-    namesCache <- private$.observedDataNamesCache
-    existingNames <- union(namesCache, names(private$.programmaticDataSets))
-    # Besides the name its data resolves under (`existingNames`), a DataSet
-    # collides with the id of another source, whose definition file it would
-    # share; a config entry can carry an id without resolving a data set of that
-    # name.
-    sources <- self$definitions$observedDataSources
-    sectionIds <- names(sources) %||% character()
-    isProgrammatic <- vapply(
-      sources %||% list(),
-      \(e) identical(e$type, "programmatic"),
-      logical(1)
-    )
-    # Saving writes `<name>.pkml` into the data folder, so a source already
-    # reading its data from that file would lose it, whatever its id.
-    dataFolder <- self$paths$dataFolder
-    savedFile <- .observedDataResolvedFiles(paste0(name, ".pkml"), dataFolder)
-    sourceFiles <- .observedDataResolvedFiles(
-      .observedDataSourceFiles(sources),
-      dataFolder
-    )
-    sameId <- .observedDataIdMatches(name, sectionIds)
-    clashes <- any(
-      name %in% existingNames,
-      sameId,
-      savedFile %in% sourceFiles
-    )
-    .abortObservedDataIdCaseClash(name, sectionIds[sameId], overwrite)
-    if (clashes && !overwrite) {
-      cli::cli_abort(c(
-        "Observed-data source with name {.val {name}} already exists.",
-        "i" = "Pass {.code overwrite = TRUE} to replace it."
-      ))
+  # `inherits()` rather than `ospsuite.utils::isOfType()`, which is also TRUE
+  # for a list of DataSets.
+  isDataSet <- inherits(entry, "DataSet")
+  if (!isDataSet) {
+    if (!is.list(entry)) {
+      cli::cli_abort(messages$observedDataEntryNotDataSetOrList())
     }
-    sentinel <- list(id = name, type = "programmatic")
-    # Update the in-memory section and the runtime store together: under
-    # explicit-save `.setSection()` does not touch disk, so both are pure
-    # in-memory mutations. Any on-disk id/basename collision is surfaced later,
-    # by the serializer, when `saveProject()` reconciles the tree.
-    observedData <- private$.getSection("observedDataSources")
-    # On overwrite, replace the existing programmatic sentinel with this id in
-    # place. Only a programmatic sentinel can be replaced by a DataSet.
-    replaceIdx <- if (overwrite) {
-      which(isProgrammatic & sameId)
-    } else {
-      integer()
-    }
-    replacedId <- character(0)
-    if (length(replaceIdx) > 0L) {
-      # The replaced source may spell its id in another case, so the checks
-      # above may have matched only it. Check the name again against what the
-      # other sources are known to provide: the names known without reading a
-      # source (less the replaced source's own, its id), their ids, and the
-      # files they read. This is best effort like the checks above: a name
-      # inside a source not read yet is reported by the next load.
-      replacedId <- sectionIds[[replaceIdx[[1]]]]
-      others <- seq_along(sectionIds) != replaceIdx[[1]]
-      clashesWithOthers <- any(
-        name %in% setdiff(existingNames, replacedId),
-        sameId & others,
-        savedFile %in% sourceFiles[others]
-      )
-      if (clashesWithOthers) {
-        cli::cli_abort(messages$observedDataProgrammaticOverwriteClash(
-          name,
-          replacedId
-        ))
-      }
-      # The replaced source's DataSet goes.
-      private$.programmaticDataSets[[replacedId]] <- NULL
-      observedData[[replaceIdx[[1]]]] <- sentinel
-    } else if (overwrite && clashes) {
-      # The name collides with a file-based (pkml/excel) source, not a
-      # programmatic one, so there is no programmatic entry to replace. Appending
-      # would leave two sources resolving to the same name and only fail later,
-      # at the next load/save. Abort now, naming the fix. This is best effort:
-      # `clashes` sees only the names known without reading a source, so a
-      # clash with a name inside a source not read yet is appended and reported
-      # by the next load.
-      cli::cli_abort(c(
-        "Observed-data source with name {.val {name}} is a file-based source, \\
-        not a programmatic one, so it cannot be overwritten with a {.cls DataSet}.",
-        "i" = "Remove it first with {.code removeObservedDataSource()} by its \\
-        {.field id}, then add the {.cls DataSet}."
-      ))
-    } else {
-      observedData <- c(observedData, list(sentinel))
-    }
-    private$.setSection("observedDataSources", observedData)
-    private$.programmaticDataSets[[name]] <- entry
-    # The observedDataSources setter resets the names cache, so restore it after the
-    # write when it was filled. A replaced programmatic source resolved to its
-    # id, which may be spelled in another case than `name`, so that name leaves
-    # the cache; `union()` keeps `name` once when the spelling is the same. An
-    # unfilled cache stays unfilled: the next lookup reads every source.
-    if (!is.null(namesCache)) {
-      private$.observedDataNamesCache <- union(
-        setdiff(namesCache, replacedId),
-        name
-      )
-    }
-    cli::cli_inform(messages$observedDataProgrammaticAdded(
-      name,
-      hasDataFolder = !is.null(self$paths$dataFolder)
-    ))
-    return(invisible(self))
-  }
-
-  if (is.list(entry)) {
     if (is.null(entry$type)) {
-      cli::cli_abort(
-        "An observed-data source must include a {.field type} field"
-      )
+      cli::cli_abort(messages$observedDataEntryMissingType())
     }
     validTypes <- c("excel", "pkml")
     if (!(entry$type %in% validTypes)) {
@@ -677,83 +587,138 @@ addObservedDataSource <- function(project, entry, overwrite = FALSE) {
       length(self$definitions$observedDataSources) + 1L,
       call = .call
     )
-    # A declared `id` names the entry everywhere (its definition file, and the
-    # key `removeObservedDataSource()` matches), so it has to be a usable string
-    # before anything derives a filename from it.
-    if (
-      !is.null(entry[["id"]]) && is.null(.usableObservedDataId(entry[["id"]]))
-    ) {
-      cli::cli_abort(
-        "An observed-data source's {.field id} must be a single non-empty string."
-      )
+  }
+
+  id <- .resolveObservedDataId(entry, id, isDataSet, call = .call)
+  sources <- self$definitions$observedDataSources
+  sectionIds <- names(sources) %||% character()
+  .assertNoOverwriteClash(
+    id,
+    sectionIds,
+    "observed-data source",
+    overwrite,
+    call = .call
+  )
+  idx <- match(id, sectionIds)
+  replacing <- !is.na(idx)
+  observedData <- private$.getSection("observedDataSources")
+
+  if (isDataSet) {
+    # Only a programmatic source can be replaced by a DataSet: a file source
+    # replaced in place would leave its data file behind, unread.
+    if (replacing && !identical(sources[[idx]]$type, "programmatic")) {
+      cli::cli_abort(messages$observedDataNotReplaceableByDataSet(id))
     }
-    # A declared id names a definition file, so it runs through the same
-    # canonicalizer every other section's `add*` runs its id through: two ids
-    # differing only in case would otherwise be two declarations mapping to one
-    # file on a case-insensitive filesystem. An id derived from the `file`
-    # basename is the source's own string, which `.validateObservedDataId()`
-    # rejects rather than reshapes. Every declaration stores its id, so an `id`
-    # that is exactly the id of an existing source (a declaration read from the
-    # project and passed back) or equal to the derived one is not one the user
-    # typed, and is kept as is.
-    existingIds <- names(self$definitions$observedDataSources) %||% character()
-    derivedId <- .observedDataEntryIdOrNA(entry[names(entry) != "id"])
-    typedId <- !is.null(entry[["id"]]) &&
-      !(entry[["id"]] %in% c(existingIds, derivedId))
-    if (typedId) {
-      entry[["id"]] <- .canonicalizeId(entry[["id"]])
+    name <- entry$name
+    store <- private$.programmaticDataSets
+    # The DataSet this one replaces, when it is held in the session, takes its
+    # name with it.
+    replacedName <- if (replacing) store[[id]]$name
+    # Check only the names known without reading a source: the names cache, when
+    # a lookup has filled it, and the session's DataSets. Reading the sources
+    # would import every file and stop on any unreadable one. A clash with a
+    # name inside a source not read yet aborts the next load instead
+    # (`.mergeObservedDataSets()`).
+    namesCache <- private$.observedDataNamesCache
+    knownNames <- setdiff(
+      union(namesCache, vapply(store, \(ds) ds$name, character(1))),
+      replacedName
+    )
+    if (name %in% knownNames) {
+      cli::cli_abort(messages$observedDataSetNameExists(name))
     }
-    # Config entries are keyed by the id `removeObservedDataSource()` matches on: the
-    # entry's own `id` when it declares one, else its `file` basename. That id
-    # also names the definition file, so reject an unsafe one here rather than
-    # at save. Abort on a duplicate to match the other mutators' convention,
-    # unless overwriting.
-    entryId <- .observedDataEntryId(entry, call = .call)
-    .validateObservedDataId(entryId, call = .call)
-    sameId <- .observedDataIdMatches(entryId, existingIds)
-    .abortObservedDataIdCaseClash(entryId, existingIds[sameId], overwrite)
-    if (any(sameId) && !overwrite) {
-      cli::cli_abort(c(
-        "Observed-data source with id {.val {entryId}} already exists.",
-        "i" = "Pass {.code overwrite = TRUE} to replace it."
-      ))
+    # Saving writes `<id>.pkml` into the data folder, so a source already
+    # reading its data from that file would lose it. The replaced source is
+    # programmatic and reads no file.
+    dataFolder <- self$paths$dataFolder
+    savedFile <- paste0(id, ".pkml")
+    sourceFiles <- .observedDataResolvedFiles(
+      .observedDataSourceFiles(sources),
+      dataFolder
+    )
+    if (.observedDataResolvedFiles(savedFile, dataFolder) %in% sourceFiles) {
+      cli::cli_abort(messages$observedDataAddFileCollision(savedFile))
     }
-    # The data-set names inside a config source are known only by reading it, so
-    # neither the names it adds nor those of a source it replaces can be patched
-    # into the cache: leave it unset, and the next lookup reads every source.
-    private$.observedDataNamesCache <- NULL
-    observedData <- private$.getSection("observedDataSources")
-    # On overwrite, replace the existing entry carrying this id in place;
-    # otherwise append (a non-overwrite id clash aborted above).
-    replaceIdx <- if (overwrite) which(sameId) else integer()
-    if (
-      length(replaceIdx) > 0L &&
-        identical(observedData[[replaceIdx[[1]]]]$type, "programmatic")
-    ) {
-      # Replacing a programmatic sentinel in place would strand its `DataSet` in
-      # the runtime store: nothing would write it at save and nothing would warn
-      # that it vanished. Refuse, as the mirror case (a `DataSet` overwriting a
-      # file-based source) already does.
-      cli::cli_abort(c(
-        "Observed-data source with id {.val {entryId}} is a programmatic source \\
-        holding a {.cls DataSet} in this session, so it cannot be overwritten \\
-        with a configuration entry.",
-        "i" = "Remove it first with {.code removeObservedDataSource()}, then add the \\
-        configuration entry."
-      ))
-    }
-    if (length(replaceIdx) > 0L) {
-      observedData[[replaceIdx[[1]]]] <- entry
+
+    # Update the in-memory section and the runtime store together: under
+    # explicit-save `.setSection()` does not touch disk.
+    sentinel <- list(id = id, type = "programmatic")
+    if (replacing) {
+      observedData[[idx]] <- sentinel
     } else {
-      observedData <- c(observedData, list(entry))
+      observedData <- c(observedData, list(sentinel))
     }
     private$.setSection("observedDataSources", observedData)
+    private$.programmaticDataSets[[id]] <- entry
+    # The observedDataSources setter resets the names cache, so restore it after
+    # the write when it was filled, with the replaced DataSet's name swapped for
+    # this one's. An unfilled cache stays unfilled: the next lookup reads every
+    # source.
+    if (!is.null(namesCache)) {
+      private$.observedDataNamesCache <- union(
+        setdiff(namesCache, replacedName),
+        name
+      )
+    }
+    cli::cli_inform(messages$observedDataProgrammaticAdded(
+      name,
+      id,
+      hasDataFolder = !is.null(dataFolder)
+    ))
     return(invisible(self))
   }
 
-  cli::cli_abort(
-    "An observed-data source must be a {.cls DataSet} or a configuration list"
-  )
+  if (replacing && identical(sources[[idx]]$type, "programmatic")) {
+    # Replacing a programmatic sentinel in place would strand its `DataSet` in
+    # the runtime store: nothing would write it at save and nothing would warn
+    # that it vanished. Refuse, as the mirror case (a `DataSet` replacing a
+    # file source) does.
+    cli::cli_abort(messages$observedDataNotReplaceableByEntry(id))
+  }
+  # The data-set names inside a config source are known only by reading it, so
+  # the observedDataSources setter leaves the names cache unset, and the next
+  # lookup reads every source.
+  record <- unclass(entry)
+  record$id <- id
+  if (replacing) {
+    observedData[[idx]] <- record
+  } else {
+    observedData <- c(observedData, list(record))
+  }
+  private$.setSection("observedDataSources", observedData)
+  invisible(self)
+}
+
+# The id a source added with `addObservedDataSource()` is filed under. An id the
+# user typed (the `id` argument, else the `id` field of a list entry) is
+# canonicalized like every other definition id, with the standard warning when
+# that changes it. Without one, the id is taken from the source (the `file`
+# stem, or the DataSet name) and canonicalized silently, since the user typed
+# none.
+#
+# @keywords internal
+# @noRd
+.resolveObservedDataId <- function(
+  entry,
+  id,
+  isDataSet,
+  call = rlang::caller_env()
+) {
+  typed <- id %||% (if (!isDataSet) entry[["id"]])
+  if (!is.null(typed)) {
+    .assertIdVector(typed, call = call)
+    .assertNonEmptyString(typed, "id", call = call)
+    return(.canonicalizeId(typed))
+  }
+  source <- if (isDataSet) entry$name else entry[["file"]]
+  if (!.isNonEmptyString(source)) {
+    cli::cli_abort(messages$observedDataNoIdSource(), call = call)
+  }
+  if (isDataSet) {
+    .canonicalizeOneId(source)
+  } else {
+    .observedDataIdFromFile(source)
+  }
 }
 
 #' Remove one or more observed-data sources from a Project
@@ -763,23 +728,25 @@ addObservedDataSource <- function(project, entry, overwrite = FALSE) {
 #' vector of ids and removes them all at once; [saveProject()] then deletes
 #' their definition files. Warns and skips any id with no matching entry.
 #'
-#' A `DataSet` added with [addObservedDataSource()] has its name as its id, before
-#' and after [saveProject()] writes it to `<name>.pkml`.
-#'
 #' Unlike the other authoring functions, `addObservedDataSource()` is not
 #' vectorized over ids: its second argument is a `DataSet` or a configuration
 #' list, not an id, so it adds a single source per call. Add several sources
 #' with several calls.
 #'
+#' @details
+#' A `dataCombined` entry refers to a data set by its name, not by the id of its
+#' source. When some `dataCombined` entry refers to a data set,
+#' `removeObservedDataSource()` reads the removed source to learn the names of its
+#' data sets, and warns for each `dataCombined` that still refers to one of
+#' them. A source that cannot be read (a missing file, for example) is removed
+#' without this warning; [createDataCombined()] reports the reference that no
+#' longer resolves when it builds that `DataCombined`.
+#'
 #' @param project A `Project` object.
-#' @param id Character vector of ids. An observed-data id is the `id` you gave
-#'   the source, or, when you gave none, comes from the data source itself (the
-#'   name of a `DataSet` added with [addObservedDataSource()], or the file basename
-#'   for a file-based source). Each is matched as the declaration stores it and,
-#'   failing that, as [addObservedDataSource()] would have canonicalized it, so an id
-#'   taken from the source is found by the source's own spelling and one you
-#'   gave by either the form you authored or the canonical form you were given
-#'   back.
+#' @param id Character vector of ids. Like every other definition id, each is
+#'   lowercased and made a safe file name before it is looked up, with a
+#'   warning when that changes it, so `"Scratch measurement"` finds the source
+#'   `scratch_measurement`.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
@@ -789,93 +756,129 @@ removeObservedDataSource <- function(project, id) {
 }
 
 # Implementation behind `project$removeObservedDataSource()` / `removeObservedDataSource()`.
+# Every id is validated before anything changes, and the whole batch is applied
+# in a single in-memory update, as every other vectorized remove* does. Nothing
+# is written to disk; persist with saveProject().
 #
 # @keywords internal
 # @noRd
 .removeObservedDataSource_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
   .assertIdVector(id)
+  id <- .canonicalizeId(id)
   observedData <- private$.getSection("observedDataSources")
-
-  # Resolve every id to the section index it removes (a programmatic sentinel or
-  # a file-based entry) before touching anything, so the whole batch is
-  # validated first and applied in a single in-memory update, matching the
-  # all-or-nothing invariant every other vectorized remove* upholds. Nothing
-  # touches disk; persist with saveProject().
-  dropIdx <- integer()
-  missingIds <- character()
   sectionIds <- names(observedData) %||% character()
-  for (one in id) {
-    matchIdx <- .observedDataIndicesOfId(one, sectionIds)
-    if (length(matchIdx) == 0L) {
-      missingIds <- c(missingIds, one)
-      next
-    }
-    dropIdx <- c(dropIdx, matchIdx)
-  }
 
+  missingIds <- setdiff(id, sectionIds)
   if (length(missingIds) > 0L) {
     cli::cli_warn("observed-data source {.val {missingIds}} not found; no-op.")
   }
-  # Warn once per removed id that is still referenced, then drop everything in a
-  # single in-memory update. A not-found id contributes nothing to the update.
-  for (one in setdiff(id, missingIds)) {
-    .warnIfObservedDataReferenced(self, one)
-  }
-  if (length(dropIdx) == 0L) {
+  removedIds <- intersect(id, sectionIds)
+  if (length(removedIds) == 0L) {
     return(invisible(self))
   }
-
-  dropIdx <- unique(dropIdx)
-  # A removed source takes its DataSet out of the session (keyed by the DataSet
-  # name, which is the source's id). That includes a source a failed save has
-  # already rewritten as `pkml` while its DataSet is still held.
-  programmaticNames <- intersect(
-    sectionIds[dropIdx],
-    names(private$.programmaticDataSets)
-  )
-  # Update the in-memory section and the runtime store together (both pure
-  # in-memory mutations under explicit-save; nothing touches disk until
-  # `saveProject()`).
-  private$.setSection("observedDataSources", observedData[-dropIdx])
-  for (name in programmaticNames) {
-    private$.programmaticDataSets[[name]] <- NULL
+  # Warn once per removed id that is still referenced. A `dataCombined` names a
+  # data set, not a source, so each removed source's data-set names are learned
+  # before the removal takes its DataSet out of the session, and a file source
+  # is read only when some `dataCombined` refers to a data set at all.
+  references <- .dataCombinedDataSetReferences(self)
+  if (length(references) > 0L) {
+    for (removedId in removedIds) {
+      .warnIfObservedDataReferenced(
+        removedId,
+        .observedDataSourceDataSetNames(
+          observedData[[removedId]],
+          private$.programmaticDataSets[[removedId]],
+          self$paths$dataFolder
+        ),
+        references
+      )
+    }
+  }
+  # A removed source takes its DataSet out of the session (the store is keyed by
+  # source id). That includes a source a failed save has already rewritten as
+  # `pkml` while its DataSet is still held.
+  storedIds <- intersect(removedIds, names(private$.programmaticDataSets))
+  observedData[removedIds] <- NULL
+  private$.setSection("observedDataSources", observedData)
+  for (storedId in storedIds) {
+    private$.programmaticDataSets[[storedId]] <- NULL
   }
   private$.observedDataNamesCache <- NULL
   invisible(self)
 }
 
-# Warn when a removed observed-data source name is still referenced as a
+# Warn when a removed observed-data source is still referenced as a
 # `dataSet` by any `dataCombined` observed entry. Removal proceeds
-# anyway, leaving the dangling reference for the next validateProject()
-# call to surface, matching the .warnIfReferenced() convention used by
-# the other remove*() mutators.
+# anyway, leaving the dangling reference for createDataCombined() to
+# report when it builds that DataCombined, matching the .warnIfReferenced()
+# convention used by the other remove*() mutators.
+#
+# A `dataSet` reference names a data set, not a source, so a `dataCombined` is
+# a holder when it names one of the source's data sets (`dataSetNames`), matched
+# exactly. `NULL` (the names could not be learned) warns about nothing.
+# `references` is `.dataCombinedDataSetReferences()` of the project.
 #
 # @keywords internal
 # @noRd
-.warnIfObservedDataReferenced <- function(project, name) {
+.warnIfObservedDataReferenced <- function(id, dataSetNames, references) {
+  holders <- names(references)[vapply(
+    references,
+    \(refs) any(refs %in% dataSetNames),
+    logical(1)
+  )]
+  if (length(holders) > 0) {
+    cli::cli_warn(messages$observedDataStillReferenced(id, holders))
+  }
+  invisible(NULL)
+}
+
+# The `dataSet` references of every `dataCombined` that has any, named by the
+# `dataCombined` id.
+#
+# @keywords internal
+# @noRd
+.dataCombinedDataSetReferences <- function(project) {
   dataCombined <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
     list()
-  holders <- character()
-  for (dcName in names(dataCombined)) {
-    observed <- dataCombined[[dcName]]$observed %||% list()
+  references <- lapply(dataCombined, function(dc) {
     refs <- vapply(
-      observed,
+      dc$observed %||% list(),
       function(e) as.character(e$dataSet %||% NA_character_),
       character(1)
     )
-    if (name %in% refs) {
-      holders <- c(holders, dcName)
-    }
+    refs[!is.na(refs)]
+  })
+  references[lengths(references) > 0L]
+}
+
+# The names of the data sets an observed-data source provides, or `NULL` when
+# they cannot be learned. A DataSet held in the session under the source's id
+# gives its current name, whatever the entry's type: a source a failed save has
+# already rewritten as `pkml` still holds it. Otherwise a file source is read,
+# and one that cannot be read (a missing file, for example) gives `NULL`, as in
+# `.observedDataNamesForCrossReference()`. A `programmatic` entry without its
+# DataSet has no names to give.
+#
+# @keywords internal
+# @noRd
+.observedDataSourceDataSetNames <- function(entry, dataSet, dataFolder) {
+  if (!is.null(dataSet)) {
+    return(dataSet$name)
   }
-  if (length(holders) > 0) {
-    cli::cli_warn(c(
-      "Removed observed-data source {.val {name}} is still referenced by {length(holders)} dataCombined entr{?y/ies}:",
-      "*" = "{holders}",
-      "i" = "These dataCombined entries now have a dangling reference. Update or remove them."
-    ))
+  load <- switch(
+    entry$type %||% "",
+    "pkml" = .loadObservedPkml,
+    "excel" = .loadObservedExcel,
+    NULL
+  )
+  if (is.null(load)) {
+    return(NULL)
   }
-  invisible(NULL)
+  tryCatch(
+    suppressMessages(suppressWarnings(names(load(entry, dataFolder)))),
+    error = function(cnd) NULL
+  )
 }
 
 # Internal helpers ----
@@ -904,64 +907,13 @@ removeObservedDataSource <- function(project, id) {
   )
 }
 
-# The positions in the section of the source(s) the user means by `id`, or
-# `integer(0)` when it names none. Removing and loading a source both find it
-# here.
-#
-# A lookup, unlike the add-time and save-time checks
-# (`.observedDataIdMatches()`): those guard definition file names, which ignore
-# case on Windows and macOS, while a lookup finds the one source the user names,
-# so it matches the id as stored.
-#
-# An id this section stores is one of two kinds, so the match takes two passes
-# rather than one transform. A derived id is the source's own string (a `file`
-# basename, a `DataSet` name), which only the verbatim pass finds; a declared id
-# is stored the way `addObservedDataSource()` canonicalized it, so the id as the user
-# authored it needs the same transform to reach it. Verbatim first, so a derived
-# id that another entry's declared id happens to canonicalize to still wins its
-# own match.
+# The id an observed-data source takes from its data file: the basename without
+# its extension, canonicalized without a warning, since the user typed no id.
 #
 # @keywords internal
 # @noRd
-.observedDataIndicesOfId <- function(id, sectionIds) {
-  matchIdx <- which(sectionIds %in% id)
-  if (length(matchIdx) == 0L) {
-    matchIdx <- which(
-      sectionIds %in% .silentlyCanonicalized(.canonicalizeId(id))
-    )
-  }
-  matchIdx
-}
-
-# Which of `sectionIds` name the same definition file as `id`. Ids that differ
-# only in case are one file on Windows and macOS, so they are the same id.
-# Adding and saving a source both use this, so an id refused at save is already
-# refused where the user adds it.
-#
-# @keywords internal
-# @noRd
-.observedDataIdMatches <- function(id, sectionIds) {
-  !is.na(sectionIds) & tolower(sectionIds) == tolower(id)
-}
-
-# Without `overwrite`, refuse an id whose only match among the section's ids
-# (`matched`) is spelled in another case, naming both spellings.
-#
-# @keywords internal
-# @noRd
-.abortObservedDataIdCaseClash <- function(
-  id,
-  matched,
-  overwrite,
-  call = rlang::caller_env()
-) {
-  if (overwrite || length(matched) == 0L || id %in% matched) {
-    return(invisible(NULL))
-  }
-  cli::cli_abort(
-    messages$observedDataIdCaseClash(id, matched[[1]]),
-    call = call
-  )
+.observedDataIdFromFile <- function(file) {
+  .canonicalizeOneId(tools::file_path_sans_ext(basename(file)))
 }
 
 # The `file` of every entry in the section as written (relative to the data
@@ -972,7 +924,7 @@ removeObservedDataSource <- function(project, id) {
 .observedDataSourceFiles <- function(observedData) {
   vapply(
     observedData %||% list(),
-    \(e) .usableObservedDataId(e[["file"]]) %||% NA_character_,
+    \(e) if (.isNonEmptyString(e[["file"]])) e[["file"]] else NA_character_,
     character(1)
   )
 }
@@ -1082,11 +1034,11 @@ removeObservedDataSource <- function(project, id) {
 # project, so it survives a reload. Called from the save path before the tree is
 # written: for each `programmatic` entry whose DataSet is in the runtime store,
 # write `<dataFolder>/<id>.pkml` and rewrite the section entry to a `pkml` source
-# reading that file, under the same id (the DataSet name). A programmatic entry
+# reading that file, under the same id. A programmatic entry
 # with no DataSet in the store (an orphan sentinel read from disk) is left
 # untouched.
 #
-# Returns the character vector of persisted DataSet names; the caller drops these
+# Returns the character vector of persisted source ids; the caller drops these
 # from the runtime store only after the whole save commits, so an abort partway
 # through the tree write leaves the DataSet recoverable (worst case is an orphan
 # PKML file, never lost data).
@@ -1105,9 +1057,6 @@ removeObservedDataSource <- function(project, id) {
   rlang::local_error_call(call)
   observedData <- private$.getSection("observedDataSources")
   sectionIds <- names(observedData) %||% character()
-  # A hand-authored `programmatic` sentinel may carry no id; it has no backing
-  # DataSet, so it is left untouched, matching this function's orphan-sentinel
-  # contract.
   toPersist <- which(
     vapply(
       observedData,
@@ -1120,47 +1069,41 @@ removeObservedDataSource <- function(project, id) {
     return(character(0))
   }
 
-  persistedNames <- unname(sectionIds[toPersist])
+  persistedIds <- unname(sectionIds[toPersist])
   dataFolder <- self$paths$dataFolder
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataPersistNoDataFolder(
-      persistedNames[[1]]
-    ))
+    cli::cli_abort(messages$observedDataPersistNoDataFolder(persistedIds[[1]]))
   }
 
   # Rewrite the whole section in memory and validate it clean BEFORE writing any
-  # PKML file, so a save that aborts (an unsafe name, a data file another source
-  # reads, or an id another source has) never overwrites an existing file: every
-  # write below is known to land on a fresh, collision-free path. This upholds
-  # the all-or-nothing save contract for the on-disk data files, not just the
-  # definition tree.
-  fileNames <- paste0(persistedNames, ".pkml")
+  # PKML file, so a save that aborts (an id that is not canonical, a data file
+  # another source reads, or an id another source has) never overwrites an
+  # existing file: every write below is known to land on a fresh, collision-free
+  # path. This upholds the all-or-nothing save contract for the on-disk data
+  # files, not just the definition tree.
+  fileNames <- paste0(persistedIds, ".pkml")
   for (i in seq_along(toPersist)) {
     observedData[[toPersist[[i]]]] <- list(
-      id = persistedNames[[i]],
+      id = persistedIds[[i]],
       type = "pkml",
       file = fileNames[[i]]
     )
   }
   # No write may land on a file another source reads its data from (whatever
-  # that source's id), or on a file another write in this batch lands on. The
-  # paths are compared as `.observedDataResolvedFiles()` resolves them: on the
-  # text alone, ignoring case. Two names for one file through a symbolic or
-  # hard link are not detected.
+  # that source's id). The paths are compared as `.observedDataResolvedFiles()`
+  # resolves them: on the text alone, ignoring case. Two names for one file
+  # through a symbolic or hard link are not detected.
   targetFiles <- .observedDataResolvedFiles(fileNames, dataFolder)
   otherFiles <- .observedDataResolvedFiles(
     .observedDataSourceFiles(observedData[-toPersist]),
     dataFolder
   )
-  readByOther <- targetFiles %in% otherFiles
-  sharedInBatch <- duplicated(targetFiles) |
-    duplicated(targetFiles, fromLast = TRUE)
-  clashingFiles <- fileNames[readByOther | sharedInBatch]
+  clashingFiles <- fileNames[targetFiles %in% otherFiles]
   if (length(clashingFiles) > 0) {
     cli::cli_abort(messages$observedDataPersistFileCollision(clashingFiles))
   }
-  # The serializer's checks, run up front: every id a safe filename segment, and
-  # no two entries filed under one id.
+  # The serializer's checks, run up front: every id canonical, and no two
+  # entries filed under one id.
   .serializeObservedDataSet(observedData, call = call)
 
   # Materialize the folder (a from-scratch project may declare one that has no
@@ -1171,7 +1114,7 @@ removeObservedDataSource <- function(project, id) {
   for (i in seq_along(toPersist)) {
     filePath <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
     ospsuite::saveDataSetToPKML(
-      private$.programmaticDataSets[[persistedNames[[i]]]],
+      private$.programmaticDataSets[[persistedIds[[i]]]],
       filePath
     )
   }
@@ -1182,5 +1125,5 @@ removeObservedDataSource <- function(project, id) {
   # next read is correct. The runtime-store entries stay until the whole save
   # commits (dropped by the caller after the tree write succeeds), so a save that
   # aborts mid-tree-write leaves the DataSet recoverable rather than lost.
-  persistedNames
+  persistedIds
 }

@@ -1356,15 +1356,16 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
 
 test_that("removeObservedDataSource warns when a dataCombined still references it", {
   project <- .fakeProject()
+  # The source id differs from the DataSet name, so only the name can match.
   ds <- ospsuite::DataSet$new(name = "MyObs")
   ds$setValues(c(1, 2, 3), c(10, 20, 30))
-  suppressMessages(addObservedDataSource(project, ds))
+  suppressMessages(addObservedDataSource(project, ds, id = "pilot"))
   addDataCombined(
     project,
     id = "dc1",
     observed = list(list(label = "obs", dataSet = "MyObs"))
   )
-  expect_snapshot(removeObservedDataSource(project, "MyObs"))
+  expect_snapshot(removeObservedDataSource(project, "pilot"))
 })
 
 # Section adapter: plots, plotType enum ----

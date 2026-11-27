@@ -489,31 +489,18 @@
   if (!dir.exists(dir)) {
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   }
-  keep <- paste0(names(serialized), ".json")
-  plan <- .definitionTreeFilePlan(list.files(dir, pattern = "\\.json$"), keep)
-  # Rename a file whose id changed only in case before writing it, so the file
-  # carries the id's spelling (writing alone keeps the old spelling where names
-  # ignore case). A rename that fails aborts like a failed delete below.
-  if (length(plan$renames) > 0L) {
-    renamed <- file.rename(
-      file.path(dir, names(plan$renames)),
-      file.path(dir, plan$renames)
-    )
-    if (!all(renamed)) {
-      cli::cli_abort(messages$failedToRenameDefinitionFiles(
-        file.path(dir, names(plan$renames)[!renamed])
-      ))
-    }
-  }
+  keep <- character()
   for (id in names(serialized)) {
     .writeDefinitionJson(serialized[[id]], .definitionFilePath(dir, id))
+    keep <- c(keep, paste0(id, ".json"))
   }
+  existing <- list.files(dir, pattern = "\\.json$")
   # Delete stale files, checking each `file.remove()` result: a stale entry
   # that fails to delete (a permission or lock problem) would silently survive
   # and re-enter the section on the next `loadProject()`, so the section would
   # not match the set just written. Abort naming the file(s) rather than let a
   # ghost definition reappear.
-  stale <- plan$stale
+  stale <- setdiff(existing, keep)
   if (length(stale) > 0L) {
     removed <- file.remove(file.path(dir, stale))
     if (!all(removed)) {
@@ -523,35 +510,6 @@
     }
   }
   invisible(NULL)
-}
-
-# What `.writeDefinitionTree()` does to the files a `<kind>/` folder already
-# holds (`existing`), given the files it is about to write (`keep`). A file whose
-# name matches one to write only when case is ignored is renamed to that
-# spelling (`renames`, old name -> new name): on Windows and macOS the two are
-# one file, so it must neither be deleted as outdated nor keep its old
-# spelling. That is never done onto a file that exists under the exact name
-# (two spellings are two files only where names keep case); there the other
-# spelling is outdated. Every other file not written is outdated (`stale`). Ids
-# that are always lowercase never need a rename.
-#
-# @keywords internal
-# @noRd
-.definitionTreeFilePlan <- function(existing, keep) {
-  candidates <- existing[
-    !(existing %in% keep) & tolower(existing) %in% tolower(keep)
-  ]
-  targets <- keep[match(tolower(candidates), tolower(keep))]
-  rename <- !(targets %in% existing) & !duplicated(tolower(candidates))
-  renames <- if (any(rename)) {
-    stats::setNames(targets[rename], candidates[rename])
-  } else {
-    character(0)
-  }
-  list(
-    renames = renames,
-    stale = setdiff(existing, c(keep, names(renames)))
-  )
 }
 
 # Scenario tree helpers ----
@@ -890,27 +848,28 @@
   })
 }
 
-# observedDataSources: one file per source, keyed by its id, which every file
-# stores as its first field. `call` is the call an abort names: the save, when
-# the save runs these checks before writing any PKML file.
+# observedDataSources: one file per source, keyed by its id. The section stores
+# every source with its id first (`.observedDataSectionById()`), so each
+# record is the file content as it is. `call` is the call the file-collision
+# abort names: the save, when the save runs these checks before writing any
+# PKML file.
 #
 # @keywords internal
 # @noRd
 .serializeObservedDataSet <- function(observedData, call = environment()) {
   observedData <- observedData %||% list()
   out <- list()
-  for (entry in observedData) {
-    id <- .observedDataEntryId(entry, call = call)
-    .validateObservedDataId(id, call = call)
+  for (id in names(observedData)) {
+    .validateDefinitionTreeKey(id, "observedDataSources")
     # Two declarations filed under one id would overwrite each other's file (one
     # file on disk, the second declaration lost on reload).
-    if (any(.observedDataIdMatches(id, names(out)))) {
+    if (id %in% names(out)) {
       cli::cli_abort(
         messages$observedDataDefinitionFileCollision(id),
         call = call
       )
     }
-    out[[id]] <- .observedDataRecordWithId(entry)
+    out[[id]] <- unclass(observedData[[id]])
   }
   out
 }
@@ -923,7 +882,7 @@
     return(list())
   }
   records <- lapply(records, function(rec) {
-    .assertObservedDataTreeRecordId(rec)
+    .keyedTreeRecordId(rec, "id", "observedDataSources")
     # Drop the transient `.definitionFile` load tag the tree loader attaches; it
     # is used only for error messages, and must not leak into the in-memory
     # record (which would make a tree-loaded section differ from an
@@ -934,88 +893,27 @@
   .observedDataSectionById(records)
 }
 
-# The in-memory shape of the `observedDataSources` section: every declaration stores
-# its id (`.observedDataEntryIdOrNA()`) as its first field and the list is named
-# by those ids, like every other section. A declaration with nothing to take an
-# id from stores none and is named `""`; `validateProject()` reports the fields
-# it is missing. Each is stamped `ObservedDataSource` so a single source
-# dispatches its print method (the serializers strip it before JSON).
-# `.setSection()` runs every write of the section through this.
+# The in-memory shape of the `observedDataSources` section: every source has its
+# id as its first field and the list is named by those ids, like every other
+# section. Each is stamped `ObservedDataSource` so a single source dispatches
+# its print method (the serializers strip it before JSON). `.setSection()` runs
+# every write of the section through this.
 #
 # @keywords internal
 # @noRd
 .observedDataSectionById <- function(observedData) {
   records <- lapply(observedData %||% list(), function(entry) {
-    .asObservedDataSource(.observedDataRecordWithId(entry))
+    entry <- unclass(entry)
+    first <- names(entry) == "id"
+    .asObservedDataSource(c(entry[first], entry[!first]))
   })
   names(records) <- vapply(
     records,
-    \(e) .usableObservedDataId(e[["id"]]) %||% "",
+    \(e) if (.isNonEmptyString(e[["id"]])) e[["id"]] else NA_character_,
     character(1),
     USE.NAMES = FALSE
   )
   records
-}
-
-# One declaration as a plain list with its id first. A `programmatic`
-# declaration may carry its DataSet name under `name` instead of `id`; it is
-# read as the id and stored as `id`.
-#
-# @keywords internal
-# @noRd
-.observedDataRecordWithId <- function(entry) {
-  entry <- unclass(entry)
-  id <- .observedDataEntryIdOrNA(entry)
-  if (identical(entry$type, "programmatic")) {
-    entry$name <- NULL
-  }
-  if (is.na(id)) {
-    return(entry)
-  }
-  c(list(id = id), entry[names(entry) != "id"])
-}
-
-# The load-side counterpart of `.keyedTreeRecordId()` for observedDataSources, whose
-# file may store no id, and then takes it from its source. Either way the id
-# must agree with the filename, or the next `saveProject()` files the
-# declaration under a different name and reconciles the loaded file away, and
-# two files that derive one id load fine but make the save abort. Checked only
-# for a record read from a tree file; a record from an inline project file has
-# no filename to check against.
-#
-# A declaration with no derivable id at all passes here: reporting an
-# under-specified source is `validateProject()`'s job, not the loader's.
-#
-# @keywords internal
-# @noRd
-.assertObservedDataTreeRecordId <- function(record) {
-  file <- attr(record, ".definitionFile")
-  if (is.null(file)) {
-    return(invisible(NULL))
-  }
-  stored <- record[["id"]]
-  if (!is.null(stored) && is.null(.usableObservedDataId(stored))) {
-    cli::cli_abort(c(
-      "An observed-data source definition file has an unusable {.field id}.",
-      "x" = "{.field id} must be a single non-empty string (it names the \\
-      source and its file).",
-      "i" = "Check {.file {file}}."
-    ))
-  }
-  id <- .observedDataEntryIdOrNA(record)
-  stem <- tools::file_path_sans_ext(basename(file))
-  if (!is.na(id) && !identical(id, stem)) {
-    cli::cli_abort(c(
-      "An observed-data source definition file has an id that disagrees with its \\
-      filename.",
-      "x" = "The source's id is {.val {id}} but the file is \\
-      {.val {stem}}.json.",
-      "i" = "The filename stem is the source's id; rename the file, or \\
-      the {.field id} it declares (or the {.field file} it derives one from), \\
-      so they match. Check {.file {file}}."
-    ))
-  }
-  invisible(NULL)
 }
 
 # Stamp an observed-data declaration with `c("ObservedDataSource", "list")`.
@@ -1028,95 +926,6 @@
 .asObservedDataSource <- function(entry) {
   class(entry) <- c("ObservedDataSource", "list")
   entry
-}
-
-# The id of an observed-data declaration: its own `id` field, else (for a
-# declaration that stores none) the file basename for `excel`/`pkml` and
-# the DataSet name a `programmatic` declaration stored under `name`. This is
-# the id `removeObservedDataSource()` matches on and the stem of the definition file.
-#
-# @keywords internal
-# @noRd
-.observedDataEntryId <- function(entry, call = rlang::caller_env()) {
-  id <- .observedDataEntryIdOrNA(entry)
-  if (is.na(id)) {
-    cli::cli_abort(
-      c(
-        "An observed-data source has no id to name its definition file.",
-        "i" = "Give it an {.field id}, or a {.field file} to take the id from."
-      ),
-      call = call
-    )
-  }
-  id
-}
-
-# The same id, `NA` when the declaration carries nothing usable to derive one
-# from. Used where a declaration without an id is a normal case to skip past
-# (matching an id against the section) rather than a failure.
-#
-# @keywords internal
-# @noRd
-.observedDataEntryIdOrNA <- function(entry) {
-  id <- .usableObservedDataId(entry[["id"]])
-  if (is.null(id)) {
-    if (identical(entry$type, "programmatic")) {
-      # A `programmatic` declaration may carry its DataSet name under `name`
-      # instead of `id`.
-      id <- .usableObservedDataId(entry[["name"]])
-    } else {
-      file <- .usableObservedDataId(entry[["file"]])
-      id <- if (is.null(file)) NULL else .usableObservedDataId(basename(file))
-    }
-  }
-  id %||% NA_character_
-}
-
-# A declaration field can name the declaration only as a single non-empty,
-# non-NA string. Anything else (absent, `""`, `NA`, or a number or array a
-# hand-edited definition file left behind) is no id at all: returning `NULL`
-# here lets the caller fall back to the next source, or report `NA`, rather than
-# pass a non-string on to `basename()` or a `character(1)` `vapply()`.
-#
-# @keywords internal
-# @noRd
-.usableObservedDataId <- function(value) {
-  if (
-    !is.character(value) ||
-      length(value) != 1L ||
-      is.na(value) ||
-      !nzchar(value)
-  ) {
-    return(NULL)
-  }
-  value
-}
-
-# The observed-data id becomes a filename via `.definitionFilePath(dir, id)`, so it
-# must be a single safe path segment or it could escape the kind directory. A
-# derived id (a file basename, a DataSet name) and an `id` read from a file reach
-# this verbatim (unlike the other keyed kinds, whose key is validated by
-# `.validateDefinitionTreeKey`). Reject rather than rewrite: the id doubles as
-# the match key for `removeObservedDataSource()`, so canonicalizing it would desync the
-# on-disk filename from the match key.
-#
-# @keywords internal
-# @noRd
-.validateObservedDataId <- function(id, call = rlang::caller_env()) {
-  if (grepl("[/\\]", id) || id %in% c(".", "..") || basename(id) != id) {
-    cli::cli_abort(
-      c(
-        "Observed-data source id {.val {id}} is not a single safe filename segment.",
-        "x" = "It must not contain a path separator or be {.val .} / {.val ..}, \\
-        so it cannot escape the observed-data definition directory.",
-        "i" = "Give the source an {.field id} that is a single safe \\
-        filename segment, or rename what it takes its id from: a {.field file} \\
-        basename, or the name of a {.cls DataSet}."
-      ),
-      call = call
-    )
-  }
-  invisible(NULL)
 }
 
 # plots: three keyed kinds, one part of the `plots` definitions trio each.

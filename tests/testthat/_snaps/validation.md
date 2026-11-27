@@ -73,10 +73,10 @@
 # removeObservedDataSource warns when a dataCombined still references it
 
     Code
-      removeObservedDataSource(project, "MyObs")
+      removeObservedDataSource(project, "pilot")
     Condition
       Warning:
-      Removed observed-data source "MyObs" is still referenced by 1 dataCombined entry:
+      Removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
       * dc1
       i These dataCombined entries now have a dangling reference. Update or remove them.
 
