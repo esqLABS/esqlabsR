@@ -99,24 +99,34 @@
       x id is "differentname" but the file is "populationscenario".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/scenarios/populationscenario.json'.
 
+# an observedData file without an id aborts
+
+    Code
+      loadProject(project$info$projectFilePath)
+    Condition
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedData has no usable id.
+      x id must be a single non-empty string (it names the definition and its file).
+      i Check '<project>/definitions/observed-data/cohort_b.json'.
+
 # an observedData file whose id disagrees with its filename aborts
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
-      Error in `.assertObservedDataTreeRecordId()`:
-      ! An observedData definition file has an id that disagrees with its filename.
-      x The declaration's id is "elsewhere" but the file is "mismatch".json.
-      i The filename stem is the declaration's id; rename the file, or the id it declares (or the file it derives one from), so they match. Check '<project>/definitions/observed-data/mismatch.json'.
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedData has a stored id that disagrees with its filename.
+      x id is "elsewhere" but the file is "mismatch".json.
+      i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/observed-data/mismatch.json'.
 
 # an observedData file whose id is not a string aborts
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
-      Error in `.assertObservedDataTreeRecordId()`:
-      ! An observedData definition file has an unusable id.
-      x id must be a single non-empty string (it names the declaration and its file).
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedData has no usable id.
+      x id must be a single non-empty string (it names the definition and its file).
       i Check '<project>/definitions/observed-data/obs.pkml.json'.
 
 # a non-scalar scalar field fails load naming the scenario and field
@@ -139,37 +149,30 @@
       x id is "myset" but the file is "otherset".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check 'somewhere/otherset.json'.
 
-# observedData declarations whose ids differ only in case cannot be saved
+# observedData declarations that share an id cannot be saved
 
     Code
       .serializeObservedDataSet(entries)
     Condition
       Error in `.serializeObservedDataSet()`:
-      x Two observed-data sources would be saved to the same definition file 'laskin 1982.pkml.json'.
-      i Each source is saved to a file named after its id: the id it was given, the name of its <DataSet>, or else its file basename. Ids that differ only in case are the same file on Windows and macOS.
-      i Give the sources distinct ids, or remove one with `removeObservedData()`. For a <DataSet>, remove its source by its name, rename the <DataSet>, and add it again with `addObservedData()`.
+      x Two observed-data sources would be saved to the same definition file 'laskin_1982.json'.
+      i Each source is saved to a file named after its id. Give the sources distinct ids, or remove one with `removeObservedData()`.
 
-# a programmatic observedData id that escapes its directory aborts
-
-    Code
-      .serializeObservedDataSet(entries)
-    Condition
-      Error in `.serializeObservedDataSet()`:
-      ! observedData id "../escape" is not a single safe filename segment.
-      x It must not contain a path separator or be "." / "..", so it cannot escape the observed-data definition directory.
-      i Give the declaration an id that is a single safe filename segment, or rename what it takes its id from: a file basename, or the name of a <DataSet>.
-
-# saveProject aborts when a definition file cannot be renamed to its id's new spelling
+# an observedData id that is not canonical cannot be saved
 
     Code
-      saveProject(project)
+      .serializeObservedDataSet(list(Laskin = list(id = "Laskin", type = "pkml",
+        file = "laskin.pkml")))
     Condition
-      Warning in `file.rename()`:
-      cannot rename file '<project>/definitions/observed-data/Laskin 1982.pkml.json' to '<project>/definitions/observed-data/laskin 1982.pkml.json', reason 'Permission denied'
-      Error in `.writeDefinitionTree()`:
-      ! Failed to rename 1 definition file in the 'definitions' folder to the new spelling of its id.
-      x '<project>/definitions/observed-data/Laskin 1982.pkml.json'
-      i Check the file permissions, then save again.
+      Error in `.validateDefinitionTreeKey()`:
+      ! observedData id "Laskin" is not a canonical definition-file id.
+      i Use the add/set API, which canonicalizes it to "laskin", or store the definition under the key "laskin".
+    Code
+      .serializeObservedDataSet(list(`../escape` = list(id = "../escape", type = "programmatic")))
+    Condition
+      Error in `.validateDefinitionTreeKey()`:
+      ! observedData id "../escape" is not a canonical definition-file id.
+      i Use the add/set API, which canonicalizes it to "_escape", or store the definition under the key "_escape".
 
 # a full-tree write aborts when a stale file cannot be removed
 

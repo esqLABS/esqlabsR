@@ -391,9 +391,25 @@ test_that("a scenario file whose id disagrees with its filename aborts", {
   )
 })
 
-# observedData is keyed like every other section, except its id may be derived
-# rather than stored. Both forms must still agree with the filename, or the next
-# save files the declaration elsewhere and reconciles the loaded file away.
+# observedData is keyed like every other section: the stored id must agree with
+# the filename, or the next save files the declaration elsewhere and reconciles
+# the loaded file away.
+test_that("an observedData file without an id aborts", {
+  project <- testProject()
+  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
+  jsonlite::write_json(
+    list(type = "pkml", file = "cohort_b.pkml"),
+    file.path(dir, "cohort_b.json"),
+    auto_unbox = TRUE
+  )
+
+  expect_snapshot(
+    loadProject(project$info$projectFilePath),
+    error = TRUE,
+    transform = .redactTmpPath
+  )
+})
+
 test_that("an observedData file whose id disagrees with its filename aborts", {
   project <- testProject()
   dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
@@ -568,94 +584,33 @@ test_that("a tree-loaded initialConditions id must match its filename stem", {
   expect_snapshot(spec$parse(list(rec), NULL), error = TRUE)
 })
 
-# Ids that differ only in case are one definition file on Windows and macOS.
-test_that("observedData declarations whose ids differ only in case cannot be saved", {
-  entries <- list(
-    list(type = "pkml", file = "Laskin 1982.pkml"),
-    list(type = "pkml", file = "sub/laskin 1982.pkml")
-  )
+# Two declarations filed under one id would share one definition file.
+test_that("observedData declarations that share an id cannot be saved", {
+  entries <- .observedDataSectionById(list(
+    list(id = "laskin_1982", type = "pkml", file = "Laskin 1982.pkml"),
+    list(id = "laskin_1982", type = "pkml", file = "sub/laskin 1982.pkml")
+  ))
 
   expect_snapshot(.serializeObservedDataSet(entries), error = TRUE)
 })
 
-# observed-data id escape guard ----
+# observed-data id guard ----
 
-# The observed-data id becomes a filename, and a programmatic source's id (its
-# DataSet name) reaches it verbatim. An id carrying a path separator (or `..`)
-# must be rejected so it cannot escape the observed-data definition directory.
-test_that("a programmatic observedData id that escapes its directory aborts", {
-  entries <- list(
-    list(id = "../escape", type = "programmatic")
-  )
-
-  expect_snapshot(
-    .serializeObservedDataSet(entries),
-    error = TRUE
-  )
+# The observed-data id becomes a filename, so it is checked like every other
+# definition id: it must already be canonical, which also keeps a path
+# separator or `..` from escaping the observed-data definition directory.
+test_that("an observedData id that is not canonical cannot be saved", {
+  expect_snapshot(error = TRUE, {
+    .serializeObservedDataSet(list(
+      Laskin = list(id = "Laskin", type = "pkml", file = "laskin.pkml")
+    ))
+    .serializeObservedDataSet(list(
+      "../escape" = list(id = "../escape", type = "programmatic")
+    ))
+  })
 })
 
 # Stale-file policy: the full-tree reconciler owns the `<kind>/` directory ----
-
-# On Windows and macOS a name that differs only in case is the same file: writing
-# `laskin 1982.pkml.json` over `Laskin 1982.pkml.json` keeps the old spelling, and
-# deleting that spelling as outdated would delete the definition just written.
-# The plan renames such a file to the id's spelling before writing instead, and
-# never counts it as outdated. These cases decide the plan from the names alone,
-# so they hold on a file system that tells the two spellings apart as well.
-test_that(".definitionTreeFilePlan renames a file whose name changes only in case", {
-  expect_identical(
-    .definitionTreeFilePlan(
-      existing = c("Laskin 1982.pkml.json", "removed.json", "kept.json"),
-      keep = c("laskin 1982.pkml.json", "kept.json")
-    ),
-    list(
-      renames = c("Laskin 1982.pkml.json" = "laskin 1982.pkml.json"),
-      stale = "removed.json"
-    )
-  )
-})
-
-test_that(".definitionTreeFilePlan renames nothing when ids are lowercase", {
-  expect_identical(
-    .definitionTreeFilePlan(
-      existing = c("aciclovir_iv.json", "orphan.json"),
-      keep = c("aciclovir_iv.json", "aciclovir_po.json")
-    ),
-    list(renames = character(0), stale = "orphan.json")
-  )
-})
-
-test_that(".definitionTreeFilePlan does not rename onto a file that exists", {
-  # Only possible where two spellings are two files; the exact name is written
-  # and the other spelling is outdated.
-  expect_identical(
-    .definitionTreeFilePlan(
-      existing = c("Laskin.json", "laskin.json", "LASKIN.json"),
-      keep = "laskin.json"
-    ),
-    list(renames = character(0), stale = c("Laskin.json", "LASKIN.json"))
-  )
-})
-
-test_that("saveProject files an observed-data id that changes only in case under the new spelling", {
-  project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-  addObservedData(project, list(type = "pkml", file = "Laskin 1982.pkml"))
-  saveProject(project)
-  removeObservedData(project, "Laskin 1982.pkml")
-  addObservedData(project, list(type = "pkml", file = "laskin 1982.pkml"))
-
-  saveProject(project)
-
-  expect_identical(
-    sort(list.files(dir)),
-    c("Aciclovir_TimeValuesData.xlsx.json", "laskin 1982.pkml.json")
-  )
-  expect_identical(
-    jsonlite::read_json(file.path(dir, "laskin 1982.pkml.json"))$id,
-    "laskin 1982.pkml"
-  )
-})
 
 # A minimal on-disk tree project with one scenario, loaded without the
 # cross-reference warning pass, so these tests exercise the definition-tree writers
@@ -709,36 +664,6 @@ test_that("saveProject() reconciles an orphan away (make-disk-look-like-memory)"
   saveProject(project)
   expect_false(file.exists(orphan))
   expect_true(file.exists(file.path(scenariosDir, "keptadd.json")))
-})
-
-test_that("saveProject aborts when a definition file cannot be renamed to its id's new spelling", {
-  # Simulate a rename failure by making the definition directory read-only.
-  # This relies on POSIX directory-write permission, which is not portable to
-  # Windows, and root ignores it.
-  skip_on_os("windows")
-  skip_if(
-    Sys.info()[["effective_user"]] == "root",
-    "root ignores directory permissions"
-  )
-
-  project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-  addObservedData(project, list(type = "pkml", file = "Laskin 1982.pkml"))
-  saveProject(project)
-  removeObservedData(project, "Laskin 1982.pkml")
-  addObservedData(project, list(type = "pkml", file = "laskin 1982.pkml"))
-
-  Sys.chmod(dir, mode = "0500")
-  # Restore write permission on exit so the temp tree can be cleaned up even if
-  # the expectation fails.
-  withr::defer(Sys.chmod(dir, mode = "0700"))
-
-  expect_snapshot(
-    error = TRUE,
-    saveProject(project),
-    transform = .redactTmpPath
-  )
-  expect_true(file.exists(file.path(dir, "Laskin 1982.pkml.json")))
 })
 
 test_that("a full-tree write aborts when a stale file cannot be removed", {

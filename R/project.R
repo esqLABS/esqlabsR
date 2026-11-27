@@ -205,7 +205,7 @@ Project <- R6::R6Class(
     #'   `project$definitions$scenarios` (returned as a printable, read-only
     #'   named list keyed by id). An observed-data source is read by its id
     #'   like any other definition
-    #'   (`project$definitions$observedData[["Aciclovir_TimeValuesData.xlsx"]]`),
+    #'   (`project$definitions$observedData[["aciclovir_timevaluesdata"]]`),
     #'   the id [removeObservedData()] takes.
     #'   The group is read-only from the handle: every assignment form aborts.
     #'   The only sanctioned way to change a section is
@@ -516,8 +516,10 @@ Project <- R6::R6Class(
     },
 
     #' @description Add observed data. See [addObservedData()].
-    addObservedData = function(entry, overwrite = FALSE) {
-      private$.impl(.addObservedData_impl, entry, overwrite)
+    #' @param id Character scalar, the id of the new source, or `NULL` to take
+    #'   it from the entry or the source. See [addObservedData()].
+    addObservedData = function(entry, id = NULL, overwrite = FALSE) {
+      private$.impl(.addObservedData_impl, entry, id, overwrite)
     },
 
     #' @description Remove observed data. See [removeObservedData()].
