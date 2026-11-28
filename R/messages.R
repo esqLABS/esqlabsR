@@ -228,24 +228,6 @@ messages$invalidProteinOntogenies <- function(given) {
   )
 }
 
-# Warned from the Excel import when a sheet declares protein ontogenies that
-# cannot be read as protein/ontogeny pairs. The legacy two-column spelling pairs
-# the two cells positionally, so an unmatched count means one of the two values
-# would be dropped; saying so is the difference between a reported gap and
-# ontogenies vanishing from the imported project.
-messages$excelOntogeniesNotReadable <- function(
-  recordType,
-  recordId,
-  proteins,
-  ontogenies
-) {
-  cliBullets(
-    "!" = "The protein ontogenies of {recordType} {.val {recordId}} are not imported: the {.field Protein} and {.field Ontogeny} columns cannot be paired.",
-    "i" = "{length(proteins)} protein{?s} against {length(ontogenies)} ontogen{?y/ies}; each protein needs exactly one ontogeny.",
-    "i" = "Fix the workbook, or write the pairs into a single {.field Protein Ontogenies} cell as {.val Protein:Ontogeny,Protein:Ontogeny}."
-  )
-}
-
 # utilities####
 messages$fileNotFound <- function(filePath) {
   ospsuite.utils::cliFormat("File not found: {.file {filePath}}")

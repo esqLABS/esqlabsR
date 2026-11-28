@@ -492,11 +492,6 @@ importProjectFromExcel <- function(
   pathProps <- as.list(pcProps)
   excelProps <- pathProps[names(pathProps) %in% .excelFilePathFields]
   filePathProps <- pathProps[!(names(pathProps) %in% .excelFilePathFields)]
-  filePathProps <- .resolveExcelPopulationsFolder(
-    filePathProps,
-    pcDir,
-    configsFolder
-  )
   jsonData$filePaths <- filePathProps
   if (length(excelProps) > 0L) {
     jsonData$excel <- excelProps
@@ -570,7 +565,6 @@ importProjectFromExcel <- function(
   # same Excel spelling as its definition still resolves). Excel ids that were
   # not already canonical (e.g. `Global`, `Aciclovir_PVB`) become `global`,
   # `aciclovir_pvb`.
-  jsonData$scenarios <- .keepScenarioNamesAsLabels(jsonData$scenarios)
   jsonData <- .canonicalizeProjectJsonIds(jsonData)
   jsonData <- .dataCombinedPathsAsOutputPathIds(jsonData)
 
@@ -1709,72 +1703,6 @@ projectStatus <- function(project, silent = FALSE) {
   if (nchar(relative) <= nchar(absolute)) relative else absolute
 }
 
-#' Point `populationsFolder` at the folder that actually holds the csv files
-#'
-#' An Excel project spells `populationsFolder` as a folder *name* under the
-#' configurations folder (`PopulationsCSV`, resolved against
-#' `configurationsFolder`), while a project resolves every working folder against
-#' the project root. Read literally, the value then names a root-level folder
-#' that does not exist: the imported project resolves the populations folder
-#' nowhere, and `.copyExcelProjectAssets()` finds nothing to copy, so a
-#' csv-population scenario fails at run time with the folder left behind.
-#'
-#' Both layouts are accepted, resolved in the order the value itself suggests: a
-#' folder present at the project root is taken as authored (a project already
-#' following the root-level layout keeps working), otherwise the folder under the
-#' configurations folder is adopted and the value rewritten to its
-#' project-root-relative path. That one rewritten value then means the same thing
-#' in the source project and in the imported one, which is the invariant the
-#' asset copy relies on, so the copy needs no special case.
-#'
-#' @param filePathProps The project's raw `filePaths` properties.
-#' @param pcDir Absolute path to the Excel project's folder.
-#' @param configsFolder Absolute path to the resolved configurations folder, or
-#'   `NULL` when the project declares none.
-#' @returns `filePathProps`, with `populationsFolder` rewritten when the folder
-#'   was found under the configurations folder rather than at the project root.
-#' @keywords internal
-#' @noRd
-.resolveExcelPopulationsFolder <- function(
-  filePathProps,
-  pcDir,
-  configsFolder
-) {
-  value <- filePathProps[["populationsFolder"]]
-  if (
-    is.null(value) ||
-      is.na(value) ||
-      !nzchar(value) ||
-      is.null(configsFolder) ||
-      # A `${VAR}` or an absolute value names a location the author placed
-      # deliberately, and is resolved (or exempted) as spelled.
-      .declaresEnvVarPath(value) ||
-      fs::is_absolute_path(value)
-  ) {
-    return(filePathProps)
-  }
-  root <- normalizePath(pcDir, mustWork = FALSE)
-  if (fs::dir_exists(fs::path(root, value))) {
-    return(filePathProps)
-  }
-  underConfigs <- fs::path(
-    normalizePath(configsFolder, mustWork = FALSE),
-    value
-  )
-  if (!fs::dir_exists(underConfigs)) {
-    return(filePathProps)
-  }
-  relative <- as.character(fs::path_rel(underConfigs, root))
-  # A configurations folder placed outside the project (the `${VAR}` form) puts
-  # the csv folder outside it too, which a working folder may not name. Leave the
-  # value as authored and let the folder be reported as not copied.
-  if (.pathEscapesRoot(relative, root)) {
-    return(filePathProps)
-  }
-  filePathProps[["populationsFolder"]] <- relative
-  filePathProps
-}
-
 #' The working folders whose contents an imported project needs to run
 #'
 #' The input folders a definition can reference: models (under either the current
@@ -2278,31 +2206,6 @@ projectStatus <- function(project, silent = FALSE) {
   jsonData
 }
 
-# Keep the `Scenario_name` text of each imported scenario as its label when
-# canonicalizing the id will change more than its case, so the spelling a 5.x
-# workbook used is not lost: `Aciclovir_IV-2.5mg/kg` becomes the id
-# `aciclovir_iv-2.5mg_kg` and the label `Aciclovir_IV-2.5mg/kg`. A name the id
-# only lowercases (`Aciclovir_IV`) gets no label, since the id already reads the
-# same; otherwise nearly every 5.x scenario would carry one, and a modeler who
-# cleared it could not say so in the workbook. Wrapping quotes are cell syntax, not part of
-# the name, so they are stripped first, as `.canonicalizeProjectJsonIds()` does:
-# a quoted `"aciclovir_iv"` gets no label. A label the sheet gives in its `Label`
-# column wins. Runs on the raw entries, before `.canonicalizeProjectJsonIds()`.
-#
-# @keywords internal
-# @noRd
-.keepScenarioNamesAsLabels <- function(scenarios) {
-  lapply(scenarios, function(sc) {
-    if (is.null(sc$label) && .isNonEmptyString(sc$id)) {
-      name <- .stripWrappingQuotes(sc$id)
-      if (!identical(.canonicalizeOneId(name), tolower(name))) {
-        sc$label <- name
-      }
-    }
-    sc
-  })
-}
-
 #' Parse Scenarios Excel sheet into JSON structure
 #' @param scenarioDf Data frame from the Scenarios sheet
 #' @returns List of scenario objects
@@ -2614,11 +2517,7 @@ projectStatus <- function(project, silent = FALSE) {
       weight = .naToNull(as.numeric(row[["Weight [kg]"]])),
       height = .naToNull(as.numeric(row[["Height [cm]"]])),
       age = .naToNull(as.numeric(row[["Age [year(s)]"]])),
-      proteinOntogenies = .excelProteinOntogenies(
-        row,
-        "individual",
-        as.character(row[["IndividualId"]])
-      )
+      proteinOntogenies = .excelProteinOntogenies(row)
     )
     if (hasParameterSets) {
       raw <- row[["ParameterSets"]]
@@ -2667,11 +2566,7 @@ projectStatus <- function(project, silent = FALSE) {
       BMIMin = .naToNull(as.numeric(row[["BMIMin"]])),
       BMIMax = .naToNull(as.numeric(row[["BMIMax"]])),
       BMIUnit = .naToNull(as.character(row[["BMIUnit"]])),
-      proteinOntogenies = .excelProteinOntogenies(
-        row,
-        "population",
-        as.character(row[["PopulationName"]])
-      )
+      proteinOntogenies = .excelProteinOntogenies(row)
     )
     populations[[i]] <- pop
   }
@@ -3878,55 +3773,25 @@ projectStatus <- function(project, silent = FALSE) {
   x
 }
 
-#' Read one row's protein-ontogeny declaration, in either workbook spelling
+#' Read one row's protein-ontogeny declaration
 #'
-#' Two spellings are in circulation, and a real 5.x workbook uses the second:
-#'
-#'   - a single `Protein Ontogenies` cell holding
-#'     `Protein:Ontogeny,Protein:Ontogeny`, which is also what
-#'     [exportProjectToExcel()] writes;
-#'   - a `Protein` + `Ontogeny` column pair, each holding a comma-separated list,
-#'     paired up positionally (`Protein` cell `A,B` with `Ontogeny` cell `X,Y`
-#'     means `A:X` and `B:Y`).
-#'
-#' Both spellings are split into one entry per ontogeny, so both layouts import
-#' to the same definition and an import -> export -> import round trip is a
-#' fixed point. A declaration that cannot be paired (only one of the two columns
-#' filled, or a differing number of proteins and ontogenies) warns naming the
-#' record, because the alternative is ontogenies leaving the project in silence.
-#' The single cell wins when both spellings carry a value.
+#' The `Protein Ontogenies` cell holds `Protein:Ontogeny,Protein:Ontogeny`, as
+#' [exportProjectToExcel()] writes it. It is split into one entry per ontogeny,
+#' which is the shape `addIndividual()` and `addPopulation()` store: an imported
+#' definition and a hand-authored one holding the same ontogenies are then the
+#' same file, so an Excel round trip of an authored project reports no drift.
 #'
 #' @param row One row of the sheet.
-#' @param recordType `"individual"` or `"population"`, for the warning.
-#' @param recordId The row's id, for the warning.
 #' @returns A character vector of `Protein:Ontogeny` entries, one per ontogeny,
-#'   or `NULL` when the row declares no ontogenies (or none that can be read).
+#'   or `NULL` when the row declares no ontogenies.
 #' @keywords internal
 #' @noRd
-.excelProteinOntogenies <- function(row, recordType, recordId) {
-  # One entry per ontogeny, which is the shape `addIndividual()` and
-  # `addPopulation()` store: an imported definition and a hand-authored one
-  # holding the same ontogenies are then the same file, so an Excel round trip
-  # of an authored project reports no drift.
-  single <- .splitProteinOntogenies(row[["Protein Ontogenies"]])
-  if (length(single) > 0L) {
-    return(single)
-  }
-  proteins <- .splitProteinOntogenies(row[["Protein"]])
-  ontogenies <- .splitProteinOntogenies(row[["Ontogeny"]])
-  if (length(proteins) == 0L && length(ontogenies) == 0L) {
+.excelProteinOntogenies <- function(row) {
+  entries <- .splitProteinOntogenies(row[["Protein Ontogenies"]])
+  if (length(entries) == 0L) {
     return(NULL)
   }
-  if (length(proteins) != length(ontogenies)) {
-    cli::cli_warn(messages$excelOntogeniesNotReadable(
-      recordType,
-      recordId,
-      proteins,
-      ontogenies
-    ))
-    return(NULL)
-  }
-  paste0(proteins, ":", ontogenies)
+  entries
 }
 
 #' Replace an absent/`NA` single cell with a default, else keep the value
