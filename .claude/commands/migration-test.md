@@ -25,7 +25,7 @@ Parse from `$ARGUMENTS` (both may be omitted; if so, ask for them before startin
 
 2. **Read what the Excel actually holds.** Dump every sheet of every `*.xlsx` with `readxl`. Enumerate the real content: scenarios and their references (individual/population/application/parameter-sets/output-paths), time grids, steady-state; individuals; populations; applications; model-parameter sheets; PI task; plots; observed-data references. Do not assume file names match content; some projects carry template content.
 
-3. **Path A: automated import.** `importProjectFromExcel(<config>.xlsx, outputDir = "imported", overwrite = TRUE)`, then `loadProject()`, then `validateProject()`. Capture verbatim: every warning, abort, canonicalization, and each definition-section count. Flag anything dropped (section = 0 but Excel had content) or mangled.
+3. **Path A: automated conversion.** Copy `excel-source/` to `imported/` (the conversion works in place), then `convertProjectToV6("imported/<config>.xlsx")`, then `loadProject()`, then `validateProject()`. Capture verbatim: the conversion summary, every warning, abort, canonicalization, and each definition-section count. Flag anything dropped (section = 0 but Excel had content) or mangled.
 
 4. **Path B: hand-author.** `initProject("authored", type = "minimal", createExcel = FALSE)`, `loadProject()`, then rebuild every definition from step 2 with the `add*()` API in dependency order (output paths -> parameter sets/entries -> individual(s) -> populations -> applications -> scenarios -> PI -> plots -> observed data). Copy the `.pkml`(s) into `Models/Simulations/` and data into `Data/`, `saveProject()`, `validateProject()`. Encode the correct intent where Path A produced something broken.
 
@@ -33,7 +33,7 @@ Parse from `$ARGUMENTS` (both may be omitted; if so, ask for them before startin
 
 6. **Run.** `runScenarios()` on the runnable scenarios of each tree; confirm equivalent results. Expect deliberately-broken scenarios to fail and say how each path reports it.
 
-7. **Regression check (known issues from issues #1118 and #1157).** Confirm the status of each as fixed / still-broken, with the exact current message:
+7. **Regression check (known issues from issues #1118 and #1157).** "Importer" below means the Path A conversion. Confirm the status of each as fixed / still-broken, with the exact current message:
    - Importer builds an `Application` per protocol sheet in a one-sheet-per-protocol `Applications.xlsx` (not only from an `ApplicationProtocols` sheet). *(Was: applications = 0.)*
    - Importer parses the multi-sheet `PITaskName`-keyed parameter-identification layout (not only a `PITasks` sheet). *(Was: PI = 0.)*
    - Importer accepts a `Scenarios.xlsx` lacking `OverwriteFormulasInSS` (defaults it, does not abort). *(Was: hard abort.)*
