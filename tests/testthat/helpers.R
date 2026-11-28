@@ -11,8 +11,9 @@
 #                         testProject().
 #
 #   - TestProjectExcelV6/ v6 Excel project for the tests of the Excel import
-#                         / export bridge. Reached via testProjectExcelPath()
-#                         (the entry .xlsx) and localExcelProjectDir().
+#                         / export bridge. Reached via localExcelProjectDir(),
+#                         a writable copy, since an import writes beside the
+#                         workbook it reads.
 #
 #   - TestProjectExcelLegacyV6/
 #                         v6 Excel project converted from a pre-5.6 one, so it
@@ -317,17 +318,6 @@ excelProjectProperties <- function(workbookPath) {
   stats::setNames(
     as.character(table$Value),
     as.character(table$Property)
-  )
-}
-
-#' Path to the v6 Excel `ProjectConfiguration.xlsx` fixture, used by
-#' Excel-bridge round-trip tests. The fixture is read in place, so a test that
-#' changes a workbook or needs the model file uses [localExcelProjectDir()].
-testProjectExcelPath <- function() {
-  testthat::test_path(
-    "data",
-    "TestProjectExcelV6",
-    "ProjectConfiguration.xlsx"
   )
 }
 
