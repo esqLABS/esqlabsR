@@ -7,13 +7,9 @@
 # so every section shares one existence guard rather than repeating it. The
 # closures keep each section's own (heterogeneous) sheet handling explicit.
 #
-# The parameter-identification closure records the observed-data sheets its
-# workbook names into `state`, an environment the caller owns, because the
-# check they feed runs after the whole loop, once the observed data is parsed.
-#
 # @keywords internal
 # @noRd
-.excelImportSections <- function(state) {
+.excelImportSections <- function() {
   list(
     # OutputPaths and Scenarios both live in the scenarios workbook.
     list(
@@ -96,17 +92,8 @@
     list(
       property = "parameterIdentificationFile",
       parse = function(file, jsonData) {
-        state$declaredObservedSheets <- .excelPIObservedDataSheets(file)
-        # The scenarios section is parsed above, so the oldest 5.x mapping layout
-        # can reach the output paths its rows identify their outputs through.
-        tasks <- .parseExcelParameterIdentification(file, jsonData$scenarios)
-        # A 5.x output mapping may name its output path by full OSPS path rather
-        # than by an output-path id. Rewrite such a full path to the id of the
-        # matching `outputPaths` definition so the reference resolves.
-        jsonData$parameterIdentification <- .resolvePIOutputPathRefs(
-          tasks,
-          jsonData$outputPaths
-        )
+        jsonData$parameterIdentification <-
+          .parseExcelParameterIdentification(file)
         jsonData
       }
     )
@@ -519,12 +506,7 @@ importProjectFromExcel <- function(
   # the section so a project without that workbook still carries it.
   jsonData$parameterSets <- list()
 
-  # The observed-data sheets a legacy parameter-identification workbook names.
-  # Checked against the observed data actually imported, which is parsed after
-  # the loop below, so the section closure writes them here and they are read
-  # back further down.
-  importState <- rlang::env(declaredObservedSheets = character())
-  sections <- .excelImportSections(importState)
+  sections <- .excelImportSections()
 
   # What the loop below read, and what it could not: a workbook the property sheet
   # names but that is not on disk is a section silently imported as empty, and a
@@ -579,17 +561,6 @@ importProjectFromExcel <- function(
   # data-file basename, listing the workbook's sheets; the loader resolves the
   # `file` / `importerConfiguration` basenames against `dataFolder`.
   jsonData <- .parseExcelObservedData(jsonData, prop, pcDir, projectDir)
-
-  # A 5.x `PIOutputMappings` sheet names the sheet of the data workbook each
-  # mapping's data set comes from. There is no per-mapping counterpart in a
-  # project (an observed-data definition lists the sheets it imports, and the
-  # import lists every sheet of the workbook), so the column is not carried; it is
-  # only worth a word when a sheet it names is not among the imported ones, since
-  # then the mapping's data set is not in the project at all.
-  .warnUnimportedPIObservedDataSheets(
-    importState$declaredObservedSheets,
-    jsonData$observedData
-  )
 
   # Canonicalize every id (and every reference to one) so the imported project
   # uses safe, lowercase, single-path-segment ids. This is the same transform
@@ -3151,21 +3122,18 @@ projectStatus <- function(project, silent = FALSE) {
 # `{id, scenarios[], parameters[], outputMappings[], configuration}` shape
 # `.parsePITasks()` consumes. Returns an unnamed list of PITask JSON objects.
 #
-# @param scenarios The already-parsed `scenarios` section, needed only by the
-#   5.x layout, whose oldest revision identifies a mapping's output through the
-#   scenario rather than in the mapping row.
+# A workbook without the `PITasks` sheet has no task to join the other two
+# sheets to, so it aborts naming the workbook rather than importing nothing.
 #
 # @keywords internal
 # @noRd
-.parseExcelParameterIdentification <- function(piFile, scenarios = NULL) {
+.parseExcelParameterIdentification <- function(piFile) {
   sheets <- readxl::excel_sheets(piFile)
-  # Two layouts. The newer one has a single `PITasks` sheet (one row per task,
-  # config inline in `config.*` columns). The 5.x layout has no `PITasks` sheet
-  # and instead keys every sheet by a `PITaskName` column, with the
-  # configuration split across `PIConfiguration` / `AlgorithmOptions` /
-  # `CIOptions`. Dispatch on which is present.
   if (!("PITasks" %in% sheets)) {
-    return(.parseExcelPI5x(piFile, sheets, scenarios))
+    # The workbook is at fault, not the function reading it; attribute the
+    # abort to no function, as `.requireExcelColumns()` does.
+    rlang::local_error_call(NULL)
+    cli::cli_abort(messages$importPIWorkbookWithoutTasks(piFile))
   }
   taskDf <- readExcel(piFile, sheet = "PITasks")
   paramDf <- if ("PIParameters" %in% sheets) {
@@ -3288,539 +3256,14 @@ projectStatus <- function(project, silent = FALSE) {
   })
 }
 
-# The distinct `ObservedDataSheet` cells of a legacy `PIOutputMappings` sheet.
-#
-# The column exists only in the 5.x layout, where it names the sheet of the data
-# workbook a mapping's data set is read from. Empty for the newer layout, which
-# has no such column, and for a workbook with no mappings sheet.
-#
-# @keywords internal
-# @noRd
-.excelPIObservedDataSheets <- function(piFile) {
-  sheets <- readxl::excel_sheets(piFile)
-  if (!("PIOutputMappings" %in% sheets)) {
-    return(character())
-  }
-  df <- readExcel(piFile, sheet = "PIOutputMappings")
-  if (!("ObservedDataSheet" %in% names(df)) || nrow(df) == 0L) {
-    return(character())
-  }
-  declared <- unique(as.character(df$ObservedDataSheet))
-  declared[!is.na(declared) & nzchar(declared)]
-}
-
-# Report a data-workbook sheet a legacy PI workbook names that is not among the
-# imported observed data, and so holds data sets the project does not have.
-#
-# Silent when no observed data was imported at all: that is reported on its own
-# (`.parseExcelObservedData()`), and repeating it once per named sheet would say
-# nothing new.
-#
-# @param declared The sheets the `ObservedDataSheet` column names.
-# @param observedData The imported `observedData` section.
-# @returns Nothing, called for its warning.
-# @keywords internal
-# @noRd
-.warnUnimportedPIObservedDataSheets <- function(declared, observedData) {
-  if (length(declared) == 0L || length(observedData %||% list()) == 0L) {
-    return(invisible(NULL))
-  }
-  imported <- unlist(lapply(observedData, function(entry) unlist(entry$sheets)))
-  missing <- setdiff(declared, as.character(imported %||% character()))
-  if (length(missing) == 0L) {
-    return(invisible(NULL))
-  }
-  .warnFormatted(
-    messages$importUnimportedPIObservedDataSheets(missing),
-    "esqlabsR_importUnimportedPIObservedDataSheets"
-  )
-}
-
-# Parse the legacy 5.x parameter-identification layout: no `PITasks` sheet, but
-# `PIParameters` / `PIOutputMappings` / `PIConfiguration` / `AlgorithmOptions` /
-# `CIOptions` sheets each keyed by a `PITaskName` column. One task is built per
-# distinct `PITaskName`, gathering its parameters, output mappings, and
-# configuration from those sheets, producing the same
-# `{id, scenarios[], parameters[], outputMappings[], configuration}` shape the
-# newer layout does. Returns an unnamed list of PITask JSON objects (empty when
-# no `PITaskName`-keyed sheet is present).
-#
-# @keywords internal
-# @noRd
-.parseExcelPI5x <- function(piFile, sheets, scenarios = NULL) {
-  read5xSheet <- function(name) {
-    if (name %in% sheets) readExcel(piFile, sheet = name) else NULL
-  }
-  paramDf <- read5xSheet("PIParameters")
-  mappingDf <- read5xSheet("PIOutputMappings")
-  configDf <- read5xSheet("PIConfiguration")
-  algDf <- read5xSheet("AlgorithmOptions")
-  ciDf <- read5xSheet("CIOptions")
-
-  # Gather the task names unquoted, the name each task is keyed by, so a
-  # workbook spelling one task's name both ways still describes one task rather
-  # than two that collapse onto one key. `.pi5xTaskRows()` matches its rows the
-  # same way, so a sheet quoting the name still contributes to the task.
-  taskNames <- unique(unlist(lapply(
-    list(mappingDf, paramDf, configDf, algDf, ciDf),
-    function(df) {
-      if (!is.null(df) && "PITaskName" %in% names(df)) {
-        .stripWrappingQuotes(as.character(df$PITaskName))
-      }
-    }
-  )))
-  taskNames <- taskNames[!is.na(taskNames)]
-  if (length(taskNames) == 0L) {
-    return(list())
-  }
-
-  lapply(taskNames, function(task) {
-    params <- .parseExcelPI5xParams(paramDf, task)
-    mappings <- .parseExcelPI5xMappings(mappingDf, task, scenarios)
-    # A task's scenarios are the union of the scenarios its parameters and
-    # mappings reference (the 5.x layout has no separate task-scenario list).
-    # Named apart from the `scenarios` formal, which holds the project's scenario
-    # records: one name for both would resolve correctly only as long as nobody
-    # moves the line above.
-    taskScenarios <- unique(unlist(lapply(
-      c(params, mappings),
-      function(x) unlist(x$scenarios)
-    )))
-    list(
-      id = task,
-      scenarios = as.list(taskScenarios),
-      parameters = params,
-      outputMappings = mappings,
-      configuration = .parseExcelPI5xConfig(configDf, algDf, ciDf, task)
-    )
-  })
-}
-
-# Build one task's `parameters` from the 5.x `PIParameters` rows. Maps the
-# `Container Path` + `Parameter Name` columns to the flat `path`, and coins a
-# per-parameter `id` from the parameter name (de-duplicated within the task).
-#
-# The rows sharing a `Group` describe ONE free parameter estimated across several
-# scenarios, not one parameter each (see `.pi5xParameterGroups()`), so such rows
-# become a single record whose `scenarios` is the union of theirs.
-#
-# @keywords internal
-# @noRd
-.parseExcelPI5xParams <- function(df, task) {
-  rows <- .pi5xTaskRows(df, task)
-  ids <- character()
-  lapply(.pi5xParameterGroups(rows, task), function(group) {
-    row <- rows[group[[1]], ]
-    id <- .uniqueImportedId(as.character(row[["Parameter Name"]]), ids)
-    ids[[length(ids) + 1L]] <<- id
-    scenarios <- unique(unlist(lapply(group, function(i) {
-      .parseCommaListToArray(rows[i, ][["Scenarios"]])
-    })))
-    .dropNulls(list(
-      id = id,
-      scenarios = as.list(scenarios),
-      path = .pi5xPath(row[["Container Path"]], row[["Parameter Name"]]),
-      units = .naToNull(as.character(row[["Units"]])),
-      minValue = .naToNull(as.numeric(row[["MinValue"]])),
-      maxValue = .naToNull(as.numeric(row[["MaxValue"]])),
-      startValue = .naToNull(as.numeric(row[["StartValue"]]))
-    ))
-  })
-}
-
-# Which rows of a task's 5.x `PIParameters` sheet describe one free parameter.
-#
-# The sheet's `Group` column is what makes several rows one optimisation variable:
-# rows sharing a group, a container path and a parameter name are the same
-# parameter estimated across the scenarios they name between them, which is how
-# the identification was set up and therefore what it estimates. A blank `Group`
-# is its own parameter, and two rows in one group at different paths are
-# different parameters, matching how esqlabsR 5.x read the sheet.
-#
-# The bounds have to agree inside a group, since one parameter has one set of
-# them. 5.x refused to build such a task at all; here the rows are left
-# unmerged (one parameter each, so nothing is invented and nothing is lost) and
-# named in a warning, so the rest of a project with one bad group still migrates.
-#
-# @param rows One task's rows of the sheet.
-# @param task The task id, for the warning.
-# @returns A list of integer vectors of row indices, one per parameter.
-# @keywords internal
-# @noRd
-.pi5xParameterGroups <- function(rows, task) {
-  if (nrow(rows) == 0L) {
-    return(list())
-  }
-  cell <- function(column, i) as.character(.cellValue(rows, column, i))
-  # `\r` cannot occur in an Excel cell, so it separates the key parts without a
-  # path or a name that contains the separator merging two distinct parameters.
-  keys <- vapply(
-    seq_len(nrow(rows)),
-    function(i) {
-      group <- .cellValue(rows, "Group", i)
-      if (.isBlankCell(group)) {
-        return(paste0("\r", i))
-      }
-      paste(
-        as.character(group),
-        cell("Container Path", i),
-        cell("Parameter Name", i),
-        sep = "\r"
-      )
-    },
-    character(1)
-  )
-  boundsOf <- function(i) {
-    vapply(
-      c("MinValue", "MaxValue", "StartValue"),
-      function(column) {
-        suppressWarnings(as.numeric(.cellValue(rows, column, i)))
-      },
-      numeric(1)
-    )
-  }
-
-  groups <- list()
-  mismatched <- character()
-  for (key in unique(keys)) {
-    members <- which(keys == key)
-    bounds <- boundsOf(members[[1]])
-    agree <- all(vapply(
-      members,
-      function(i) isTRUE(all.equal(bounds, boundsOf(i))),
-      logical(1)
-    ))
-    if (agree) {
-      groups[[length(groups) + 1L]] <- members
-      next
-    }
-    mismatched <- c(
-      mismatched,
-      .pi5xPath(
-        cell("Container Path", members[[1]]),
-        cell("Parameter Name", members[[1]])
-      ) %||%
-        cell("Parameter Name", members[[1]])
-    )
-    for (i in members) {
-      groups[[length(groups) + 1L]] <- i
-    }
-  }
-
-  if (length(mismatched) > 0L) {
-    .warnFormatted(
-      messages$importUnmergedPIParameterGroups(task, mismatched),
-      "esqlabsR_importUnmergedPIParameterGroups"
-    )
-  }
-  groups
-}
-
-# Build one task's `outputMappings` from the 5.x `PIOutputMappings` rows. Coins
-# a per-mapping `id` from the output path's last segment (de-duplicated within
-# the task) and maps the offset/factor/weight columns.
-#
-# The sheet's oldest revision has no `OutputPath` column at all: it predates the
-# column, and identified a mapping's output through the scenario, one mapping per
-# output path the scenario declares. `.pi5xDerivedMappingRows()` reproduces that,
-# so such a workbook restores instead of failing on every mapping.
-#
-# A blank cell in a column that IS present is a different thing, an authoring gap
-# in the newer layout rather than an older schema, so it is left alone: the mapping
-# keeps no `outputPath` and `validateProject()` reports it. The two cases are told
-# apart by the column, not the cell, and only the column-less one is recovered.
-#
-# @keywords internal
-# @noRd
-.parseExcelPI5xMappings <- function(df, task, scenarios = NULL) {
-  rows <- .pi5xTaskRows(df, task)
-  if (nrow(rows) > 0L && !("OutputPath" %in% names(rows))) {
-    rows <- .pi5xDerivedMappingRows(rows, task, scenarios)
-  }
-  ids <- character()
-  lapply(seq_len(nrow(rows)), function(i) {
-    row <- rows[i, ]
-    outputPath <- as.character(row[["OutputPath"]])
-    id <- .uniqueImportedId(sub(".*\\|", "", outputPath), ids)
-    ids[[length(ids) + 1L]] <<- id
-    .dropNulls(list(
-      id = id,
-      scenarios = as.list(.parseCommaListToArray(row[["Scenarios"]])),
-      outputPath = .naToNull(outputPath),
-      observedData = .naToNull(as.character(row[["DataSet"]])),
-      scaling = .naToNull(as.character(row[["Scaling"]])),
-      xOffset = .naToNull(as.numeric(row[["xOffset"]])),
-      yOffset = .naToNull(as.numeric(row[["yOffset"]])),
-      xFactor = .naToNull(as.numeric(row[["xFactor"]])),
-      yFactor = .naToNull(as.numeric(row[["yFactor"]])),
-      weight = .naToNull(as.numeric(row[["Weight"]]))
-    ))
-  })
-}
-
-# Give the rows of an `OutputPath`-less `PIOutputMappings` sheet the column they
-# lack, by taking each row's outputs from the scenarios it names.
-#
-# One row becomes one row per output path its scenarios declare, carrying the
-# scenarios that declare that path and every other cell of the original row. A row
-# that names no scenario, or whose scenarios declare no output path, still yields
-# one row, with no path: nothing here can identify its output, and the mapping is
-# better kept for `validateProject()` to report than dropped from a task the user
-# may be able to complete. Those rows are named in one warning per task, which can
-# say which cell to fill and where, as validation cannot.
-#
-# @param rows One task's rows of the sheet.
-# @param task The task id, for the warning.
-# @param scenarios The parsed `scenarios` section (an unnamed list of records
-#   carrying `name` and `outputPaths`), or NULL when the project has none.
-# @returns A data frame with the same columns plus `OutputPath`, one row per
-#   (row, output path) pair, plus one `NA`-path row per input row no path could be
-#   derived for.
-# @keywords internal
-# @noRd
-.pi5xDerivedMappingRows <- function(rows, task, scenarios) {
-  # Matched on the canonical id, as every other cross-sheet reference in this
-  # import is: the two sheets are hand-maintained separately, so one spelling a
-  # scenario `aciclovir_iv` and the other `Aciclovir_IV` is ordinary. Comparing
-  # the raw text would resolve nothing and then blame the scenario for having no
-  # output path, which is the one wrong thing to tell the user.
-  canonical <- vapply(
-    scenarios %||% list(),
-    function(scenario) .canonicalizeOneId(as.character(scenario$id)),
-    character(1)
-  )
-  outputPathsOf <- function(name) {
-    match <- which(canonical == .canonicalizeOneId(name))
-    if (length(match) == 0L) {
-      return(NULL)
-    }
-    unlist(scenarios[[match[[1]]]]$outputPaths)
-  }
-
-  derived <- list()
-  # The scenario cells of the rows no path could be derived for: that cell is what
-  # the user has to look at to fix it.
-  unresolved <- character()
-  for (i in seq_len(nrow(rows))) {
-    named <- .parseCommaListToArray(rows[i, ][["Scenarios"]])
-    # Which of this row's scenarios declare each output path, so a path shared by
-    # two of them becomes one mapping naming both rather than two mappings.
-    byPath <- list()
-    for (name in named %||% character()) {
-      for (path in outputPathsOf(name)) {
-        byPath[[path]] <- c(byPath[[path]], name)
-      }
-    }
-    if (length(byPath) == 0L) {
-      # Reported but kept, as `NA`: the mapping loads without an output path and
-      # `validateProject()` names it, rather than the row disappearing from a task
-      # the user may well be able to complete. The warning is here all the same,
-      # because it can say what to fill in and where, which validation cannot.
-      unresolved <- c(
-        unresolved,
-        if (length(named) == 0L) "" else paste(named, collapse = ", ")
-      )
-      byPath <- stats::setNames(list(named), NA_character_)
-    }
-    for (path in names(byPath)) {
-      row <- rows[i, , drop = FALSE]
-      row[["OutputPath"]] <- path
-      row[["Scenarios"]] <- .formatArrayToCommaList(byPath[[path]])
-      derived[[length(derived) + 1L]] <- row
-    }
-  }
-
-  if (length(unresolved) > 0L) {
-    .warnFormatted(
-      messages$importIncompletePIOutputMappings(task, unresolved),
-      "esqlabsR_importIncompletePIOutputMappings"
-    )
-  }
-  if (length(derived) == 0L) {
-    return(rows[0, , drop = FALSE])
-  }
-  as.data.frame(dplyr::bind_rows(derived))
-}
-
-# Build one task's nested `configuration` from the 5.x `PIConfiguration` row and
-# the `AlgorithmOptions` / `CIOptions` option rows. Column-to-field mapping
-# mirrors `.buildPIConfiguration()`'s accepted keys; absent values are omitted.
-#
-# @keywords internal
-# @noRd
-.parseExcelPI5xConfig <- function(configDf, algDf, ciDf, task) {
-  configuration <- list()
-  configRows <- .pi5xTaskRows(configDf, task)
-  if (nrow(configRows) > 0L) {
-    row <- configRows[1, ]
-    scalar <- list(
-      algorithm = .naToNull(as.character(row[["Algorithm"]])),
-      ciMethod = .naToNull(as.character(row[["CIMethod"]])),
-      autoEstimateCI = .naToNull(
-        .toLogical(row[["AutoEstimateCI"]], "AutoEstimateCI")
-      ),
-      printEvaluationFeedback = .naToNull(
-        .toLogical(row[["PrintEvaluationFeedback"]], "PrintEvaluationFeedback")
-      )
-    )
-    for (nm in names(scalar)) {
-      if (!is.null(scalar[[nm]])) configuration[[nm]] <- scalar[[nm]]
-    }
-
-    objective <- .dropNulls(list(
-      type = .naToNull(as.character(row[["ObjectiveFunctionType"]])),
-      residualWeightingMethod = .naToNull(
-        as.character(row[["ResidualWeightingMethod"]])
-      ),
-      robustMethod = .naToNull(as.character(row[["RobustMethod"]])),
-      scaleVar = .naToNull(as.character(row[["ScaleVar"]])),
-      linScaleCV = .naToNull(as.numeric(row[["LinScaleCV"]])),
-      logScaleSD = .naToNull(as.numeric(row[["LogScaleSD"]]))
-    ))
-    if (length(objective) > 0L) {
-      configuration$objectiveFunction <- objective
-    }
-
-    runOptions <- .dropNulls(list(
-      numberOfCores = .naToNull(as.numeric(row[["numberOfCores"]])),
-      checkForNegativeValues = .naToNull(
-        .toLogical(row[["checkForNegativeValues"]], "checkForNegativeValues")
-      )
-    ))
-    if (length(runOptions) > 0L) {
-      configuration$simulationRunOptions <- runOptions
-    }
-  }
-
-  algorithmOptions <- .pi5xOptionRows(algDf, task)
-  if (length(algorithmOptions) > 0L) {
-    configuration$algorithmOptions <- algorithmOptions
-  }
-  ciOptions <- .pi5xOptionRows(ciDf, task)
-  if (length(ciOptions) > 0L) {
-    configuration$ciOptions <- ciOptions
-  }
-  configuration
-}
-
-# The rows of a 5.x PI sheet belonging to one task (empty data frame when the
-# sheet is absent or has no matching rows).
-#
-# @keywords internal
-# @noRd
-.pi5xTaskRows <- function(df, task) {
-  if (is.null(df)) {
-    return(data.frame())
-  }
-  if (!("PITaskName" %in% names(df)) || nrow(df) == 0L) {
-    return(df[0, , drop = FALSE])
-  }
-  df[
-    !is.na(df$PITaskName) &
-      .stripWrappingQuotes(as.character(df$PITaskName)) == task,
-    ,
-    drop = FALSE
-  ]
-}
-
-# The `OptionName` -> `OptionValue` rows of an AlgorithmOptions / CIOptions sheet
-# for one task, as a named list (empty when none). A numeric-looking value is
-# stored as a number, else as its string.
-#
-# @keywords internal
-# @noRd
-.pi5xOptionRows <- function(df, task) {
-  rows <- .pi5xTaskRows(df, task)
-  if (nrow(rows) == 0L) {
-    return(list())
-  }
-  options <- list()
-  for (i in seq_len(nrow(rows))) {
-    name <- .cellValue(rows, "OptionName", i)
-    if (.isBlankCell(name)) {
-      next
-    }
-    name <- as.character(name)
-    raw <- .cellValue(rows, "OptionValue", i)
-    numeric <- suppressWarnings(as.numeric(raw))
-    token <- tolower(trimws(as.character(raw)))
-    options[[name]] <- if (!is.na(numeric)) {
-      # A numeric value stays numeric, so a `1`/`0` option is not misread as a
-      # boolean.
-      numeric
-    } else if (token %in% c("true", "false")) {
-      # An explicit boolean-string flag (a common 5.x option encoding) becomes a
-      # real logical, not the literal string a downstream consumer would reject.
-      token == "true"
-    } else {
-      as.character(raw)
-    }
-  }
-  options
-}
-
-# Join a container path and parameter name into the flat `path` the PI
-# definition uses (`<container>|<parameter>`); a blank container yields just the
-# parameter name. A blank/NA parameter name yields NULL (no meaningful path),
-# so the caller drops the field and validation flags the incomplete parameter
-# rather than a `"<container>|NA"` path that looks valid but references nothing.
-#
-# @keywords internal
-# @noRd
-.pi5xPath <- function(containerPath, parameterName) {
-  if (.isBlankCell(parameterName)) {
-    return(NULL)
-  }
-  parameter <- as.character(parameterName)
-  if (.isBlankCell(containerPath)) {
-    return(parameter)
-  }
-  paste(as.character(containerPath), parameter, sep = "|")
-}
-
-# Coin an id unique within `existing` by suffixing `_2`, `_3`, ... on a clash.
-#
-# The one place the import invents an id, so everything it has to name itself
-# counts the same way and a migrated tree can be described in one sentence: the
-# second thing called `x` is `x_2`. Used for the ids the 5.x PI sheets do not
-# carry a column for (a parameter, an output mapping) and for a parameter-set
-# sheet whose name is already taken.
-#
-# The base is canonicalized here (a parameter name, a path segment, or a sheet
-# name carries spaces and mixed case) so the coined id is a clean, stable single
-# segment.
-#
-# @keywords internal
-# @noRd
-.uniqueImportedId <- function(base, existing) {
-  base <- if (.isBlankCell(base)) "item" else as.character(base)
-  base <- .canonicalizeOneId(base)
-  candidate <- base
-  n <- 1L
-  while (candidate %in% existing) {
-    n <- n + 1L
-    candidate <- paste0(base, "_", n)
-  }
-  candidate
-}
-
-# Drop the NULL elements of a list, so an optional field left NULL stays absent
-# from the JSON rather than serialising as null.
-#
-# @keywords internal
-# @noRd
-.dropNulls <- function(x) {
-  x[!vapply(x, is.null, logical(1))]
-}
-
 # Rewrite each PI output mapping whose `outputPath` is a full OSPS path (rather
 # than an output-path id) to the id of the `outputPaths` definition with that
 # value, so the reference resolves. A value with no matching definition is left
 # as-is (the cross-reference validator then reports it, which is the honest
-# signal that the legacy sheet names a path no output-path defines). Both the
-# Excel bridge and `.canonicalizeProjectJsonIds()` run this on raw incoming data,
-# so nothing here aborts on a malformed record; every gap is left for the section
-# validators to report on the loaded project.
+# signal that the sheet names a path no output-path defines).
+# `.canonicalizeProjectJsonIds()` runs this on raw incoming data, so nothing here
+# aborts on a malformed record; every gap is left for the section validators to
+# report on the loaded project.
 #
 # @keywords internal
 # @noRd
@@ -4521,25 +3964,6 @@ projectStatus <- function(project, silent = FALSE) {
 #' @noRd
 .informFormatted <- function(message) {
   cli::cli_inform(message$bullets, .envir = message$envir)
-}
-
-#' One cell of a parsed sheet, `NA` where the sheet has no such column
-#'
-#' `df[["Missing"]][[i]]` aborts with a subscript error rather than yielding an
-#' absent value, so an optional column is read through here.
-#'
-#' @param df A parsed sheet.
-#' @param column Column name.
-#' @param i Row index.
-#' @returns The cell value, or `NA` when the column or the row is absent.
-#' @keywords internal
-#' @noRd
-.cellValue <- function(df, column, i = 1L) {
-  values <- df[[column]]
-  if (is.null(values) || length(values) < i) {
-    return(NA)
-  }
-  values[[i]]
 }
 
 #' Abort when a parsed sheet lacks a column the parser requires

@@ -364,6 +364,17 @@ messages$importNotV6Workbook <- function(path) {
   )
 }
 
+# Raised by `.parseExcelParameterIdentification()` for a workbook without the
+# `PITasks` sheet the v6 layout lists its tasks on.
+messages$importPIWorkbookWithoutTasks <- function(path) {
+  cliBullets(
+    "x" = "{.file {path}} has no {.field PITasks} sheet, so it holds no \\
+    parameter-identification task to import.",
+    "i" = "List the tasks on a {.field PITasks} sheet, one row per task, as \\
+    {.fn exportProjectToExcel} writes it."
+  )
+}
+
 messages$importUncopiedAssetFolders <- function(folders) {
   ospsuite.utils::cliFormat(
     "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",
@@ -446,57 +457,6 @@ messages$importSkippedOutOfProjectDataFile <- function() {
   )
 }
 
-messages$importIncompletePIOutputMappings <- function(taskId, scenarios) {
-  # Unglued, like the two below: a task id and a scenario name are both free text.
-  envir <- new.env(parent = parent.frame())
-  assign("taskId", taskId, envir = envir)
-  assign("scenarios", scenarios, envir = envir)
-  assign("n", length(scenarios), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} output {?mapping/mappings} of \\
-      parameter-identification task {.val {taskId}} {?has/have} no output path.",
-      stats::setNames(
-        sprintf(
-          "Scenarios cell {.val {scenarios[[%1$d]]}}.",
-          seq_along(scenarios)
-        ),
-        rep("x", length(scenarios))
-      ),
-      "i" = "This {.field PIOutputMappings} sheet has no {.field OutputPath} \\
-      column, so each mapping takes its outputs from the {.field OutputPathsIds} \\
-      of the scenarios it names. Give those scenarios an output path, or add an \\
-      {.field OutputPath} column, then import again.",
-      "i" = "The mappings are kept as they were authored, so {.fn validateProject} \\
-      reports each one until then; {.fn addPIOutputMapping} with \\
-      {.code overwrite = TRUE} completes one in place."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUnmergedPIParameterGroups <- function(taskId, paths) {
-  # Unglued, like the entry above: a task id and a parameter path are free text.
-  envir <- new.env(parent = parent.frame())
-  assign("taskId", taskId, envir = envir)
-  assign("paths", paths, envir = envir)
-  assign("n", length(paths), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} {.field Group}{?s} of parameter-identification \\
-      task {.val {taskId}} {?does/do} not agree on the bounds, so {?its/their} \\
-      rows were imported as one parameter each: {.val {paths}}.",
-      "i" = "The rows of one {.field Group} are one parameter estimated across \\
-      the scenarios they name, so they share one {.field MinValue}, \\
-      {.field MaxValue} and {.field StartValue}. Make them agree in Excel and \\
-      import again to estimate them together.",
-      "i" = "As imported, each row is estimated independently, which is not what \\
-      the group asked for."
-    ),
-    envir = envir
-  )
-}
-
 messages$importMissingWorkbooks <- function(files) {
   # Unglued: a workbook filename comes from the property sheet, so it is free text.
   envir <- new.env(parent = parent.frame())
@@ -551,28 +511,6 @@ messages$importUndeclaredWorkbooks <- function(files) {
       {.file {files}}.",
       "i" = "Rename or remove {cli::qty(n)}{?it/them} to keep \\
       {cli::qty(n)}{?it/them} out of the project."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUnimportedPIObservedDataSheets <- function(sheets) {
-  # Unglued: a sheet name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(sheets), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} {.field ObservedDataSheet} {?sheet/sheets} named \\
-      by the {.field PIOutputMappings} sheet {?is/are} not among the imported \\
-      observed data: {.val {sheets}}.",
-      "i" = "Observed data is imported from the project's data file, one \\
-      definition listing that workbook's sheets, so a sheet that is not in it \\
-      holds no data set the project can resolve; the mapping's \\
-      {.field DataSet} will not resolve either, and {.fn validateProject} \\
-      reports it.",
-      "i" = "Point {.field dataFile} at the workbook that holds \\
-      {cli::qty(n)}{?it/them} and import again."
     ),
     envir = envir
   )

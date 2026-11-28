@@ -435,3 +435,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 00:14: The Excel import tests read the v6 twins through the same helpers, and the converter tests copy the esqlabsR 5 fixtures through helpers of their own. (#1423)
 - 2026-11-28 00:20: importProjectFromExcel() refuses a workbook whose property sheet has no schemaVersion row and points at convertProjectToV6(). (#1423)
 - 2026-11-28 13:11: The Excel import reads individuals only from IndividualBiometrics, applications only from ApplicationProtocols and parameter sets only from the model-parameters workbook; two parameter sheets that canonicalize alike abort the import. (#1423)
+- 2026-11-28 13:14: The Excel import reads only the PITasks layout of the parameter-identification workbook and aborts on a workbook without that sheet; the esqlabsR 5 PI reader and its tests go. (#1423)

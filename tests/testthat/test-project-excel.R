@@ -1205,6 +1205,28 @@ test_that("the Excel import carries the known fixture ids and values", {
 # An output mapping that names its output path by full OSPS path (not by id) is
 # rewritten to the id of the matching `outputPaths` definition, so the reference
 # resolves rather than dangling (#1158).
+# The v6 parameter-identification workbook lists its tasks on a `PITasks` sheet,
+# which joins the parameter and mapping rows to a task. A workbook without it
+# has no tasks to read, so the import stops naming the workbook rather than
+# importing the section as empty.
+test_that("importProjectFromExcel aborts on a parameter-identification workbook without PITasks", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) sheets[names(sheets) != "PITasks"]
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+})
+
 test_that(".resolvePIOutputPathRefs rewrites a full-path mapping to the output-path id", {
   outputPaths <- list(aciclovir_pvb = "Organism|PVB|Aciclovir|Plasma")
   tasks <- list(list(

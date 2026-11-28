@@ -130,6 +130,16 @@
       x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
       i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
 
+# importProjectFromExcel aborts on a parameter-identification workbook without PITasks
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error:
+      x '<tmp-path>' has no PITasks sheet, so it holds no parameter-identification task to import.
+      i List the tasks on a PITasks sheet, one row per task, as `exportProjectToExcel()` writes it.
+
 # the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column
 
     Code
