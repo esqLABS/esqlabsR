@@ -432,3 +432,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 23:55: The convertProjectToV6() help, NEWS and the migration article say that only a project configuration workbook already in the v6 layout is refused, name the refused workbook name outside the configurations folder and definition files, limit the Yes-cell note to the columns esqlabsR 5 had, and say the Label keeps the typed name. (#1426)
 - 2026-11-30 15:31: The migration article says a converted project whose configurations folder is the project folder warns about the esqlabsR5/ workbooks on import. (#1426)
 - 2026-11-28 00:14: Added v6 twins of the two esqlabsR 5 Excel test fixtures, made by a data-raw script that runs convertProjectToV6() on a temporary copy of each. (#1423)
+- 2026-11-28 00:14: The Excel import tests read the v6 twins through the same helpers, and the converter tests copy the esqlabsR 5 fixtures through helpers of their own. (#1423)

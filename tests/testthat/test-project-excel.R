@@ -962,7 +962,9 @@ test_that("importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and write
   )
 
   # The JSON file beside the Excel files it was saved from.
-  projectDir <- localExcelProjectDir()
+  workDir <- withr::local_tempdir()
+  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
+  projectDir <- file.path(workDir, "TestProjectExcel")
   before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
   expect_snapshot(
     importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json")),
@@ -1050,13 +1052,13 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
 # absolute path) aborts naming the field, while the `${VAR}` env-var form stays
 # a sanctioned escape hatch.
 
-# Copy the TestProjectExcel fixture and rewrite one Property in its
+# Copy the TestProjectExcelV6 fixture and rewrite one Property in its
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
   work <- withr::local_tempdir(.local_envir = envir)
   file.copy(
     list.files(
-      testthat::test_path("data", "TestProjectExcel"),
+      testthat::test_path("data", "TestProjectExcelV6"),
       full.names = TRUE
     ),
     work,
@@ -1445,7 +1447,7 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
     result <- .parseExcelObservedData(
       list(),
       prop,
-      testthat::test_path("data", "TestProjectExcel")
+      testthat::test_path("data", "TestProjectExcelV6")
     ),
     "was not found"
   )
@@ -1524,7 +1526,7 @@ test_that(".parseExcelObservedData warns and skips a dataFile outside dataFolder
     result <- .parseExcelObservedData(
       list(),
       prop,
-      testthat::test_path("data", "TestProjectExcel")
+      testthat::test_path("data", "TestProjectExcelV6")
     ),
     "dataFile.+points outside.+dataFolder"
   )
@@ -1534,7 +1536,7 @@ test_that(".parseExcelObservedData warns and skips a dataFile outside dataFolder
     .parseExcelObservedData(
       list(),
       prop,
-      testthat::test_path("data", "TestProjectExcel")
+      testthat::test_path("data", "TestProjectExcelV6")
     ),
     warning = function(w) conditionMessage(w)
   )
@@ -1676,13 +1678,7 @@ test_that("a non-parameter sheet in a parameter workbook no longer aborts the im
 # abort (matching interactive authoring) rather than silently let a downstream
 # rename drop the second definition.
 test_that("importProjectFromExcel aborts when two ids canonicalize to the same value", {
-  work_dir <- withr::local_tempdir()
-  file.copy(
-    dirname(testProjectExcelPath()),
-    work_dir,
-    recursive = TRUE
-  )
-  projectDir <- file.path(work_dir, "TestProjectExcel")
+  projectDir <- localExcelProjectDir()
   scenariosFile <- file.path(projectDir, "Configurations", "Scenarios.xlsx")
 
   # Rewrite the OutputPaths sheet so two ids (`Aciclovir_PVB` and its
@@ -1970,7 +1966,7 @@ test_that("importProjectFromExcel refuses to copy a folder that escapes the proj
 
   configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
   config <- readExcel(configPath)
-  config$Value[config$Property == "modelFolder"] <- "../Bystander"
+  config$Value[config$Property == "simulationsFolder"] <- "../Bystander"
   .writeExcel(config, configPath)
 
   outputDir <- withr::local_tempdir()
@@ -2572,7 +2568,7 @@ test_that("projectStatus() does not abort on a side-car canonicalization collisi
   work <- withr::local_tempdir()
   file.copy(
     list.files(
-      testthat::test_path("data", "TestProjectExcel"),
+      testthat::test_path("data", "TestProjectExcelV6"),
       full.names = TRUE
     ),
     work,
@@ -3150,15 +3146,12 @@ test_that("a sheet whose every row is skipped becomes no parameter set", {
 
 # Legacy Excel fixture: characterization of the #1213 migration findings ----
 #
-# These tests pin what the importer does *today* with the workbook shapes real
-# pre-5.6 projects carry, using the `TestProjectExcelLegacy/` fixture. Several of
-# the behaviours pinned here are the defects reported in #1213: each such test
-# passes against the current behaviour and names the finding it covers, so it
-# flips visibly when that finding is fixed rather than quietly keeping a green
-# suite over a silent data loss.
-#
-# The sibling `TestProjectExcel/` fixture uses the modern spelling of every one
-# of these shapes, which is why none of them has been reproducible until now.
+# These tests pin what the importer does with the cell spellings a project
+# converted from a pre-5.6 one carries, using the `TestProjectExcelLegacyV6/`
+# fixture. Several of the behaviours pinned here are the defects reported in
+# #1213: each such test names the finding it covers, so it flips visibly if that
+# finding comes back rather than quietly keeping a green suite over a silent
+# data loss.
 
 # #1213 item 17: the imported observed-data declaration states its own `id`, the
 # canonicalized basename of the data file without its extension. Deriving one
@@ -3191,8 +3184,8 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
   editWorkbookSheets(
     legacyExcelProjectPath(projectDir),
     function(sheets) {
-      row <- sheets$Sheet1$Property == "dataFile"
-      sheets$Sheet1$Value[row] <- "My Data, v2.xlsx"
+      row <- sheets$Project$Property == "dataFile"
+      sheets$Project$Value[row] <- "My Data, v2.xlsx"
       sheets
     }
   )
@@ -3239,7 +3232,7 @@ test_that("a dangling parameter-identification observedData reference is reporte
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
     function(sheets) {
-      sheets$PIOutputMappings$DataSet <- "Laskin 1982.Group B_Aciclovir"
+      sheets$PIOutputMappings$observedData <- "Laskin 1982.Group B_Aciclovir"
       sheets
     }
   )
@@ -3394,7 +3387,7 @@ test_that("a plot id spelled quoted and unquoted is one reused id, and reported"
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
-      sheets$plotConfiguration$plotID[[2]] <- "\"P1\""
+      sheets$plotConfiguration$plotId[[2]] <- "\"P1\""
       sheets
     }
   )
@@ -3577,7 +3570,7 @@ test_that("two plot rows sharing an id lose one plot, and it is reported", {
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
       # Row 2 (`observedVsSimulated`) takes row 1's id.
-      sheets$plotConfiguration$plotID[[2]] <- "P1"
+      sheets$plotConfiguration$plotId[[2]] <- "P1"
       sheets
     }
   )
