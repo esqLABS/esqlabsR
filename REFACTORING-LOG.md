@@ -443,3 +443,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 13:31: The not-an-Excel-file refusal names only Project.xlsx, the no-project-in-folder message names convertProjectToV6(), and the import comments no longer call the nested plots object legacy. (#1423)
 - 2026-11-28 13:32: Removed the deprecated ProjectConfiguration() with its NAMESPACE entry, its pkgdown Deprecated section and its test. (#1423)
 - 2026-11-28 13:35: The importProjectFromExcel() help, the project-model article, REFACTORING.md and NEWS describe the import as reading the v6 layout only, with esqlabsR 5 projects converted by convertProjectToV6(), and NEWS lists ProjectConfiguration() as removed. (#1423)
+- 2026-11-28 13:51: Regenerated the importProjectFromExcel() and Project help pages. (#1423)
