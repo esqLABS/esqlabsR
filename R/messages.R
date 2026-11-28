@@ -357,6 +357,17 @@ messages$importPIWorkbookWithoutTasks <- function(path) {
   )
 }
 
+# Raised by `.excelToProjectJson()` for a `schemaVersion` row whose value is
+# not 2.0, the one version of the workbook layout this reader knows.
+messages$importUnsupportedSchemaVersion <- function(path, version) {
+  cliBullets(
+    "x" = "The {.code schemaVersion} row of {.file {path}} has the value \\
+    {.val {version}}, but this version of esqlabsR reads workbooks of \\
+    {.code schemaVersion} {.code 2.0}.",
+    "i" = "Set the Value of the {.code schemaVersion} row to {.code 2.0}."
+  )
+}
+
 # Raised by `.warnUnreadSheets()`. A sheet name is free text, so the entry is
 # built with `cliBullets()`, which escapes its braces.
 messages$importUnreadSheets <- function(file, sheets, readSheet) {

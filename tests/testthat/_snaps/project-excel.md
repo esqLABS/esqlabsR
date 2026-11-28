@@ -130,6 +130,27 @@
       x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
       i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
 
+# importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+      i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x The `schemaVersion` row of '<tmp-path>' has the value "3.1", but this version of esqlabsR reads workbooks of `schemaVersion` `2.0`.
+      i Set the Value of the `schemaVersion` row to `2.0`.
+
 # importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read
 
     Code

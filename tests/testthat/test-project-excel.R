@@ -1093,6 +1093,32 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
   work
 }
 
+# A `2.0` typed into a General cell of Excel is stored as the number 2 and reads
+# back as "2", so that spelling is the version 2.0. A blank Value is a missing
+# row, and any other value is a layout the import does not know.
+test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values", {
+  projectDir <- .excelFixtureWithProperty("schemaVersion", "2")
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+  expect_identical(jsonlite::read_json(jsonPath)$schemaVersion, "2.0")
+
+  for (value in c("", "3.1")) {
+    projectDir <- .excelFixtureWithProperty("schemaVersion", value)
+    expect_snapshot(
+      importProjectFromExcel(
+        file.path(projectDir, "ProjectConfiguration.xlsx"),
+        outputDir = withr::local_tempdir(),
+        silent = TRUE
+      ),
+      error = TRUE,
+      transform = .redactTmpDir
+    )
+  }
+})
+
 test_that("importProjectFromExcel aborts on a configurationsFolder that escapes the project", {
   # Absolute escape.
   workAbs <- .excelFixtureWithProperty("configurationsFolder", "/etc")

@@ -445,3 +445,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 13:35: The importProjectFromExcel() help, the project-model article, REFACTORING.md and NEWS describe the import as reading the v6 layout only, with esqlabsR 5 projects converted by convertProjectToV6(), and NEWS lists ProjectConfiguration() as removed. (#1423)
 - 2026-11-28 13:51: Regenerated the importProjectFromExcel() and Project help pages. (#1423)
 - 2026-11-28 14:22: The unread-sheets warning counts several sheets correctly and names the workbook by its full path. (#1423)
+- 2026-11-28 14:24: The Excel import reads a schemaVersion of 2 as 2.0, treats a blank one as missing, and refuses any other value naming the workbook. (#1423)

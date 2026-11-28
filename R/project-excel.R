@@ -415,10 +415,21 @@ importProjectFromExcel <- function(
   # The v6 layout states its schema version; a workbook without it is in the
   # esqlabsR 5 layout (or a hand-built one missing the row), which this reader
   # does not read.
+  # A blank Value counts as a missing row. Excel stores a `2.0` typed into a
+  # General cell as the number 2, which reads back as "2", so any spelling of
+  # the number 2 is the version `2.0`; any other value names a layout this
+  # reader does not know.
   schemaVersion <- prop("schemaVersion")
-  if (is.null(schemaVersion)) {
+  if (is.null(schemaVersion) || !nzchar(trimws(schemaVersion))) {
     cli::cli_abort(messages$importNotV6Workbook(projectConfigPath))
   }
+  if (!identical(suppressWarnings(as.numeric(schemaVersion)), 2)) {
+    cli::cli_abort(messages$importUnsupportedSchemaVersion(
+      projectConfigPath,
+      schemaVersion
+    ))
+  }
+  schemaVersion <- "2.0"
 
   # Read before any section, so an invalid setting aborts the read before
   # anything else is reported about the workbooks.
