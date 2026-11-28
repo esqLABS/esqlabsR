@@ -453,3 +453,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:33: The fixture copier is .copyExcelFixture(), the converter tests' legacy-project helper uses it, and localExcelProjectDir() says why its folder keeps the TestProjectExcel name. (#1423)
 - 2026-11-28 14:33: The esqlabsR 5 legacy fixture's generator and README name it as the convertProjectToV6() test input and the helper that copies it. (#1423)
 - 2026-11-28 14:36: Small tidy-ups: the no-project message names the esqlabsR 6 layout, the importProjectFromExcel() help states the schemaVersion row plainly, two lifecycle comments are reflowed, the twin generator stops on a failed copy, and .parseExcelPIRows() drops an unused argument. (#1423)
+- 2026-11-28 14:38: The plotConfiguration and plotGrids sheets are read by one .parseExcelPlotRecords() helper. (#1423)

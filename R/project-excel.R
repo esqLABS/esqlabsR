@@ -2664,26 +2664,11 @@ projectStatus <- function(project, silent = FALSE) {
     }
     df
   }
-  # The sheet's id column (`plotId` / `plotGridId`) becomes the record's `id`,
-  # placed where the column sits; every other filled cell keeps its column name.
-  rowToFields <- function(df, i, idColumn) {
-    fields <- list()
-    for (col in names(df)) {
-      val <- .naToNull(df[[col]][[i]])
-      if (is.null(val)) {
-        next
-      }
-      field <- if (col == idColumn) "id" else col
-      fields[[field]] <- .plotFieldValue(field, val)
-    }
-    fields
-  }
-
-  plotConfiguration <- .parseExcelPlotSheet(
+  plotConfiguration <- .parseExcelPlotRecords(
     readSheet("plotConfiguration"),
-    rowToFields
+    "plotId"
   )
-  plotGrids <- .parseExcelPlotGridSheet(readSheet("plotGrids"), rowToFields)
+  plotGrids <- .parseExcelPlotRecords(readSheet("plotGrids"), "plotGridId")
   .warnDuplicatePlotIds(plotConfiguration, "plotConfiguration")
   .warnDuplicatePlotIds(plotGrids, "plotGrids")
 
@@ -2826,45 +2811,41 @@ projectStatus <- function(project, silent = FALSE) {
   unname(grouped)
 }
 
+# One record per row of a `plotConfiguration` or `plotGrids` sheet. The sheet's
+# id column (`plotId` / `plotGridId`) becomes the record's `id`, placed where the
+# column sits; every other filled cell keeps its column name. A row with no id
+# is dropped.
+#
 # @keywords internal
 # @noRd
-.parseExcelPlotSheet <- function(df, rowToFields) {
+.parseExcelPlotRecords <- function(df, idColumn) {
   if (is.null(df)) {
     return(list())
   }
   records <- list()
   for (i in seq_len(nrow(df))) {
-    fields <- rowToFields(df, i, idColumn = "plotId")
+    fields <- list()
+    for (col in names(df)) {
+      val <- .naToNull(df[[col]][[i]])
+      if (is.null(val)) {
+        next
+      }
+      field <- if (col == idColumn) "id" else col
+      fields[[field]] <- .plotFieldValue(field, val)
+    }
     if (is.null(fields$id)) {
       next
     }
-    records[[length(records) + 1L]] <- fields
-  }
-  records
-}
-
-# @keywords internal
-# @noRd
-.parseExcelPlotGridSheet <- function(df, rowToFields) {
-  if (is.null(df)) {
-    return(list())
-  }
-  records <- list()
-  for (i in seq_len(nrow(df))) {
-    fields <- rowToFields(df, i, idColumn = "plotGridId")
     # A grid's membership is a multi-value cell, so decode it with the Excel
     # comma-list convention (`"A", "B, with comma"` as well as the backslash
     # escaping this package writes) and re-encode it into the single escaped
     # string the `plots` JSON key holds. Reading it with `.splitPlotIDs()`
     # instead would keep a quoted cell's `"` characters, which canonicalization
     # then turns into `_`, so every member of a quoted grid dangles.
-    if (!is.null(fields$plots)) {
+    if (idColumn == "plotGridId" && !is.null(fields$plots)) {
       fields$plots <- .joinPlotIDs(
         .parseCommaListToArray(as.character(fields$plots))
       )
-    }
-    if (is.null(fields$id)) {
-      next
     }
     records[[length(records) + 1L]] <- fields
   }
