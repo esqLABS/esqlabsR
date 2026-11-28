@@ -1430,14 +1430,3 @@ Project <- R6::R6Class(
     }
   )
 )
-
-#' @rdname Project
-#' @usage NULL
-#' @export
-ProjectConfiguration <- function(
-  projectConfigurationFilePath = character(),
-  ...
-) {
-  lifecycle::deprecate_warn("6.0.0", "ProjectConfiguration()", "Project$new()")
-  Project$new(projectFilePath = projectConfigurationFilePath)
-}

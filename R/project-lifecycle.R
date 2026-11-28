@@ -107,8 +107,7 @@ loadProject <- function(path = ".") {
 #
 # Everything this aborts on is a property of the file, not of the call that
 # opened it, and the path is reached from several entrypoints (`loadProject()`,
-# `Project$new()`, `ProjectConfiguration()`). Attribute
-# those aborts to no function at all rather than to this helper, whose name
+# `Project$new()`). Attribute those aborts to no function at all rather than to this helper, whose name
 # means nothing to the reader.
 #
 # @keywords internal
@@ -134,9 +133,8 @@ loadProject <- function(path = ".") {
     # cannot express: it is not a malformed project of the current format, it
     # is an esqlabsR 5 project whose Excel files have to be restored and
     # imported. Say how rather than reporting a missing schema version. Every
-    # entrypoint that opens a project file (`loadProject()`, `Project$new()`,
-    # the deprecated `ProjectConfiguration()`) reads it through here, so the
-    # one guard covers all of them.
+    # entrypoint that opens a project file (`loadProject()`, `Project$new()`)
+    # reads it through here, so the one guard covers all of them.
     if (.isLegacySnapshot(jsonData)) {
       cli::cli_abort(messages$legacySnapshotNotLoadable(jsonPath))
     }
@@ -461,7 +459,7 @@ isProjectInitialized <- function(destination = ".") {
 .resolveProjectContainerPath <- function(path) {
   # What this aborts on is a property of the path, not of the call that passed
   # it, and the path arrives from several entrypoints (`loadProject()`,
-  # `Project$new()`, `ProjectConfiguration()`). Attribute the abort to no
+  # `Project$new()`). Attribute the abort to no
   # function at all rather than to this helper, whose name means nothing to the
   # reader, exactly as `.loadProjectTree()` does.
   rlang::local_error_call(NULL)
