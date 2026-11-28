@@ -374,6 +374,19 @@ messages$importUncopiedAssetFiles <- function(files) {
   )
 }
 
+# Raised by `.parseExcelObservedData()`: the data workbook is read from
+# `dataFolder`, so a `dataFile` climbing out of it names a file the project
+# cannot reach. The data folder itself may be anywhere a `${VAR}` points, so the
+# message names the folder boundary, not the project's.
+messages$importDataFileOutsideDataFolder <- function(dataFile) {
+  cliBullets(
+    "x" = "{.field dataFile} {.val {dataFile}} points outside \\
+    {.field dataFolder}.",
+    "i" = "The data file is read from {.field dataFolder}. Move the file into \\
+    that folder, or point {.field dataFolder} at the folder that holds it."
+  )
+}
+
 messages$importSkippedObservedData <- function(dataFile) {
   cliBullets(
     "!" = "The configured data file {.file {dataFile}} was not found, so no \\
@@ -411,33 +424,6 @@ messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
 # project folder" would describe a state that already holds. Neither message
 # names the offending path: it is absolute in the `dataFolder` case, so quoting
 # it would put the user's account name in the output.
-
-messages$importSkippedOutOfProjectDataFolder <- function() {
-  cliBullets(
-    "!" = "{.field dataFolder} points outside the project folder, so no \\
-    observed data was imported.",
-    "i" = "Data kept outside the project (a synced drive shared between \\
-    projects) is named with a {.code ${{VAR}}} environment variable, which \\
-    resolves from wherever the project is opened. Set one, or copy the data \\
-    under the project folder, then import again.",
-    "i" = "Any plot or parameter-identification mapping that references \\
-    observed data will not resolve, and {.fn validateProject} will report it, \\
-    until then."
-  )
-}
-
-messages$importSkippedOutOfProjectDataFile <- function() {
-  cliBullets(
-    "!" = "{.field dataFile} points outside {.field dataFolder}, so no \\
-    observed data was imported.",
-    "i" = "The loader resolves {.field dataFile} under {.field dataFolder}. \\
-    Move the file under that folder, or point {.field dataFolder} at the \\
-    folder that holds it, then import again.",
-    "i" = "Any plot or parameter-identification mapping that references \\
-    observed data will not resolve, and {.fn validateProject} will report it, \\
-    until then."
-  )
-}
 
 messages$importMissingWorkbooks <- function(files) {
   # Unglued: a workbook filename comes from the property sheet, so it is free text.

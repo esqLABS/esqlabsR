@@ -158,6 +158,36 @@
       x The "Demographics" sheet is missing required columns: PopulationName and population.
       i Add them to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
+# importProjectFromExcel aborts on a dataFolder or dataFile outside the project
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFolder "/srv/shared/Data" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFolder "../Data" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
+      i The data file is read from dataFolder. Move the file into that folder, or point dataFolder at the folder that holds it.
+
 # importProjectFromExcel aborts when two ids canonicalize to the same value
 
     Code

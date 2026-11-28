@@ -1491,39 +1491,30 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
   expect_null(result$observedData)
 })
 
-# An absolute `dataFolder` pointing at a synced drive is common in real 5.x
-# projects. It leaves the data unavailable to the imported project, which is the
-# missing-data-file situation from the user's point of view, so it is reported
-# and skipped rather than aborting the whole migration (#1182).
-test_that(".parseExcelObservedData warns and skips an out-of-project dataFolder", {
-  work <- withr::local_tempdir()
-  shared <- withr::local_tempdir()
-  .writeExcel(
-    list(Sheet1 = data.frame(x = 1)),
-    file.path(shared, "Values.xlsx")
-  )
-
-  for (folder in c(shared, "../elsewhere")) {
-    prop <- function(name) {
-      switch(name, dataFile = "Values.xlsx", dataFolder = folder, NULL)
-    }
-    expect_warning(
-      result <- .parseExcelObservedData(list(), prop, work),
-      "points outside the project folder"
+# The observed data a project reads stays inside the project folder, like every
+# other folder and file the property sheet names; data kept elsewhere is named
+# through a `${VAR}` folder (next test). A `dataFolder` outside the project, or a
+# `dataFile` that climbs out of its `dataFolder`, stops the import naming the
+# field, before anything is written.
+test_that("importProjectFromExcel aborts on a dataFolder or dataFile outside the project", {
+  for (setting in list(
+    c("dataFolder", "/srv/shared/Data"),
+    c("dataFolder", "../Data"),
+    c("dataFile", "../TestProject_TimeValuesData.xlsx")
+  )) {
+    projectDir <- .excelFixtureWithProperty(setting[[1]], setting[[2]])
+    outputDir <- withr::local_tempdir()
+    expect_snapshot(
+      importProjectFromExcel(
+        file.path(projectDir, "ProjectConfiguration.xlsx"),
+        outputDir = outputDir,
+        silent = TRUE
+      ),
+      error = TRUE,
+      transform = .redactTmpDir
     )
-    expect_null(result$observedData)
+    expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
   }
-
-  # The path is absolute by definition here, so echoing it would put the user's
-  # account name in the message.
-  prop <- function(name) {
-    switch(name, dataFile = "Values.xlsx", dataFolder = shared, NULL)
-  }
-  warning <- tryCatch(
-    .parseExcelObservedData(list(), prop, work),
-    warning = function(w) conditionMessage(w)
-  )
-  expect_false(grepl(shared, warning, fixed = TRUE))
 })
 
 # `${VAR}` is the sanctioned way to keep the data outside the project, so it is
@@ -1549,66 +1540,6 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
   expect_silent(result <- .parseExcelObservedData(list(), prop, work))
   expect_named(result$observedData, "values")
   expect_identical(result$observedData[[1]]$sheets, list("Sheet1"))
-})
-
-# A `dataFile` that climbs out of its `dataFolder` is the same situation one
-# level down, and gets the same warn-and-skip (#1182). It names the boundary it
-# actually crossed: such a file is usually still inside the project, so saying
-# "outside the project folder" would be untrue and its remedy a no-op.
-test_that(".parseExcelObservedData warns and skips a dataFile outside dataFolder", {
-  prop <- function(name) {
-    switch(name, dataFile = "../Values.xlsx", dataFolder = "Data", NULL)
-  }
-  expect_warning(
-    result <- .parseExcelObservedData(
-      list(),
-      prop,
-      testthat::test_path("data", "TestProjectExcelV6")
-    ),
-    "dataFile.+points outside.+dataFolder"
-  )
-  expect_null(result$observedData)
-
-  warning <- tryCatch(
-    .parseExcelObservedData(
-      list(),
-      prop,
-      testthat::test_path("data", "TestProjectExcelV6")
-    ),
-    warning = function(w) conditionMessage(w)
-  )
-  expect_false(grepl("outside the project folder", warning, fixed = TRUE))
-})
-
-# The whole point of the downgrade: a project whose data sits on a synced drive
-# migrates unattended. The value stays in `filePaths` as the workbook spells it,
-# and the imported project loads, because nothing reads the folder once no
-# observed data was imported (#1182).
-test_that("an absolute dataFolder no longer blocks the import", {
-  projectDir <- localExcelProjectDir()
-  configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
-
-  shared <- withr::local_tempdir()
-  file.copy(
-    list.files(file.path(projectDir, "Data"), full.names = TRUE),
-    shared
-  )
-  props <- readExcel(configPath)
-  props$Value[props$Property == "dataFolder"] <- shared
-  .writeExcel(props, configPath)
-
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    configPath,
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  expect_length(project$definitions$observedData, 0L)
-  expect_identical(
-    jsonlite::fromJSON(jsonPath, simplifyVector = FALSE)$filePaths$dataFolder,
-    shared
-  )
 })
 
 # A parameter workbook routinely carries a notes, organ-list, or fit-bounds

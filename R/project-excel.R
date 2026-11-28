@@ -2331,29 +2331,6 @@ projectStatus <- function(project, silent = FALSE) {
   )
 }
 
-#' Report an unreachable observed-data path and import no observed data
-#'
-#' Carries the same condition class as the missing-data-file warning, so a
-#' caller can handle both skipped-observed-data cases with one handler.
-#'
-#' @param fieldName Which boundary was crossed: `"dataFolder"` (outside the
-#'   project) or `"dataFile"` (outside the data folder).
-#' @param jsonData The accumulating project JSON list, returned unchanged.
-#' @returns `jsonData`.
-#' @keywords internal
-#' @noRd
-.skipOutOfProjectObservedData <- function(fieldName, jsonData) {
-  cli::cli_warn(
-    switch(
-      fieldName,
-      dataFolder = messages$importSkippedOutOfProjectDataFolder(),
-      dataFile = messages$importSkippedOutOfProjectDataFile()
-    ),
-    class = "esqlabsR_importSkippedObservedData"
-  )
-  jsonData
-}
-
 #' Reify the project's experimental-data file as an observed-data definition
 #'
 #' The project configuration records a single `dataFile` under `dataFolder`
@@ -2362,11 +2339,11 @@ projectStatus <- function(project, silent = FALSE) {
 #' workbook's sheets, so a plot or PI mapping that references observed data has
 #' something to resolve against. `file` and `importerConfiguration` are stored as
 #' basenames; the loader resolves them under `dataFolder`. A no-op when no
-#' `dataFile` is configured, or its workbook is absent, or `dataFolder` /
-#' `dataFile` points outside the project (with a warning in the latter two
-#' cases, since data the imported project cannot reach is a migration gap the
-#' user should see). A `dataFolder` naming a `${VAR}` is the sanctioned way to
-#' keep the data outside the project, so it is expanded and imported normally.
+#' `dataFile` is configured, or (with a warning) when its workbook is absent. A
+#' `dataFolder` outside the project, or a `dataFile` outside `dataFolder`,
+#' aborts naming the field. A `dataFolder` naming a `${VAR}` is the sanctioned
+#' way to keep the data outside the project, so it is expanded and imported
+#' normally.
 #'
 #' @param jsonData The accumulating project JSON list.
 #' @param prop The `Property -> Value` lookup closure from the importer.
@@ -2376,10 +2353,17 @@ projectStatus <- function(project, silent = FALSE) {
 #'   expands to one is anchored here rather than at the Excel source, matching
 #'   how the loader (`Project$.resolveWorkingFolder()`) will resolve the very
 #'   same stored value.
+#' @param .call The call an out-of-project path is reported against.
 #' @returns `jsonData` with an `observedData` section added when applicable.
 #' @keywords internal
 #' @noRd
-.parseExcelObservedData <- function(jsonData, prop, pcDir, projectDir = pcDir) {
+.parseExcelObservedData <- function(
+  jsonData,
+  prop,
+  pcDir,
+  projectDir = pcDir,
+  .call = rlang::caller_env()
+) {
   dataFile <- prop("dataFile")
   if (is.null(dataFile) || is.na(dataFile) || dataFile == "") {
     return(jsonData)
@@ -2399,18 +2383,18 @@ projectStatus <- function(project, silent = FALSE) {
       file.path(projectDir, expanded)
     }
   } else if (.pathEscapesRoot(dataFolderRaw, pcDir)) {
-    # An out-of-project `dataFolder` (typically a 5.x project whose observed
-    # data was shared through a synced drive) leaves the data unavailable to the
-    # new project, which is the missing-data-file situation from the user's
-    # point of view, so it is reported and skipped rather than aborting a
-    # migration that has nothing else wrong with it. This is a read path only;
-    # a path the project writes to is still contained.
-    return(.skipOutOfProjectObservedData("dataFolder", jsonData))
+    cli::cli_abort(
+      messages$projectPathEscapesRoot("dataFolder", dataFolderRaw, pcDir),
+      call = .call
+    )
   } else {
     .resolveProjectPath(dataFolderRaw, pcDir, "dataFolder")
   }
   if (.pathEscapesRoot(dataFile, dataFolder)) {
-    return(.skipOutOfProjectObservedData("dataFile", jsonData))
+    cli::cli_abort(
+      messages$importDataFileOutsideDataFolder(dataFile),
+      call = .call
+    )
   }
   dataFilePath <- .absoluteAgainstRoot(
     dataFile,
