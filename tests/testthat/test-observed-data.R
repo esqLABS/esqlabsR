@@ -87,8 +87,15 @@ test_that("loadObservedData warns on orphan programmatic sentinels (no in-memory
   # back it (DataSets do not survive a JSON round-trip). loadObservedData warns
   # that the source resolved to nothing and returns an empty result;
   # addObservedData is the supported path for re-attaching the runtime DataSet.
-  expect_snapshot(result <- loadObservedData(project))
+  # The warning fires once per session, so it is caught once here and its text
+  # is recorded below; the checks before the snapshot also run on CRAN, where
+  # snapshots are skipped.
+  warning <- expect_warning(
+    result <- loadObservedData(project),
+    "resolved to no data"
+  )
   expect_length(result, 0L)
+  expect_snapshot(writeLines(conditionMessage(warning)))
 })
 
 test_that("loadObservedData errors when excel entry is missing required fields", {
@@ -744,8 +751,11 @@ test_that("loadObservedData of selected sources leaves the data-set names alone"
   suppressMessages(addObservedData(project, digitizedPlasmaDataSet()))
   allNames <- getObservedDataNames(project)
   expect_identical(allNames, c(testObservedDataId, "Digitized plasma"))
+  # A full load caches the names read from files.
+  expect_identical(seam$.observedDataNamesCache, testObservedDataId)
   loadObservedData(project, sources = "digitized_plasma")
-  expect_identical(seam$.observedDataNamesCache, allNames)
+  expect_identical(seam$.observedDataNamesCache, testObservedDataId)
+  expect_identical(getObservedDataNames(project), allNames)
 })
 
 test_that("loadObservedData warns only about a selected programmatic source with no data", {
@@ -1416,6 +1426,40 @@ test_that("a config entry cannot overwrite a live programmatic source", {
   expect_true("prog_src" %in% getObservedDataNames(project))
 })
 
+test_that("a config entry cannot overwrite a source a failed save left holding its DataSet", {
+  # The save wrote the PKML and rewrote the entry as a `pkml` source, then
+  # aborted, so the DataSet is still held under the source id.
+  project <- testProject()
+  state <- .projectSeam(project)
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  suppressMessages(addObservedData(project, trial, id = "trial"))
+  .persistProgrammaticObservedData(project, state)
+
+  expect_error(
+    addObservedData(
+      project,
+      list(type = "pkml", file = "trial_rerun.pkml"),
+      id = "trial",
+      overwrite = TRUE
+    ),
+    "cannot be overwritten with a configuration entry"
+  )
+  expect_identical(
+    project$definitions$observedData[["trial"]]$file,
+    "trial.pkml"
+  )
+  expect_identical(state$.programmaticDataSets, list(trial = trial))
+
+  # A file source holding no DataSet is still replaced by another file source.
+  addObservedData(project, list(type = "pkml", file = "cohort_b.pkml"))
+  expect_no_error(addObservedData(
+    project,
+    list(type = "pkml", file = "sub/cohort_b.pkml"),
+    overwrite = TRUE
+  ))
+})
+
 # Neither PKML file exists: the clash is found without reading.
 test_that("a DataSet clashes with the id of another source", {
   project <- testProject()
@@ -1763,6 +1807,29 @@ test_that("an observed-data record without an id in a project file aborts the lo
   }
 })
 
+test_that("two observed-data records with one id in a project file abort the load", {
+  tmp <- withr::local_tempfile(fileext = ".json")
+  jsonlite::write_json(
+    list(
+      schemaVersion = "2.0",
+      filePaths = list(dataFolder = "."),
+      outputPaths = structure(list(), names = character(0)),
+      scenarios = list(),
+      observedData = list(
+        list(id = "laskin_iv", type = "pkml", file = "laskin_iv.pkml"),
+        list(id = "laskin_iv", type = "pkml", file = "laskin_iv_rerun.pkml"),
+        list(id = "laskin_po", type = "pkml", file = "laskin_po.pkml")
+      )
+    ),
+    tmp,
+    auto_unbox = TRUE,
+    null = "null"
+  )
+
+  expect_error(loadProject(tmp), "laskin_iv")
+  expect_snapshot(loadProject(tmp), error = TRUE)
+})
+
 test_that("an inline project file stores observed data as an array of records with ids", {
   project <- testProject()
   suppressMessages(addObservedData(
@@ -1924,6 +1991,60 @@ test_that("a DataSet overwrite replaces the session DataSet and its name", {
   expect_identical(
     getObservedDataNames(project),
     c(testObservedDataId, "Cohort B, corrected")
+  )
+})
+
+test_that("the data-set names follow a session DataSet renamed after the add", {
+  project <- testProject()
+  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
+  plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  suppressMessages(addObservedData(project, plasma, id = "plasma"))
+  getObservedDataNames(project)
+  plasma$name <- "Plasma cohort A, corrected"
+
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "Plasma cohort A, corrected")
+  )
+  # The name the DataSet gave up is free again, and its new name is taken.
+  rerun <- ospsuite::DataSet$new(name = "Plasma cohort A")
+  rerun$setValues(xValues = c(0, 1), yValues = c(3, 4))
+  expect_no_error(suppressMessages(
+    addObservedData(project, rerun, id = "plasma_rerun")
+  ))
+  expect_error(
+    addObservedData(
+      project,
+      ospsuite::DataSet$new(name = "Plasma cohort A, corrected"),
+      id = "plasma_corrected"
+    ),
+    "already provides a data set named"
+  )
+})
+
+test_that("a DataSet overwrite is refused when another session DataSet has its name", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  cohortA <- ospsuite::DataSet$new(name = "Cohort A")
+  cohortA$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  cohortB <- ospsuite::DataSet$new(name = "Cohort B")
+  cohortB$setValues(xValues = c(0, 1), yValues = c(3, 4))
+  suppressMessages({
+    addObservedData(project, cohortA, id = "cohort_a")
+    addObservedData(project, cohortB, id = "cohort_b")
+  })
+  getObservedDataNames(project)
+  cohortB$name <- "Cohort A"
+  rerun <- ospsuite::DataSet$new(name = "Cohort A")
+  rerun$setValues(xValues = c(0, 1), yValues = c(5, 6))
+
+  expect_error(
+    addObservedData(project, rerun, id = "cohort_a", overwrite = TRUE),
+    "already provides a data set named"
+  )
+  expect_identical(
+    state$.programmaticDataSets,
+    list(cohort_a = cohortA, cohort_b = cohortB)
   )
 })
 

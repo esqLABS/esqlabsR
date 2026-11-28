@@ -288,6 +288,9 @@ loadObservedData <- function(project, sources = NULL) {
       allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
     }
   }
+  # The cache keeps only the names read from files: a session DataSet can be
+  # renamed at any time, so its name is always read from the DataSet itself.
+  fileDataSetNames <- names(allDataSets)
   # Merge the DataSets this session added, under their own names.
   allDataSets <- .mergeObservedDataSets(
     allDataSets,
@@ -327,7 +330,7 @@ loadObservedData <- function(project, sources = NULL) {
   }
   # The names of a subset are not the project's names.
   if (is.null(sources)) {
-    private$.observedDataNamesCache <- names(allDataSets)
+    private$.observedDataNamesCache <- fileDataSetNames %||% character(0)
   }
   allDataSets
 }
@@ -420,12 +423,21 @@ getObservedDataNames <- function(project) {
 # @noRd
 .getObservedDataNames_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  if (!is.null(private$.observedDataNamesCache)) {
-    return(private$.observedDataNamesCache)
+  if (is.null(private$.observedDataNamesCache)) {
+    # Reentrant call: pass the attribution call on rather than re-resolving it.
+    .loadObservedData_impl(self, private, .call = .call)
   }
-  # Reentrant call: pass the attribution call on rather than re-resolving it.
-  .loadObservedData_impl(self, private, .call = .call)
-  private$.observedDataNamesCache %||% character(0)
+  # The cache holds the names read from files; the names of the session's
+  # DataSets are read from the DataSets, in the order a load returns them.
+  c(
+    private$.observedDataNamesCache %||% character(0),
+    vapply(
+      private$.programmaticDataSets,
+      \(ds) ds$name,
+      character(1),
+      USE.NAMES = FALSE
+    )
+  )
 }
 
 # Public CRUD: observedData ----
@@ -451,10 +463,11 @@ getObservedDataNames <- function(project) {
 #' definition id, it is lowercased and made a safe file name, so
 #' `"Laskin 1982.xlsx"` gives the id `laskin_1982`. An id you give warns when
 #' that changes it. The source stores its id, so
-#' `project$definitions$observedData[[id]]` reads it, and a source read that
-#' way, changed and passed back with `overwrite = TRUE` replaces itself. A
-#' `dataCombined` entry refers to the name of a data set inside the source,
-#' not to this id.
+#' `project$definitions$observedData[[id]]` reads it. An `excel` or `pkml`
+#' source read that way, changed and passed back with `overwrite = TRUE`
+#' replaces itself. To replace a `DataSet` added in the session, pass the new
+#' `DataSet` itself with the same `id` and `overwrite = TRUE`. A `dataCombined`
+#' entry refers to the name of a data set inside the source, not to this id.
 #'
 #' @details
 #' A `DataSet` is stored as a `type = "programmatic"` source, and its data
@@ -466,11 +479,13 @@ getObservedDataNames <- function(project) {
 #' Two files with the same name, such as `data.xlsx` and `data.pkml`, give the
 #' same id, so the second is refused. Give it another `id`.
 #'
-#' Adding a `DataSet` reads no source. Its name is refused at once when the
-#' project already knows it, for example from a `DataSet` added or saved
-#' earlier, also with `overwrite = TRUE`. A clash with a data set inside an
-#' Excel or PKML source that has not been loaded yet stops the next
-#' [loadObservedData()] with an error naming the duplicate. Then remove the
+#' Adding a `DataSet` reads no source. Its name is refused at once when
+#' another source of the project already has it, for example a `DataSet`
+#' added or saved earlier, also with `overwrite = TRUE`. The name of the
+#' `DataSet` that `overwrite = TRUE` replaces is free for its replacement. A
+#' clash with a data set inside an Excel or PKML source that has not been
+#' loaded yet stops the next [loadObservedData()] with an error naming the
+#' duplicate. Then remove the
 #' `DataSet`'s source with [removeObservedData()], rename the `DataSet`, and
 #' add it again.
 #'
@@ -554,19 +569,19 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
       cli::cli_abort(messages$observedDataNotReplaceableByDataSet(id))
     }
     name <- entry$name
-    store <- private$.programmaticDataSets
-    # The DataSet this one replaces, when it is held in the session, takes its
-    # name with it.
-    replacedName <- if (replacing) store[[id]]$name
-    # Check only the names known without reading a source: the names cache, when
-    # a lookup has filled it, and the session's DataSets. Reading the sources
-    # would import every file and stop on any unreadable one. A clash with a
-    # name inside a source not read yet aborts the next load instead
-    # (`.mergeObservedDataSets()`).
+    # Check only the names known without reading a source: the names cache of
+    # the file sources, when a lookup has filled it, and the session's
+    # DataSets. Reading the sources would import every file and stop on any
+    # unreadable one. A clash with a name inside a source not read yet aborts
+    # the next load instead (`.mergeObservedDataSets()`). The DataSet this one
+    # replaces is left out by its id, so its name is free for its replacement
+    # but stays taken when another DataSet has it too.
     namesCache <- private$.observedDataNamesCache
-    knownNames <- setdiff(
-      union(namesCache, vapply(store, \(ds) ds$name, character(1))),
-      replacedName
+    otherDataSets <- private$.programmaticDataSets
+    otherDataSets[[id]] <- NULL
+    knownNames <- c(
+      namesCache,
+      vapply(otherDataSets, \(ds) ds$name, character(1), USE.NAMES = FALSE)
     )
     if (name %in% knownNames) {
       cli::cli_abort(messages$observedDataSetNameExists(name))
@@ -595,15 +610,9 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     private$.setSection("observedData", observedData)
     private$.programmaticDataSets[[id]] <- entry
     # The observedData setter resets the names cache, so restore it after the
-    # write when it was filled, with the replaced DataSet's name swapped for
-    # this one's. An unfilled cache stays unfilled: the next lookup reads every
-    # source.
-    if (!is.null(namesCache)) {
-      private$.observedDataNamesCache <- union(
-        setdiff(namesCache, replacedName),
-        name
-      )
-    }
+    # write: adding a DataSet changes no file source. An unfilled cache stays
+    # unfilled: the next lookup reads every source.
+    private$.observedDataNamesCache <- namesCache
     cli::cli_inform(messages$observedDataProgrammaticAdded(
       name,
       id,
@@ -612,11 +621,16 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     return(invisible(self))
   }
 
-  if (replacing && identical(sources[[idx]]$type, "programmatic")) {
+  if (
+    replacing &&
+      (identical(sources[[idx]]$type, "programmatic") ||
+        id %in% names(private$.programmaticDataSets))
+  ) {
     # Replacing a programmatic sentinel in place would strand its `DataSet` in
     # the runtime store: nothing would write it at save and nothing would warn
-    # that it vanished. Refuse, as the mirror case (a `DataSet` replacing a
-    # file source) does.
+    # that it vanished. The same holds for a source a failed save has already
+    # rewritten as `pkml` while its DataSet is still held. Refuse, as the mirror
+    # case (a `DataSet` replacing a file source) does.
     cli::cli_abort(messages$observedDataNotReplaceableByEntry(id))
   }
   # The data-set names inside a config source are known only by reading it, so
