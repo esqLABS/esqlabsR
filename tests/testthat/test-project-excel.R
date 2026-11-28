@@ -3207,7 +3207,7 @@ test_that("the imported observed-data declaration carries a canonicalized id", {
 
   expect_identical(entry$id, "testproject_timevaluesdata")
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(imported$projectDir, "definitions", "observed-data")),
     "testproject_timevaluesdata.json"
   )
   # And the id is the handle `removeObservedData()` matches on.
@@ -3238,7 +3238,7 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
     "my_data__v2"
   )
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(imported$projectDir, "definitions", "observed-data")),
     "my_data__v2.json"
   )
   # The stored `file` is untouched: it is a path the loader resolves under the
@@ -3346,7 +3346,7 @@ test_that("a freshly exported workbook reports an imported project as in sync", 
   imported <- importLegacyExcelProject(projectDir)
   suppressMessages(exportProjectToExcel(
     imported$project,
-    outputDir = imported$outputDir,
+    outputDir = imported$projectDir,
     overwrite = TRUE,
     silent = TRUE
   ))
@@ -3484,17 +3484,17 @@ test_that("the populations CSV folder travels with an imported project", {
 
   # The sibling asset folders travelled.
   expect_true(dir.exists(file.path(
-    imported$outputDir,
+    imported$projectDir,
     "Models",
     "Simulations"
   )))
-  expect_true(dir.exists(file.path(imported$outputDir, "Data")))
+  expect_true(dir.exists(file.path(imported$projectDir, "Data")))
 
   # So did the populations folder, keeping the layout it was authored in.
   expect_true(dir.exists(
-    file.path(imported$outputDir, "Configurations", "PopulationsCSV")
+    file.path(imported$projectDir, "Configurations", "PopulationsCSV")
   ))
-  expect_false(dir.exists(file.path(imported$outputDir, "PopulationsCSV")))
+  expect_false(dir.exists(file.path(imported$projectDir, "PopulationsCSV")))
 
   # And the folder the project resolves is the one the csv file was copied into.
   expect_true(file.exists(file.path(
@@ -3672,7 +3672,7 @@ test_that("an id containing a no-break space canonicalizes into a plain filename
 
   # So the definition filenames carry no invisible at all.
   files <- list.files(file.path(
-    imported$outputDir,
+    imported$projectDir,
     "definitions",
     "output-paths"
   ))

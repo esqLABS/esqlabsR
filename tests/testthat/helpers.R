@@ -290,8 +290,9 @@ importAssetLines <- function(expr) {
 
 #' Export a project to Excel and read it back, returning the re-imported one.
 #'
-#' The two temporary directories (the workbook set, and the JSON project built
-#' from it) are removed when the calling test finishes.
+#' The workbooks are written to a temporary directory and imported there, so
+#' the JSON project lands beside them. The directory is removed when the calling
+#' test finishes.
 #'
 #' The workbook set is written to a scratch directory, so the data folder the
 #' exported `dataFile` names is not beside it and the re-import reports the data
@@ -301,13 +302,11 @@ importAssetLines <- function(expr) {
 #' left to surface. Two tests assert them directly rather than calling this
 #' helper.
 excelRoundTrip <- function(project, envir = parent.frame()) {
-  excelOut <- withr::local_tempdir(.local_envir = envir)
-  exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  jsonOut <- withr::local_tempdir(.local_envir = envir)
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  exportProjectToExcel(project, outputDir = projectDir, silent = TRUE)
   .muffleRoundTripDataWarnings({
     reimportedJson <- importProjectFromExcel(
-      file.path(excelOut, "Project.xlsx"),
-      outputDir = jsonOut,
+      file.path(projectDir, "Project.xlsx"),
       silent = TRUE
     )
     loadProject(reimportedJson)
@@ -430,12 +429,12 @@ editWorkbookSheets <- function(path, edit) {
   invisible(path)
 }
 
-#' Import a copied legacy Excel project and load the result.
+#' Import a copied legacy Excel project in its own folder and load the result.
 #'
 #' @returns A list of
 #'   - `project`: the loaded `Project`.
-#'   - `outputDir`: where the JSON project was written (removed when the calling
-#'     test finishes), for assertions about which asset folders travelled.
+#'   - `projectDir`: the folder the JSON project was written to, which is
+#'     `projectDir` itself.
 #'   - `warnings`: every warning message the import raised.
 #'
 #' The warnings are collected rather than suppressed because most of what these
@@ -445,13 +444,7 @@ editWorkbookSheets <- function(path, edit) {
 #' bare `expect_no_warning()` keeps each test's assertion about its own defect,
 #' since a variant may legitimately raise an unrelated warning (a skipped sheet,
 #' an unresolved cross-reference) that has nothing to do with what it pins.
-importLegacyExcelProject <- function(
-  projectDir,
-  silent = TRUE,
-  ...,
-  envir = parent.frame()
-) {
-  outputDir <- withr::local_tempdir("LegacyOut_", .local_envir = envir)
+importLegacyExcelProject <- function(projectDir, silent = TRUE, ...) {
   warnings <- character()
   collect <- function(w) {
     warnings <<- c(warnings, conditionMessage(w))
@@ -460,14 +453,13 @@ importLegacyExcelProject <- function(
   jsonPath <- withCallingHandlers(
     importProjectFromExcel(
       legacyExcelProjectPath(projectDir),
-      outputDir = outputDir,
       silent = silent,
       ...
     ),
     warning = collect
   )
   project <- withCallingHandlers(loadProject(jsonPath), warning = collect)
-  list(project = project, outputDir = outputDir, warnings = warnings)
+  list(project = project, projectDir = projectDir, warnings = warnings)
 }
 
 #' Redact the throwaway-project absolute prefix from a quoted path in an error

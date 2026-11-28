@@ -459,3 +459,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 15:03: Regenerated the importProjectFromExcel() help page. (#1423)
 - 2026-11-28 22:05: The migration-test command converts the esqlabsR 5 project with convertProjectToV6() instead of importing it. (#1423)
 - 2026-11-28 22:08: Test snapshots redact temp paths also when a message prints them with links resolved (macOS, Windows). (#1423)
+- 2026-11-28 22:10: The Excel round-trip and legacy-import test helpers import each project in its own folder. (#1425)
