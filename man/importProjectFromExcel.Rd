@@ -66,9 +66,8 @@ The workbooks must be in the layout of esqlabsR 6, the one
 \code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{initProject(createExcel = TRUE)} write. In that
 layout the first sheet of \code{projectConfigPath} has a row with Property
 \code{schemaVersion} and Value \code{2.0}; a workbook without that row stops the
-import, and so does one with another value. An esqlabsR 5 project is converted with
-\code{\link[=convertProjectToV6]{convertProjectToV6()}} instead. A workbook built by hand in the esqlabsR 6
-layout needs a row with Property \code{schemaVersion} and Value \code{2.0}.
+import, and so does one with another value. An esqlabsR 5 project is
+converted with \code{\link[=convertProjectToV6]{convertProjectToV6()}} instead.
 
 The individuals workbook is read from its \code{IndividualBiometrics} sheet and
 the applications workbook from its \code{ApplicationProtocols} sheet; any other
