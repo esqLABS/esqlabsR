@@ -171,9 +171,8 @@
 #' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. In that
 #' layout the first sheet of `projectConfigPath` has a row with Property
 #' `schemaVersion` and Value `2.0`; a workbook without that row stops the
-#' import, and so does one with another value. An esqlabsR 5 project is converted with
-#' [convertProjectToV6()] instead. A workbook built by hand in the esqlabsR 6
-#' layout needs a row with Property `schemaVersion` and Value `2.0`.
+#' import, and so does one with another value. An esqlabsR 5 project is
+#' converted with [convertProjectToV6()] instead.
 #'
 #' The individuals workbook is read from its `IndividualBiometrics` sheet and
 #' the applications workbook from its `ApplicationProtocols` sheet; any other
@@ -510,7 +509,8 @@ importProjectFromExcel <- function(
       configsFolder <- .resolveProjectPath(
         configsFolder,
         pcDir,
-        "configurationsFolder"
+        "configurationsFolder",
+        .call = .call
       )
     } else {
       configsFolder <- .replaceEnvVarPath(configsFolder)
@@ -532,7 +532,12 @@ importProjectFromExcel <- function(
     # Abort if the author-controlled filename escapes the configurations folder
     # (a `../`-climbing or absolute value); a legitimate missing file is left to
     # the caller's own existence check, so containment must run before that.
-    resolved <- .resolveProjectPath(fileName, configsFolder, fieldName)
+    resolved <- .resolveProjectPath(
+      fileName,
+      configsFolder,
+      fieldName,
+      .call = .call
+    )
     normalizePath(resolved, mustWork = FALSE)
   }
 
@@ -2141,11 +2146,11 @@ projectStatus <- function(project, silent = FALSE) {
         entries[[length(entries) + 1L]] <- entry
       }
     }
-    # A sheet that had rows but kept none describes no parameter at all, so it is
-    # left out rather than becoming an empty parameter set. A caller that derives
-    # references to sheets (the conversion's applications and individuals) takes
-    # them from the names of what this returns, so omitting it also unlinks the
-    # references to it. A header-only sheet is a different
+    # A sheet that had rows but kept none describes no parameter at all, so it
+    # is left out rather than becoming an empty parameter set. A caller that
+    # derives references to sheets (the conversion's applications and
+    # individuals) takes them from the names of what this returns, so omitting
+    # it also unlinks the references to it. A header-only sheet is a different
     # thing, a real set that happens to be empty, and still comes through.
     if (nrow(df) > 0 && length(entries) == 0L) {
       next
@@ -2341,10 +2346,10 @@ projectStatus <- function(project, silent = FALSE) {
         "h"
       ),
       steadyState = .naToNull(.toLogical(row[["SteadyState"]], "SteadyState")),
-      # A blank steady-state time/unit defaults to the same values the authoring
-      # API uses (`1000` / `"min"`), rather than null, so
-      # a project round-tripped through the authoring API is byte-identical to
-      # the imported one. The value is only used when `steadyState` is TRUE.
+      # A blank steady-state time/unit defaults to the same values the
+      # authoring API uses (`1000` / `"min"`), rather than null, so a project
+      # round-tripped through the authoring API is byte-identical to the
+      # imported one. The value is only used when `steadyState` is TRUE.
       steadyStateTime = .naToDefault(
         as.numeric(row[["SteadyStateTime"]]),
         1000
@@ -2354,9 +2359,9 @@ projectStatus <- function(project, silent = FALSE) {
         "min"
       ),
       # `OverwriteFormulasInSS` is optional: a sheet converted from one without
-      # it, or built by hand, omits it, so guard the lookup rather than abort on
-      # its absence (matching
-      # `InitialConditions` above). An absent or blank value defaults to FALSE.
+      # it, or built by hand, omits it, so guard the lookup rather than abort
+      # on its absence (matching `InitialConditions` above). An absent or blank
+      # value defaults to FALSE.
       overwriteFormulasInSS = .naToNull(
         .toLogical(
           if ("OverwriteFormulasInSS" %in% names(row)) {
@@ -3960,9 +3965,8 @@ projectStatus <- function(project, silent = FALSE) {
 #'   - backslash escaping (`.formatArrayToCommaList()`'s output): `\\` is a
 #'     literal backslash and `\,` a literal comma.
 #'   - double-quote wrapping (the esqlabsR 5 `"A", "B", "C, with comma"` cell,
-#'     which a converted workbook keeps): a
-#'     comma inside a quoted run is literal, and the wrapping quotes are
-#'     stripped from the token.
+#'     which a converted workbook keeps): a comma inside a quoted run is
+#'     literal, and the wrapping quotes are stripped from the token.
 #'
 #' @keywords internal
 #' @noRd

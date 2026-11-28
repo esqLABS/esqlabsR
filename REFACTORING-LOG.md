@@ -455,3 +455,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:36: Small tidy-ups: the no-project message names the esqlabsR 6 layout, the importProjectFromExcel() help states the schemaVersion row plainly, two lifecycle comments are reflowed, the twin generator stops on a failed copy, and .parseExcelPIRows() drops an unused argument. (#1423)
 - 2026-11-28 14:38: The plotConfiguration and plotGrids sheets are read by one .parseExcelPlotRecords() helper. (#1423)
 - 2026-11-28 14:53: Regenerated the importProjectFromExcel() help page. (#1423)
+- 2026-11-28 15:03: A configurationsFolder or workbook name outside the project is reported against importProjectFromExcel(); the help, NEWS, comments and a test helper comment are tidied. (#1423)

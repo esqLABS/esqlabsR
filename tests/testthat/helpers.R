@@ -240,8 +240,6 @@ scenarioSheetRow <- function(...) {
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
   workDir <- withr::local_tempdir(.local_envir = envir)
-  # Named after the esqlabsR 5 fixture, so paths in messages and snapshots read
-  # the same as before the twin.
   projectDir <- file.path(workDir, "TestProjectExcel")
   dir.create(projectDir)
   .copyExcelFixture("TestProjectExcelV6", projectDir)
