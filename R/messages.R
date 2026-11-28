@@ -2138,7 +2138,7 @@ messages$observedDataEntryMissingType <- function() {
 
 messages$observedDataNotReplaceableByEntry <- function(id) {
   cliBullets(
-    "Observed-data source with id {.val {id}} is a programmatic source holding a {.cls DataSet} in this session, so it cannot be overwritten with a configuration entry.",
+    "Observed-data source with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
     "i" = "Remove it first with {.fn removeObservedDataSource}, then add the configuration entry."
   )
 }
@@ -2197,6 +2197,13 @@ messages$observedDataDefinitionFileCollision <- function(id) {
   cliBullets(
     "x" = "Two observed-data sources would be saved to the same definition file {.file {id}.json}.",
     "i" = "Each source is saved to a file named after its id. Give the sources distinct {.field id}s, or remove one with {.fn removeObservedDataSource}."
+  )
+}
+
+messages$observedDataDuplicateIds <- function(ids) {
+  cliBullets(
+    "x" = "More than one observed-data source in the project file has the {cli::qty(ids)}id{?s} {.val {ids}}.",
+    "i" = "Each source needs its own {.field id}. Change the {.field id} of all but one of them."
   )
 }
 

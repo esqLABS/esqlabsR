@@ -10,9 +10,8 @@
 # loadObservedData warns on orphan programmatic sentinels (no in-memory DataSet)
 
     Code
-      result <- loadObservedData(project)
-    Condition
-      Warning:
+      writeLines(conditionMessage(warning))
+    Output
       ! 1 programmatic observed-data source resolved to no data: "x".
       i A programmatic source holds its <DataSet> in the session that added it until `saveProject()` writes the <DataSet> to a PKML file.
       i Re-add it with `addObservedDataSource()` in this session, or declare it as a `pkml` source to persist across a reload.
@@ -356,7 +355,7 @@
       overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
-      ! Observed-data source with id "prog_src" is a programmatic source holding a <DataSet> in this session, so it cannot be overwritten with a configuration entry.
+      ! Observed-data source with id "prog_src" stands for a <DataSet> added in this session, so it cannot be overwritten with a configuration entry.
       i Remove it first with `removeObservedDataSource()`, then add the configuration entry.
 
 # a DataSet clashes with the id of another source
@@ -480,6 +479,15 @@
       Error in `.keyedTreeRecordId()`:
       ! A definition file for kind observedDataSources has no usable id.
       x id must be a single non-empty string (it names the definition and its file).
+
+# two observed-data records with one id in a project file abort the load
+
+    Code
+      loadProject(tmp)
+    Condition
+      Error in `.parseObservedDataTree()`:
+      x More than one observed-data source in the project file has the id "laskin_iv".
+      i Each source needs its own id. Change the id of all but one of them.
 
 # a DataSet replaces a programmatic source with no data only with overwrite
 
