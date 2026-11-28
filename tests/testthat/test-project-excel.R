@@ -1014,6 +1014,21 @@ test_that("importProjectFromExcel refuses any other file that is not an Excel fi
   )
 })
 
+# `importProjectFromExcel()` reads only the v6 workbook layout, which states its
+# `schemaVersion` on the property sheet. An esqlabsR 5 workbook has no such row,
+# so the import refuses it before writing anything and names the conversion.
+test_that("importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing", {
+  outputDir <- withr::local_tempdir()
+  expect_snapshot(
+    importProjectFromExcel(
+      test_path("data", "TestProjectExcel", "ProjectConfiguration.xlsx"),
+      outputDir = outputDir
+    ),
+    error = TRUE
+  )
+  expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
+})
+
 # Regression (#1126): exportProjectToExcel() replaces Project.xlsx and the
 # Configurations workbooks wholesale, defaulting outputDir to the project's own
 # directory, so a bare call would silently overwrite hand-maintained workbooks.

@@ -534,13 +534,6 @@ importProjectFromExcel <- function(
   )
   pcDir <- dirname(fs::path_abs(projectConfigPath))
 
-  # Read before any section, so an invalid setting aborts the read before
-  # anything else is reported about the workbooks.
-  defaultSolverSettings <- .readExcelDefaultSolverSettings(
-    projectConfigPath,
-    call = .call
-  )
-
   # Build a lookup of Property -> Value from the Excel file
   pcProps <- stats::setNames(
     as.character(pcExcel$Value),
@@ -557,8 +550,20 @@ importProjectFromExcel <- function(
     if (length(val) == 0 || is.na(val)) NULL else val
   }
 
-  # Read version metadata (with fallback for old Excel files)
-  schemaVersion <- prop("schemaVersion") %||% "2.0"
+  # The v6 layout states its schema version; a workbook without it is in the
+  # esqlabsR 5 layout (or a hand-built one missing the row), which this reader
+  # does not read.
+  schemaVersion <- prop("schemaVersion")
+  if (is.null(schemaVersion)) {
+    cli::cli_abort(messages$importNotV6Workbook(projectConfigPath))
+  }
+
+  # Read before any section, so an invalid setting aborts the read before
+  # anything else is reported about the workbooks.
+  defaultSolverSettings <- .readExcelDefaultSolverSettings(
+    projectConfigPath,
+    call = .call
+  )
 
   # Read container metadata. `name` / `description` are top-level container
   # fields written by `exportProjectToExcel()`; read them back here so the
@@ -636,8 +641,7 @@ importProjectFromExcel <- function(
     parameterIdentificationFile = "ParameterIdentification.xlsx",
     initialConditionsFile = "InitialConditions.xlsx"
   )
-  # Build the JSON structure -- schemaVersion comes from the Excel source;
-  # if the Excel predates versioning, default to "2.0".
+  # Build the JSON structure; schemaVersion comes from the Excel source.
   jsonData <- list(
     schemaVersion = schemaVersion,
     esqlabsRVersion = as.character(utils::packageVersion("esqlabsR"))

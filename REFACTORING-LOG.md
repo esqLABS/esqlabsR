@@ -433,3 +433,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 15:31: The migration article says a converted project whose configurations folder is the project folder warns about the esqlabsR5/ workbooks on import. (#1426)
 - 2026-11-28 00:14: Added v6 twins of the two esqlabsR 5 Excel test fixtures, made by a data-raw script that runs convertProjectToV6() on a temporary copy of each. (#1423)
 - 2026-11-28 00:14: The Excel import tests read the v6 twins through the same helpers, and the converter tests copy the esqlabsR 5 fixtures through helpers of their own. (#1423)
+- 2026-11-28 00:20: importProjectFromExcel() refuses a workbook whose property sheet has no schemaVersion row and points at convertProjectToV6(). (#1423)

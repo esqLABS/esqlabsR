@@ -351,6 +351,19 @@ messages$importNotExcelFile <- function(path) {
   )
 }
 
+# Raised by `.excelToProjectJson()` for a property sheet without a
+# `schemaVersion` row: every esqlabsR 5 workbook, and a v6 one built by hand
+# without the row.
+messages$importNotV6Workbook <- function(path) {
+  cliBullets(
+    "x" = "{.file {path}} is not in the workbook layout of esqlabsR 6: its \\
+    first sheet has no {.code schemaVersion} row.",
+    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}.",
+    "i" = "For workbooks built by hand in the esqlabsR 6 layout, add a row \\
+    with Property {.code schemaVersion} and Value {.code 2.0}."
+  )
+}
+
 messages$importUncopiedAssetFolders <- function(folders) {
   ospsuite.utils::cliFormat(
     "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",
