@@ -36,24 +36,15 @@
         jsonData
       }
     ),
-    # Model parameters: every sheet is a parameter set. This is the first
-    # workbook to contribute to `parameterSets`, so nothing here is ever renamed;
-    # it goes through the shared appender all the same, so every contributor
-    # reaches the section the one way.
+    # Model parameters: every sheet is a parameter set.
     list(
       property = "modelParamsFile",
       parse = function(file, jsonData) {
-        appended <- .appendParameterSets(
-          jsonData$parameterSets,
-          .parseExcelParameterSheets(file),
-          file
-        )
-        jsonData$parameterSets <- appended$sets
+        jsonData$parameterSets <- .parseExcelParameterSheets(file)
         jsonData
       }
     ),
-    # Individuals: the biometrics sheet is the individuals section; every other
-    # sheet is a parameter set keyed by sheet name.
+    # Individuals: the biometrics sheet is the individuals section.
     list(
       property = "individualsFile",
       parse = function(file, jsonData) {
@@ -61,87 +52,6 @@
         if ("IndividualBiometrics" %in% sheets) {
           indivDf <- readExcel(file, sheet = "IndividualBiometrics")
           jsonData$individuals <- .parseExcelIndividuals(indivDf)
-        }
-        paramSheetNames <- setdiff(sheets, "IndividualBiometrics")
-        if (length(paramSheetNames) > 0) {
-          parsedSets <- .parseExcelParameterSheets(
-            file,
-            sheetNames = paramSheetNames
-          )
-          appended <- .appendParameterSets(
-            jsonData$parameterSets,
-            parsedSets,
-            file
-          )
-          jsonData$parameterSets <- appended$sets
-          # Only a sheet that parsed as a parameter set can be linked; a skipped
-          # non-parameter sheet has no set for the individual to point at, from
-          # either direction: not as its own same-named override below, and not
-          # through the `Individual Parameter Sets` column here.
-          setSheetNames <- names(parsedSets)
-          # Which individuals that costs, and which individual a sheet describes
-          # without the biometrics sheet defining it. Reported before the
-          # references are dropped below, while it is still visible which
-          # individual pointed at what.
-          .warnUnparametrizedIndividuals(
-            jsonData$individuals,
-            setdiff(paramSheetNames, setSheetNames),
-            file
-          )
-          .warnUndefinedIndividualSheets(
-            jsonData$individuals,
-            setSheetNames,
-            jsonData$scenarios,
-            file
-          )
-          jsonData$individuals <- .dropSkippedSheetRefs(
-            jsonData$individuals,
-            setdiff(paramSheetNames, setSheetNames)
-          )
-          # A sheet named after an individual is that individual's own parameter
-          # override; link it so the override is applied. The match is on the
-          # canonical id, so `Indiv1` sheet links to the `Indiv1` individual
-          # regardless of case, and the sheet's set id is added to the
-          # individual's `parameterSets` (deduplicated, keeping any set the
-          # `ParameterSets` column already named).
-          sheetCanonical <- vapply(
-            setSheetNames,
-            .canonicalizeOneId,
-            character(1)
-          )
-          jsonData$individuals <- lapply(jsonData$individuals, function(indiv) {
-            # Both references an individual carries name sheets of *this*
-            # workbook (its own same-named sheet, and the `Individual Parameter
-            # Sets` column), so a sheet the appender had to rename is followed to
-            # its new id rather than left pointing at the earlier workbook's set
-            # that took the plain id. Guarded on a rename having happened, so an
-            # individual that declares no sets keeps the field absent rather than
-            # gaining an empty one.
-            if (
-              length(appended$renames) > 0L && !is.null(indiv$parameterSets)
-            ) {
-              indiv$parameterSets <- as.list(.applyIdRenames(
-                unlist(indiv$parameterSets),
-                appended$renames
-              ))
-            }
-            indivCanonical <- .canonicalizeOneId(indiv$id)
-            # A blank/NA individual id (e.g. a trailing blank row) matches
-            # nothing: an `NA ==` comparison yields all-NA, and indexing by an
-            # all-NA logical returns a vector of NAs, not an empty one, so guard
-            # it explicitly rather than injecting NA into `parameterSets`.
-            if (is.na(indivCanonical)) {
-              return(indiv)
-            }
-            match <- setSheetNames[indivCanonical == sheetCanonical]
-            if (length(match) > 0L) {
-              indiv$parameterSets <- as.list(unique(c(
-                unlist(indiv$parameterSets),
-                .applyIdRenames(match, appended$renames)
-              )))
-            }
-            indiv
-          })
         }
         jsonData
       }
@@ -154,13 +64,7 @@
         jsonData
       }
     ),
-    # Applications. Two workbook layouts are supported. The newer layout carries
-    # a single `ApplicationProtocols` sheet listing the applications, with every
-    # other sheet a parameter set it references. The 5.x layout has no
-    # `ApplicationProtocols` sheet: it stores one sheet per protocol, each a
-    # parameter-set-shaped sheet, so each such sheet becomes both a parameter set
-    # (keyed by sheet name) and an `Application` wrapping it, so a scenario that
-    # names the protocol by id resolves.
+    # Applications: the protocols sheet is the applications section.
     list(
       property = "applicationsFile",
       parse = function(file, jsonData) {
@@ -170,72 +74,6 @@
           appsObj <- .parseExcelApplications(appsDf)
           if (length(appsObj) > 0) {
             jsonData$applications <- appsObj
-          }
-          paramSheetNames <- setdiff(sheets, "ApplicationProtocols")
-          if (length(paramSheetNames) > 0) {
-            parsedSets <- .parseExcelParameterSheets(
-              file,
-              sheetNames = paramSheetNames
-            )
-            appended <- .appendParameterSets(
-              jsonData$parameterSets,
-              parsedSets,
-              file
-            )
-            jsonData$parameterSets <- appended$sets
-            # A `ParameterSets` cell naming a skipped sheet points at a set that
-            # was never created, so drop that reference before following any
-            # rename (a skipped sheet is never renamed, so the order is free).
-            jsonData$applications <- .dropSkippedSheetRefs(
-              jsonData$applications,
-              setdiff(paramSheetNames, names(parsedSets))
-            )
-            # The `ParameterSets` column names sheets of this workbook, so follow
-            # a renamed sheet to its new id. Guarded on a rename having happened,
-            # so a protocol that declares no sets keeps the field absent.
-            if (length(appended$renames) > 0L) {
-              jsonData$applications <- lapply(
-                jsonData$applications,
-                function(app) {
-                  if (!is.null(app$parameterSets)) {
-                    app$parameterSets <- as.list(.applyIdRenames(
-                      unlist(app$parameterSets),
-                      appended$renames
-                    ))
-                  }
-                  app
-                }
-              )
-            }
-          }
-        } else if (length(sheets) > 0) {
-          parsedSets <- .parseExcelParameterSheets(file, sheetNames = sheets)
-          appended <- .appendParameterSets(
-            jsonData$parameterSets,
-            parsedSets,
-            file
-          )
-          jsonData$parameterSets <- appended$sets
-          # One application per protocol sheet, keyed by sheet name and wrapping
-          # its own parameter set: normally the same-named one (both ids
-          # canonicalize identically, so the reference resolves), or the renamed
-          # id when an earlier workbook already held that name. The record carries
-          # no inner `id`; the key is the id, matching
-          # `.parseExcelApplications()`. Only a sheet that parsed as a parameter
-          # set becomes a protocol, so no application wraps a set that was
-          # skipped.
-          protocolSheets <- names(parsedSets)
-          if (length(protocolSheets) > 0) {
-            setIds <- .applyIdRenames(protocolSheets, appended$renames)
-            jsonData$applications <- c(
-              jsonData$applications,
-              stats::setNames(
-                lapply(setIds, function(setId) {
-                  list(parameterSets = list(setId))
-                }),
-                protocolSheets
-              )
-            )
           }
         }
         jsonData
@@ -677,11 +515,8 @@ importProjectFromExcel <- function(
     jsonData$excel <- excelProps
   }
 
-  # The unified `parameterSets` section is accumulated across several sources
-  # (the model-parameters workbook, plus the non-primary sheets of the
-  # individuals and applications workbooks). Seed it here so the section
-  # descriptors below can append to it. An id defined in more than one source
-  # is a collision that aborts the eventual load (`.mergeParameterSetSections`).
+  # The model-parameters workbook is the only source of `parameterSets`; seed
+  # the section so a project without that workbook still carries it.
   jsonData$parameterSets <- list()
 
   # The observed-data sheets a legacy parameter-identification workbook names.
@@ -2200,163 +2035,6 @@ projectStatus <- function(project, silent = FALSE) {
   result
 }
 
-#' Append parsed parameter sheets to the accumulating `parameterSets` section
-#'
-#' The Excel layout spreads parameter sets over three workbooks (model
-#' parameters, individuals, applications) that were three separate namespaces
-#' before 6.0.0; they now share the single `parameterSets` namespace, so the same
-#' sheet name in two workbooks would land on one id. The earlier workbook keeps
-#' the plain id and the later sheet is renamed, since a definition tree keys one
-#' file per id and cannot hold both.
-#'
-#' The uniquifying runs on the *canonical* id, not the raw sheet name: `Rat` and
-#' `rat` in two workbooks are as much of a clash as `Rat` twice, because both
-#' canonicalize to the same definition filename. The suffix comes from
-#' `.uniqueImportedId()`, the one coiner the import uses for every id it has to
-#' invent, and is carried back onto the raw sheet name, so the renamed set keeps
-#' its readable spelling (`Indiv1` -> `Indiv1_2`).
-#'
-#' Two sheets of the *same* workbook that canonicalize to one id are renamed the
-#' same way. That is a deliberate divergence from `.canonicalizeId()`, which
-#' treats one such pair as ambiguity and aborts: a legacy workbook cannot be
-#' hand-edited retroactively, so an import renames and says so rather than
-#' refusing the whole migration. The warning names neither an earlier workbook
-#' nor a later one, since either sheet may be the one that lost the plain id.
-#'
-#' @param existing The `parameterSets` accumulated so far.
-#' @param incoming Newly parsed sets, keyed by sheet name.
-#' @param source Path to the workbook `incoming` was read from, named in the
-#'   rename warning.
-#' @returns `list(sets, renames)`: the merged section, and a named character
-#'   vector mapping each renamed set's *canonical* id to its new raw id (empty
-#'   when nothing clashed). The caller re-points the references that workbook
-#'   itself makes with `.applyIdRenames()`.
-#' @keywords internal
-#' @noRd
-.appendParameterSets <- function(existing, incoming, source) {
-  if (length(incoming) == 0L) {
-    return(list(sets = existing, renames = character()))
-  }
-  # Each incoming sheet is uniquified against the ids accumulated so far, which
-  # start with `existing`, so an already-accumulated id is never renamed out from
-  # under a reference that resolved to it. The suffix is the one
-  # `.uniqueImportedId()` coins everywhere (`Indiv1` -> `Indiv1_2`), and it is
-  # carried back onto the raw sheet name so the renamed set keeps its readable
-  # spelling.
-  taken <- vapply(
-    names(existing),
-    .canonicalizeOneId,
-    character(1),
-    USE.NAMES = FALSE
-  )
-  newIds <- character(length(incoming))
-  # Keyed by the canonical id, not the raw sheet name, because a reference is
-  # only required to canonicalize onto its definition, not to match its
-  # spelling: a cell naming `rat` for a sheet called `Rat` still points at that
-  # sheet. `.applyIdRenames()` canonicalizes its lookups to match.
-  renames <- character()
-  for (i in seq_along(incoming)) {
-    raw <- names(incoming)[[i]]
-    canonical <- .canonicalizeOneId(raw)
-    unique <- .uniqueImportedId(canonical, taken)
-    taken <- c(taken, unique)
-    suffix <- substring(unique, nchar(canonical) + 1L)
-    newIds[[i]] <- paste0(raw, suffix)
-    if (nzchar(suffix)) {
-      renames <- c(renames, stats::setNames(newIds[[i]], canonical))
-    }
-  }
-
-  if (length(renames) > 0L) {
-    # Same safe-glue handling as the canonicalization warnings: the pairs are
-    # bound as variables and the whole message is glue-parsed once, so a sheet
-    # name containing `{` is never evaluated as a cli expression. The bullets
-    # name the sheet as the workbook spells it, so the user can find it, rather
-    # than the canonical id the map is keyed by.
-    rendered <- .canonicalizedIdBullets(
-      names(incoming)[newIds != names(incoming)],
-      unname(renames)
-    )
-    rendered$envir$sourceLabel <- basename(source)
-    rendered$envir$renamedCount <- length(renames)
-    # Classed so a caller that expects the rename (a test, or a migration script
-    # that has already reported it) can muffle just this warning without
-    # swallowing others.
-    cli::cli_warn(
-      messages$importRenamedDuplicateParameterSets(rendered$bullets),
-      .envir = rendered$envir,
-      class = "esqlabsR_importRenamedParameterSets"
-    )
-  }
-
-  list(
-    sets = c(existing, stats::setNames(incoming, newIds)),
-    renames = renames
-  )
-}
-
-#' Re-point parameter-set references through a rename map
-#'
-#' Applies the `renames` map `.appendParameterSets()` returned to a vector of
-#' referenced ids, leaving an id that was not renamed untouched. Used on the
-#' references a workbook makes into its *own* former namespace (an individual's
-#' sheet link, an application's `ParameterSets` column), so a set that had to be
-#' renamed is still reached by the workbook that owns it.
-#'
-#' The lookup is canonical on both sides, matching how the clash was detected in
-#' the first place: a reference only has to canonicalize onto its definition, so a
-#' cell spelling `indiv1` for a sheet named `Indiv1` is re-pointed too. Matching
-#' the raw spellings instead would leave such a reference resolving to the
-#' earlier workbook's set, which is the mis-resolution this whole path prevents.
-#'
-#' @param ids Referenced parameter-set ids (character vector).
-#' @param renames Named character vector, canonical old id -> new raw id.
-#' @returns `ids` with every renamed entry replaced.
-#' @keywords internal
-#' @noRd
-.applyIdRenames <- function(ids, renames) {
-  if (length(renames) == 0L || length(ids) == 0L) {
-    return(ids)
-  }
-  ids <- as.character(ids)
-  canonical <- vapply(ids, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
-  mapped <- unname(renames[canonical])
-  ifelse(is.na(mapped), ids, mapped)
-}
-
-#' Drop references to sheets of this workbook that were not parameter sheets
-#'
-#' A definition's `parameterSets` cell names sheets of its own workbook, so a
-#' sheet `.parseExcelParameterSheets()` skipped leaves a reference to a set that
-#' was never created. Only those references are dropped: the same cell may name
-#' a set defined in another workbook, which is a separate question answered
-#' elsewhere. Matching is on the canonical id, since that is what both the
-#' definition and the reference become.
-#'
-#' @param definitions Named list of records that may carry `parameterSets`.
-#' @param skippedSheets Sheet names the parser skipped.
-#' @returns `definitions`, each dangling reference removed and the field dropped
-#'   entirely where nothing is left, so a definition that referenced only
-#'   skipped sheets ends up without the field rather than with an empty one.
-#' @keywords internal
-#' @noRd
-.dropSkippedSheetRefs <- function(definitions, skippedSheets) {
-  if (length(definitions) == 0L || length(skippedSheets) == 0L) {
-    return(definitions)
-  }
-  skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
-  lapply(definitions, function(definition) {
-    refs <- unlist(definition$parameterSets)
-    if (is.null(refs)) {
-      return(definition)
-    }
-    dangling <- vapply(refs, .canonicalizeOneId, character(1)) %in% skipped
-    kept <- refs[!dangling]
-    definition$parameterSets <- if (length(kept) > 0L) as.list(kept) else NULL
-    definition
-  })
-}
-
 #' The `.xlsx` workbooks under the configurations folder that nothing read
 #'
 #' Workbook resolution is driven entirely by the property sheet, so a workbook the
@@ -2404,113 +2082,6 @@ projectStatus <- function(project, silent = FALSE) {
     logical(1)
   )
   sort(sections[empty])
-}
-
-#' Report the individuals a skipped sheet leaves unparametrized
-#'
-#' A sheet of the individuals workbook that did not parse as a parameter sheet is
-#' reported on its own (`.parseExcelParameterSheets()`), but that report is about
-#' the sheet. What it costs is not visible from there: an individual parametrized
-#' only through that sheet, whether by name or through its `ParameterSets` cell,
-#' imports with no parametrization at all while its siblings keep theirs, and the
-#' project then validates clean. So the individual is named here, next to the sheet
-#' it lost.
-#'
-#' @param individuals The parsed individuals, before their skipped-sheet
-#'   references are dropped.
-#' @param skippedSheets The sheets of this workbook that produced no parameter set.
-#' @param file The workbook, named in the warning.
-#' @returns Nothing, called for its warning.
-#' @keywords internal
-#' @noRd
-.warnUnparametrizedIndividuals <- function(individuals, skippedSheets, file) {
-  if (length(individuals) == 0L || length(skippedSheets) == 0L) {
-    return(invisible(NULL))
-  }
-  skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
-  ids <- character()
-  sheets <- character()
-  for (individual in individuals) {
-    id <- .canonicalizeOneId(as.character(individual$id))
-    if (is.na(id)) {
-      next
-    }
-    # Both ways an individual reaches a sheet of this workbook: its own
-    # same-named sheet, and the sheets its `ParameterSets` cell names.
-    declared <- unlist(individual$parameterSets)
-    referenced <- c(
-      id,
-      if (length(declared) > 0L) {
-        vapply(as.character(declared), .canonicalizeOneId, character(1))
-      }
-    )
-    lost <- skippedSheets[skipped %in% referenced]
-    if (length(lost) == 0L) {
-      next
-    }
-    ids <- c(ids, rep(as.character(individual$id), length(lost)))
-    sheets <- c(sheets, lost)
-  }
-  if (length(ids) == 0L) {
-    return(invisible(NULL))
-  }
-  .warnFormatted(
-    messages$importUnparametrizedIndividuals(file, ids, sheets),
-    "esqlabsR_importUnparametrizedIndividuals"
-  )
-}
-
-#' Report a parameter sheet that describes an individual nothing defines
-#'
-#' Individuals come from the `IndividualBiometrics` rows, so an individual that
-#' has a parameter sheet but no biometrics row is not imported at all: its sheet
-#' becomes a parameter set owned by nobody, and a scenario naming the individual is
-#' left pointing at nothing. Validation reports the dangling reference, which names
-#' the symptom; this names the cause, and the row to add.
-#'
-#' Only a sheet whose name is an individual a scenario asks for is reported, so a
-#' set that simply happens to live in this workbook (one a scenario or another
-#' individual references by name) is not mistaken for a dropped individual.
-#'
-#' @param individuals The parsed individuals.
-#' @param setSheetNames The sheets of this workbook that became parameter sets.
-#' @param scenarios The already-parsed scenarios section.
-#' @param file The workbook, named in the warning.
-#' @returns Nothing, called for its warning.
-#' @keywords internal
-#' @noRd
-.warnUndefinedIndividualSheets <- function(
-  individuals,
-  setSheetNames,
-  scenarios,
-  file
-) {
-  if (length(setSheetNames) == 0L) {
-    return(invisible(NULL))
-  }
-  defined <- vapply(
-    individuals %||% list(),
-    function(individual) {
-      .canonicalizeOneId(as.character(individual$id))
-    },
-    character(1)
-  )
-  wanted <- unique(vapply(
-    scenarios %||% list(),
-    function(scenario) {
-      .canonicalizeOneId(as.character(scenario$individual %||% NA_character_))
-    },
-    character(1)
-  ))
-  sheetIds <- vapply(setSheetNames, .canonicalizeOneId, character(1))
-  dropped <- setSheetNames[sheetIds %in% setdiff(wanted, defined)]
-  if (length(dropped) == 0L) {
-    return(invisible(NULL))
-  }
-  .warnFormatted(
-    messages$importUndefinedIndividualSheets(file, dropped),
-    "esqlabsR_importUndefinedIndividualSheets"
-  )
 }
 
 #' Parse parameter sheets from an Excel file into JSON structure

@@ -381,32 +381,6 @@ messages$importUncopiedAssetFiles <- function(files) {
   )
 }
 
-# Raised by `.appendParameterSets()` when a workbook's sheet reuses a
-# parameter-set id already taken, whether by an earlier workbook or by another
-# sheet of the same workbook, so the wording names neither. `bullets` are the
-# pre-bound `old -> new` templates from `.canonicalizedIdBullets()`; the caller
-# binds `sourceLabel` and `renamedCount` into the same environment and passes it
-# as `.envir`, so the whole message is glue-parsed exactly once and a sheet name
-# containing `{` is never evaluated.
-#
-# `cli::qty()` re-arms the plural quantity after each interpolation: cli binds a
-# `{?}` marker to the nearest preceding substitution, so the length-1
-# `{.file {sourceLabel}}` would otherwise force every later marker in its bullet
-# to the singular no matter how many sets were renamed.
-messages$importRenamedDuplicateParameterSets <- function(bullets) {
-  c(
-    "!" = "{renamedCount} parameter set{?s} in {.file {sourceLabel}} \\
-    {cli::qty(renamedCount)}reuse{?s/} an id that is already taken, so \\
-    {?it was/they were} renamed:",
-    bullets,
-    "i" = "The three former parameter-set kinds now share one \\
-    {.field parameterSets} namespace, so one sheet name cannot serve two sets. \\
-    References made in {.file {sourceLabel}} point at the \\
-    {cli::qty(renamedCount)}renamed set{?s}; rename the sheet in Excel to \\
-    choose the id yourself."
-  )
-}
-
 messages$importSkippedObservedData <- function(dataFile) {
   cliBullets(
     "!" = "The configured data file {.file {dataFile}} was not found, so no \\
@@ -577,55 +551,6 @@ messages$importUndeclaredWorkbooks <- function(files) {
       {.file {files}}.",
       "i" = "Rename or remove {cli::qty(n)}{?it/them} to keep \\
       {cli::qty(n)}{?it/them} out of the project."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUnparametrizedIndividuals <- function(filePath, ids, sheets) {
-  # Unglued, like its neighbours: an individual id and a sheet name are free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("ids", ids, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(ids), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} individual{?s} in {.file {filePath}} {?is/are} \\
-      imported without the parameter set {?it/they} declare{?s/}, because the \\
-      sheet did not parse as a parameter sheet:",
-      stats::setNames(
-        sprintf(
-          "Individual {.val {ids[[%1$d]]}}: sheet {.val {sheets[[%1$d]]}}.",
-          seq_along(ids)
-        ),
-        rep("x", length(ids))
-      ),
-      "i" = "Nothing else reports this: the individual imports without the \\
-      parametrization and the project still validates, so every scenario using \\
-      it runs on the unmodified model. Fix the sheet's columns in Excel and \\
-      import again."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUndefinedIndividualSheets <- function(filePath, sheets) {
-  # Unglued, like its neighbours: a sheet name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(sheets), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} parameter {?sheet/sheets} of {.file {filePath}} \\
-      {?names/name} an individual that {.field IndividualBiometrics} does not \\
-      define, so that individual is not imported: {.val {sheets}}.",
-      "i" = "An individual comes from its {.field IndividualBiometrics} row, so \\
-      the sheet is imported as a parameter set that no individual uses, and the \\
-      {cli::qty(n)}scenario{?s} naming the individual {?has/have} nothing to \\
-      resolve to.",
-      "i" = "Add a biometrics row for it in Excel and import again."
     ),
     envir = envir
   )

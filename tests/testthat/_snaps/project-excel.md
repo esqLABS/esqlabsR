@@ -159,6 +159,17 @@
       x "Aciclovir_PVB" and "aciclovir_pvb" -> "aciclovir_pvb"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
+# importProjectFromExcel aborts on two parameter sheets that canonicalize alike
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `.canonicalizeId()`:
+      ! Ids collide after canonicalization:
+      x "Global Settings" and "Global_Settings" -> "global_settings"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
 # importProjectFromExcel rejects a projectFileName that is a path
 
     Code

@@ -1722,6 +1722,30 @@ test_that("importProjectFromExcel aborts when two ids canonicalize to the same v
   )
 })
 
+# Every sheet of the parameters workbook becomes a parameter set keyed by its
+# name, so two sheets whose names canonicalize alike are the same ambiguity as
+# two such ids anywhere else, and abort the import the same way.
+test_that("importProjectFromExcel aborts on two parameter sheets that canonicalize alike", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ModelParameters.xlsx"),
+    function(sheets) {
+      sheets[["Global Settings"]] <- sheets$Global
+      sheets[["Global_Settings"]] <- sheets$Global
+      sheets
+    }
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    )
+  )
+})
+
 # An import run from a script has no other sign of what was written, or that it
 # succeeded, so the summary is gated on `silent` alone, never on the session
 # being interactive.
