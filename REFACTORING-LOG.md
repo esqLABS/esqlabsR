@@ -486,3 +486,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 01:12: The addObservedData() help says how to replace a file source and a DataSet and which DataSet names overwrite = TRUE leaves free, and the observed-data articles say the definition file is written on the next saveProject() and give the order the id is taken in. (#1368)
 - 2026-11-28 14:13: The parent branch's fixes from the first CodeRabbit review are merged in with loading selected sources; a full load caches only the data-set names read from files, and a load of selected sources leaves the cache alone. (#1370)
 - 2026-11-28 14:16: The parent branches' fixes from the first CodeRabbit review are merged in under the observedDataSources names. (#1369)
+- 2026-11-28 14:39: The observed-data article says a save while the example source is in the project writes its definition file, and the field reference says only an excel or pkml source read from the project and passed back replaces itself, while a DataSet is replaced by passing the new DataSet. (#1368)
+- 2026-11-28 14:40: The parent branch's corrections to two observed-data article sentences are merged in with loading selected sources. (#1370)
+- 2026-11-28 14:40: The parent branches' corrections to two observed-data article sentences are merged in under the observedDataSources names. (#1369)
