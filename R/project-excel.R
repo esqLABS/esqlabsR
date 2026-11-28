@@ -126,17 +126,30 @@
 
 #' Import project configuration from Excel files
 #'
-#' @description Reads all Excel configuration files in an esqlabsR project and
-#' converts them to the JSON project format: a `Project.json` project file plus
-#' one file per definition in the `definitions/` folder. The result is a
-#' ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
-#' directly. This is the migration path from Excel-based projects to the
-#' JSON-primary workflow.
+#' @description Reads the Excel workbooks of a project and writes the JSON
+#' project from them: a `Project.json` project file plus one file per
+#' definition in the `definitions/` folder. The result is a ready-to-use
+#' project: `loadProject("<outputDir>/Project.json")` can open it directly.
 #'
-#' The `configurationsFolder` and the per-section workbook filenames are read
-#' from the Excel file and must stay under the project folder: a value that
-#' escapes it (a `../` climb or an absolute path) aborts naming the field. A
-#' folder deliberately placed outside the project with the `${VAR}`
+#' The workbooks must be in the layout of esqlabsR 6, the one
+#' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. Its
+#' top-level workbook has a `schemaVersion` row on its first sheet; a workbook
+#' without that row stops the import. An esqlabsR 5 project is converted with
+#' [convertProjectToV6()] instead. A workbook built by hand in the esqlabsR 6
+#' layout needs a row with Property `schemaVersion` and Value `2.0`.
+#'
+#' The individuals workbook is read from its `IndividualBiometrics` sheet and
+#' the applications workbook from its `ApplicationProtocols` sheet; any other
+#' sheet in them is named in a warning and not imported. Parameter sets belong
+#' in the model-parameters workbook, one sheet per set. A
+#' parameter-identification workbook without a `PITasks` sheet stops the
+#' import.
+#'
+#' The `configurationsFolder`, the per-section workbook filenames and the
+#' `dataFolder` are read from the Excel file and must stay under the project
+#' folder, and the `dataFile` under the `dataFolder`: a value that escapes it
+#' (a `../` climb or an absolute path) aborts naming the field. A folder
+#' deliberately placed outside the project with the `${VAR}`
 #' environment-variable form is still allowed.
 #'
 #' The `DefaultSolverSettings` sheet of the workbook, when there is one, becomes
@@ -146,8 +159,8 @@
 #' import and names the sheet. A workbook without the sheet gives a project
 #' without `defaultSolverSettings`.
 #'
-#' @param projectConfigPath Path to the project's top-level Excel file,
-#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects ccreated with v5 esqlabsR). Defaults to `"Project.xlsx"`.
+#' @param projectConfigPath Path to the project's top-level Excel file.
+#'   Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
 #'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
