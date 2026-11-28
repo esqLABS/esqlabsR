@@ -2680,15 +2680,14 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Parse Plots Excel file into the project's nested plots JSON structure
 #'
-#' Maps the legacy Excel plot sheets onto the v2.0 plots section so the import
-#' round-trips through the definition-file tree (which keys files by each
-#' record's `id`). The `DataCombined` sheet is long-format
+#' Maps the plot sheets `exportProjectToExcel()` writes onto the v2.0 plots
+#' section so the import round-trips through the definition-file tree (which
+#' keys files by each record's `id`). The `DataCombined` sheet is long-format
 #' (one row per simulated/observed curve, grouped by `DataCombinedName`); the
-#' `plotConfiguration` and `plotGrids` sheets carry the legacy `plotID` /
-#' `DataCombinedName` / `name` / `plotIDs` column spellings. Only these three
-#' sheets are plot sources; any other sheet (`exportConfiguration`,
-#' `dataTypes`, `plotTypes`, `ObservedDataNames`) is ignored. A row missing a
-#' usable id is dropped (so a stray/blank legacy row cannot abort the load).
+#' `plotConfiguration` and `plotGrids` sheets key each row by `plotId` /
+#' `plotGridId` and carry every other column under its field name. Only these
+#' three sheets are plot sources; any other sheet is ignored. A row missing a
+#' usable id is dropped (so a stray/blank row cannot abort the load).
 #'
 #' @param plotsFile Path to the Plots.xlsx file.
 #' @returns Named list with `dataCombined` (nested), `plotConfiguration`, and
@@ -2707,40 +2706,21 @@ projectStatus <- function(project, silent = FALSE) {
     }
     df
   }
-  # `idColumn` lists the sheet's id columns in order of preference: the id is
-  # the first one with a value, placed where the first id column sits.
-  rowToFields <- function(df, i, idColumn, drop = character()) {
-    idValue <- NULL
-    for (col in intersect(idColumn, names(df))) {
-      idValue <- .naToNull(df[[col]][[i]])
-      if (!is.null(idValue)) {
-        break
-      }
-    }
+  # The sheet's id column (`plotId` / `plotGridId`) becomes the record's `id`,
+  # placed where the column sits; every other filled cell keeps its column name.
+  rowToFields <- function(df, i, idColumn) {
     fields <- list()
     for (col in names(df)) {
-      if (col %in% drop) {
-        next
-      }
-      if (col %in% idColumn) {
-        if (!is.null(idValue) && is.null(fields$id)) {
-          fields$id <- .plotFieldValue("id", idValue)
-        }
-        next
-      }
       val <- .naToNull(df[[col]][[i]])
       if (is.null(val)) {
         next
       }
-      fields[[col]] <- .plotFieldValue(col, val)
+      field <- if (col == idColumn) "id" else col
+      fields[[field]] <- .plotFieldValue(field, val)
     }
     fields
   }
 
-  .warnSkippedPlotExportConfiguration(
-    readSheet("exportConfiguration"),
-    plotsFile
-  )
   plotConfiguration <- .parseExcelPlotSheet(
     readSheet("plotConfiguration"),
     rowToFields
@@ -2753,40 +2733,6 @@ projectStatus <- function(project, silent = FALSE) {
     dataCombined = .parseExcelDataCombinedSheet(readSheet("DataCombined")),
     plotConfiguration = plotConfiguration,
     plotGrids = plotGrids
-  )
-}
-
-# Report a legacy `exportConfiguration` sheet that carries rows.
-#
-# The sheet is the 5.x way of saying where each grid's figure is written and at
-# what size (`outputName`, `width`, `height`). A v6 project has no field for any
-# of that: figures are saved by the caller, from the plot objects `createPlots()`
-# returns, so the rows cannot be imported and an export cannot write them back
-# either. Which is a decision the user has to know about, since it is their
-# figure layout: a header-only sheet (what a workbook carries whether or not it
-# was ever filled in) says nothing and is silent.
-#
-# @param exportDf The `exportConfiguration` sheet, or NULL when absent or empty.
-# @param plotsFile The workbook, named in the warning.
-# @returns Nothing, called for its warning.
-# @keywords internal
-# @noRd
-.warnSkippedPlotExportConfiguration <- function(exportDf, plotsFile) {
-  if (is.null(exportDf) || nrow(exportDf) == 0L) {
-    return(invisible(NULL))
-  }
-  grids <- if ("plotGridName" %in% names(exportDf)) {
-    unique(as.character(exportDf$plotGridName))
-  } else {
-    character()
-  }
-  .warnFormatted(
-    messages$importSkippedPlotExportConfiguration(
-      plotsFile,
-      nrow(exportDf),
-      grids[!is.na(grids)]
-    ),
-    "esqlabsR_importSkippedPlotExportConfiguration"
   )
 }
 
@@ -2827,39 +2773,6 @@ projectStatus <- function(project, silent = FALSE) {
   .warnFormatted(
     messages$importDuplicatePlotIds(sheet, duplicated),
     "esqlabsR_importDuplicatePlotIds"
-  )
-}
-
-# Warn about the rows of a plot sheet whose two id columns both hold a value and
-# disagree. A sheet has two only when columns were merged by hand: the one an
-# export writes (`plotId` / `plotGridId`) and the 5.x one (`plotID` / `name`).
-# The import takes the first column of `idColumn`; without the warning a grid
-# that references the other id fails later with an unknown-plot error that does
-# not say why.
-#
-# @param df The sheet, as read.
-# @param idColumn The id columns, preferred one first.
-# @param sheet The sheet name, for the warning.
-# @returns Nothing, called for its warning.
-# @keywords internal
-# @noRd
-.warnConflictingPlotIdColumns <- function(df, idColumn, sheet) {
-  if (!all(idColumn %in% names(df))) {
-    return(invisible(NULL))
-  }
-  used <- as.character(df[[idColumn[[1]]]])
-  other <- as.character(df[[idColumn[[2]]]])
-  rows <- which(!is.na(used) & !is.na(other) & used != other)
-  if (length(rows) == 0L) {
-    return(invisible(NULL))
-  }
-  .warnFormatted(
-    messages$importConflictingPlotIdColumns(
-      sheet,
-      idColumn,
-      paste0(used[rows], " / ", other[rows])
-    ),
-    "esqlabsR_importConflictingPlotIdColumns"
   )
 }
 
@@ -2961,31 +2874,9 @@ projectStatus <- function(project, silent = FALSE) {
   if (is.null(df)) {
     return(list())
   }
-  idColumn <- c("plotId", "plotID")
-  .warnConflictingPlotIdColumns(df, idColumn, "plotConfiguration")
   records <- list()
   for (i in seq_len(nrow(df))) {
-    fields <- rowToFields(
-      df,
-      i,
-      idColumn = idColumn,
-      drop = "DataCombinedName"
-    )
-    # 5.x spelled the linear scale `"lin"`.
-    for (scaleField in c("xAxisScale", "yAxisScale")) {
-      if (identical(fields[[scaleField]], "lin")) {
-        fields[[scaleField]] <- "linear"
-      }
-    }
-    # Map the legacy `DataCombinedName` column onto the canonical JSON key; a
-    # sheet that already uses `dataCombined` (e.g. one written by
-    # `exportProjectToExcel()`) passes that column through verbatim instead.
-    if ("DataCombinedName" %in% names(df)) {
-      dataCombinedName <- .naToNull(df$DataCombinedName[[i]])
-      if (!is.null(dataCombinedName)) {
-        fields$dataCombined <- dataCombinedName
-      }
-    }
+    fields <- rowToFields(df, i, idColumn = "plotId")
     if (is.null(fields$id)) {
       next
     }
@@ -3000,24 +2891,9 @@ projectStatus <- function(project, silent = FALSE) {
   if (is.null(df)) {
     return(list())
   }
-  idColumn <- c("plotGridId", "name")
-  .warnConflictingPlotIdColumns(df, idColumn, "plotGrids")
   records <- list()
   for (i in seq_len(nrow(df))) {
-    fields <- rowToFields(
-      df,
-      i,
-      idColumn = idColumn,
-      drop = "plotIDs"
-    )
-    # Map the legacy `plotIDs` column onto the canonical `plots` JSON key; a
-    # sheet that already uses `plots` supplies that column instead.
-    if ("plotIDs" %in% names(df)) {
-      plotIds <- .naToNull(df$plotIDs[[i]])
-      if (!is.null(plotIds)) {
-        fields$plots <- plotIds
-      }
-    }
+    fields <- rowToFields(df, i, idColumn = "plotGridId")
     # A grid's membership is a multi-value cell, so decode it with the Excel
     # comma-list convention (`"A", "B, with comma"` as well as the backslash
     # escaping this package writes) and re-encode it into the single escaped

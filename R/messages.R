@@ -516,34 +516,6 @@ messages$importUndeclaredWorkbooks <- function(files) {
   )
 }
 
-messages$importSkippedPlotExportConfiguration <- function(
-  filePath,
-  rows,
-  grids
-) {
-  # Unglued: a grid name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("rows", rows, envir = envir)
-  assign("grids", grids, envir = envir)
-  assign("n", length(grids), envir = envir)
-  list(
-    bullets = c(
-      "!" = "The {.field exportConfiguration} sheet of {.file {filePath}} is \\
-      not imported: {cli::qty(rows)}{rows} {?row/rows} describing where a plot \\
-      grid's figure is written and at what size.",
-      if (length(grids) > 0L) {
-        c("x" = "{cli::qty(n)}Plot grid{?s} {.val {grids}}.")
-      },
-      "i" = "A project has no field for a figure's filename, width or height: \\
-      {.fn createPlots} returns the plot objects and the caller saves them, for \\
-      example with {.fn ospsuite.plots::exportPlot}, so the settings are not \\
-      imported and an export does not write them back."
-    ),
-    envir = envir
-  )
-}
-
 messages$importDuplicatePlotIds <- function(sheet, ids) {
   # Unglued, like its neighbours: a plot id is free text.
   envir <- new.env(parent = parent.frame())
@@ -557,26 +529,6 @@ messages$importDuplicatePlotIds <- function(sheet, ids) {
       "i" = "Each id is one definition, built from the last row that carries it, \\
       so the earlier {cli::qty(n)}row{?s} {?is/are} not imported.",
       "i" = "Give every row its own id in Excel and import again to keep them all."
-    ),
-    envir = envir
-  )
-}
-
-messages$importConflictingPlotIdColumns <- function(sheet, columns, pairs) {
-  # Unglued, like its neighbours: a plot id is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("sheet", sheet, envir = envir)
-  assign("used", columns[[1]], envir = envir)
-  assign("other", columns[[2]], envir = envir)
-  assign("pairs", pairs, envir = envir)
-  assign("n", length(pairs), envir = envir)
-  list(
-    bullets = c(
-      "!" = "The {.field {sheet}} sheet has both a {.field {used}} and a \\
-      {.field {other}} column, and they hold different ids in {n} \\
-      row{?s} ({.field {used}} / {.field {other}}): {.val {pairs}}.",
-      "i" = "The id is taken from {.field {used}}. Keep one id column in \\
-      Excel and import again to use the other."
     ),
     envir = envir
   )
