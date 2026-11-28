@@ -1760,7 +1760,8 @@ test_that("importProjectFromExcel aborts on two parameter sheets that canonicali
       file.path(projectDir, "ProjectConfiguration.xlsx"),
       outputDir = withr::local_tempdir(),
       silent = TRUE
-    )
+    ),
+    transform = .redactTmpDir
   )
 })
 

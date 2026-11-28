@@ -7,9 +7,12 @@
 # so every section shares one existence guard rather than repeating it. The
 # closures keep each section's own (heterogeneous) sheet handling explicit.
 #
+# `.call` is the call a closure's abort is reported against: the
+# `importProjectFromExcel()` the user ran, since the workbook is at fault.
+#
 # @keywords internal
 # @noRd
-.excelImportSections <- function() {
+.excelImportSections <- function(.call) {
   list(
     # OutputPaths and Scenarios both live in the scenarios workbook.
     list(
@@ -36,7 +39,9 @@
     list(
       property = "modelParamsFile",
       parse = function(file, jsonData) {
-        jsonData$parameterSets <- .parseExcelParameterSheets(file)
+        sets <- .parseExcelParameterSheets(file)
+        .checkParameterSheetIds(file, names(sets), .call)
+        jsonData$parameterSets <- sets
         jsonData
       }
     ),
@@ -95,10 +100,41 @@
       property = "parameterIdentificationFile",
       parse = function(file, jsonData) {
         jsonData$parameterIdentification <-
-          .parseExcelParameterIdentification(file)
+          .parseExcelParameterIdentification(file, .call)
         jsonData
       }
     )
+  )
+}
+
+# Abort when two sheets of the model-parameters workbook give the same
+# parameter-set id. Every sheet becomes a set keyed by its name, so two names
+# that canonicalize alike would be one definition file; this is the same
+# ambiguity `.canonicalizeId()` aborts on, reported against the workbook the
+# user can fix and against `.call`. Wrapping quotes are stripped first, as
+# `.canonicalizeProjectJsonIds()` does.
+#
+# @param file The model-parameters workbook.
+# @param sheetNames The names of the sheets that became parameter sets.
+# @param .call The call the abort is reported against.
+# @returns Nothing; called for its abort.
+# @keywords internal
+# @noRd
+.checkParameterSheetIds <- function(file, sheetNames, .call) {
+  ids <- vapply(
+    .stripWrappingQuotes(sheetNames),
+    .canonicalizeOneId,
+    character(1),
+    USE.NAMES = FALSE
+  )
+  clashing <- unique(ids[duplicated(ids)])
+  if (length(clashing) == 0L) {
+    return(invisible(NULL))
+  }
+  sheets <- lapply(clashing, function(id) sheetNames[ids == id])
+  cli::cli_abort(
+    messages$importParameterSheetIdsCollide(file, sheets, clashing),
+    call = .call
   )
 }
 
@@ -549,7 +585,7 @@ importProjectFromExcel <- function(
   # the section so a project without that workbook still carries it.
   jsonData$parameterSets <- list()
 
-  sections <- .excelImportSections()
+  sections <- .excelImportSections(.call)
 
   # What the loop below read, and what it could not: a workbook the property sheet
   # names but that is not on disk is a section silently imported as empty, and a
@@ -2428,13 +2464,8 @@ projectStatus <- function(project, silent = FALSE) {
     } else {
       file.path(projectDir, expanded)
     }
-  } else if (.pathEscapesRoot(dataFolderRaw, pcDir)) {
-    cli::cli_abort(
-      messages$projectPathEscapesRoot("dataFolder", dataFolderRaw, pcDir),
-      call = .call
-    )
   } else {
-    .resolveProjectPath(dataFolderRaw, pcDir, "dataFolder")
+    .resolveProjectPath(dataFolderRaw, pcDir, "dataFolder", .call = .call)
   }
   if (.pathEscapesRoot(dataFile, dataFolder)) {
     cli::cli_abort(
@@ -2924,17 +2955,18 @@ projectStatus <- function(project, silent = FALSE) {
 # `.parsePITasks()` consumes. Returns an unnamed list of PITask JSON objects.
 #
 # A workbook without the `PITasks` sheet has no task to join the other two
-# sheets to, so it aborts naming the workbook rather than importing nothing.
+# sheets to, so it aborts naming the workbook, against `.call`, rather than
+# importing nothing.
 #
 # @keywords internal
 # @noRd
-.parseExcelParameterIdentification <- function(piFile) {
+.parseExcelParameterIdentification <- function(
+  piFile,
+  .call = rlang::caller_env()
+) {
   sheets <- readxl::excel_sheets(piFile)
   if (!("PITasks" %in% sheets)) {
-    # The workbook is at fault, not the function reading it; attribute the
-    # abort to no function, as `.requireExcelColumns()` does.
-    rlang::local_error_call(NULL)
-    cli::cli_abort(messages$importPIWorkbookWithoutTasks(piFile))
+    cli::cli_abort(messages$importPIWorkbookWithoutTasks(piFile), call = .call)
   }
   taskDf <- readExcel(piFile, sheet = "PITasks")
   paramDf <- if ("PIParameters" %in% sheets) {

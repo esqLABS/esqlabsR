@@ -170,7 +170,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
       outputDir = withr::local_tempdir(), silent = TRUE)
     Condition
-      Error:
+      Error in `importProjectFromExcel()`:
       x '<tmp-path>' has no PITasks sheet, so it holds no parameter-identification task to import.
       i List the tasks on a PITasks sheet, one row per task, as `exportProjectToExcel()` writes it.
 
@@ -239,10 +239,10 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
       outputDir = withr::local_tempdir(), silent = TRUE)
     Condition
-      Error in `.canonicalizeId()`:
-      ! Ids collide after canonicalization:
-      x "Global Settings" and "Global_Settings" -> "global_settings"
-      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+      Error in `importProjectFromExcel()`:
+      x Sheets of '<tmp-path>' give the same parameter-set id:
+      * "Global Settings" and "Global_Settings" -> "global_settings"
+      i Each sheet becomes a parameter set named after the sheet, in lowercase and with spaces and other characters an id cannot hold replaced by "_". Rename the sheets so their names differ by more than that.
 
 # importProjectFromExcel rejects a projectFileName that is a path
 

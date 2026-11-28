@@ -447,3 +447,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:22: The unread-sheets warning counts several sheets correctly and names the workbook by its full path. (#1423)
 - 2026-11-28 14:24: The Excel import reads a schemaVersion of 2 as 2.0, treats a blank one as missing, and refuses any other value naming the workbook. (#1423)
 - 2026-11-28 14:24: NEWS no longer says the import warns about observed data outside the project, lists the ProjectConfiguration class and createProjectConfiguration() as removed, and words the label, ParameterSets and container bullets without repeating the converter bullet. (#1423)
+- 2026-11-28 14:28: The parameter-sheet id clash, the PI workbook without PITasks and the dataFolder outside the project are reported against importProjectFromExcel(), the clash naming the model-parameters workbook; .resolveProjectPath() takes the call to report against, and an orphaned message comment goes. (#1423)

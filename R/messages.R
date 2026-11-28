@@ -368,6 +368,24 @@ messages$importUnsupportedSchemaVersion <- function(path, version) {
   )
 }
 
+# Raised by `.checkParameterSheetIds()`. A sheet name is free text, so the
+# names are reached through variables and the entry is built with
+# `cliBullets()`.
+messages$importParameterSheetIdsCollide <- function(path, sheets, ids) {
+  n <- length(ids)
+  cliBullets(
+    "x" = "Sheets of {.file {path}} give the same parameter-set id:",
+    stats::setNames(
+      sprintf("{.val {sheets[[%1$d]]}} -> {.val {ids[[%1$d]]}}", seq_len(n)),
+      rep("*", n)
+    ),
+    "i" = "Each sheet becomes a parameter set named after the sheet, in \\
+    lowercase and with spaces and other characters an id cannot hold \\
+    replaced by {.val _}. Rename the sheets so their names differ by more \\
+    than that."
+  )
+}
+
 # Raised by `.warnUnreadSheets()`. A sheet name is free text, so the entry is
 # built with `cliBullets()`, which escapes its braces.
 messages$importUnreadSheets <- function(file, sheets, readSheet) {
@@ -398,6 +416,16 @@ messages$importUncopiedAssetFiles <- function(files) {
   )
 }
 
+messages$importSkippedObservedData <- function(dataFile) {
+  cliBullets(
+    "!" = "The configured data file {.file {dataFile}} was not found, so no \\
+    observed data was imported.",
+    "i" = "Any plot or parameter-identification mapping that references \\
+    observed data will not resolve, and {.fn validateProject} will report it, \\
+    until the data file is present."
+  )
+}
+
 # Raised by `.parseExcelObservedData()`: the data workbook is read from
 # `dataFolder`, so a `dataFile` climbing out of it names a file the project
 # cannot reach. The data folder itself may be anywhere a `${VAR}` points, so the
@@ -408,16 +436,6 @@ messages$importDataFileOutsideDataFolder <- function(dataFile) {
     {.field dataFolder}.",
     "i" = "The data file is read from {.field dataFolder}. Move the file into \\
     that folder, or point {.field dataFolder} at the folder that holds it."
-  )
-}
-
-messages$importSkippedObservedData <- function(dataFile) {
-  cliBullets(
-    "!" = "The configured data file {.file {dataFile}} was not found, so no \\
-    observed data was imported.",
-    "i" = "Any plot or parameter-identification mapping that references \\
-    observed data will not resolve, and {.fn validateProject} will report it, \\
-    until the data file is present."
   )
 }
 
@@ -440,14 +458,6 @@ messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
     envir = envir
   )
 }
-
-# The two boundaries are different sizes and take different remedies, so each
-# gets its own message rather than one wording stretched over both: a `dataFile`
-# that escapes `dataFolder` is very often still inside the project, where
-# "outside the project folder" would be plainly untrue and "copy it under the
-# project folder" would describe a state that already holds. Neither message
-# names the offending path: it is absolute in the `dataFolder` case, so quoting
-# it would put the user's account name in the output.
 
 messages$importMissingWorkbooks <- function(files) {
   # Unglued: a workbook filename comes from the property sheet, so it is free text.
