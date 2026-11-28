@@ -416,7 +416,7 @@ importProjectFromExcel <- function(
 
   # Read container metadata. `name` / `description` are top-level container
   # fields written by `exportProjectToExcel()`; read them back here so the
-  # round trip restores them. An absent row (an old Excel file) or an
+  # round trip restores them. An absent row (a workbook built by hand) or an
   # empty-string row (a project that carried no name/description on export)
   # both resolve to NULL, so a nameless project does not gain an empty name.
   emptyToNull <- function(x) if (is.null(x) || !nzchar(x)) NULL else x
@@ -495,8 +495,8 @@ importProjectFromExcel <- function(
     schemaVersion = schemaVersion,
     esqlabsRVersion = as.character(utils::packageVersion("esqlabsR"))
   )
-  # Carry the container metadata through only when present, so an old Excel
-  # file (no `name` / `description` rows) yields a project without them rather
+  # Carry the container metadata through only when present, so a workbook
+  # without `name` / `description` rows yields a project without them rather
   # than null-valued fields.
   if (!is.null(projectName)) {
     jsonData$name <- projectName
@@ -913,8 +913,8 @@ exportProjectToExcel <- function(
 #' @keywords internal
 #' @noRd
 .withDeclaredWorkbookProps <- function(pathProps, project) {
-  # The descriptions a legacy property sheet carries for these rows, so a
-  # derived row reads like one a 5.x project wrote by hand.
+  # The descriptions the property sheet has always given these rows, so a
+  # derived row reads like one written by hand.
   descriptions <- c(
     dataFile = paste(
       "Name of the excel file with experimental data.",
@@ -1451,7 +1451,7 @@ projectStatus <- function(project, silent = FALSE) {
     nms <- names(section)
     if (!is.null(nms)) {
       # Route the section's keyed ids through the collision-CHECKING path so
-      # that two ids collapsing to the same canonical id abort the migration
+      # that two ids collapsing to the same canonical id abort the import
       # (matching interactive authoring), rather than letting a downstream
       # rename silently drop the second definition. `.canonicalizeId()` also warns
       # per changed id; an Excel import renames in bulk and the migrate guide
@@ -1535,26 +1535,24 @@ projectStatus <- function(project, silent = FALSE) {
     })
   }
 
-  # A legacy (pre-6.0.0-split) snapshot nests the three plots parts under one
-  # `plots` object (`plots = {dataCombined, plotConfiguration, plotGrids}`).
-  # The current shape is three top-level sections (`dataCombined`, `plots` the
-  # plot list, `plotGrids`). Lift a legacy nested object to the three top-level
-  # keys so a legacy inline project file migrates losslessly into the tree. A
-  # current one already carries the three top-level keys and is untouched here
-  # (its `plots` is an array of plot records, not an object with a
-  # `dataCombined` field).
-  legacyPlots <- jsonData$plots
+  # `.parseExcelPlots()` reads the three plot sheets of the plots workbook into
+  # one nested `plots` object (`plots = {dataCombined, plotConfiguration,
+  # plotGrids}`). A project holds them as three top-level sections
+  # (`dataCombined`, `plots` the plot list, `plotGrids`), so lift the nested
+  # object to those keys. A `plots` that is already the plot list (an array of
+  # plot records, not an object with a `dataCombined` field) is left alone.
+  nestedPlots <- jsonData$plots
   if (
-    is.list(legacyPlots) &&
-      !is.null(names(legacyPlots)) &&
+    is.list(nestedPlots) &&
+      !is.null(names(nestedPlots)) &&
       any(
         c("dataCombined", "plotConfiguration", "plotGrids") %in%
-          names(legacyPlots)
+          names(nestedPlots)
       )
   ) {
-    jsonData$dataCombined <- legacyPlots$dataCombined
-    jsonData$plots <- legacyPlots$plotConfiguration
-    jsonData$plotGrids <- legacyPlots$plotGrids
+    jsonData$dataCombined <- nestedPlots$dataCombined
+    jsonData$plots <- nestedPlots$plotConfiguration
+    jsonData$plotGrids <- nestedPlots$plotGrids
   }
 
   # The three plots sections each persist as a keyed definition tree that keys

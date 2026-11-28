@@ -75,7 +75,7 @@
       importProjectFromExcel(snapshot)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -83,7 +83,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json"))
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 # importProjectFromExcel refuses any other file that is not an Excel file and writes nothing
 
@@ -91,7 +91,7 @@
       importProjectFromExcel(project$info$projectFilePath)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -99,7 +99,7 @@
       importProjectFromExcel(broken)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -107,7 +107,7 @@
       importProjectFromExcel(table)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 # importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
 

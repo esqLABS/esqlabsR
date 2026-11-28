@@ -328,8 +328,8 @@ messages$importWouldOverwriteProject <- function(outputDir) {
 messages$importNotExcelFile <- function(path) {
   cliBullets(
     "x" = "{.file {path}} is not an Excel file. \\
-    {.fn importProjectFromExcel} reads the {.file Project.xlsx} or \\
-    {.file ProjectConfiguration.xlsx} workbook of a project."
+    {.fn importProjectFromExcel} reads the {.file Project.xlsx} workbook of \\
+    a project."
   )
 }
 
@@ -628,7 +628,8 @@ messages$noProjectContainerInFolder <- function(folder) {
     "x" = "No esqlabsR project found in the folder {.file {folder}}.",
     "i" = "A project is a JSON container file (usually {.file Project.json}) \\
     with a {.file definitions/} folder beside it.",
-    "i" = "Turn a pre-6.0.0 Excel project into one with \\
+    "i" = "Convert an esqlabsR 5 project into one with \\
+    {.fn convertProjectToV6}, import a v6 Excel project with \\
     {.fn importProjectFromExcel}, or create a new project with \\
     {.fn initProject}."
   )
