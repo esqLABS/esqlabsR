@@ -240,9 +240,11 @@ scenarioSheetRow <- function(...) {
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
   workDir <- withr::local_tempdir(.local_envir = envir)
+  # Named after the esqlabsR 5 fixture, so paths in messages and snapshots read
+  # the same as before the twin.
   projectDir <- file.path(workDir, "TestProjectExcel")
   dir.create(projectDir)
-  .copyV6ExcelFixture("TestProjectExcelV6", projectDir)
+  .copyExcelFixture("TestProjectExcelV6", projectDir)
 }
 
 #' A writable copy of `TestProjectExcel` whose data folder is the project folder.
@@ -354,15 +356,15 @@ testProjectExcelPath <- function() {
   )
 }
 
-#' Copy a v6 Excel fixture into `dest` and add its model file.
+#' Copy an Excel fixture into `dest` and add its model file.
 #'
-#' The v6 fixtures hold no `.pkml`: the 7 MB public Aciclovir model the
-#' `TestProjectExcel/` fixture already carries is copied into the copy's
+#' The fixtures other than `TestProjectExcel/` hold no `.pkml`: the 7 MB public
+#' Aciclovir model `TestProjectExcel/` carries is copied into the copy's
 #' `Models/Simulations/` here, so the copy is a complete, runnable project
 #' without a second copy of that binary in the repository.
 #'
 #' @returns `dest`.
-.copyV6ExcelFixture <- function(fixture, dest) {
+.copyExcelFixture <- function(fixture, dest) {
   file.copy(
     list.files(testthat::test_path("data", fixture), full.names = TRUE),
     dest,
@@ -398,7 +400,7 @@ testProjectExcelPath <- function() {
 #' with [editWorkbookSheets()] to derive a per-defect variant.
 localLegacyExcelProject <- function(envir = parent.frame()) {
   dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
-  .copyV6ExcelFixture("TestProjectExcelLegacyV6", dest)
+  .copyExcelFixture("TestProjectExcelLegacyV6", dest)
 }
 
 #' Path to the legacy fixture's entry workbook inside a copied project.

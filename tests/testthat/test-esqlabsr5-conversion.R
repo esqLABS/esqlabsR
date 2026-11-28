@@ -45,30 +45,11 @@
 
 # A throwaway copy of the esqlabsR 5 `TestProjectExcelLegacy/` fixture, a pre-5.6
 # project (see `data-raw/TestProjectExcelLegacy.R`), returning its directory.
-# The fixture holds no `.pkml`, so the Aciclovir model of `TestProjectExcel/` is
-# copied in, which makes the copy a complete, runnable project. The copy is
-# removed when the calling test finishes.
+# `.copyExcelFixture()` adds the model file the fixture does not commit. The copy
+# is removed when the calling test finishes.
 .esqlabsR5LegacyProject <- function(envir = parent.frame()) {
   dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcelLegacy"),
-      full.names = TRUE
-    ),
-    dest,
-    recursive = TRUE
-  )
-  file.copy(
-    testthat::test_path(
-      "data",
-      "TestProjectExcel",
-      "Models",
-      "Simulations",
-      "Aciclovir.pkml"
-    ),
-    file.path(dest, "Models", "Simulations", "Aciclovir.pkml")
-  )
-  dest
+  .copyExcelFixture("TestProjectExcelLegacy", dest)
 }
 
 # Refusals ----
