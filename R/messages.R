@@ -357,6 +357,19 @@ messages$importPIWorkbookWithoutTasks <- function(path) {
   )
 }
 
+# Raised by `.warnUnreadSheets()`. A sheet name is free text, so the entry is
+# built with `cliBullets()`, which escapes its braces.
+messages$importUnreadSheets <- function(file, sheets, readSheet) {
+  n <- length(sheets)
+  cliBullets(
+    "!" = "{cli::qty(n)}{?A sheet/{n} sheets} of {.file {file}} {?was/were} \\
+    not read: {.val {sheets}}.",
+    "i" = "Only the {.field {readSheet}} sheet of this workbook is read. Put \\
+    parameter sets in the model-parameters workbook, one sheet per set, and \\
+    name them in the {.field ParameterSets} column."
+  )
+}
+
 messages$importUncopiedAssetFolders <- function(folders) {
   ospsuite.utils::cliFormat(
     "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",

@@ -49,6 +49,7 @@
           indivDf <- readExcel(file, sheet = "IndividualBiometrics")
           jsonData$individuals <- .parseExcelIndividuals(indivDf)
         }
+        .warnUnreadSheets(file, sheets, "IndividualBiometrics")
         jsonData
       }
     ),
@@ -72,6 +73,7 @@
             jsonData$applications <- appsObj
           }
         }
+        .warnUnreadSheets(file, sheets, "ApplicationProtocols")
         jsonData
       }
     ),
@@ -97,6 +99,28 @@
         jsonData
       }
     )
+  )
+}
+
+# Report the sheets of a one-sheet workbook (individuals, applications) other
+# than the one sheet the import reads. Such a sheet is most likely a parameter
+# set kept beside the individuals or protocols the way esqlabsR 5 kept them,
+# and its content would otherwise not arrive in the project without a word.
+#
+# @param file The workbook.
+# @param sheets The workbook's sheet names.
+# @param readSheet The sheet the import reads.
+# @returns Nothing, called for its warning.
+# @keywords internal
+# @noRd
+.warnUnreadSheets <- function(file, sheets, readSheet) {
+  unread <- setdiff(sheets, readSheet)
+  if (length(unread) == 0L) {
+    return(invisible(NULL))
+  }
+  cli::cli_warn(
+    messages$importUnreadSheets(basename(file), unread, readSheet),
+    class = "esqlabsR_importUnreadSheets"
   )
 }
 

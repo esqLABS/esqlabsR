@@ -439,3 +439,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 13:20: The Excel import reads the plot sheets by the column names exportProjectToExcel() writes (plotId, plotGridId, dataCombined, plots, linear); the esqlabsR 5 spellings and the exportConfiguration warning go. (#1423)
 - 2026-11-28 13:24: The Excel import takes populationsFolder as written, keeps no scenario name as a label of its own accord, and reads ontogenies from the Protein Ontogenies cell only. (#1423)
 - 2026-11-28 13:28: The Excel import aborts on a dataFolder outside the project or a dataFile outside dataFolder instead of skipping the observed data with a warning. (#1423)
+- 2026-11-28 13:30: The Excel import warns naming the sheets of the individuals and applications workbooks it does not read. (#1423)

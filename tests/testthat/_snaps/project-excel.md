@@ -130,6 +130,19 @@
       x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
       i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
 
+# importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Warning:
+      ! A sheet of 'Individuals.xlsx' was not read: "Indiv1".
+      i Only the IndividualBiometrics sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
+      Warning:
+      ! A sheet of 'Applications.xlsx' was not read: "Aciclovir_iv_250mg".
+      i Only the ApplicationProtocols sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
+
 # importProjectFromExcel aborts on a parameter-identification workbook without PITasks
 
     Code

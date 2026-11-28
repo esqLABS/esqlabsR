@@ -1205,6 +1205,43 @@ test_that("the Excel import carries the known fixture ids and values", {
 # An output mapping that names its output path by full OSPS path (not by id) is
 # rewritten to the id of the matching `outputPaths` definition, so the reference
 # resolves rather than dangling (#1158).
+# The individuals and applications workbooks are read from one sheet each. Any
+# other sheet, such as a parameter set kept beside the individuals the way
+# esqlabsR 5 kept it, is named in a warning rather than left behind in silence.
+test_that("importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read", {
+  projectDir <- localExcelProjectDir()
+  configDir <- file.path(projectDir, "Configurations")
+  addSheet <- function(name) {
+    function(sheets) {
+      sheets[[name]] <- data.frame(
+        `Container Path` = "Organism",
+        `Parameter Name` = "Weight",
+        Value = 70,
+        Units = "kg",
+        check.names = FALSE
+      )
+      sheets
+    }
+  }
+  editWorkbookSheets(
+    file.path(configDir, "Individuals.xlsx"),
+    addSheet("Indiv1")
+  )
+  editWorkbookSheets(
+    file.path(configDir, "Applications.xlsx"),
+    addSheet("Aciclovir_iv_250mg")
+  )
+
+  expect_snapshot(
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+})
+
 # The v6 parameter-identification workbook lists its tasks on a `PITasks` sheet,
 # which joins the parameter and mapping rows to a task. A workbook without it
 # has no tasks to read, so the import stops naming the workbook rather than
