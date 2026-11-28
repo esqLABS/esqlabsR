@@ -508,9 +508,17 @@ importLegacyExcelProject <- function(
   # `TMPDIR` ends in `/`, so `tempdir()` reads `/var/folders/.../T//RtmpXXXX`,
   # while a message prints the path made absolute with `fs::path_abs()`, which
   # collapses the double slash; the other way round must match too.
-  tmp <- gsub("/+", "/", tmp)
-  prefix <- gsub("/", "/+", .escapeRegex(tmp), fixed = TRUE)
-  gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
+  #
+  # A message can also print the path with its links resolved: on macOS `/var`
+  # is a link to `/private/var`, and on Windows the 8.3 short user name in
+  # `tempdir()` resolves to the long one. Both spellings of the prefix match.
+  realTmp <- normalizePath(tempdir(), winslash = "/", mustWork = FALSE)
+  for (prefixPath in unique(c(tmp, realTmp))) {
+    prefixPath <- gsub("/+", "/", prefixPath)
+    prefix <- gsub("/", "/+", .escapeRegex(prefixPath), fixed = TRUE)
+    lines <- gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
+  }
+  lines
 }
 
 #' Redact every quoted absolute path ending in a `Project.xlsx` workbook, so an

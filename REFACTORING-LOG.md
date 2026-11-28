@@ -458,3 +458,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 15:03: A configurationsFolder or workbook name outside the project is reported against importProjectFromExcel(); the help, NEWS, comments and a test helper comment are tidied. (#1423)
 - 2026-11-28 15:03: Regenerated the importProjectFromExcel() help page. (#1423)
 - 2026-11-28 22:05: The migration-test command converts the esqlabsR 5 project with convertProjectToV6() instead of importing it. (#1423)
+- 2026-11-28 22:08: Test snapshots redact temp paths also when a message prints them with links resolved (macOS, Windows). (#1423)
