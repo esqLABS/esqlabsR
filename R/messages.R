@@ -283,7 +283,7 @@ messages$invalidProjectFileName <- function(name, given) {
     "{.arg projectFileName} must be a single filename without path separators.",
     "x" = if (is.null(given)) {
       "The name {.val {name}} contains a path separator or is {.val .} / \\
-      {.val ..}, so it could write outside {.arg outputDir}."
+      {.val ..}, so it could write outside the project folder."
     } else {
       "It is {given}, not a single non-empty string."
     },
@@ -313,13 +313,13 @@ messages$invalidDefinitionsFolder <- function(name, given) {
   )
 }
 
-messages$importWouldOverwriteProject <- function(outputDir) {
+messages$importWouldOverwriteProject <- function(projectDir) {
   cliBullets(
-    "A JSON project already exists in {.path {outputDir}}.",
+    "A JSON project already exists in {.path {projectDir}}.",
     "x" = "Re-importing replaces it with the Excel project and deletes any \\
     definitions that exist only on the JSON side.",
     "i" = "Pass {.code overwrite = TRUE} to replace the existing JSON project \\
-    with the Excel state, or import into a different {.arg outputDir}."
+    with the Excel state."
   )
 }
 

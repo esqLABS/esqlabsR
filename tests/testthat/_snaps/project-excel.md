@@ -37,7 +37,7 @@
       Error in `importProjectFromExcel()`:
       ! A JSON project already exists in '<tmp-path>'.
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
-      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state, or import into a different `outputDir`.
+      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state.
 
 # importProjectFromExcel checks its preconditions before reading the workbook
 
@@ -47,7 +47,7 @@
       Error in `importProjectFromExcel()`:
       ! A JSON project already exists in '<tmp-path>'.
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
-      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state, or import into a different `outputDir`.
+      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state.
 
 ---
 
@@ -250,7 +250,7 @@
     Condition
       Error in `importProjectFromExcel()`:
       ! `projectFileName` must be a single filename without path separators.
-      x The name "../Project.json" contains a path separator or is "." / "..", so it could write outside `outputDir`.
+      x The name "../Project.json" contains a path separator or is "." / "..", so it could write outside the project folder.
       i Pass a single filename segment, for example "Project.json" (the default) or "MyStudy"; a .json extension is appended when the name does not already end in one.
 
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
