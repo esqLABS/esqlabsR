@@ -2141,10 +2141,10 @@ projectStatus <- function(project, silent = FALSE) {
       }
     }
     # A sheet that had rows but kept none describes no parameter at all, so it is
-    # left out rather than becoming an empty parameter set (and, in the 5.x
-    # applications layout, an application wrapping one). Both callers derive the
-    # sheets they may reference from the names of what this returns, so omitting
-    # it also unlinks the references to it. A header-only sheet is a different
+    # left out rather than becoming an empty parameter set. A caller that derives
+    # references to sheets (the conversion's applications and individuals) takes
+    # them from the names of what this returns, so omitting it also unlinks the
+    # references to it. A header-only sheet is a different
     # thing, a real set that happens to be empty, and still comes through.
     if (nrow(df) > 0 && length(entries) == 0L) {
       next
@@ -2341,7 +2341,7 @@ projectStatus <- function(project, silent = FALSE) {
       ),
       steadyState = .naToNull(.toLogical(row[["SteadyState"]], "SteadyState")),
       # A blank steady-state time/unit defaults to the same values the authoring
-      # API and the legacy 5.x reader use (`1000` / `"min"`), rather than null, so
+      # API uses (`1000` / `"min"`), rather than null, so
       # a project round-tripped through the authoring API is byte-identical to
       # the imported one. The value is only used when `steadyState` is TRUE.
       steadyStateTime = .naToDefault(
@@ -2352,8 +2352,9 @@ projectStatus <- function(project, silent = FALSE) {
         as.character(row[["SteadyStateTimeUnit"]]),
         "min"
       ),
-      # `OverwriteFormulasInSS` is a newer column; a pre-6.0 Scenarios sheet
-      # omits it, so guard the lookup rather than abort on its absence (matching
+      # `OverwriteFormulasInSS` is optional: a sheet converted from one without
+      # it, or built by hand, omits it, so guard the lookup rather than abort on
+      # its absence (matching
       # `InitialConditions` above). An absent or blank value defaults to FALSE.
       overwriteFormulasInSS = .naToNull(
         .toLogical(
@@ -2564,7 +2565,7 @@ projectStatus <- function(project, silent = FALSE) {
     # Cells are read with `[[`, not `$`: a sheet parsed by `readExcel()` is a
     # tibble, whose `$` warns about an unknown column, so a workbook omitting an
     # optional column (`Protein Ontogenies` on an individual with no ontogenies,
-    # a biometric a legacy sheet never carried) would leak a raw tibble warning
+    # a biometric a hand-built sheet leaves out) would leak a raw tibble warning
     # to the user. `[[` yields `NULL` for an absent column, which `.naToNull()`
     # turns into an absent field. Matches `.parseExcelScenarios()` below.
     indiv <- list(
@@ -3525,7 +3526,7 @@ projectStatus <- function(project, silent = FALSE) {
   }
   df <- do.call(rbind, rows)
   # The `Label` column goes next to `Scenario_name`, and only when a scenario has
-  # a label, so a project without labels exports the sheet a 5.x workbook has.
+  # a label, so a project without labels exports a sheet without the column.
   labels <- vapply(
     scenarioConfigs,
     function(sc) if (.isNonEmptyString(sc$label)) sc$label else NA_character_,
@@ -3736,7 +3737,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' The bare `is.na(x) || x == ""` this replaces is only safe on a cell that
 #' exists. On an absent column it evaluates to `NA`, and `if (NA)` aborts the
 #' whole parse with `missing value where TRUE/FALSE needed`, a message that
-#' names neither the sheet nor the column. A hand-maintained 5.x sheet routinely
+#' names neither the sheet nor the column. A hand-maintained sheet routinely
 #' lacks a column the parser reads, so the test lives here once rather than
 #' being re-derived per cell.
 #'
@@ -3883,10 +3884,10 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Coerce a single Excel logical cell tolerantly to `TRUE`/`FALSE`/`NA`
 #'
-#' Bare `as.logical()` only recognises `"TRUE"`/`"FALSE"`/`"T"`/`"F"`; a legacy
-#' Excel sheet may store a boolean as `1`/`0`, `Yes`/`No`, or `true`/`false`,
-#' all of which `as.logical()` silently turns into `NA` (which then defaults to
-#' `FALSE` downstream, flipping the meaning). This helper accepts those common
+#' Bare `as.logical()` only recognises `"TRUE"`/`"FALSE"`/`"T"`/`"F"`; a
+#' hand-edited Excel sheet may store a boolean as `1`/`0`, `Yes`/`No`, or
+#' `true`/`false`, all of which `as.logical()` silently turns into `NA` (which
+#' then defaults to `FALSE` downstream, flipping the meaning). This helper accepts those common
 #' spellings, case-insensitively, and aborts on a genuinely unparseable value
 #' naming the field so a typo is caught rather than silently dropped. A blank
 #' cell (`NA` / empty string) stays `NA` (the field is absent).
@@ -3972,10 +3973,12 @@ projectStatus <- function(project, silent = FALSE) {
 #' Parse a comma-separated string into a character vector, or NULL
 #'
 #' Two conventions for protecting a comma inside a value are honored, so both
-#' the values this package writes and legacy 5.x cells parse:
+#' the values this package writes and the quoted cells of a converted or
+#' hand-built workbook parse:
 #'   - backslash escaping (`.formatArrayToCommaList()`'s output): `\\` is a
 #'     literal backslash and `\,` a literal comma.
-#'   - double-quote wrapping (the 5.x `"A", "B", "C, with comma"` cell): a
+#'   - double-quote wrapping (the esqlabsR 5 `"A", "B", "C, with comma"` cell,
+#'     which a converted workbook keeps): a
 #'     comma inside a quoted run is literal, and the wrapping quotes are
 #'     stripped from the token.
 #'
@@ -4017,7 +4020,7 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Drop the double quotes wrapping a single-value cell
 #'
-#' The same 5.x convention `.parseCommaListToArray()` honors for a list cell
+#' The same quoting convention `.parseCommaListToArray()` honors for a list cell
 #' also reaches columns holding one value, so a name is as likely to be written
 #' `"AciclovirPVB"` as `AciclovirPVB` and both mean the name without the quotes.
 #' Only the outermost pair is a quoting artifact, so a quote anywhere else stays
