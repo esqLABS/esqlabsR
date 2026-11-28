@@ -137,10 +137,10 @@
       outputDir = withr::local_tempdir(), silent = TRUE)
     Condition
       Warning:
-      ! A sheet of 'Individuals.xlsx' was not read: "Indiv1".
+      ! 2 sheets of '<tmp-path>' were not read: "Indiv1" and "Indiv2".
       i Only the IndividualBiometrics sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
       Warning:
-      ! A sheet of 'Applications.xlsx' was not read: "Aciclovir_iv_250mg".
+      ! 1 sheet of '<tmp-path>' was not read: "Aciclovir_iv_250mg".
       i Only the ApplicationProtocols sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
 
 # importProjectFromExcel aborts on a parameter-identification workbook without PITasks

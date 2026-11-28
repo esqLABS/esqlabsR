@@ -1211,25 +1211,27 @@ test_that("the Excel import carries the known fixture ids and values", {
 test_that("importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read", {
   projectDir <- localExcelProjectDir()
   configDir <- file.path(projectDir, "Configurations")
-  addSheet <- function(name) {
+  addSheets <- function(names) {
     function(sheets) {
-      sheets[[name]] <- data.frame(
-        `Container Path` = "Organism",
-        `Parameter Name` = "Weight",
-        Value = 70,
-        Units = "kg",
-        check.names = FALSE
-      )
+      for (name in names) {
+        sheets[[name]] <- data.frame(
+          `Container Path` = "Organism",
+          `Parameter Name` = "Weight",
+          Value = 70,
+          Units = "kg",
+          check.names = FALSE
+        )
+      }
       sheets
     }
   }
   editWorkbookSheets(
     file.path(configDir, "Individuals.xlsx"),
-    addSheet("Indiv1")
+    addSheets(c("Indiv1", "Indiv2"))
   )
   editWorkbookSheets(
     file.path(configDir, "Applications.xlsx"),
-    addSheet("Aciclovir_iv_250mg")
+    addSheets("Aciclovir_iv_250mg")
   )
 
   expect_snapshot(

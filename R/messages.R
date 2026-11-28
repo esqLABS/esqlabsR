@@ -362,8 +362,8 @@ messages$importPIWorkbookWithoutTasks <- function(path) {
 messages$importUnreadSheets <- function(file, sheets, readSheet) {
   n <- length(sheets)
   cliBullets(
-    "!" = "{cli::qty(n)}{?A sheet/{n} sheets} of {.file {file}} {?was/were} \\
-    not read: {.val {sheets}}.",
+    "!" = "{n} sheet{?s} of {.file {file}} {cli::qty(n)}{?was/were} not \\
+    read: {.val {sheets}}.",
     "i" = "Only the {.field {readSheet}} sheet of this workbook is read. Put \\
     parameter sets in the model-parameters workbook, one sheet per set, and \\
     name them in the {.field ParameterSets} column."

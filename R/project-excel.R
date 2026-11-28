@@ -119,7 +119,7 @@
     return(invisible(NULL))
   }
   cli::cli_warn(
-    messages$importUnreadSheets(basename(file), unread, readSheet),
+    messages$importUnreadSheets(file, unread, readSheet),
     class = "esqlabsR_importUnreadSheets"
   )
 }
