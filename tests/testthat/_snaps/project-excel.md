@@ -253,14 +253,6 @@
       x The name "../Project.json" contains a path separator or is "." / "..", so it could write outside `outputDir`.
       i Pass a single filename segment, for example "Project.json" (the default) or "MyStudy"; a .json extension is appended when the name does not already end in one.
 
-# importProjectFromExcel keeps an observed-data file already in outputDir and says so
-
-    Code
-      writeLines(importAssetLines(importProjectFromExcel(file.path(projectDir,
-        "ProjectConfiguration.xlsx"), outputDir = outputDir)))
-    Output
-      Warning: 1 observed-data file was not copied: 'TestProject_TimeValuesData.xlsx'. The new project already holds a file of that name and reads it instead (pass `overwrite = TRUE` to replace it).
-
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
 
     Code

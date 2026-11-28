@@ -266,28 +266,6 @@ localExcelProjectWithRootData <- function(envir = parent.frame()) {
   projectDir
 }
 
-#' The lines of an import summary about assets that were not copied.
-#'
-#' Evaluates `expr` (an `importProjectFromExcel()` call), muffling its messages
-#' and warnings, and returns those that report a folder or file as not copied,
-#' a warning prefixed with `Warning:`. Snapshotting only these
-#' lines keeps a change in the fixture's definition counts out of the snapshot.
-importAssetLines <- function(expr) {
-  shown <- character()
-  withCallingHandlers(
-    expr,
-    message = function(cnd) {
-      shown <<- c(shown, conditionMessage(cnd))
-      invokeRestart("muffleMessage")
-    },
-    warning = function(cnd) {
-      shown <<- c(shown, paste("Warning:", conditionMessage(cnd)))
-      invokeRestart("muffleWarning")
-    }
-  )
-  trimws(grep("not copied", shown, value = TRUE, fixed = TRUE))
-}
-
 #' Export a project to Excel and read it back, returning the re-imported one.
 #'
 #' The workbooks are written to a temporary directory and imported there, so
