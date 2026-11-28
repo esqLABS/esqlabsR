@@ -168,9 +168,10 @@
 #' project: `loadProject("<outputDir>/Project.json")` can open it directly.
 #'
 #' The workbooks must be in the layout of esqlabsR 6, the one
-#' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. Its
-#' top-level workbook has a `schemaVersion` row on its first sheet; a workbook
-#' without that row stops the import. An esqlabsR 5 project is converted with
+#' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. In that
+#' layout the first sheet of `projectConfigPath` has a row with Property
+#' `schemaVersion` and Value `2.0`; a workbook without that row stops the
+#' import, and so does one with another value. An esqlabsR 5 project is converted with
 #' [convertProjectToV6()] instead. A workbook built by hand in the esqlabsR 6
 #' layout needs a row with Property `schemaVersion` and Value `2.0`.
 #'
@@ -2994,8 +2995,8 @@ projectStatus <- function(project, silent = FALSE) {
     list(
       id = taskId,
       scenarios = as.list(.parseCommaListToArray(taskDf$scenarios[[i]])),
-      parameters = .parseExcelPIRows(paramDf, taskId, "parameter"),
-      outputMappings = .parseExcelPIRows(mappingDf, taskId, "mapping"),
+      parameters = .parseExcelPIRows(paramDf, taskId),
+      outputMappings = .parseExcelPIRows(mappingDf, taskId),
       configuration = configuration
     )
   })
@@ -3064,7 +3065,7 @@ projectStatus <- function(project, silent = FALSE) {
 #
 # @keywords internal
 # @noRd
-.parseExcelPIRows <- function(df, taskId, kind) {
+.parseExcelPIRows <- function(df, taskId) {
   if (is.null(df) || nrow(df) == 0) {
     return(list())
   }

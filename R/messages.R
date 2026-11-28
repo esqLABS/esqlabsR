@@ -650,9 +650,9 @@ messages$noProjectContainerInFolder <- function(folder) {
     "i" = "A project is a JSON container file (usually {.file Project.json}) \\
     with a {.file definitions/} folder beside it.",
     "i" = "Convert an esqlabsR 5 project into one with \\
-    {.fn convertProjectToV6}, import a v6 Excel project with \\
-    {.fn importProjectFromExcel}, or create a new project with \\
-    {.fn initProject}."
+    {.fn convertProjectToV6}, import Excel workbooks in the workbook layout \\
+    of esqlabsR 6 with {.fn importProjectFromExcel}, or create a new project \\
+    with {.fn initProject}."
   )
 }
 

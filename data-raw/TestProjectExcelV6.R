@@ -37,11 +37,11 @@ buildTwin <- function(source, twin) {
   work <- tempfile("twin")
   dir.create(work)
   on.exit(unlink(work, recursive = TRUE), add = TRUE)
-  file.copy(
+  stopifnot(all(file.copy(
     list.files(file.path(dataDir, source), full.names = TRUE),
     work,
     recursive = TRUE
-  )
+  )))
 
   warnings <- character()
   withCallingHandlers(
@@ -64,15 +64,19 @@ buildTwin <- function(source, twin) {
     recursive = TRUE
   )
   unlink(file.path(work, "Models", "Simulations", "Aciclovir.pkml"))
-  file.rename(
+  stopifnot(file.rename(
     file.path(work, "Project.xlsx"),
     file.path(work, "ProjectConfiguration.xlsx")
-  )
+  ))
 
   target <- file.path(dataDir, twin)
   unlink(target, recursive = TRUE)
   dir.create(target)
-  file.copy(list.files(work, full.names = TRUE), target, recursive = TRUE)
+  stopifnot(all(file.copy(
+    list.files(work, full.names = TRUE),
+    target,
+    recursive = TRUE
+  )))
   invisible(target)
 }
 

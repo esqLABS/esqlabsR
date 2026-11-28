@@ -107,8 +107,8 @@ loadProject <- function(path = ".") {
 #
 # Everything this aborts on is a property of the file, not of the call that
 # opened it, and the path is reached from several entrypoints (`loadProject()`,
-# `Project$new()`). Attribute those aborts to no function at all rather than to this helper, whose name
-# means nothing to the reader.
+# `Project$new()`). Attribute those aborts to no function at all rather than to
+# this helper, whose name means nothing to the reader.
 #
 # @keywords internal
 # @noRd
@@ -459,9 +459,9 @@ isProjectInitialized <- function(destination = ".") {
 .resolveProjectContainerPath <- function(path) {
   # What this aborts on is a property of the path, not of the call that passed
   # it, and the path arrives from several entrypoints (`loadProject()`,
-  # `Project$new()`). Attribute the abort to no
-  # function at all rather than to this helper, whose name means nothing to the
-  # reader, exactly as `.loadProjectTree()` does.
+  # `Project$new()`). Attribute the abort to no function at all rather than to
+  # this helper, whose name means nothing to the reader, exactly as
+  # `.loadProjectTree()` does.
   rlang::local_error_call(NULL)
   path <- fs::path_abs(path)
   if (!fs::dir_exists(path)) {
