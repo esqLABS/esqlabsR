@@ -2448,11 +2448,11 @@ test_that(".stripWrappingQuotes drops only the wrapping pair", {
   expect_identical(.stripWrappingQuotes(1.96), 1.96)
 })
 
-# The observed-data parser anchors a relative expansion at the project file it
-# is writing, not at the Excel source it is reading, so import and load agree
-# on which folder the stored `${VAR}` names (#1182).
+# Only the raw `${VAR}` is stored, and a load resolves a relative expansion
+# against the folder of the project file. The observed-data parser anchors it at
+# that same folder, so import and load agree on which folder the stored `${VAR}`
+# names (#1182).
 test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file", {
-  source <- withr::local_tempdir()
   project <- withr::local_tempdir()
   dir.create(file.path(project, "Shared"))
   .writeExcel(
@@ -2469,10 +2469,8 @@ test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file
       NULL
     )
   }
-  # Found under the project directory, though the Excel source is elsewhere.
-  expect_silent(
-    result <- .parseExcelObservedData(list(), prop, source, project)
-  )
+  # Found under the project folder, not under the working directory.
+  expect_silent(result <- .parseExcelObservedData(list(), prop, project))
   expect_named(result$observedData, "values")
 })
 

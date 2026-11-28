@@ -271,7 +271,7 @@ importProjectFromExcel <- function(
     cli::cli_abort(messages$importWouldOverwriteProject(projectDir))
   }
 
-  read <- .excelToProjectJson(projectConfigPath, projectDir = projectDir)
+  read <- .excelToProjectJson(projectConfigPath)
   jsonData <- read$jsonData
   conventionWorkbooks <- read$conventionWorkbooks
 
@@ -352,10 +352,6 @@ importProjectFromExcel <- function(
 # `.compareJsonToExcel()` reads it to diff a live project against its workbooks
 # without running an import.
 #
-# `projectDir` is where the project the workbooks describe lives. It anchors a relative `${VAR}` data folder, which is stored as
-# the raw `${VAR}` and so re-expanded on every load: anchoring it to the Excel
-# source instead would find a different folder after the import than before it.
-#
 # Returns the parsed data plus what the import summary reports:
 #   - jsonData            : the inlined project, ids canonicalized
 #   - conventionWorkbooks : workbooks read under their conventional filename
@@ -369,11 +365,7 @@ importProjectFromExcel <- function(
 #
 # @keywords internal
 # @noRd
-.excelToProjectJson <- function(
-  projectConfigPath,
-  projectDir,
-  .call = rlang::caller_env()
-) {
+.excelToProjectJson <- function(projectConfigPath, .call = rlang::caller_env()) {
   rlang::local_error_call(.call)
   ospsuite.utils::validateIsString(projectConfigPath)
 
@@ -608,7 +600,7 @@ importProjectFromExcel <- function(
   # importer reifies it as one `excel` observed-data definition keyed by the
   # data-file basename, listing the workbook's sheets; the loader resolves the
   # `file` / `importerConfiguration` basenames against `dataFolder`.
-  jsonData <- .parseExcelObservedData(jsonData, prop, pcDir, projectDir)
+  jsonData <- .parseExcelObservedData(jsonData, prop, pcDir)
 
   # Canonicalize every id (and every reference to one) so the imported project
   # uses safe, lowercase, single-path-segment ids. This is the same transform
@@ -1040,11 +1032,7 @@ exportProjectToExcel <- function(
 # @keywords internal
 # @noRd
 .compareJsonToExcel <- function(project, projectConfigPath, silent = FALSE) {
-  projectDir <- dirname(fs::path_abs(projectConfigPath))
-  excelJson <- .excelToProjectJson(
-    projectConfigPath,
-    projectDir = projectDir
-  )$jsonData
+  excelJson <- .excelToProjectJson(projectConfigPath)$jsonData
 
   # The container is parsed against a directory that does not exist, so every
   # section resolves to the one inlined in it. Pointing this at the real project
@@ -2166,12 +2154,11 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' @param jsonData The accumulating project JSON list.
 #' @param prop The `Property -> Value` lookup closure from the importer.
-#' @param pcDir Absolute path to the project-configuration directory.
-#' @param projectDir Directory the imported `Project.json` is written to. A
-#'   relative path is resolved against the project file, so a `${VAR}` that
-#'   expands to one is anchored here rather than at the Excel source, matching
-#'   how the loader (`Project$.resolveWorkingFolder()`) will resolve the very
-#'   same stored value.
+#' @param pcDir Absolute path to the project folder, which holds the
+#'   project-configuration workbook and the imported `Project.json`. A relative
+#'   `dataFolder`, and a `${VAR}` that expands to a relative path, are resolved
+#'   against it, as the loader (`Project$.resolveWorkingFolder()`) resolves the
+#'   same stored value against the folder of the project file.
 #' @param .call The call an out-of-project path is reported against.
 #' @returns `jsonData` with an `observedData` section added when applicable.
 #' @keywords internal
@@ -2180,7 +2167,6 @@ projectStatus <- function(project, silent = FALSE) {
   jsonData,
   prop,
   pcDir,
-  projectDir = pcDir,
   .call = rlang::caller_env()
 ) {
   dataFile <- prop("dataFile")
@@ -2192,14 +2178,14 @@ projectStatus <- function(project, silent = FALSE) {
     # A `${VAR}` is the sanctioned way to keep the data outside the project (a
     # synced drive shared between projects), so it is expanded and exempt from
     # containment. Only the raw `${VAR}` is stored, so the same value is
-    # expanded again on every load: a relative expansion must therefore be
-    # anchored to the project file, not to the Excel source it was read from, or
-    # the folder found here would not be the folder found after the import.
+    # expanded again on every load, where a relative expansion is resolved
+    # against the folder of the project file. That is the folder of the
+    # workbook, so it is anchored there here too.
     expanded <- .replaceEnvVarPath(dataFolderRaw)
     if (fs::is_absolute_path(expanded)) {
       expanded
     } else {
-      file.path(projectDir, expanded)
+      file.path(pcDir, expanded)
     }
   } else {
     .resolveProjectPath(dataFolderRaw, pcDir, "dataFolder", .call = .call)
