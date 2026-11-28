@@ -465,3 +465,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 22:19: The test helper that pointed at the committed Excel fixture is gone; tests reach it through a writable copy. (#1425)
 - 2026-11-28 22:21: The Excel reader takes no separate project folder: a relative ${VAR} data folder is anchored at the workbook's folder, where the project is written. (#1425)
 - 2026-11-28 22:22: The overwrite refusal and the projectFileName refusal of importProjectFromExcel() no longer mention outputDir. (#1425)
+- 2026-11-28 22:24: The importProjectFromExcel() help, the set-up vignette and NEWS describe the import into the workbook's own folder. (#1425)

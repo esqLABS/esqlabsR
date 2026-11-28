@@ -164,8 +164,15 @@
 #'
 #' @description Reads the Excel workbooks of a project and writes the JSON
 #' project from them: a `Project.json` project file plus one file per
-#' definition in the `definitions/` folder. The result is a ready-to-use
-#' project: `loadProject("<outputDir>/Project.json")` can open it directly.
+#' definition in the `definitions/` folder. Both are written into the folder
+#' that holds `projectConfigPath`, beside the workbooks and the models, data
+#' and population files the definitions refer to, so the result is a
+#' ready-to-use project that [loadProject()] opens from that folder.
+#'
+#' After editing the workbooks, import them again with `overwrite = TRUE` to
+#' bring the edits into the JSON project. The import does not write the project
+#' anywhere else: to make a separate project from the same workbooks, copy the
+#' whole project folder and import the copy.
 #'
 #' The workbooks must be in the layout of esqlabsR 6, the one
 #' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. In that
@@ -199,25 +206,25 @@
 #'   Defaults to `"Project.xlsx"`.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
 #'   project. With `overwrite = FALSE` (default), the import aborts when a
-#'   project file or a non-empty `definitions/` tree already exists in
-#'   `outputDir`. Pass `overwrite = TRUE`
-#'   to replace the existing JSON project.
+#'   project file or a non-empty `definitions/` tree already exists in the
+#'   folder of `projectConfigPath`. Pass `overwrite = TRUE` to replace the
+#'   existing JSON project.
 #' @param silent Logical. If `TRUE`, suppresses the import summary (the project
-#'   written, its per-section definition counts, and the folders and files
-#'   that could not be copied). Defaults to `FALSE`.
-#' @param projectFileName Name of the project file the import writes in
-#'   `outputDir`. Defaults to `"Project.json"`, the same name [initProject()]
-#'   and [loadProject()] use, so an imported project opens like any other. Pass
-#'   another name (for example `"MyStudy"`, or `"MyStudy.json"`) to label the
-#'   project file after the study rather than by the generic name; a `.json`
-#'   extension is appended when the name does not already end in one. It must be
-#'   a plain filename, not a path.
+#'   written, its per-section definition counts, the sections that imported
+#'   nothing, and the workbooks read without the project naming them). Defaults
+#'   to `FALSE`.
+#' @param projectFileName Name of the project file the import writes beside
+#'   `projectConfigPath`. Defaults to `"Project.json"`, the same name
+#'   [initProject()] and [loadProject()] use, so an imported project opens like
+#'   any other. Pass another name (for example `"MyStudy"`, or `"MyStudy.json"`)
+#'   to label the project file after the study rather than by the generic name;
+#'   a `.json` extension is appended when the name does not already end in one.
+#'   It must be a plain filename, not a path.
 #'
-#'   This names the project file only. The `definitions/` tree beside it, and
-#'   the copied `Models/` and `Data/` folders, are shared by whatever is in
-#'   `outputDir`, so a second import into the same folder still replaces the
-#'   first project rather than sitting alongside it. Give each project its own
-#'   `outputDir`.
+#'   This names the project file only. The `definitions/` tree beside it is
+#'   shared by every project file in the folder, so a second import in the same
+#'   folder still replaces the first project rather than sitting alongside it.
+#'   Keep each project in its own folder.
 #'
 #' @returns Invisibly returns the path to the created project file.
 #' @export
@@ -365,7 +372,10 @@ importProjectFromExcel <- function(
 #
 # @keywords internal
 # @noRd
-.excelToProjectJson <- function(projectConfigPath, .call = rlang::caller_env()) {
+.excelToProjectJson <- function(
+  projectConfigPath,
+  .call = rlang::caller_env()
+) {
   rlang::local_error_call(.call)
   ospsuite.utils::validateIsString(projectConfigPath)
 
