@@ -451,3 +451,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:30: The Excel reader's comments describe hand-built and converted v6 workbooks instead of the esqlabsR 5 reader. (#1423)
 - 2026-11-28 14:30: The Excel import tests keep the output-path comment above its own test, describe the v6 fixture and converted projects in their comments, and the blank-id individuals test asserts on .parseExcelIndividuals() itself. (#1423)
 - 2026-11-28 14:33: The fixture copier is .copyExcelFixture(), the converter tests' legacy-project helper uses it, and localExcelProjectDir() says why its folder keeps the TestProjectExcel name. (#1423)
+- 2026-11-28 14:33: The esqlabsR 5 legacy fixture's generator and README name it as the convertProjectToV6() test input and the helper that copies it. (#1423)
