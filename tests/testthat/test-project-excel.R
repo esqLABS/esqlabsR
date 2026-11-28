@@ -1182,7 +1182,7 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
   expect_gt(length(project$definitions$scenarios), 0L)
 })
 
-# Pin the imported content to the known TestProjectExcel fixture rather than
+# Pin the imported content to the known TestProjectExcelV6 fixture rather than
 # only comparing the import against itself. The fixture's canonical ids and the
 # two output-path literals are stable, so they can be asserted directly.
 test_that("the Excel import carries the known fixture ids and values", {
@@ -1221,7 +1221,7 @@ test_that("the Excel import carries the known fixture ids and values", {
       names(project$definitions$scenarios)
   ))
 
-  # The 5.x PITaskName-keyed layout imports all three tasks.
+  # All three parameter-identification tasks are imported.
   expect_setequal(
     names(project$definitions$parameterIdentification),
     c("aciclovirsimple", "aciclovirsimplepathid", "aciclovirmultiscenario")
@@ -1231,6 +1231,27 @@ test_that("the Excel import carries the known fixture ids and values", {
 # An output mapping that names its output path by full OSPS path (not by id) is
 # rewritten to the id of the matching `outputPaths` definition, so the reference
 # resolves rather than dangling (#1158).
+test_that(".resolvePIOutputPathRefs rewrites a full-path mapping to the output-path id", {
+  outputPaths <- list(aciclovir_pvb = "Organism|PVB|Aciclovir|Plasma")
+  tasks <- list(list(
+    id = "t1",
+    outputMappings = list(
+      list(id = "m1", outputPath = "Organism|PVB|Aciclovir|Plasma"),
+      list(id = "m2", outputPath = "already_an_id")
+    )
+  ))
+  resolved <- .resolvePIOutputPathRefs(tasks, outputPaths)
+  expect_identical(
+    resolved[[1]]$outputMappings[[1]]$outputPath,
+    "aciclovir_pvb"
+  )
+  # A value with no matching definition is left as-is.
+  expect_identical(
+    resolved[[1]]$outputMappings[[2]]$outputPath,
+    "already_an_id"
+  )
+})
+
 # The individuals and applications workbooks are read from one sheet each. Any
 # other sheet, such as a parameter set kept beside the individuals the way
 # esqlabsR 5 kept it, is named in a warning rather than left behind in silence.
@@ -1292,36 +1313,13 @@ test_that("importProjectFromExcel aborts on a parameter-identification workbook 
   )
 })
 
-test_that(".resolvePIOutputPathRefs rewrites a full-path mapping to the output-path id", {
-  outputPaths <- list(aciclovir_pvb = "Organism|PVB|Aciclovir|Plasma")
-  tasks <- list(list(
-    id = "t1",
-    outputMappings = list(
-      list(id = "m1", outputPath = "Organism|PVB|Aciclovir|Plasma"),
-      list(id = "m2", outputPath = "already_an_id")
-    )
-  ))
-  resolved <- .resolvePIOutputPathRefs(tasks, outputPaths)
-  expect_identical(
-    resolved[[1]]$outputMappings[[1]]$outputPath,
-    "aciclovir_pvb"
-  )
-  # A value with no matching definition is left as-is.
-  expect_identical(
-    resolved[[1]]$outputMappings[[2]]$outputPath,
-    "already_an_id"
-  )
-})
+# Blank/NA-cell guards in the sheet parsers (PR #1160 review). A workbook can
+# carry a trailing blank row or an empty cell; these must be skipped or
+# dropped, not turned into an injected `NA` or a stringified boolean.
 
-# Blank/NA-cell guards in the 5.x parsers (PR #1160 review). A real legacy
-# workbook can carry a trailing blank row or an empty cell; these must be
-# skipped or dropped, not turned into an injected `NA`, a `"...|NA"` path, or a
-# stringified boolean.
-
-test_that("the individuals import skips a blank IndividualId row rather than injecting NA", {
-  # A trailing blank-id biometrics row plus a parameter-set sheet used to inject
-  # NA into every individual's parameterSets (an all-NA logical index returns a
-  # vector of NAs, not an empty one).
+test_that("the individuals import leaves a blank ParameterSets cell out rather than injecting NA", {
+  # A trailing row with a blank id, and so a blank ParameterSets cell, gains no
+  # `parameterSets` field, while a filled cell becomes the list it names.
   indivDf <- data.frame(
     IndividualId = c("Indiv1", NA),
     Species = c("Human", NA),
@@ -1330,29 +1328,14 @@ test_that("the individuals import skips a blank IndividualId row rather than inj
     `Weight [kg]` = c(73, NA),
     `Height [cm]` = c(176, NA),
     `Age [year(s)]` = c(30, NA),
+    ParameterSets = c("Indiv1, Global", NA),
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
   individuals <- .parseExcelIndividuals(indivDf)
-  paramSheetNames <- "Indiv1"
-  sheetCanonical <- vapply(paramSheetNames, .canonicalizeOneId, character(1))
-  linked <- lapply(individuals, function(indiv) {
-    indivCanonical <- .canonicalizeOneId(indiv$id)
-    if (is.na(indivCanonical)) {
-      return(indiv)
-    }
-    match <- paramSheetNames[indivCanonical == sheetCanonical]
-    if (length(match) > 0L) {
-      indiv$parameterSets <- as.list(unique(c(
-        unlist(indiv$parameterSets),
-        match
-      )))
-    }
-    indiv
-  })
-  expect_identical(unlist(linked[[1]]$parameterSets), "Indiv1")
-  # The blank-id row gains no parameterSets (no injected NA).
-  expect_null(linked[[2]]$parameterSets)
+
+  expect_identical(individuals[[1]]$parameterSets, list("Indiv1", "Global"))
+  expect_false("parameterSets" %in% names(individuals[[2]]))
 })
 
 test_that("the individuals import defaults a blank Gender cell to UNKNOWN", {
@@ -2744,11 +2727,11 @@ test_that(".parseExcelScenarios aborts on a renamed required column", {
   expect_snapshot(error = TRUE, .parseExcelScenarios(scenarioDf))
 })
 
-# `OverwriteFormulasInSS` is newer than the 5.x layout, so a pre-6.0 Scenarios
-# sheet omits it. Its absence must default to FALSE rather than abort, matching
-# the sibling `InitialConditions` column (#1158).
+# `OverwriteFormulasInSS` is optional: a project converted from one without the
+# column, or a hand-built sheet, omits it. Its absence must default to FALSE
+# rather than abort, matching the sibling `InitialConditions` column (#1158).
 test_that(".parseExcelScenarios defaults OverwriteFormulasInSS when the column is absent", {
-  # No `OverwriteFormulasInSS` column, as in a pre-6.0 sheet.
+  # No `OverwriteFormulasInSS` column.
   scenarioDf <- scenarioSheetRow(OverwriteFormulasInSS = NULL)
   scenarios <- .parseExcelScenarios(scenarioDf)
   # The parser drops the absent value to NULL; the JSON serializer defaults it
@@ -2767,7 +2750,8 @@ test_that(".parseExcelScenarios defaults a blank steady-state time and unit", {
 })
 
 # A multi-value cell may protect a comma with either backslash escaping (this
-# package's own writer) or double-quote wrapping (the legacy 5.x convention).
+# package's own writer) or double-quote wrapping (the convention esqlabsR 5
+# workbooks used, which converted and hand-built workbooks keep).
 # Both must parse, and the quoted form must strip the quotes and keep a quoted
 # comma inside a single token rather than splitting on it (#1158).
 test_that(".parseCommaListToArray parses the quoted-CSV and backslash conventions", {
@@ -3484,11 +3468,11 @@ test_that("two DataCombined names that canonicalize alike abort the import", {
   )
 })
 
-# #1213 item 5: an Excel project spells `populationsFolder` as a folder name under
-# the configurations folder, while a project resolves its working folders against
-# its own root. The import rewrites the value to the project-root-relative path of
-# the folder that actually holds the csv files, so the folder travels with the
-# project and the value means the same thing on both sides.
+# #1213 item 5: a converted project keeps its population csv folder under the
+# configurations folder, and its `populationsFolder` names it from the project
+# root (`Configurations/PopulationsCSV`). The import copies the folder at that
+# path, so the folder travels with the project and the value means the same
+# thing on both sides.
 test_that("the populations CSV folder travels with an imported project", {
   projectDir <- localLegacyExcelProject()
   imported <- importLegacyExcelProject(projectDir)
