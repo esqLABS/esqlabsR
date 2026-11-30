@@ -1161,7 +1161,7 @@ test_that("every definition kind has a validator", {
   # `.definitionTreeSpecs()` is the source of truth for what a section is, and
   # `.validationAdapters` is a hand-written list beside it, so the two drift
   # apart silently: `initialConditions` sat unvalidated that way. `plotGrids`
-  # is the one deliberate absence -- `.plotsValidatorAdapter()` passes the
+  # is the one deliberate absence: `.plotsValidatorAdapter()` passes the
   # grids into `.validatePlots()` along with the plots they hold.
   validatedElsewhere <- "plotGrids"
   expect_setequal(
@@ -1353,20 +1353,6 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
     character(1)
   )
   expect_match(msgs, "aciclovir_fat_cell", all = FALSE)
-})
-
-test_that("removeObservedData warns when a dataCombined still references it", {
-  project <- .fakeProject()
-  # The source id differs from the DataSet name, so only the name can match.
-  ds <- ospsuite::DataSet$new(name = "MyObs")
-  ds$setValues(c(1, 2, 3), c(10, 20, 30))
-  addObservedData(project, ds, id = "pilot")
-  addDataCombined(
-    project,
-    id = "dc1",
-    observed = list(list(label = "obs", dataSet = "MyObs"))
-  )
-  expect_snapshot(removeObservedData(project, "pilot"))
 })
 
 # Section adapter: plots, plotType enum ----

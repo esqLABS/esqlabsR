@@ -480,3 +480,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 14:30: The parent branch's removal of the population message and of the suppressMessages() wrappers is merged in with loading selected sources, including the wrappers in the tests of loading selected sources. (#1370)
 - 2026-11-30 14:47: Saving no longer checks observed-data sources for a shared id, which no public function can create, and its message and tests are removed. (#1368)
 - 2026-11-30 14:47: The parent branch's removal of the shared-id check on saving observed data is merged in with loading selected sources. (#1370)
+- 2026-11-30 18:27: The observed-data tests drop duplicate checks, check more where they were weak, and reach a failed save and a non-canonical id through saveProject() instead of internal helpers. (#1368)
+- 2026-11-30 18:39: The parent branch's cleanup of the observed-data tests is merged in with loading selected sources. (#1370)
