@@ -433,6 +433,13 @@ importProjectFromExcel <- function(
   }
   schemaVersion <- "2.0"
 
+  # `modelFolder` is the esqlabsR 5 name of `simulationsFolder`. Read as a
+  # working folder of its own, it would leave the project without a simulations
+  # folder, so the row is refused rather than imported under either name.
+  if ("modelFolder" %in% names(pcProps)) {
+    cli::cli_abort(messages$importModelFolderRow(projectConfigPath))
+  }
+
   # Read before any section, so an invalid setting aborts the read before
   # anything else is reported about the workbooks.
   defaultSolverSettings <- .readExcelDefaultSolverSettings(

@@ -346,6 +346,16 @@ messages$importNotV6Workbook <- function(path) {
   )
 }
 
+# Raised by `.excelToProjectJson()` for a property sheet with a `modelFolder`
+# row, the esqlabsR 5 name of `simulationsFolder`.
+messages$importModelFolderRow <- function(path) {
+  cliBullets(
+    "x" = "The first sheet of {.file {path}} has a {.code modelFolder} row, \\
+    which the workbook layout of esqlabsR 6 names {.code simulationsFolder}.",
+    "i" = "Rename the {.code modelFolder} row to {.code simulationsFolder}."
+  )
+}
+
 # Raised by `.parseExcelParameterIdentification()` for a workbook without the
 # `PITasks` sheet the v6 layout lists its tasks on.
 messages$importPIWorkbookWithoutTasks <- function(path) {

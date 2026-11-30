@@ -1108,6 +1108,29 @@ test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses 
   }
 })
 
+# `modelFolder` is the esqlabsR 5 name of `simulationsFolder`. A v6 workbook
+# whose property sheet still uses it is refused before anything is written,
+# naming the row to rename.
+test_that("importProjectFromExcel refuses a modelFolder row and writes nothing", {
+  # A copy of the v6 fixture, its `simulationsFolder` row renamed.
+  projectDir <- .excelFixtureWithProperty("schemaVersion", "2.0")
+  xlsx <- file.path(projectDir, "ProjectConfiguration.xlsx")
+  df <- as.data.frame(readxl::read_excel(xlsx))
+  df$Property[df$Property == "simulationsFolder"] <- "modelFolder"
+  writexl::write_xlsx(df, xlsx)
+  before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
+
+  expect_snapshot(
+    importProjectFromExcel(xlsx, silent = TRUE),
+    error = TRUE,
+    transform = .redactTmpDir
+  )
+  expect_identical(
+    list.files(projectDir, recursive = TRUE, all.files = TRUE),
+    before
+  )
+})
+
 test_that("importProjectFromExcel aborts on a configurationsFolder that escapes the project", {
   # Absolute escape.
   workAbs <- .excelFixtureWithProperty("configurationsFolder", "/etc")

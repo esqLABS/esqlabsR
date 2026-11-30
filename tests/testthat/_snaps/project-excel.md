@@ -149,6 +149,15 @@
       x The `schemaVersion` row of '<tmp-path>' has the value "3.1", but this version of esqlabsR reads workbooks of `schemaVersion` `2.0`.
       i Set the Value of the `schemaVersion` row to `2.0`.
 
+# importProjectFromExcel refuses a modelFolder row and writes nothing
+
+    Code
+      importProjectFromExcel(xlsx, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x The first sheet of '<tmp-path>' has a `modelFolder` row, which the workbook layout of esqlabsR 6 names `simulationsFolder`.
+      i Rename the `modelFolder` row to `simulationsFolder`.
+
 # importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read
 
     Code

@@ -469,3 +469,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 22:24: Regenerated the importProjectFromExcel() help page. (#1425)
 - 2026-11-30 10:49: The schemaVersion refusal test names the workbook through its copied folder, and two test-helper docs are tidied. (#1425)
 - 2026-11-30 10:49: NEWS describes the import's overwrite guard and summary without development history, and the importProjectFromExcel() help says where relative paths resolve and to import a copied folder with overwrite = TRUE; help page regenerated. (#1425)
+- 2026-11-30 10:53: importProjectFromExcel() refuses a property sheet with a modelFolder row before writing anything and says to rename it to simulationsFolder. (#1424)
