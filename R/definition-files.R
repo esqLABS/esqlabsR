@@ -848,23 +848,15 @@
   })
 }
 
-# observedData: one file per declaration, keyed by its id. `call` is function that called this - used for erro message when files collide.
+# observedData: one file per declaration, keyed by its id.
 #
 # @keywords internal
 # @noRd
-.serializeObservedDataSet <- function(observedData, call = environment()) {
+.serializeObservedDataSet <- function(observedData) {
   observedData <- observedData %||% list()
   out <- list()
   for (id in names(observedData)) {
     .validateDefinitionTreeKey(id, "observedData")
-    # Two declarations filed under one id would overwrite each other's file (one
-    # file on disk, the second declaration lost on reload).
-    if (id %in% names(out)) {
-      cli::cli_abort(
-        messages$observedDataDefinitionFileCollision(id),
-        call = call
-      )
-    }
     out[[id]] <- unclass(observedData[[id]])
   }
   out

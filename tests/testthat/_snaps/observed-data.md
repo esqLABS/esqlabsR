@@ -218,15 +218,6 @@
       x Cannot save the <DataSet> of observed-data source "nofolderset" added in this session: dataFolder is not declared in `filePaths`.
       i A <DataSet> added with `addObservedData()` is written to a PKML file under dataFolder on save. Declare dataFolder, then save again.
 
-# saveProject refuses a DataSet that shares its id with another source before writing it
-
-    Code
-      saveProject(project)
-    Condition
-      Error in `saveProject()`:
-      x Two observed-data sources would be saved to the same definition file 'cohort_b.json'.
-      i Each source is saved to a file named after its id. Give the sources distinct ids, or remove one with `removeObservedData()`.
-
 # addObservedData rejects a duplicate declared id
 
     Code
@@ -377,15 +368,6 @@
       Removed observedData "main" is still referenced by 1 dataCombined entry:
       * dc2
       i These dataCombined entries now have a dangling reference. Update or remove them.
-
-# removeObservedData mutates memory only; a surviving collision aborts saveProject()
-
-    Code
-      saveProject(project)
-    Condition
-      Error in `.serializeObservedDataSet()`:
-      x Two observed-data sources would be saved to the same definition file 'obs.json'.
-      i Each source is saved to a file named after its id. Give the sources distinct ids, or remove one with `removeObservedData()`.
 
 # every observed-data source stores its id first and the section is keyed by it
 

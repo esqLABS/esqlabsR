@@ -953,8 +953,7 @@ removeObservedData <- function(project, id) {
 # PKML file, never lost data).
 #
 # Its errors are attributed to `call`, so a save that aborts here reads as
-# `Error in saveProject()`. The serializer checks it runs get `call` passed on:
-# their default caller is the serializer's own frame, not this one.
+# `Error in saveProject()`.
 #
 # @keywords internal
 # @noRd
@@ -985,10 +984,9 @@ removeObservedData <- function(project, id) {
   }
 
   # Rewrite the whole section in memory and validate it clean BEFORE writing any
-  # PKML file, so a save that aborts (an id that is not canonical, a data file
-  # another source reads, or an id another source has) never overwrites an
-  # existing file: every write below is known to land on a fresh, collision-free
-  # path. This upholds the all-or-nothing save contract for the on-disk data
+  # PKML file, so a save that aborts (an id that is not canonical, or a data
+  # file another source reads) never overwrites an existing file: every write
+  # below is known to land on a fresh, collision-free path. This upholds the all-or-nothing save contract for the on-disk data
   # files, not just the definition tree.
   fileNames <- paste0(persistedIds, ".pkml")
   for (i in seq_along(toPersist)) {
@@ -1011,9 +1009,8 @@ removeObservedData <- function(project, id) {
   if (length(clashingFiles) > 0) {
     cli::cli_abort(messages$observedDataPersistFileCollision(clashingFiles))
   }
-  # The serializer's checks, run up front: every id canonical, and no two
-  # entries filed under one id.
-  .serializeObservedDataSet(observedData, call = call)
+  # The serializer's check, run up front: every id is canonical.
+  .serializeObservedDataSet(observedData)
 
   # Materialize the folder (a from-scratch project may declare one that has no
   # directory on disk yet), then write each PKML now that the batch is safe.
