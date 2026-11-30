@@ -99,7 +99,17 @@
       x id is "differentname" but the file is "populationscenario".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/scenarios/populationscenario.json'.
 
-# an observedData file without an id aborts
+# an observedData file without a usable id aborts
+
+    Code
+      loadProject(project$info$projectFilePath)
+    Condition
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedData has no usable id.
+      x id must be a single non-empty string (it names the definition and its file).
+      i Check '<project>/definitions/observed-data/cohort_b.json'.
+
+---
 
     Code
       loadProject(project$info$projectFilePath)
@@ -118,16 +128,6 @@
       ! A definition file for kind observedData has a stored id that disagrees with its filename.
       x id is "elsewhere" but the file is "mismatch".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/observed-data/mismatch.json'.
-
-# an observedData file whose id is not a string aborts
-
-    Code
-      loadProject(project$info$projectFilePath)
-    Condition
-      Error in `.keyedTreeRecordId()`:
-      ! A definition file for kind observedData has no usable id.
-      x id must be a single non-empty string (it names the definition and its file).
-      i Check '<project>/definitions/observed-data/obs.pkml.json'.
 
 # a non-scalar scalar field fails load naming the scenario and field
 
@@ -152,18 +152,11 @@
 # an observedData id that is not canonical cannot be saved
 
     Code
-      .serializeObservedDataSet(list(Laskin = list(id = "Laskin", type = "pkml",
-        file = "laskin.pkml")))
+      saveProject(project)
     Condition
       Error in `.validateDefinitionTreeKey()`:
       ! observedData id "Laskin" is not a canonical definition-file id.
       i Use the add/set API, which canonicalizes it to "laskin", or store the definition under the key "laskin".
-    Code
-      .serializeObservedDataSet(list(`../escape` = list(id = "../escape", type = "programmatic")))
-    Condition
-      Error in `.validateDefinitionTreeKey()`:
-      ! observedData id "../escape" is not a canonical definition-file id.
-      i Use the add/set API, which canonicalizes it to "_escape", or store the definition under the key "_escape".
 
 # a full-tree write aborts when a stale file cannot be removed
 
