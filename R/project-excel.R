@@ -165,14 +165,15 @@
 #' @description Reads the Excel workbooks of a project and writes the JSON
 #' project from them: a `Project.json` project file plus one file per
 #' definition in the `definitions/` folder. Both are written into the folder
-#' that holds `projectConfigPath`, beside the workbooks and the models, data
-#' and population files the definitions refer to, so the result is a
-#' ready-to-use project that [loadProject()] opens from that folder.
+#' that holds `projectConfigPath`, beside the workbooks. That is the folder the
+#' relative paths of the definitions (to models, data and population files) are
+#' resolved against, so the result is a ready-to-use project that
+#' [loadProject()] opens from that folder.
 #'
 #' After editing the workbooks, import them again with `overwrite = TRUE` to
 #' bring the edits into the JSON project. The import does not write the project
 #' anywhere else: to make a separate project from the same workbooks, copy the
-#' whole project folder and import the copy.
+#' whole project folder and import the copy with `overwrite = TRUE`.
 #'
 #' The workbooks must be in the layout of esqlabsR 6, the one
 #' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. In that
