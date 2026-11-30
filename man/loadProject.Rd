@@ -27,7 +27,8 @@ configuration mistakes surface immediately, but loading still succeeds.
 Use \code{\link[=validateProject]{validateProject()}} for a full report.
 
 Only a project file of esqlabsR 6 is loaded: a file without
-\code{schemaVersion}, or with a field that esqlabsR 6 does not write, stops the
+\code{schemaVersion}, with a top-level field that esqlabsR 6 does not write, or
+with \code{modelFolder} or an Excel workbook field in \code{filePaths}, stops the
 load. Convert a project made with esqlabsR 5 with \code{\link[=convertProjectToV6]{convertProjectToV6()}}.
 }
 \section{Editing a loaded project}{

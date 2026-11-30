@@ -12,7 +12,8 @@
 #'   Use [validateProject()] for a full report.
 #'
 #'   Only a project file of esqlabsR 6 is loaded: a file without
-#'   `schemaVersion`, or with a field that esqlabsR 6 does not write, stops the
+#'   `schemaVersion`, with a top-level field that esqlabsR 6 does not write, or
+#'   with `modelFolder` or an Excel workbook field in `filePaths`, stops the
 #'   load. Convert a project made with esqlabsR 5 with [convertProjectToV6()].
 #'
 #' @param path Path to the project's JSON file, or to the folder holding it.

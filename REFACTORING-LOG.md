@@ -479,3 +479,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 11:13: The loadProject() help, NEWS and the project-file and migration articles say that only an esqlabsR 6 project file loads, and drop the descriptions of the modelFolder key, the flat filePaths block, the three parameter-set sections, defaultSimulationRunOptions and the snapshot JSON advice. (#1424)
 - 2026-11-30 11:13: Regenerated the loadProject() help page. (#1424)
 - 2026-11-30 11:59: Comments and a test title around the esqlabsR 6 project check name the refused cases precisely and describe the code without its history. (#1424)
+- 2026-11-30 12:00: NEWS describes parameter sets, defaultSolverSettings and the filePaths and excel blocks as they are against 5.7.0, and NEWS, the loadProject() help and the project-file article name exactly which fields a refused project file has; help page regenerated. (#1424)

@@ -87,7 +87,7 @@ Every section except `observedData` is a named list keyed by id, so one definiti
 | `defaultSolverSettings` | no | object | Solver defaults every scenario starts from. See below. Emitted only when set. |
 | `excel` | no | object | Excel-bridge workbook names. See below. Absent for a project created directly in the JSON format. |
 
-`loadProject()` opens only a project file of esqlabsR 6. A file without `schemaVersion`, or with a field that esqlabsR 6 does not write, stops the load with a message pointing at `convertProjectToV6()`, which converts a project made with esqlabsR 5.
+`loadProject()` opens only a project file of esqlabsR 6. A file without `schemaVersion`, with a top-level field that esqlabsR 6 does not write, or with `modelFolder` or an Excel workbook field in `filePaths` (see below), stops the load with a message pointing at `convertProjectToV6()`, which converts a project made with esqlabsR 5.
 
 ### `filePaths`
 
@@ -108,7 +108,7 @@ A path may embed an environment variable in the form `${VAR}`, anywhere in the p
 
 The variable is substituted when the path is resolved. An unset variable is left in place rather than blanking the path, so the failure names the variable instead of silently pointing at the project root. This applies to every folder in `filePaths`, so one project loads on several machines by setting the variable per machine.
 
-Any other property in `filePaths` sits unread and does not fail a load, with two exceptions: `modelFolder`, the esqlabsR 5 name of `simulationsFolder`, and the workbook names of the `excel` block. A `filePaths` holding one of them stops the load like any other file that is not an esqlabsR 6 project.
+Any other property in `filePaths` sits unread and does not fail a load, with two exceptions: `modelFolder`, the esqlabsR 5 name of `simulationsFolder`, and the fields of the `excel` block. A `filePaths` holding one of them stops the load like any other file that is not an esqlabsR 6 project.
 
 ### `defaultSolverSettings`
 
