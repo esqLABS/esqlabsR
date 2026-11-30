@@ -11,6 +11,11 @@
 #'   configuration mistakes surface immediately, but loading still succeeds.
 #'   Use [validateProject()] for a full report.
 #'
+#'   Only a project file of esqlabsR 6 is loaded: a file without
+#'   `schemaVersion`, with a top-level field that esqlabsR 6 does not write, or
+#'   with `modelFolder` or an Excel workbook field in `filePaths`, stops the
+#'   load. Convert a project made with esqlabsR 5 with [convertProjectToV6()].
+#'
 #' @param path Path to the project's JSON file, or to the folder holding it.
 #'   Given a folder, the project file inside it is opened: `Project.json` when
 #'   it is there, otherwise the single project file the folder carries, so a
@@ -62,28 +67,10 @@ loadProject <- function(path = ".") {
 }
 
 # Read the project's default solver settings out of a parsed `Project.json`.
-#
-# The field is `defaultSolverSettings`. A file written before the split names it
-# `defaultSimulationRunOptions` and may hold two run options alongside the
-# solver settings; those two belong to an `ospsuite::SimulationRunOptions`,
-# which is a run-function argument rather than project data, so they are
-# reported and dropped and only the solver settings are kept.
 # @keywords internal
 # @noRd
 .readDefaultSolverSettings <- function(jsonData, jsonPath = NULL) {
-  record <- jsonData$defaultSolverSettings %||%
-    jsonData$defaultSimulationRunOptions
-  if (length(record) == 0L) {
-    return(NULL)
-  }
-  runOptions <- intersect(c("numberOfCores", "showProgress"), names(record))
-  if (length(runOptions) > 0L) {
-    .warnFormatted(
-      messages$runOptionsInProjectFile(runOptions),
-      "esqlabsR_runOptionsInProjectFile"
-    )
-    record <- record[setdiff(names(record), runOptions)]
-  }
+  record <- jsonData$defaultSolverSettings
   if (length(record) == 0L) {
     return(NULL)
   }
@@ -127,22 +114,37 @@ loadProject <- function(path = ".") {
       )
     }
   )
+  # Checked here rather than in `.parseProjectSections()`, which also parses
+  # the container the Excel bridge builds in memory: only a file on disk can
+  # come from another version. A present but different `schemaVersion` names a
+  # format of its own and keeps its own message.
+  if (!is.list(jsonData) || is.null(jsonData$schemaVersion)) {
+    cli::cli_abort(messages$notV6Project(jsonPath))
+  }
   if (!identical(jsonData$schemaVersion, "2.0")) {
-    # The JSON file `snapshotProjectConfiguration()` saved in esqlabsR 5 has no
-    # `schemaVersion`, so it fails this check for a reason the version number
-    # cannot express: it is not a malformed project of the current format, it
-    # is an esqlabsR 5 project whose Excel files have to be restored and
-    # imported. Say how rather than reporting a missing schema version. Every
-    # entrypoint that opens a project file (`loadProject()`, `Project$new()`)
-    # reads it through here, so the one guard covers all of them.
-    if (.isLegacySnapshot(jsonData)) {
-      cli::cli_abort(messages$legacySnapshotNotLoadable(jsonPath))
-    }
-    cli::cli_abort(messages$unsupportedSchemaVersion(
-      jsonData$schemaVersion %||% "<missing>"
-    ))
+    cli::cli_abort(messages$unsupportedSchemaVersion(jsonData$schemaVersion))
+  }
+  if (!.isV6ProjectFile(jsonData)) {
+    cli::cli_abort(messages$notV6Project(jsonPath))
   }
   .parseProjectSections(jsonData, jsonPath, dirname(jsonPath))
+}
+
+# TRUE when a parsed `Project.json` of `schemaVersion` 2.0 has only the
+# top-level keys esqlabsR 6 writes, and its `filePaths` holds neither
+# `modelFolder` (the esqlabsR 5 name of `simulationsFolder`) nor a field of the
+# `excel` block. Any other `filePaths` field is accepted: the Excel
+# import keeps the property rows it does not know there.
+#
+# @keywords internal
+# @noRd
+.isV6ProjectFile <- function(jsonData) {
+  unknownKeys <- setdiff(names(jsonData), .projectFileKeys())
+  misplacedPaths <- intersect(
+    names(jsonData$filePaths),
+    c("modelFolder", .excelFilePathFields)
+  )
+  length(unknownKeys) == 0L && length(misplacedPaths) == 0L
 }
 
 # Turn a decoded container (the `Project.json` object as a plain list) into the
@@ -169,38 +171,14 @@ loadProject <- function(path = ".") {
 
   # The container separates two concerns: the live working folders
   # (the `filePaths` block) the runtime reads, and the Excel-bridge
-  # sheet-name fields (the `excel` block) only the Excel bridge reads. A
-  # legacy project carries both sets in one flat `filePaths` block; split
-  # it on read so both on-disk shapes load (the field-to-block mapping is
-  # fixed, so the partition is deterministic). A new-shape project reads
-  # each block from its own key; any Excel field that still appears in
-  # `filePaths` (e.g. a hand-edited file) is routed to the Excel store too.
+  # sheet-name fields (the `excel` block) only the Excel bridge reads. Each
+  # block is read from its own key.
   fp <- jsonData$filePaths %||% list()
   excel <- jsonData$excel %||% list()
-  # A hand-edited `Project.json` could carry both the legacy `modelFolder`
-  # and the current `simulationsFolder` key. They map to the same slot, so
-  # rather than let iteration order decide, warn and drop the legacy key so
-  # the current `simulationsFolder` deterministically wins.
-  hasSimulationsCollision <- all(
-    c("modelFolder", "simulationsFolder") %in% names(fp)
-  )
-  if (hasSimulationsCollision) {
-    cli::cli_warn(messages$duplicateSimulationsFolderKey())
-    fp[["modelFolder"]] <- NULL
-  }
   filePathsData <- list()
   excelData <- list()
   for (n in names(fp)) {
-    # Accept the pre-6.0.0 key `modelFolder` and store it under the current
-    # name `simulationsFolder`, so a legacy `Project.json` (or an
-    # Excel-imported project whose `Property` column still says
-    # `modelFolder`) resolves without a manual edit.
-    key <- if (identical(n, "modelFolder")) "simulationsFolder" else n
-    if (key %in% .excelFilePathFields) {
-      excelData[[key]] <- list(value = fp[[n]], description = "")
-    } else {
-      filePathsData[[key]] <- list(value = fp[[n]], description = "")
-    }
+    filePathsData[[n]] <- list(value = fp[[n]], description = "")
   }
   for (n in names(excel)) {
     excelData[[n]] <- list(value = excel[[n]], description = "")
@@ -214,9 +192,7 @@ loadProject <- function(path = ".") {
   # each `outputPath` reference to the canonical id its definition was filed
   # under. There is no live `Project` yet to hand that parser (it reads
   # `project$definitions$outputPaths`), so a plain list exposing that one
-  # field stands in for it. The `parameterSets` inline fallback merges any
-  # legacy three-section `Project.json` into the one map (a clash aborts the
-  # load).
+  # field stands in for it.
   loadSection <- function(kind, project = NULL) {
     spec <- .definitionTreeSpec(kind)
     records <- .loadDefinitionTree(
@@ -343,10 +319,9 @@ saveProject <- function(project) {
   # write-if-different, orphan-reconciled tree and the `containerOnly = TRUE`
   # container in one pass, which is exactly `saveProject()`'s contract. Pass the
   # path the project was loaded from so the save updates that container in place;
-  # a project loaded from a container that is not called `Project.json` (one an
-  # earlier version wrote as `ProjectConfiguration.json`, or one named through
-  # the Excel import's `projectFileName`) must not fork a stray `Project.json`
-  # next to it.
+  # a project loaded from a container that is not called `Project.json` (one
+  # named through the Excel import's `projectFileName`) must not fork a stray
+  # `Project.json` next to it.
   .writeProjectTree(
     self,
     self$info$projectDirPath,
@@ -447,9 +422,8 @@ isProjectInitialized <- function(destination = ".") {
 # for a directory, so without this a folder would reach the JSON reader and fail
 # as unparseable JSON.
 #
-# A container is not always called `Project.json` (an Excel import can be told
-# to name it, and an earlier version wrote `ProjectConfiguration.json`), so the
-# folder is scanned with the same `.projectContainerPaths()` predicate
+# A container is not always called `Project.json` (a container named through
+# the Excel import's `projectFileName`), so the folder is scanned with the same `.projectContainerPaths()` predicate
 # `isProjectInitialized()` uses. `Project.json` still wins when it is there, so
 # a project that also carries a differently-named container (a leftover, or a
 # second study file) opens the canonical one rather than a guess.
@@ -478,12 +452,6 @@ isProjectInitialized <- function(destination = ".") {
     return(fs::path_abs(containers[[1]]))
   }
   if (length(containers) == 0L) {
-    # A folder holding the JSON file `snapshotProjectConfiguration()` saved in
-    # esqlabsR 5 gets the advice for that file rather than the generic one.
-    snapshot <- .legacySnapshotPaths(path)
-    if (length(snapshot) > 0L) {
-      cli::cli_abort(messages$legacySnapshotNotLoadable(snapshot[[1]]))
-    }
     cli::cli_abort(messages$noProjectContainerInFolder(path))
   }
   cli::cli_abort(messages$multipleProjectContainersInFolder(
@@ -496,8 +464,7 @@ isProjectInitialized <- function(destination = ".") {
 # file declaring `schemaVersion` `"2.0"`. The file name is not the
 # discriminator, because a container is not always called `Project.json`: an
 # Excel import can be told to name it something else
-# (`projectFileName = "MyStudy"`), and a project written by an earlier version
-# carries `ProjectConfiguration.json`. The declared schema version is what
+# (`projectFileName = "MyStudy"`). The declared schema version is what
 # `Project` accepts when loading, so it is what decides here too. A `.json` that
 # does not parse, or that declares no schema version (a data file, a PK-Sim
 # snapshot, a pre-6.0.0 monolithic snapshot), is not a container.
@@ -528,69 +495,6 @@ isProjectInitialized <- function(destination = ".") {
   )
 
   jsonFiles[isContainer]
-}
-
-# The top-level keys of the JSON file that `snapshotProjectConfiguration()`
-# saved in esqlabsR 5: the property/path sheet plus one key per configuration
-# workbook. Every esqlabsR 5 release that saved the file wrote this same fixed
-# set (a newer one adds sections such as `ParameterIdentification`; an older
-# one omits them), so recognizing the file on these keys is stable across
-# versions.
-.legacySnapshotSectionKeys <- c(
-  "projectConfiguration",
-  "modelParameterSets",
-  "Individuals",
-  "Populations",
-  "Scenarios",
-  "Applications",
-  "Plots",
-  "ParameterIdentification"
-)
-
-# TRUE when `jsonData` is the JSON file that `snapshotProjectConfiguration()`
-# saved in esqlabsR 5 (the project's Excel workbooks dumped sheet by sheet as
-# `{column_names, rows}` objects, keyed by workbook name) rather than a current
-# `Project.json`. The discriminator is the absent `schemaVersion` (every
-# current project file carries `"2.0"`) together with the signature
-# `projectConfiguration` sheet and at least one workbook section, so neither a
-# current project file nor an unrelated JSON object is mistaken for one.
-# `loadProject()` uses it to tell the user how to turn such a file into a
-# project of the current format.
-#
-# @keywords internal
-# @noRd
-.isLegacySnapshot <- function(jsonData) {
-  is.list(jsonData) &&
-    is.null(jsonData$schemaVersion) &&
-    !is.null(jsonData[["projectConfiguration"]]) &&
-    length(intersect(names(jsonData), .legacySnapshotSectionKeys)) >= 2L
-}
-
-# The paths of the `.json` files directly inside `destination` that
-# `.isLegacySnapshot()` recognizes as the JSON file
-# `snapshotProjectConfiguration()` saved in esqlabsR 5. A file that does not
-# parse is not one.
-#
-# @keywords internal
-# @noRd
-.legacySnapshotPaths <- function(destination) {
-  jsonFiles <- as.character(fs::dir_ls(
-    destination,
-    glob = "*.json",
-    type = "file",
-    fail = FALSE
-  ))
-  isSnapshot <- vapply(
-    jsonFiles,
-    function(path) {
-      .isLegacySnapshot(tryCatch(
-        jsonlite::fromJSON(path, simplifyVector = FALSE),
-        error = function(e) NULL
-      ))
-    },
-    logical(1)
-  )
-  jsonFiles[isSnapshot]
 }
 
 # One top-level field of a project container, or `NULL` when the file does not

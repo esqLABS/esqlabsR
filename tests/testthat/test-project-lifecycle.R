@@ -117,12 +117,20 @@ test_that("loadProject() errors on an unsupported schemaVersion", {
   )
 })
 
-# `loadProject()` is the name a user upgrading from esqlabsR 5 reaches for
-# first, so the absent `schemaVersion` of the JSON file
-# `snapshotProjectConfiguration()` saved must not be reported to them as an
-# unsupported version: the file is an esqlabsR 5 project, and the message says
-# how to get its Excel files back and import them (#1417).
-test_that("loadProject() on the esqlabsR 5 snapshot JSON says how to restore and import it", {
+# A `Project.json` is an esqlabsR 6 project file only when it carries
+# `schemaVersion` and no top-level key the writer does not produce, and its
+# `filePaths` holds neither `modelFolder` nor a field of the `excel` block.
+# Anything else is refused with one message naming the converter (#1424).
+
+# The test project's `Project.json` with `edit` applied to its parsed content.
+.editedTestProjectFile <- function(edit, envir = parent.frame()) {
+  path <- file.path(.copyTestProjectDir(envir), "Project.json")
+  container <- jsonlite::read_json(path)
+  jsonlite::write_json(edit(container), path, auto_unbox = TRUE, pretty = TRUE)
+  path
+}
+
+test_that("loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR 6 project", {
   dir <- withr::local_tempdir()
   snapshot <- file.path(dir, "ProjectConfiguration.json")
   file.copy(
@@ -137,31 +145,64 @@ test_that("loadProject() on the esqlabsR 5 snapshot JSON says how to restore and
   )
 })
 
-# A folder that holds no project but the esqlabsR 5 snapshot JSON is most
-# likely an esqlabsR 5 project folder, so it gets the advice for that file
-# rather than the generic "no project found" (#1417).
-test_that("loadProject() on a folder holding only the esqlabsR 5 snapshot JSON gives the restore advice", {
-  dir <- withr::local_tempdir()
-  file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
-    file.path(dir, "ProjectConfiguration.json")
-  )
+test_that("loadProject() refuses a Project.json that is not a JSON object", {
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines('["schemaVersion", "2.0"]', path)
 
-  expect_snapshot(loadProject(dir), error = TRUE, transform = .redactTmpDir)
+  expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpDir)
 })
 
-# The usual esqlabsR 5 project folder also holds the Excel files the snapshot
-# JSON was saved from, so the advice is to import those (#1417).
-test_that("loadProject() on an esqlabsR 5 project folder points at its workbook", {
-  workDir <- withr::local_tempdir()
-  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
-  projectDir <- file.path(workDir, "TestProjectExcel")
+test_that("loadProject() refuses a Project.json with a key esqlabsR 6 does not write", {
+  path <- .editedTestProjectFile(function(container) {
+    container$modelParameterSets <- structure(list(), names = character(0))
+    container
+  })
+
+  expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpDir)
+})
+
+test_that("loadProject() refuses modelFolder or a field of the excel block in filePaths", {
+  modelFolderPath <- .editedTestProjectFile(function(container) {
+    container$filePaths$modelFolder <- container$filePaths$simulationsFolder
+    container$filePaths$simulationsFolder <- NULL
+    container
+  })
+  workbookPath <- .editedTestProjectFile(function(container) {
+    container$filePaths$scenariosFile <- "Scenarios.xlsx"
+    container
+  })
 
   expect_snapshot(
-    loadProject(projectDir),
+    {
+      loadProject(modelFolderPath)
+      loadProject(workbookPath)
+    },
     error = TRUE,
     transform = .redactTmpDir
   )
+})
+
+test_that("loadProject() keeps reading a filePaths folder it does not use", {
+  path <- .editedTestProjectFile(function(container) {
+    container$filePaths$reportsFolder <- "Reports"
+    container
+  })
+
+  project <- loadProject(path)
+
+  expect_identical(project$rawFilePaths()$reportsFolder$value, "Reports")
+})
+
+# A present but different version is a file of another format, not one that is
+# not a project at all, so it keeps its own message.
+test_that("loadProject() reports another schemaVersion before an unknown key", {
+  path <- .editedTestProjectFile(function(container) {
+    container$schemaVersion <- "3.0"
+    container$modelParameterSets <- structure(list(), names = character(0))
+    container
+  })
+
+  expect_error(loadProject(path), "Unsupported schemaVersion")
 })
 
 test_that("loadProject() warns on a dangling cross-reference", {
@@ -309,8 +350,8 @@ test_that("saveProject() on an unbound in-memory project aborts", {
 })
 
 # A project loaded from a container whose name is not the canonical
-# `Project.json` (e.g. `ProjectConfiguration.json` from a legacy Excel import,
-# or a renamed container) must be saved back to that same file, not forked into
+# `Project.json` (e.g. one named through `importProjectFromExcel(projectFileName
+# = )`, or a renamed container) must be saved back to that same file, not forked into
 # a stray `Project.json`. Forking would leave the loaded container stale (silent
 # data loss on the next `loadProject()` of it) and fool a status check.
 test_that("saveProject() updates the loaded container, not a stray Project.json", {

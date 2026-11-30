@@ -242,6 +242,18 @@ messages$gitLfsPointerFile <- function(path) {
   )
 }
 
+# Raised from `.loadProjectTree()` for every file that is not an esqlabsR 6
+# project file: one that is not a JSON object, has no `schemaVersion`, has a
+# top-level key esqlabsR 6 does not write, or has `modelFolder` or a field of
+# the `excel` block in `filePaths`. One message for all of them: such a file is most likely from esqlabsR 5, and what to do about it does
+# not depend on which check it failed.
+messages$notV6Project <- function(jsonPath) {
+  cliBullets(
+    "x" = "{.file {jsonPath}} is not an esqlabsR 6 project.",
+    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}."
+  )
+}
+
 # Raised from `.loadProjectTree()`. Built with `cliBullets()` although it has no
 # bullet: a hand-edited `schemaVersion` may contain `{` or `}`.
 messages$unsupportedSchemaVersion <- function(version) {
@@ -343,6 +355,16 @@ messages$importNotV6Workbook <- function(path) {
     "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}.",
     "i" = "For workbooks built by hand in the esqlabsR 6 layout, add a row \\
     with Property {.code schemaVersion} and Value {.code 2.0}."
+  )
+}
+
+# Raised by `.excelToProjectJson()` for a property sheet with a `modelFolder`
+# row, the esqlabsR 5 name of `simulationsFolder`.
+messages$importModelFolderRow <- function(path) {
+  cliBullets(
+    "x" = "The first sheet of {.file {path}} has a {.code modelFolder} row, \\
+    which the workbook layout of esqlabsR 6 names {.code simulationsFolder}.",
+    "i" = "Rename the {.code modelFolder} row to {.code simulationsFolder}."
   )
 }
 
@@ -585,44 +607,6 @@ messages$importSkippedNonParameterSheets <- function(
   )
 }
 
-# Raised from `.loadProjectTree()`, whose schema-version check fails on every
-# file `.isLegacySnapshot()` recognizes (the JSON file
-# `snapshotProjectConfiguration()` saved in esqlabsR 5 carries no
-# `schemaVersion` at all), and from `.resolveProjectContainerPath()` for a
-# folder that holds such a file and no project.
-#
-# `restoreProjectConfiguration()` writes the property-sheet workbook beside the
-# JSON file, named after it with a lowercase `.json` swapped for `.xlsx`. When
-# that workbook is already there, the project still has its Excel files, and
-# restoring them first would replace any edit made to them since the JSON was
-# saved, so the advice is to import them and to restore only if they are older.
-# Only esqlabsR 5.7.0 restores the parameter-identification workbook, so an
-# earlier esqlabsR 5 is not offered.
-messages$legacySnapshotNotLoadable <- function(jsonPath) {
-  workbook <- sub("\\.json$", ".xlsx", basename(jsonPath))
-  steps <- if (fs::file_exists(file.path(dirname(jsonPath), workbook))) {
-    c(
-      "i" = "Import the {.file {workbook}} beside it with \\
-      {.fn importProjectFromExcel}.",
-      "i" = "If those Excel files are older than the JSON file, restore them \\
-      from it first with {.fn restoreProjectConfiguration} in esqlabsR 5.7.0."
-    )
-  } else {
-    c(
-      "i" = "In esqlabsR 5.7.0, the last esqlabsR 5 release, restore the \\
-      project's Excel files from it with {.fn restoreProjectConfiguration}.",
-      "i" = "Then, in this version, import the restored {.file {workbook}}, \\
-      written beside the JSON file, with {.fn importProjectFromExcel}."
-    )
-  }
-  cliBullets(
-    "x" = "{.file {jsonPath}} is the JSON file that \\
-    {.fn snapshotProjectConfiguration} saved in esqlabsR 5, not a project of \\
-    the current format.",
-    steps
-  )
-}
-
 # Raised from `.resolveProjectContainerPath()` when it is handed a folder
 # that holds no project container. Naming the mistake is the point: a folder
 # is the natural second guess after a file, and letting it through produced a
@@ -729,26 +713,6 @@ messages$invalidDefaultSolverSettings <- function(
         rep("x", length(problems))
       ),
       where
-    ),
-    envir = envir
-  )
-}
-
-messages$runOptionsInProjectFile <- function(fields) {
-  # Unglued: the field names come from a hand-editable JSON file.
-  envir <- new.env(parent = parent.frame())
-  assign("fields", fields, envir = envir)
-  assign("n", length(fields), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{.file Project.json} sets {n} run option{?s} that a \\
-      project file does not carry: {.field {fields}}.",
-      "i" = "A project file holds solver settings. Pass run options to \\
-      {.fn runScenarios} or {.fn buildSimulations} instead, as \\
-      {.code simulationRunOptions = ospsuite::SimulationRunOptions$new(...)}; \\
-      a parameter identification reads them from its own task.",
-      "i" = "{cli::qty(n)}The setting{?s} {?is/are} ignored and dropped on the \\
-      next {.fn saveProject}."
     ),
     envir = envir
   )
@@ -2026,14 +1990,6 @@ messages$pkmlOutsideSimulationsFolder <- function(pkmlPath, modelFile) {
     "i" = "This scenario will fail at run time because the model file \\
     resolves outside the project. Move the PKML under the simulations folder, \\
     or set a {.field simulationsFolder} that contains it."
-  )
-}
-
-messages$duplicateSimulationsFolderKey <- function() {
-  cliBullets(
-    "!" = "{.code filePaths} carries both the legacy {.field modelFolder} and \\
-    the current {.field simulationsFolder}; using {.field simulationsFolder}.",
-    "i" = "Remove the legacy {.field modelFolder} key to silence this warning."
   )
 }
 

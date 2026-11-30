@@ -369,10 +369,7 @@ test_that("loadProject() rejects a missing schemaVersion", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(list(esqlabsRVersion = "6.0.0"), tmp, auto_unbox = TRUE)
 
-  expect_error(
-    loadProject(tmp),
-    "Unsupported schemaVersion"
-  )
+  expect_snapshot(loadProject(tmp), error = TRUE, transform = .redactTmpDir)
 })
 
 test_that("loadProject() rejects a non-2.0 schemaVersion", {
@@ -517,61 +514,6 @@ test_that("filePaths holds only the four live working folders", {
   )
 })
 
-test_that("a legacy `modelFolder` key loads as `simulationsFolder`", {
-  # A pre-6.0.0 project (or an Excel-imported one) carries the old key
-  # `modelFolder`; the loader accepts it and stores it under the current name
-  # so the project resolves without a manual edit.
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      esqlabsRVersion = "6.0.0",
-      filePaths = list(
-        modelFolder = "Models/Simulations/",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-
-  expect_true("simulationsFolder" %in% names(project$rawFilePaths()))
-  expect_false("modelFolder" %in% names(project$rawFilePaths()))
-  expect_match(project$paths$simulationsFolder, "Models/Simulations$")
-})
-
-test_that("both `modelFolder` and `simulationsFolder` keys warn and use the current name", {
-  # A hand-edited file could carry both keys; the current one wins with a
-  # warning rather than letting iteration order decide silently.
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(
-        modelFolder = "Legacy",
-        simulationsFolder = "Models/Simulations/",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  expect_warning(
-    project <- loadProject(tmp),
-    "both the legacy"
-  )
-  expect_match(project$paths$simulationsFolder, "Models/Simulations$")
-})
-
 test_that("a working folder resolving outside the project directory is rejected", {
   # The containment fix must also cover the folder roots themselves: an
   # absolute (or `../`-escaping) folder value from an untrusted `Project.json`
@@ -698,40 +640,6 @@ test_that("a from-scratch project carries no excel block", {
 test_that("definitionsFolder defaults to 'definitions' and is reported", {
   project <- exampleProject()
   expect_identical(project$paths$definitionsFolder, "definitions")
-})
-
-test_that("a legacy flat-filePaths Project.json loads and splits the fields", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      esqlabsRVersion = "6.0.0",
-      filePaths = list(
-        simulationsFolder = "Models/",
-        configurationsFolder = "Configurations/",
-        modelParamsFile = "ModelParameters.xlsx",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-
-  expect_named(
-    project$rawFilePaths(),
-    c("simulationsFolder", "dataFolder", "outputFolder"),
-    ignore.order = TRUE
-  )
-  expect_named(
-    project$rawExcel(),
-    c("configurationsFolder", "modelParamsFile"),
-    ignore.order = TRUE
-  )
 })
 
 test_that("definitionsFolder honors a non-default tree location", {
@@ -950,33 +858,6 @@ test_that("assigning defaultSolverSettings is checked too", {
   expect_identical(project$defaultSolverSettings, list(relTol = 1e-6))
   project$defaultSolverSettings <- NULL
   expect_null(project$defaultSolverSettings)
-})
-
-test_that("a project file's run options are reported and dropped", {
-  # `numberOfCores` and `showProgress` name how a run is executed, which is a
-  # `runScenarios()` argument rather than project data. A file written before
-  # the split carries them under the old key.
-  project <- testProject()
-  path <- project$info$projectFilePath
-  container <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-  container$defaultSimulationRunOptions <- list(
-    numberOfCores = 2,
-    relTol = 1e-6
-  )
-  jsonlite::write_json(container, path, auto_unbox = TRUE, pretty = TRUE)
-
-  expect_warning(
-    reloaded <- loadProject(path),
-    "run option",
-    class = "esqlabsR_runOptionsInProjectFile"
-  )
-  # The solver half survives under the new name; the run option is gone.
-  expect_equal(reloaded$defaultSolverSettings, list(relTol = 1e-6))
-
-  # The advice is what the reader acts on, so the wording is pinned: naming a
-  # function that has no `simulationRunOptions` argument would send them to an
-  # error.
-  expect_snapshot(invisible(loadProject(path)))
 })
 
 test_that("an Excel-bridge file field write targets the excel block", {

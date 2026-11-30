@@ -3,10 +3,9 @@
 # The container path fields that belong to the Excel import/export bridge
 # (the `excel` block), as opposed to the live working folders
 # (`simulationsFolder`, `dataFolder`, `outputFolder`, `populationsFolder`) that
-# the runtime reads
-# (the `filePaths` block). A legacy `Project.json` carries both sets in one
-# flat `filePaths` block; this fixed mapping is what splits them on read and
-# routes each to its own container block on write.
+# the runtime reads (the `filePaths` block). The Excel import splits the
+# property sheet of a workbook into the two blocks by this fixed list, and
+# `loadProject()` refuses a `Project.json` whose `filePaths` holds one of them.
 .excelFilePathFields <- c(
   "configurationsFolder",
   "modelParamsFile",

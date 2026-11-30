@@ -151,6 +151,32 @@
   )
 }
 
+# The top-level keys of a `Project.json`: the container fields
+# `.projectToJson()` writes around the sections, and the sections themselves.
+# `.loadProjectTree()` refuses a file with any other key as not an esqlabsR 6
+# project.
+#
+# @keywords internal
+# @noRd
+.projectContainerKeys <- c(
+  "schemaVersion",
+  "esqlabsRVersion",
+  "name",
+  "description",
+  "definitionsFolder",
+  "filePaths",
+  "defaultSolverSettings",
+  "excel"
+)
+
+# Every top-level key a `Project.json` may carry.
+#
+# @keywords internal
+# @noRd
+.projectFileKeys <- function() {
+  c(.projectContainerKeys, names(.emptyTreeSectionsJson()))
+}
+
 #' Internal: write a `Project` to a `Project.json` file in the v2.0 schema.
 #'
 #' Not exported. `jsonlite::write_json` writes UTF-8 directly, sidestepping the

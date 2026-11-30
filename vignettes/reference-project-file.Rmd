@@ -87,6 +87,8 @@ Every section except `observedData` is a named list keyed by id, so one definiti
 | `defaultSolverSettings` | no | object | Solver defaults every scenario starts from. See below. Emitted only when set. |
 | `excel` | no | object | Excel-bridge workbook names. See below. Absent for a project created directly in the JSON format. |
 
+`loadProject()` opens only a project file of esqlabsR 6. A file without `schemaVersion`, with a top-level field that esqlabsR 6 does not write, or with `modelFolder` or an Excel workbook field in `filePaths` (see below), stops the load with a message pointing at `convertProjectToV6()`, which converts a project made with esqlabsR 5.
+
 ### `filePaths`
 
 Four folders, each a path relative to the project folder unless written as an absolute path.
@@ -106,7 +108,7 @@ A path may embed an environment variable in the form `${VAR}`, anywhere in the p
 
 The variable is substituted when the path is resolved. An unset variable is left in place rather than blanking the path, so the failure names the variable instead of silently pointing at the project root. This applies to every folder in `filePaths`, so one project loads on several machines by setting the variable per machine.
 
-Any property in `filePaths` other than the four above sits unread, so an unrecognized entry cannot fail a load.
+Any other property in `filePaths` sits unread and does not fail a load, with two exceptions: `modelFolder`, the esqlabsR 5 name of `simulationsFolder`, and the fields of the `excel` block. A `filePaths` holding one of them stops the load like any other file that is not an esqlabsR 6 project.
 
 ### `defaultSolverSettings`
 
@@ -131,7 +133,7 @@ These are defaults, so a scenario or a single run can still say otherwise. For e
 - a scenario's own `solverSettings` block (see `vignette("reference-definition-fields")`), or a parameter-identification task's own `simulationRunOptions` block,
 - the `solverSettings` argument of `runScenarios()` or `buildSimulations()`.
 
-**How the run is executed is not project data.** `numberOfCores` and `showProgress` belong to [`SimulationRunOptions`](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SimulationRunOptions.html), which you pass to `runScenarios()` or `buildSimulations()` as their `simulationRunOptions` argument. A parameter identification reads them from its own task's `configuration` block instead. `Project.json` does not carry them; one written before this split is loaded with a warning naming the run options it dropped.
+**How the run is executed is not project data.** `numberOfCores` and `showProgress` belong to [`SimulationRunOptions`](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SimulationRunOptions.html), which you pass to `runScenarios()` or `buildSimulations()` as their `simulationRunOptions` argument. A parameter identification reads them from its own task's `configuration` block instead. `Project.json` does not carry them: in `defaultSolverSettings` they are unknown settings and stop the load.
 
 ### `excel`
 
