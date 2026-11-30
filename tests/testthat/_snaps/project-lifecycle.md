@@ -25,7 +25,7 @@
       x '<tmp-path>' is not an esqlabsR 6 project.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
 
-# loadProject() refuses modelFolder or an Excel workbook name in filePaths
+# loadProject() refuses modelFolder or a field of the excel block in filePaths
 
     Code
       loadProject(modelFolderPath)

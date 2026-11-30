@@ -169,6 +169,10 @@
   "excel"
 )
 
+# Every top-level key a `Project.json` may carry.
+#
+# @keywords internal
+# @noRd
 .projectFileKeys <- function() {
   c(.projectContainerKeys, names(.emptyTreeSectionsJson()))
 }

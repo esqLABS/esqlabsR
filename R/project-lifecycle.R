@@ -131,8 +131,8 @@ loadProject <- function(path = ".") {
 
 # TRUE when a parsed `Project.json` of `schemaVersion` 2.0 has only the
 # top-level keys esqlabsR 6 writes, and its `filePaths` holds neither
-# `modelFolder` (the esqlabsR 5 name of `simulationsFolder`) nor a workbook name
-# of the `excel` block. Any other `filePaths` field is accepted: the Excel
+# `modelFolder` (the esqlabsR 5 name of `simulationsFolder`) nor a field of the
+# `excel` block. Any other `filePaths` field is accepted: the Excel
 # import keeps the property rows it does not know there.
 #
 # @keywords internal
@@ -318,10 +318,9 @@ saveProject <- function(project) {
   # write-if-different, orphan-reconciled tree and the `containerOnly = TRUE`
   # container in one pass, which is exactly `saveProject()`'s contract. Pass the
   # path the project was loaded from so the save updates that container in place;
-  # a project loaded from a container that is not called `Project.json` (one an
-  # earlier version wrote as `ProjectConfiguration.json`, or one named through
-  # the Excel import's `projectFileName`) must not fork a stray `Project.json`
-  # next to it.
+  # a project loaded from a container that is not called `Project.json` (one
+  # named through the Excel import's `projectFileName`) must not fork a stray
+  # `Project.json` next to it.
   .writeProjectTree(
     self,
     self$info$projectDirPath,
@@ -422,9 +421,8 @@ isProjectInitialized <- function(destination = ".") {
 # for a directory, so without this a folder would reach the JSON reader and fail
 # as unparseable JSON.
 #
-# A container is not always called `Project.json` (an Excel import can be told
-# to name it, and an earlier version wrote `ProjectConfiguration.json`), so the
-# folder is scanned with the same `.projectContainerPaths()` predicate
+# A container is not always called `Project.json` (a container named through
+# the Excel import's `projectFileName`), so the folder is scanned with the same `.projectContainerPaths()` predicate
 # `isProjectInitialized()` uses. `Project.json` still wins when it is there, so
 # a project that also carries a differently-named container (a leftover, or a
 # second study file) opens the canonical one rather than a guess.
@@ -465,8 +463,7 @@ isProjectInitialized <- function(destination = ".") {
 # file declaring `schemaVersion` `"2.0"`. The file name is not the
 # discriminator, because a container is not always called `Project.json`: an
 # Excel import can be told to name it something else
-# (`projectFileName = "MyStudy"`), and a project written by an earlier version
-# carries `ProjectConfiguration.json`. The declared schema version is what
+# (`projectFileName = "MyStudy"`). The declared schema version is what
 # `Project` accepts when loading, so it is what decides here too. A `.json` that
 # does not parse, or that declares no schema version (a data file, a PK-Sim
 # snapshot, a pre-6.0.0 monolithic snapshot), is not a container.

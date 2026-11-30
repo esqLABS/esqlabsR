@@ -433,9 +433,9 @@ importProjectFromExcel <- function(
   }
   schemaVersion <- "2.0"
 
-  # `modelFolder` is the esqlabsR 5 name of `simulationsFolder`. Read as a
-  # working folder of its own, it would leave the project without a simulations
-  # folder, so the row is refused rather than imported under either name.
+  # `modelFolder` is the esqlabsR 5 name of `simulationsFolder`, and the loader
+  # refuses a `Project.json` with `modelFolder` in `filePaths`, so the row is
+  # refused here, before anything is written.
   if ("modelFolder" %in% names(pcProps)) {
     cli::cli_abort(messages$importModelFolderRow(projectConfigPath))
   }

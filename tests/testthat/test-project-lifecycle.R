@@ -119,8 +119,8 @@ test_that("loadProject() errors on an unsupported schemaVersion", {
 
 # A `Project.json` is an esqlabsR 6 project file only when it carries
 # `schemaVersion` and no top-level key the writer does not produce, and its
-# `filePaths` holds neither `modelFolder` nor a workbook name of the `excel`
-# block. Anything else is refused with one message naming the converter (#1424).
+# `filePaths` holds neither `modelFolder` nor a field of the `excel` block.
+# Anything else is refused with one message naming the converter (#1424).
 
 # The test project's `Project.json` with `edit` applied to its parsed content.
 .editedTestProjectFile <- function(edit, envir = parent.frame()) {
@@ -161,7 +161,7 @@ test_that("loadProject() refuses a Project.json with a key esqlabsR 6 does not w
   expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpDir)
 })
 
-test_that("loadProject() refuses modelFolder or an Excel workbook name in filePaths", {
+test_that("loadProject() refuses modelFolder or a field of the excel block in filePaths", {
   modelFolderPath <- .editedTestProjectFile(function(container) {
     container$filePaths$modelFolder <- container$filePaths$simulationsFolder
     container$filePaths$simulationsFolder <- NULL
@@ -350,8 +350,8 @@ test_that("saveProject() on an unbound in-memory project aborts", {
 })
 
 # A project loaded from a container whose name is not the canonical
-# `Project.json` (e.g. `ProjectConfiguration.json` from a legacy Excel import,
-# or a renamed container) must be saved back to that same file, not forked into
+# `Project.json` (e.g. one named through `importProjectFromExcel(projectFileName
+# = )`, or a renamed container) must be saved back to that same file, not forked into
 # a stray `Project.json`. Forking would leave the loaded container stale (silent
 # data loss on the next `loadProject()` of it) and fool a status check.
 test_that("saveProject() updates the loaded container, not a stray Project.json", {

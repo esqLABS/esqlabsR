@@ -478,3 +478,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 11:12: loadProject() refuses a Project.json without schemaVersion, with a top-level key esqlabsR 6 does not write, or with modelFolder or an Excel workbook name in filePaths, with one message pointing at convertProjectToV6(). (#1424)
 - 2026-11-30 11:13: The loadProject() help, NEWS and the project-file and migration articles say that only an esqlabsR 6 project file loads, and drop the descriptions of the modelFolder key, the flat filePaths block, the three parameter-set sections, defaultSimulationRunOptions and the snapshot JSON advice. (#1424)
 - 2026-11-30 11:13: Regenerated the loadProject() help page. (#1424)
+- 2026-11-30 11:59: Comments and a test title around the esqlabsR 6 project check name the refused cases precisely and describe the code without its history. (#1424)

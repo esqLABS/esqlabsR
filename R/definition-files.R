@@ -186,10 +186,10 @@
         .serializeParameterSetSet(section)
       },
       parse = function(records, project) .parseParameterSetTree(records),
-      # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
-      # present empty `{}` becomes an empty record list so the parser yields a
-      # named-empty list. This preserves the absent-vs-empty distinction the
-      # monolithic parser kept for the map-shaped sections.
+      # Absent (`NULL`) stays `NULL` and a present empty `{}` becomes an empty
+      # record list, so an absent section parses to a bare `list()` and a
+      # present empty one to a named-empty list, like the other map-shaped
+      # sections.
       inline = function(jsonData) {
         .mapSectionToRecords(
           jsonData$parameterSets,
