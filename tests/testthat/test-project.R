@@ -863,33 +863,6 @@ test_that("assigning defaultSolverSettings is checked too", {
   expect_null(project$defaultSolverSettings)
 })
 
-test_that("a project file's run options are reported and dropped", {
-  # `numberOfCores` and `showProgress` name how a run is executed, which is a
-  # `runScenarios()` argument rather than project data. A file written before
-  # the split carries them under the old key.
-  project <- testProject()
-  path <- project$info$projectFilePath
-  container <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-  container$defaultSimulationRunOptions <- list(
-    numberOfCores = 2,
-    relTol = 1e-6
-  )
-  jsonlite::write_json(container, path, auto_unbox = TRUE, pretty = TRUE)
-
-  expect_warning(
-    reloaded <- loadProject(path),
-    "run option",
-    class = "esqlabsR_runOptionsInProjectFile"
-  )
-  # The solver half survives under the new name; the run option is gone.
-  expect_equal(reloaded$defaultSolverSettings, list(relTol = 1e-6))
-
-  # The advice is what the reader acts on, so the wording is pinned: naming a
-  # function that has no `simulationRunOptions` argument would send them to an
-  # error.
-  expect_snapshot(invisible(loadProject(path)))
-})
-
 test_that("an Excel-bridge file field write targets the excel block", {
   project <- Project$new()
   project$excel$modelParamsFile <- "X.xlsx"

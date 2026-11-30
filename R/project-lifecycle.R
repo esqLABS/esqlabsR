@@ -62,28 +62,10 @@ loadProject <- function(path = ".") {
 }
 
 # Read the project's default solver settings out of a parsed `Project.json`.
-#
-# The field is `defaultSolverSettings`. A file written before the split names it
-# `defaultSimulationRunOptions` and may hold two run options alongside the
-# solver settings; those two belong to an `ospsuite::SimulationRunOptions`,
-# which is a run-function argument rather than project data, so they are
-# reported and dropped and only the solver settings are kept.
 # @keywords internal
 # @noRd
 .readDefaultSolverSettings <- function(jsonData, jsonPath = NULL) {
-  record <- jsonData$defaultSolverSettings %||%
-    jsonData$defaultSimulationRunOptions
-  if (length(record) == 0L) {
-    return(NULL)
-  }
-  runOptions <- intersect(c("numberOfCores", "showProgress"), names(record))
-  if (length(runOptions) > 0L) {
-    .warnFormatted(
-      messages$runOptionsInProjectFile(runOptions),
-      "esqlabsR_runOptionsInProjectFile"
-    )
-    record <- record[setdiff(names(record), runOptions)]
-  }
+  record <- jsonData$defaultSolverSettings
   if (length(record) == 0L) {
     return(NULL)
   }

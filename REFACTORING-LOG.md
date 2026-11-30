@@ -473,3 +473,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 10:53: loadProject() no longer reads a modelFolder key in filePaths as simulationsFolder; its collision warning and tests are gone. (#1424)
 - 2026-11-30 10:54: loadProject() reads filePaths and excel each from its own block and no longer splits Excel fields out of one flat filePaths block. (#1424)
 - 2026-11-30 10:55: loadProject() no longer merges the modelParameterSets, individualParameterSets and applicationParameterSets sections of a Project.json into parameterSets. (#1424)
+- 2026-11-30 10:57: loadProject() reads solver defaults from defaultSolverSettings only; the defaultSimulationRunOptions name and the warn-and-drop of run options in it are gone. (#1424)
