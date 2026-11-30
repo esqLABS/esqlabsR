@@ -117,53 +117,6 @@ test_that("loadProject() errors on an unsupported schemaVersion", {
   )
 })
 
-# `loadProject()` is the name a user upgrading from esqlabsR 5 reaches for
-# first, so the absent `schemaVersion` of the JSON file
-# `snapshotProjectConfiguration()` saved must not be reported to them as an
-# unsupported version: the file is an esqlabsR 5 project, and the message says
-# how to get its Excel files back and import them (#1417).
-test_that("loadProject() on the esqlabsR 5 snapshot JSON says how to restore and import it", {
-  dir <- withr::local_tempdir()
-  snapshot <- file.path(dir, "ProjectConfiguration.json")
-  file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
-    snapshot
-  )
-
-  expect_snapshot(
-    loadProject(snapshot),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-})
-
-# A folder that holds no project but the esqlabsR 5 snapshot JSON is most
-# likely an esqlabsR 5 project folder, so it gets the advice for that file
-# rather than the generic "no project found" (#1417).
-test_that("loadProject() on a folder holding only the esqlabsR 5 snapshot JSON gives the restore advice", {
-  dir <- withr::local_tempdir()
-  file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
-    file.path(dir, "ProjectConfiguration.json")
-  )
-
-  expect_snapshot(loadProject(dir), error = TRUE, transform = .redactTmpDir)
-})
-
-# The usual esqlabsR 5 project folder also holds the Excel files the snapshot
-# JSON was saved from, so the advice is to import those (#1417).
-test_that("loadProject() on an esqlabsR 5 project folder points at its workbook", {
-  workDir <- withr::local_tempdir()
-  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
-  projectDir <- file.path(workDir, "TestProjectExcel")
-
-  expect_snapshot(
-    loadProject(projectDir),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-})
-
 test_that("loadProject() warns on a dangling cross-reference", {
   path <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(

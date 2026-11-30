@@ -110,16 +110,6 @@ loadProject <- function(path = ".") {
     }
   )
   if (!identical(jsonData$schemaVersion, "2.0")) {
-    # The JSON file `snapshotProjectConfiguration()` saved in esqlabsR 5 has no
-    # `schemaVersion`, so it fails this check for a reason the version number
-    # cannot express: it is not a malformed project of the current format, it
-    # is an esqlabsR 5 project whose Excel files have to be restored and
-    # imported. Say how rather than reporting a missing schema version. Every
-    # entrypoint that opens a project file (`loadProject()`, `Project$new()`)
-    # reads it through here, so the one guard covers all of them.
-    if (.isLegacySnapshot(jsonData)) {
-      cli::cli_abort(messages$legacySnapshotNotLoadable(jsonPath))
-    }
     cli::cli_abort(messages$unsupportedSchemaVersion(
       jsonData$schemaVersion %||% "<missing>"
     ))
@@ -434,12 +424,6 @@ isProjectInitialized <- function(destination = ".") {
     return(fs::path_abs(containers[[1]]))
   }
   if (length(containers) == 0L) {
-    # A folder holding the JSON file `snapshotProjectConfiguration()` saved in
-    # esqlabsR 5 gets the advice for that file rather than the generic one.
-    snapshot <- .legacySnapshotPaths(path)
-    if (length(snapshot) > 0L) {
-      cli::cli_abort(messages$legacySnapshotNotLoadable(snapshot[[1]]))
-    }
     cli::cli_abort(messages$noProjectContainerInFolder(path))
   }
   cli::cli_abort(messages$multipleProjectContainersInFolder(
@@ -484,69 +468,6 @@ isProjectInitialized <- function(destination = ".") {
   )
 
   jsonFiles[isContainer]
-}
-
-# The top-level keys of the JSON file that `snapshotProjectConfiguration()`
-# saved in esqlabsR 5: the property/path sheet plus one key per configuration
-# workbook. Every esqlabsR 5 release that saved the file wrote this same fixed
-# set (a newer one adds sections such as `ParameterIdentification`; an older
-# one omits them), so recognizing the file on these keys is stable across
-# versions.
-.legacySnapshotSectionKeys <- c(
-  "projectConfiguration",
-  "modelParameterSets",
-  "Individuals",
-  "Populations",
-  "Scenarios",
-  "Applications",
-  "Plots",
-  "ParameterIdentification"
-)
-
-# TRUE when `jsonData` is the JSON file that `snapshotProjectConfiguration()`
-# saved in esqlabsR 5 (the project's Excel workbooks dumped sheet by sheet as
-# `{column_names, rows}` objects, keyed by workbook name) rather than a current
-# `Project.json`. The discriminator is the absent `schemaVersion` (every
-# current project file carries `"2.0"`) together with the signature
-# `projectConfiguration` sheet and at least one workbook section, so neither a
-# current project file nor an unrelated JSON object is mistaken for one.
-# `loadProject()` uses it to tell the user how to turn such a file into a
-# project of the current format.
-#
-# @keywords internal
-# @noRd
-.isLegacySnapshot <- function(jsonData) {
-  is.list(jsonData) &&
-    is.null(jsonData$schemaVersion) &&
-    !is.null(jsonData[["projectConfiguration"]]) &&
-    length(intersect(names(jsonData), .legacySnapshotSectionKeys)) >= 2L
-}
-
-# The paths of the `.json` files directly inside `destination` that
-# `.isLegacySnapshot()` recognizes as the JSON file
-# `snapshotProjectConfiguration()` saved in esqlabsR 5. A file that does not
-# parse is not one.
-#
-# @keywords internal
-# @noRd
-.legacySnapshotPaths <- function(destination) {
-  jsonFiles <- as.character(fs::dir_ls(
-    destination,
-    glob = "*.json",
-    type = "file",
-    fail = FALSE
-  ))
-  isSnapshot <- vapply(
-    jsonFiles,
-    function(path) {
-      .isLegacySnapshot(tryCatch(
-        jsonlite::fromJSON(path, simplifyVector = FALSE),
-        error = function(e) NULL
-      ))
-    },
-    logical(1)
-  )
-  jsonFiles[isSnapshot]
 }
 
 # One top-level field of a project container, or `NULL` when the file does not

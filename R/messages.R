@@ -595,44 +595,6 @@ messages$importSkippedNonParameterSheets <- function(
   )
 }
 
-# Raised from `.loadProjectTree()`, whose schema-version check fails on every
-# file `.isLegacySnapshot()` recognizes (the JSON file
-# `snapshotProjectConfiguration()` saved in esqlabsR 5 carries no
-# `schemaVersion` at all), and from `.resolveProjectContainerPath()` for a
-# folder that holds such a file and no project.
-#
-# `restoreProjectConfiguration()` writes the property-sheet workbook beside the
-# JSON file, named after it with a lowercase `.json` swapped for `.xlsx`. When
-# that workbook is already there, the project still has its Excel files, and
-# restoring them first would replace any edit made to them since the JSON was
-# saved, so the advice is to import them and to restore only if they are older.
-# Only esqlabsR 5.7.0 restores the parameter-identification workbook, so an
-# earlier esqlabsR 5 is not offered.
-messages$legacySnapshotNotLoadable <- function(jsonPath) {
-  workbook <- sub("\\.json$", ".xlsx", basename(jsonPath))
-  steps <- if (fs::file_exists(file.path(dirname(jsonPath), workbook))) {
-    c(
-      "i" = "Import the {.file {workbook}} beside it with \\
-      {.fn importProjectFromExcel}.",
-      "i" = "If those Excel files are older than the JSON file, restore them \\
-      from it first with {.fn restoreProjectConfiguration} in esqlabsR 5.7.0."
-    )
-  } else {
-    c(
-      "i" = "In esqlabsR 5.7.0, the last esqlabsR 5 release, restore the \\
-      project's Excel files from it with {.fn restoreProjectConfiguration}.",
-      "i" = "Then, in this version, import the restored {.file {workbook}}, \\
-      written beside the JSON file, with {.fn importProjectFromExcel}."
-    )
-  }
-  cliBullets(
-    "x" = "{.file {jsonPath}} is the JSON file that \\
-    {.fn snapshotProjectConfiguration} saved in esqlabsR 5, not a project of \\
-    the current format.",
-    steps
-  )
-}
-
 # Raised from `.resolveProjectContainerPath()` when it is handed a folder
 # that holds no project container. Naming the mistake is the point: a folder
 # is the natural second guess after a file, and letting it through produced a
