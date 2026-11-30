@@ -470,3 +470,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:13: The parent branch's fixes from the first CodeRabbit review are merged in with loading selected sources; a full load caches only the data-set names read from files, and a load of selected sources leaves the cache alone. (#1370)
 - 2026-11-28 14:39: The observed-data article says a save while the example source is in the project writes its definition file, and the field reference says only an excel or pkml source read from the project and passed back replaces itself, while a DataSet is replaced by passing the new DataSet. (#1368)
 - 2026-11-28 14:40: The parent branch's corrections to two observed-data article sentences are merged in with loading selected sources. (#1370)
+- 2026-11-30 13:57: The warning for a programmatic observed-data source with no data in the session says in plain words that the source is skipped, why, and how to bring its data back. (#1368)
+- 2026-11-30 13:58: The parent branch's reworded warning for a programmatic observed-data source with no data is merged in with loading selected sources. (#1370)
