@@ -404,7 +404,7 @@ test_that("addObservedData overwrite does not grow the observed-data name list",
   filePath
 }
 
-test_that("addObservedData with a DataSet reads no other source's file", {
+test_that("addObservedData with a DataSet reads no other source's file and prints nothing", {
   project <- testProject()
   # A source whose PKML file is not exported yet. Adding it also clears the
   # data-set names found when the project was loaded.
@@ -415,12 +415,13 @@ test_that("addObservedData with a DataSet reads no other source's file", {
   # Without a data folder, the Excel source cannot be found either.
   project$paths$dataFolder <- NULL
 
-  expect_snapshot(
+  expect_silent(
     addObservedData(
       project,
       ospsuite::DataSet$new(name = "Scratch measurement")
     )
   )
+  expect_true("scratch_measurement" %in% names(project$definitions$observedData))
 })
 
 test_that("addObservedData checks a DataSet name against the names already loaded", {

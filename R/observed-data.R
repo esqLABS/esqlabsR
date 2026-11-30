@@ -569,11 +569,6 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     # write: adding a DataSet changes no file source. An unfilled cache stays
     # unfilled: the next lookup reads every source.
     private$.observedDataNamesCache <- namesCache
-    cli::cli_inform(messages$observedDataProgrammaticAdded(
-      name,
-      id,
-      hasDataFolder = !is.null(dataFolder)
-    ))
     return(invisible(self))
   }
 

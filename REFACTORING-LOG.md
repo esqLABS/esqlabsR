@@ -456,3 +456,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 14:39: The observed-data article says a save while the example source is in the project writes its definition file, and the field reference says only an excel or pkml source read from the project and passed back replaces itself, while a DataSet is replaced by passing the new DataSet. (#1368)
 - 2026-11-30 13:57: The warning for a programmatic observed-data source with no data in the session says in plain words that the source is skipped, why, and how to bring its data back. (#1368)
 - 2026-11-30 14:05: The loadObservedData() help, the observed-data article and NEWS describe a skipped programmatic source in plain words, matching its warning. (#1368)
+- 2026-11-30 14:17: addObservedData() no longer prints a message when it adds a DataSet; every change, not only a DataSet, is kept only once saveProject() runs. (#1368)
