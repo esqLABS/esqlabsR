@@ -17,15 +17,15 @@
       i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
       This warning is displayed once per session.
 
-# the warning for sources with no data uses the plural for several
+# loadObservedData gives one plural warning for several sources with no data
 
     Code
-      cli::cli_warn(messages$observedDataProgrammaticUnresolved(c("pilot", "trial")))
-    Condition
-      Warning:
+      writeLines(warnings)
+    Output
       ! No data found for observed-data sources "pilot" and "trial", so they are skipped.
       i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
       i Add the <DataSet>s again with `addObservedDataSource()`, then save the project with `saveProject()` to keep their data in a PKML file.
+      This warning is displayed once per session.
 
 # loadObservedData errors when excel entry is missing required fields
 
@@ -81,18 +81,7 @@
       Error in `addObservedDataSource()`:
       ! Observed-data source 2 (type "excel") is missing required fields file, importerConfiguration, and sheets.
 
-# addObservedDataSource rejects a duplicate config entry file
-
-    Code
-      addObservedDataSource(project, list(type = "excel", file = "Aciclovir_TimeValuesData.xlsx",
-        importerConfiguration = "esqlabs_dataImporter_configuration.xml", sheets = list(
-          "Laskin 1982.Group A")))
-    Condition
-      Error in `addObservedDataSource()`:
-      ! observed-data source "aciclovir_timevaluesdata" already exists.
-      i Pass `overwrite = TRUE` to replace it.
-
-# addObservedDataSource aborts on a duplicate DataSet name, replaces with overwrite
+# a DataSet whose id is taken aborts, and overwrite replaces it under the same name
 
     Code
       addObservedDataSource(project, ds2)
@@ -109,16 +98,6 @@
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Digitized plasma".
-      i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedDataSource()`.
-
-# addObservedDataSource aborts on the name of a DataSet added in this session
-
-    Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Scratch measurement"),
-      id = "scratch_rerun")
-    Condition
-      Error in `addObservedDataSource()`:
-      x Another observed-data source already provides a data set named "Scratch measurement".
       i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedDataSource()`.
 
 # a DataSet name known under another id aborts, also with overwrite
@@ -159,13 +138,6 @@
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
       i Pass another `id`.
-    Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Cohort B"),
-      overwrite = TRUE)
-    Condition
-      Error in `addObservedDataSource()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
 
 # a DataSet name inside a PKML source not loaded yet aborts the next load
 
@@ -199,6 +171,16 @@
     Condition
       Error in `loadObservedData()`:
       ! `sources` must be a character vector with no NA or empty element.
+    Code
+      loadObservedData(project, sources = 1L)
+    Condition
+      Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
+    Code
+      loadObservedData(project, sources = "")
+    Condition
+      Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
 
 # loadObservedData canonicalizes a source id as removeObservedDataSource does
 
@@ -208,6 +190,19 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Laskin IV" -> "laskin_iv"
+
+# loadObservedData aborts on two spellings of one source id
+
+    Code
+      loadObservedData(project, sources = c("Laskin_IV", "laskin_iv"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin_IV" -> "laskin_iv"
+      Error in `.canonicalizeId()`:
+      ! Ids collide after canonicalization:
+      x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
 # loadObservedData warns only about a selected programmatic source with no data
 
@@ -223,7 +218,15 @@
 # a warning about selected sources leaves the warning of a full load
 
     Code
-      result <- loadObservedData(project)
+      selected <- loadObservedData(project, sources = "lost_cohort_a")
+    Condition
+      Warning:
+      ! No data found for observed-data source "lost_cohort_a", so it is skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
+      This warning is displayed once per session.
+    Code
+      full <- loadObservedData(project)
     Condition
       Warning:
       ! No data found for observed-data sources "lost_cohort_a" and "lost_cohort_b", so they are skipped.
@@ -253,16 +256,6 @@
     Condition
       Error in `saveProject()`:
       x Saving a <DataSet> added in this session would overwrite the data file of another source: 'collide.pkml'.
-      i The <DataSet> would be written to '<id>.pkml' in the data folder, a file another source already reads.
-      i Remove the <DataSet>'s source with `removeObservedDataSource()` and add it again under another `id`.
-
-# saveProject keeps the data file of a source filed under another id
-
-    Code
-      saveProject(project)
-    Condition
-      Error in `saveProject()`:
-      x Saving a <DataSet> added in this session would overwrite the data file of another source: 'cohort_b.pkml'.
       i The <DataSet> would be written to '<id>.pkml' in the data folder, a file another source already reads.
       i Remove the <DataSet>'s source with `removeObservedDataSource()` and add it again under another `id`.
 
@@ -298,7 +291,7 @@
       addObservedDataSource(project, ospsuite::DataSet$new(name = "Pilot measurement"),
       id = "pilot")
 
-# an id you give warns once when it is canonicalized, a taken one never
+# an id you give warns once when it is canonicalized
 
     Code
       addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"),
@@ -317,16 +310,53 @@
 # addObservedDataSource rejects an id that is not a single non-empty string
 
     Code
-      addObservedDataSource(project, list(id = 2024, type = "pkml", file = "a.pkml"))
+      addObservedDataSource(project, laskin, id = "")
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, list(type = "pkml", file = "a.pkml"), id = c(
-        "laskin_iv", "laskin_po"))
+      addObservedDataSource(project, laskin, id = NA_character_)
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+    Code
+      addObservedDataSource(project, laskin, id = 2024)
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+    Code
+      addObservedDataSource(project, laskin, id = c("laskin_iv", "laskin_po"))
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty string
+    Code
+      addObservedDataSource(project, scratch, id = "")
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+    Code
+      addObservedDataSource(project, scratch, id = NA_character_)
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+    Code
+      addObservedDataSource(project, scratch, id = 2024)
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+    Code
+      addObservedDataSource(project, scratch, id = c("laskin_iv", "laskin_po"))
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty string
+    Code
+      addObservedDataSource(project, list(id = 2024, type = "pkml", file = "a.pkml"))
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
+# addObservedDataSource aborts when a source has nothing to take an id from
+
     Code
       addObservedDataSource(project, list(type = "pkml", file = 2024))
     Condition
@@ -366,7 +396,7 @@
       x The observed-data source "cohort_b" reads its data from a file, so a <DataSet> cannot replace it.
       i Remove it first with `removeObservedDataSource()`, or add the <DataSet> under another `id`.
 
-# removeObservedDataSource finds a source by the DataSet name its id was taken from
+# removeObservedDataSource canonicalizes the id it is given
 
     Code
       removeObservedDataSource(project, "Scratch measurement")
@@ -429,16 +459,6 @@
       * dc2
       i These dataCombined entries now have a dangling reference. Update or remove them.
 
-# every observed-data source stores its id first and the section is keyed by it
-
-    Code
-      project$definitions$observedDataSources[["cohort_b"]]$file <- "other.pkml"
-    Condition
-      Error in `[[<-`:
-      ! observedDataSources is read-only and cannot be assigned into.
-      i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To edit one record, read it, change the copy, then re-submit it with an authoring function: `sc <- project$definitions$scenarios[["id"]]; sc$field <- value; setScenario(project, "id", ...)`.
-
 # an observed-data record without an id in a project file aborts the load
 
     Code
@@ -473,15 +493,6 @@
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "scratch_measurement" already exists.
-      i Pass `overwrite = TRUE` to replace it.
-
-# a DataSet whose name gives the id of another DataSet aborts
-
-    Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "cohort"))
-    Condition
-      Error in `addObservedDataSource()`:
-      ! observed-data source "cohort" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # a DataSet overwrite is refused when another source provides its name

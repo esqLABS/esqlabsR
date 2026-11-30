@@ -504,3 +504,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 14:47: Saving no longer checks observed-data sources for a shared id, which no public function can create, and its message and tests are removed. (#1368)
 - 2026-11-30 14:47: The parent branch's removal of the shared-id check on saving observed data is merged in with loading selected sources. (#1370)
 - 2026-11-30 14:48: The parent branches' removal of the shared-id check on saving observed data is merged in under the observedDataSources names. (#1369)
+- 2026-11-30 18:27: The observed-data tests drop duplicate checks, check more where they were weak, and reach a failed save and a non-canonical id through saveProject() instead of internal helpers. (#1368)
+- 2026-11-30 18:39: The parent branch's cleanup of the observed-data tests is merged in with loading selected sources. (#1370)
+- 2026-11-30 18:48: The tests of loading selected observed-data sources check what their names say through public functions and a loaded project file, and cover more invalid and doubled source ids. (#1370)
+- 2026-11-30 18:57: The parent branch's test cleanup for observed data is merged in under the observedDataSources names. (#1369)

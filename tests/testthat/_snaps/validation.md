@@ -70,16 +70,6 @@
       x [scenarios] Scenario S{1} also broken
       i Run `validateProject(project)` for a full report.
 
-# removeObservedDataSource warns when a dataCombined still references it
-
-    Code
-      removeObservedDataSource(project, "pilot")
-    Condition
-      Warning:
-      Removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
-      * dc1
-      i These dataCombined entries now have a dangling reference. Update or remove them.
-
 # print.ValidationResults renders a grouped summary with glyphs
 
     Code

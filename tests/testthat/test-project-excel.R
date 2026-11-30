@@ -4122,11 +4122,8 @@ test_that("a legacy parameter-identification Units cell is carried through", {
 })
 
 # #1213 item 17: the imported observed-data declaration states its own `id`, the
-# canonicalized basename of the data file without its extension. Deriving one
-# instead named the definition file after the basename verbatim, so it came out
-# with a double extension and kept whatever spaces, commas and casing the data
-# file's name carried, and the declaration was addressable only by an id the
-# authoring API could not have produced.
+# canonicalized basename of the data file without its extension, the id the
+# authoring functions would give it. The definition file is named after that id.
 test_that("the imported observed-data declaration carries a canonicalized id", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
   entry <- imported$project$definitions$observedDataSources[[1]]
@@ -4140,8 +4137,7 @@ test_that("the imported observed-data declaration carries a canonicalized id", {
     )),
     "testproject_timevaluesdata.json"
   )
-  # And the section is keyed by that id, the handle `removeObservedDataSource()`
-  # matches on.
+  # And the section is keyed by that id.
   expect_identical(
     names(imported$project$definitions$observedDataSources),
     "testproject_timevaluesdata"
