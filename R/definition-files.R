@@ -848,11 +848,7 @@
   })
 }
 
-# observedData: one file per declaration, keyed by its id. The section stores
-# every declaration with its id first (`.observedDataSectionById()`), so each
-# record is the file content as it is. `call` is the call the file-collision
-# abort names: the save, when the save runs these checks before writing any
-# PKML file.
+# observedData: one file per declaration, keyed by its id. `call` is function that called this - used for erro message when files collide.
 #
 # @keywords internal
 # @noRd
