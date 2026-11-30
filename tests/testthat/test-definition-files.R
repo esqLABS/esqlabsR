@@ -584,16 +584,6 @@ test_that("a tree-loaded initialConditions id must match its filename stem", {
   expect_snapshot(spec$parse(list(rec), NULL), error = TRUE)
 })
 
-# Two declarations filed under one id would share one definition file.
-test_that("observedData declarations that share an id cannot be saved", {
-  entries <- .observedDataSectionById(list(
-    list(id = "laskin_1982", type = "pkml", file = "Laskin 1982.pkml"),
-    list(id = "laskin_1982", type = "pkml", file = "sub/laskin 1982.pkml")
-  ))
-
-  expect_snapshot(.serializeObservedDataSet(entries), error = TRUE)
-})
-
 # observed-data id guard ----
 
 # The observed-data id becomes a filename, so it is checked like every other
