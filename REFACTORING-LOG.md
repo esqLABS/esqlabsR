@@ -467,3 +467,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-28 22:22: The overwrite refusal and the projectFileName refusal of importProjectFromExcel() no longer mention outputDir. (#1425)
 - 2026-11-28 22:24: The importProjectFromExcel() help, the set-up vignette and NEWS describe the import into the workbook's own folder. (#1425)
 - 2026-11-28 22:24: Regenerated the importProjectFromExcel() help page. (#1425)
+- 2026-11-30 10:49: The schemaVersion refusal test names the workbook through its copied folder, and two test-helper docs are tidied. (#1425)

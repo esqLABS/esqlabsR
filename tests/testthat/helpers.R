@@ -270,13 +270,11 @@ localExcelProjectWithRootData <- function(envir = parent.frame()) {
 #' Export a project to Excel and read it back, returning the re-imported one.
 #'
 #' The workbooks are written to a temporary directory and imported there, so
-#' the JSON project lands beside them. The directory is removed when the calling
-#' test finishes.
-#'
-#' The workbook set is written to a scratch directory, so the data folder the
-#' exported `dataFile` names is not beside it and the re-import reports the data
-#' workbook as missing and skips the observed data; the re-imported project then
-#' has one reference it cannot resolve. Both warnings are muffled here because
+#' the JSON project lands beside them; the directory is removed when the calling
+#' test finishes. The data folder the exported `dataFile` names is not in that
+#' directory, so the re-import reports the data workbook as missing and skips
+#' the observed data, and the re-imported project then has one reference it
+#' cannot resolve. Both warnings are muffled here because
 #' neither says anything about the section under test; every other warning is
 #' left to surface. Two tests assert them directly rather than calling this
 #' helper.
@@ -401,8 +399,8 @@ editWorkbookSheets <- function(path, edit) {
 #'
 #' @returns A list of
 #'   - `project`: the loaded `Project`.
-#'   - `projectDir`: the folder the JSON project was written to, which is
-#'     `projectDir` itself.
+#'   - `projectDir`: the folder passed in, where the import wrote the JSON
+#'     project.
 #'   - `warnings`: every warning message the import raised.
 #'
 #' The warnings are collected rather than suppressed because most of what these

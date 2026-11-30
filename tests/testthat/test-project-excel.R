@@ -1011,9 +1011,7 @@ test_that("importProjectFromExcel refuses a workbook without a schemaVersion row
   before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
 
   expect_snapshot(
-    importProjectFromExcel(
-      test_path("data", "TestProjectExcel", "ProjectConfiguration.xlsx")
-    ),
+    importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx")),
     error = TRUE
   )
   expect_identical(
