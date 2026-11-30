@@ -2177,13 +2177,6 @@ messages$observedDataNoIdSource <- function() {
   )
 }
 
-messages$observedDataDefinitionFileCollision <- function(id) {
-  cliBullets(
-    "x" = "Two observed-data sources would be saved to the same definition file {.file {id}.json}.",
-    "i" = "Each source is saved to a file named after its id. Give the sources distinct {.field id}s, or remove one with {.fn removeObservedData}."
-  )
-}
-
 messages$observedDataDuplicateIds <- function(ids) {
   cliBullets(
     "x" = "More than one observed-data source in the project file has the {cli::qty(ids)}id{?s} {.val {ids}}.",

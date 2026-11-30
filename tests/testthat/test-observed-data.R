@@ -1104,27 +1104,6 @@ test_that("removeObservedData drops the DataSet of a source a failed save alread
   )
 })
 
-test_that("saveProject refuses a DataSet that shares its id with another source before writing it", {
-  # The section is set directly: adding the second source is refused.
-  project <- testProject()
-  cohort <- ospsuite::DataSet$new(name = "Cohort B")
-  cohort$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  addObservedData(project, cohort)
-  .setSection(
-    project,
-    "observedData",
-    c(
-      .getSection(project, "observedData"),
-      list(list(id = "cohort_b", type = "pkml", file = "other/cohort_b.pkml"))
-    )
-  )
-
-  expect_snapshot(saveProject(project), error = TRUE)
-  expect_false(
-    file.exists(file.path(project$paths$dataFolder, "cohort_b.pkml"))
-  )
-})
-
 # removeObservedData write-through ----
 
 test_that("removeObservedData deletes the definition file on save", {
@@ -1666,34 +1645,6 @@ test_that("a programmatic source without its DataSet gives no reference warning"
   )
 
   expect_no_warning(removeObservedData(project, "scratch_measurement"))
-})
-
-# Under explicit-save, removeObservedData() only mutates memory; a section that
-# still carries a colliding pair of file entries after the removal serializes
-# cleanly in memory but aborts at saveProject(). Seed the backing section
-# (bypassing the setter) with a colliding pair alongside the programmatic
-# sentinel; after the sentinel is dropped in memory, saveProject() aborts on
-# the surviving collision, leaving disk unchanged.
-test_that("removeObservedData mutates memory only; a surviving collision aborts saveProject()", {
-  project <- testProject()
-  saveProject(project)
-  state <- .projectSeam(project)
-  ds <- ospsuite::DataSet$new(name = "myProgSet")
-  ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
-  addObservedData(project, ds)
-
-  # Seed a colliding pair of surviving entries directly into the backing field.
-  state$.observedData <- .observedDataSectionById(list(
-    list(id = "myprogset", type = "programmatic"),
-    list(id = "obs", type = "pkml", file = "dirA/obs.pkml"),
-    list(id = "obs", type = "pkml", file = "dirB/obs.pkml")
-  ))
-
-  # The removal succeeds in memory (the DataSet is dropped from the runtime
-  # store), but the surviving pair still collides at save time.
-  removeObservedData(project, "myprogset")
-  expect_length(state$.programmaticDataSets, 0L)
-  expect_snapshot(saveProject(project), error = TRUE)
 })
 
 # Stored ids ----
