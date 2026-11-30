@@ -242,6 +242,18 @@ messages$gitLfsPointerFile <- function(path) {
   )
 }
 
+# Raised from `.loadProjectTree()` for every file that is not an esqlabsR 6
+# project file: one without `schemaVersion`, or with a top-level key, or a
+# `filePaths` field, that esqlabsR 6 does not write. One message for all of
+# them: such a file is most likely from esqlabsR 5, and what to do about it does
+# not depend on which check it failed.
+messages$notV6Project <- function(jsonPath) {
+  cliBullets(
+    "x" = "{.file {jsonPath}} is not an esqlabsR 6 project.",
+    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}."
+  )
+}
+
 # Raised from `.loadProjectTree()`. Built with `cliBullets()` although it has no
 # bullet: a hand-edited `schemaVersion` may contain `{` or `}`.
 messages$unsupportedSchemaVersion <- function(version) {

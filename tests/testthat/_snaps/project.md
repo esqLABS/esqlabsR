@@ -1,3 +1,12 @@
+# loadProject() rejects a missing schemaVersion
+
+    Code
+      loadProject(tmp)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
 # Project$print() renders the example project through ospPrint*
 
     Code

@@ -117,6 +117,94 @@ test_that("loadProject() errors on an unsupported schemaVersion", {
   )
 })
 
+# A `Project.json` is an esqlabsR 6 project file only when it carries
+# `schemaVersion` and no top-level key the writer does not produce, and its
+# `filePaths` holds neither `modelFolder` nor a workbook name of the `excel`
+# block. Anything else is refused with one message naming the converter (#1424).
+
+# The test project's `Project.json` with `edit` applied to its parsed content.
+.editedTestProjectFile <- function(edit, envir = parent.frame()) {
+  path <- file.path(.copyTestProjectDir(envir), "Project.json")
+  container <- jsonlite::read_json(path)
+  jsonlite::write_json(edit(container), path, auto_unbox = TRUE, pretty = TRUE)
+  path
+}
+
+test_that("loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR 6 project", {
+  dir <- withr::local_tempdir()
+  snapshot <- file.path(dir, "ProjectConfiguration.json")
+  file.copy(
+    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
+    snapshot
+  )
+
+  expect_snapshot(
+    loadProject(snapshot),
+    error = TRUE,
+    transform = .redactTmpDir
+  )
+})
+
+test_that("loadProject() refuses a Project.json that is not a JSON object", {
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines('["schemaVersion", "2.0"]', path)
+
+  expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpDir)
+})
+
+test_that("loadProject() refuses a Project.json with a key esqlabsR 6 does not write", {
+  path <- .editedTestProjectFile(function(container) {
+    container$modelParameterSets <- structure(list(), names = character(0))
+    container
+  })
+
+  expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpDir)
+})
+
+test_that("loadProject() refuses modelFolder or an Excel workbook name in filePaths", {
+  modelFolderPath <- .editedTestProjectFile(function(container) {
+    container$filePaths$modelFolder <- container$filePaths$simulationsFolder
+    container$filePaths$simulationsFolder <- NULL
+    container
+  })
+  workbookPath <- .editedTestProjectFile(function(container) {
+    container$filePaths$scenariosFile <- "Scenarios.xlsx"
+    container
+  })
+
+  expect_snapshot(
+    {
+      loadProject(modelFolderPath)
+      loadProject(workbookPath)
+    },
+    error = TRUE,
+    transform = .redactTmpDir
+  )
+})
+
+test_that("loadProject() keeps reading a filePaths folder it does not use", {
+  path <- .editedTestProjectFile(function(container) {
+    container$filePaths$reportsFolder <- "Reports"
+    container
+  })
+
+  project <- loadProject(path)
+
+  expect_identical(project$rawFilePaths()$reportsFolder$value, "Reports")
+})
+
+# A present but different version is a file of another format, not one that is
+# not a project at all, so it keeps its own message.
+test_that("loadProject() reports another schemaVersion before an unknown key", {
+  path <- .editedTestProjectFile(function(container) {
+    container$schemaVersion <- "3.0"
+    container$modelParameterSets <- structure(list(), names = character(0))
+    container
+  })
+
+  expect_error(loadProject(path), "Unsupported schemaVersion")
+})
+
 test_that("loadProject() warns on a dangling cross-reference", {
   path <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(

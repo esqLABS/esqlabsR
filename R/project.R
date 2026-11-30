@@ -4,7 +4,8 @@
 # (the `excel` block), as opposed to the live working folders
 # (`simulationsFolder`, `dataFolder`, `outputFolder`, `populationsFolder`) that
 # the runtime reads (the `filePaths` block). The Excel import splits the
-# property sheet of a workbook into the two blocks by this fixed list.
+# property sheet of a workbook into the two blocks by this fixed list, and
+# `loadProject()` refuses a `Project.json` whose `filePaths` holds one of them.
 .excelFilePathFields <- c(
   "configurationsFolder",
   "modelParamsFile",

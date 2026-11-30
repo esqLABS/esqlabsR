@@ -657,3 +657,20 @@ test_that(".scenariosToJson preserves both ids when two ids map to the same lite
 
   expect_equal(rebuilt[[1]]$outputPaths, list("primary", "alias"))
 })
+
+# `loadProject()` refuses a `Project.json` carrying a top-level key outside
+# `.projectFileKeys()`, so the set must hold every key the writer produces, and
+# no other (#1424).
+test_that(".projectFileKeys() are the keys .projectToJson() writes with every optional field set", {
+  project <- exampleProject()
+  project$defaultSolverSettings <- list(relTol = 1e-6)
+
+  expect_false(is.null(project$info$name))
+  expect_false(is.null(project$info$description))
+  expect_gt(length(project$rawExcel()), 0L)
+  expect_setequal(names(.projectToJson(project)), .projectFileKeys())
+  expect_setequal(
+    names(.projectToJson(project, containerOnly = TRUE)),
+    .projectFileKeys()
+  )
+})

@@ -109,12 +109,37 @@ loadProject <- function(path = ".") {
       )
     }
   )
+  # Checked here rather than in `.parseProjectSections()`, which also parses
+  # the container the Excel bridge builds in memory: only a file on disk can
+  # come from another version. A present but different `schemaVersion` names a
+  # format of its own and keeps its own message.
+  if (!is.list(jsonData) || is.null(jsonData$schemaVersion)) {
+    cli::cli_abort(messages$notV6Project(jsonPath))
+  }
   if (!identical(jsonData$schemaVersion, "2.0")) {
-    cli::cli_abort(messages$unsupportedSchemaVersion(
-      jsonData$schemaVersion %||% "<missing>"
-    ))
+    cli::cli_abort(messages$unsupportedSchemaVersion(jsonData$schemaVersion))
+  }
+  if (!.isV6ProjectFile(jsonData)) {
+    cli::cli_abort(messages$notV6Project(jsonPath))
   }
   .parseProjectSections(jsonData, jsonPath, dirname(jsonPath))
+}
+
+# TRUE when a parsed `Project.json` of `schemaVersion` 2.0 has only the
+# top-level keys esqlabsR 6 writes, and its `filePaths` holds neither
+# `modelFolder` (the esqlabsR 5 name of `simulationsFolder`) nor a workbook name
+# of the `excel` block. Any other `filePaths` field is accepted: the Excel
+# import keeps the property rows it does not know there.
+#
+# @keywords internal
+# @noRd
+.isV6ProjectFile <- function(jsonData) {
+  unknownKeys <- setdiff(names(jsonData), .projectFileKeys())
+  misplacedPaths <- intersect(
+    names(jsonData$filePaths),
+    c("modelFolder", .excelFilePathFields)
+  )
+  length(unknownKeys) == 0L && length(misplacedPaths) == 0L
 }
 
 # Turn a decoded container (the `Project.json` object as a plain list) into the

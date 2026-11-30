@@ -369,10 +369,7 @@ test_that("loadProject() rejects a missing schemaVersion", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(list(esqlabsRVersion = "6.0.0"), tmp, auto_unbox = TRUE)
 
-  expect_error(
-    loadProject(tmp),
-    "Unsupported schemaVersion"
-  )
+  expect_snapshot(loadProject(tmp), error = TRUE, transform = .redactTmpDir)
 })
 
 test_that("loadProject() rejects a non-2.0 schemaVersion", {

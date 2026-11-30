@@ -1,3 +1,45 @@
+# loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR 6 project
+
+    Code
+      loadProject(snapshot)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
+# loadProject() refuses a Project.json that is not a JSON object
+
+    Code
+      loadProject(path)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
+# loadProject() refuses a Project.json with a key esqlabsR 6 does not write
+
+    Code
+      loadProject(path)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
+# loadProject() refuses modelFolder or an Excel workbook name in filePaths
+
+    Code
+      loadProject(modelFolderPath)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+    Code
+      loadProject(workbookPath)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
 # a clean saveProject() is a no-op with the up-to-date message
 
     Code
