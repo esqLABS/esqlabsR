@@ -153,7 +153,9 @@ test_that("loadProject() on a folder holding only the esqlabsR 5 snapshot JSON g
 # The usual esqlabsR 5 project folder also holds the Excel files the snapshot
 # JSON was saved from, so the advice is to import those (#1417).
 test_that("loadProject() on an esqlabsR 5 project folder points at its workbook", {
-  projectDir <- localExcelProjectDir()
+  workDir <- withr::local_tempdir()
+  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
+  projectDir <- file.path(workDir, "TestProjectExcel")
 
   expect_snapshot(
     loadProject(projectDir),

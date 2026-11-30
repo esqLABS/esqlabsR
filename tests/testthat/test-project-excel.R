@@ -962,7 +962,9 @@ test_that("importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and write
   )
 
   # The JSON file beside the Excel files it was saved from.
-  projectDir <- localExcelProjectDir()
+  workDir <- withr::local_tempdir()
+  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
+  projectDir <- file.path(workDir, "TestProjectExcel")
   before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
   expect_snapshot(
     importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json")),
@@ -1012,6 +1014,21 @@ test_that("importProjectFromExcel refuses any other file that is not an Excel fi
   )
 })
 
+# `importProjectFromExcel()` reads only the v6 workbook layout, which states its
+# `schemaVersion` on the property sheet. An esqlabsR 5 workbook has no such row,
+# so the import refuses it before writing anything and names the conversion.
+test_that("importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing", {
+  outputDir <- withr::local_tempdir()
+  expect_snapshot(
+    importProjectFromExcel(
+      test_path("data", "TestProjectExcel", "ProjectConfiguration.xlsx"),
+      outputDir = outputDir
+    ),
+    error = TRUE
+  )
+  expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
+})
+
 # Regression (#1126): exportProjectToExcel() replaces Project.xlsx and the
 # Configurations workbooks wholesale, defaulting outputDir to the project's own
 # directory, so a bare call would silently overwrite hand-maintained workbooks.
@@ -1050,13 +1067,13 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
 # absolute path) aborts naming the field, while the `${VAR}` env-var form stays
 # a sanctioned escape hatch.
 
-# Copy the TestProjectExcel fixture and rewrite one Property in its
+# Copy the TestProjectExcelV6 fixture and rewrite one Property in its
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
   work <- withr::local_tempdir(.local_envir = envir)
   file.copy(
     list.files(
-      testthat::test_path("data", "TestProjectExcel"),
+      testthat::test_path("data", "TestProjectExcelV6"),
       full.names = TRUE
     ),
     work,
@@ -1075,6 +1092,32 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
   writexl::write_xlsx(df, xlsx)
   work
 }
+
+# A `2.0` typed into a General cell of Excel is stored as the number 2 and reads
+# back as "2", so that spelling is the version 2.0. A blank Value is a missing
+# row, and any other value is a layout the import does not know.
+test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values", {
+  projectDir <- .excelFixtureWithProperty("schemaVersion", "2")
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+  expect_identical(jsonlite::read_json(jsonPath)$schemaVersion, "2.0")
+
+  for (value in c("", "3.1")) {
+    projectDir <- .excelFixtureWithProperty("schemaVersion", value)
+    expect_snapshot(
+      importProjectFromExcel(
+        file.path(projectDir, "ProjectConfiguration.xlsx"),
+        outputDir = withr::local_tempdir(),
+        silent = TRUE
+      ),
+      error = TRUE,
+      transform = .redactTmpDir
+    )
+  }
+})
 
 test_that("importProjectFromExcel aborts on a configurationsFolder that escapes the project", {
   # Absolute escape.
@@ -1139,7 +1182,7 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
   expect_gt(length(project$definitions$scenarios), 0L)
 })
 
-# Pin the imported content to the known TestProjectExcel fixture rather than
+# Pin the imported content to the known TestProjectExcelV6 fixture rather than
 # only comparing the import against itself. The fixture's canonical ids and the
 # two output-path literals are stable, so they can be asserted directly.
 test_that("the Excel import carries the known fixture ids and values", {
@@ -1178,7 +1221,7 @@ test_that("the Excel import carries the known fixture ids and values", {
       names(project$definitions$scenarios)
   ))
 
-  # The 5.x PITaskName-keyed layout imports all three tasks.
+  # All three parameter-identification tasks are imported.
   expect_setequal(
     names(project$definitions$parameterIdentification),
     c("aciclovirsimple", "aciclovirsimplepathid", "aciclovirmultiscenario")
@@ -1209,15 +1252,74 @@ test_that(".resolvePIOutputPathRefs rewrites a full-path mapping to the output-p
   )
 })
 
-# Blank/NA-cell guards in the 5.x parsers (PR #1160 review). A real legacy
-# workbook can carry a trailing blank row or an empty cell; these must be
-# skipped or dropped, not turned into an injected `NA`, a `"...|NA"` path, or a
-# stringified boolean.
+# The individuals and applications workbooks are read from one sheet each. Any
+# other sheet, such as a parameter set kept beside the individuals the way
+# esqlabsR 5 kept it, is named in a warning rather than left behind in silence.
+test_that("importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read", {
+  projectDir <- localExcelProjectDir()
+  configDir <- file.path(projectDir, "Configurations")
+  addSheets <- function(names) {
+    function(sheets) {
+      for (name in names) {
+        sheets[[name]] <- data.frame(
+          `Container Path` = "Organism",
+          `Parameter Name` = "Weight",
+          Value = 70,
+          Units = "kg",
+          check.names = FALSE
+        )
+      }
+      sheets
+    }
+  }
+  editWorkbookSheets(
+    file.path(configDir, "Individuals.xlsx"),
+    addSheets(c("Indiv1", "Indiv2"))
+  )
+  editWorkbookSheets(
+    file.path(configDir, "Applications.xlsx"),
+    addSheets("Aciclovir_iv_250mg")
+  )
 
-test_that("the individuals import skips a blank IndividualId row rather than injecting NA", {
-  # A trailing blank-id biometrics row plus a parameter-set sheet used to inject
-  # NA into every individual's parameterSets (an all-NA logical index returns a
-  # vector of NAs, not an empty one).
+  expect_snapshot(
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+})
+
+# The v6 parameter-identification workbook lists its tasks on a `PITasks` sheet,
+# which joins the parameter and mapping rows to a task. A workbook without it
+# has no tasks to read, so the import stops naming the workbook rather than
+# importing the section as empty.
+test_that("importProjectFromExcel aborts on a parameter-identification workbook without PITasks", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) sheets[names(sheets) != "PITasks"]
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+})
+
+# Blank/NA-cell guards in the sheet parsers (PR #1160 review). A workbook can
+# carry a trailing blank row or an empty cell; these must be skipped or
+# dropped, not turned into an injected `NA` or a stringified boolean.
+
+test_that("the individuals import leaves a blank ParameterSets cell out rather than injecting NA", {
+  # A trailing row with a blank id, and so a blank ParameterSets cell, gains no
+  # `parameterSets` field, while a filled cell becomes the list it names.
   indivDf <- data.frame(
     IndividualId = c("Indiv1", NA),
     Species = c("Human", NA),
@@ -1226,29 +1328,14 @@ test_that("the individuals import skips a blank IndividualId row rather than inj
     `Weight [kg]` = c(73, NA),
     `Height [cm]` = c(176, NA),
     `Age [year(s)]` = c(30, NA),
+    ParameterSets = c("Indiv1, Global", NA),
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
   individuals <- .parseExcelIndividuals(indivDf)
-  paramSheetNames <- "Indiv1"
-  sheetCanonical <- vapply(paramSheetNames, .canonicalizeOneId, character(1))
-  linked <- lapply(individuals, function(indiv) {
-    indivCanonical <- .canonicalizeOneId(indiv$id)
-    if (is.na(indivCanonical)) {
-      return(indiv)
-    }
-    match <- paramSheetNames[indivCanonical == sheetCanonical]
-    if (length(match) > 0L) {
-      indiv$parameterSets <- as.list(unique(c(
-        unlist(indiv$parameterSets),
-        match
-      )))
-    }
-    indiv
-  })
-  expect_identical(unlist(linked[[1]]$parameterSets), "Indiv1")
-  # The blank-id row gains no parameterSets (no injected NA).
-  expect_null(linked[[2]]$parameterSets)
+
+  expect_identical(individuals[[1]]$parameterSets, list("Indiv1", "Global"))
+  expect_false("parameterSets" %in% names(individuals[[2]]))
 })
 
 test_that("the individuals import defaults a blank Gender cell to UNKNOWN", {
@@ -1445,46 +1532,37 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
     result <- .parseExcelObservedData(
       list(),
       prop,
-      testthat::test_path("data", "TestProjectExcel")
+      testthat::test_path("data", "TestProjectExcelV6")
     ),
     "was not found"
   )
   expect_null(result$observedData)
 })
 
-# An absolute `dataFolder` pointing at a synced drive is common in real 5.x
-# projects. It leaves the data unavailable to the imported project, which is the
-# missing-data-file situation from the user's point of view, so it is reported
-# and skipped rather than aborting the whole migration (#1182).
-test_that(".parseExcelObservedData warns and skips an out-of-project dataFolder", {
-  work <- withr::local_tempdir()
-  shared <- withr::local_tempdir()
-  .writeExcel(
-    list(Sheet1 = data.frame(x = 1)),
-    file.path(shared, "Values.xlsx")
-  )
-
-  for (folder in c(shared, "../elsewhere")) {
-    prop <- function(name) {
-      switch(name, dataFile = "Values.xlsx", dataFolder = folder, NULL)
-    }
-    expect_warning(
-      result <- .parseExcelObservedData(list(), prop, work),
-      "points outside the project folder"
+# The observed data a project reads stays inside the project folder, like every
+# other folder and file the property sheet names; data kept elsewhere is named
+# through a `${VAR}` folder (next test). A `dataFolder` outside the project, or a
+# `dataFile` that climbs out of its `dataFolder`, stops the import naming the
+# field, before anything is written.
+test_that("importProjectFromExcel aborts on a dataFolder or dataFile outside the project", {
+  for (setting in list(
+    c("dataFolder", "/srv/shared/Data"),
+    c("dataFolder", "../Data"),
+    c("dataFile", "../TestProject_TimeValuesData.xlsx")
+  )) {
+    projectDir <- .excelFixtureWithProperty(setting[[1]], setting[[2]])
+    outputDir <- withr::local_tempdir()
+    expect_snapshot(
+      importProjectFromExcel(
+        file.path(projectDir, "ProjectConfiguration.xlsx"),
+        outputDir = outputDir,
+        silent = TRUE
+      ),
+      error = TRUE,
+      transform = .redactTmpDir
     )
-    expect_null(result$observedData)
+    expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
   }
-
-  # The path is absolute by definition here, so echoing it would put the user's
-  # account name in the message.
-  prop <- function(name) {
-    switch(name, dataFile = "Values.xlsx", dataFolder = shared, NULL)
-  }
-  warning <- tryCatch(
-    .parseExcelObservedData(list(), prop, work),
-    warning = function(w) conditionMessage(w)
-  )
-  expect_false(grepl(shared, warning, fixed = TRUE))
 })
 
 # `${VAR}` is the sanctioned way to keep the data outside the project, so it is
@@ -1510,66 +1588,6 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
   expect_silent(result <- .parseExcelObservedData(list(), prop, work))
   expect_named(result$observedData, "values")
   expect_identical(result$observedData[[1]]$sheets, list("Sheet1"))
-})
-
-# A `dataFile` that climbs out of its `dataFolder` is the same situation one
-# level down, and gets the same warn-and-skip (#1182). It names the boundary it
-# actually crossed: such a file is usually still inside the project, so saying
-# "outside the project folder" would be untrue and its remedy a no-op.
-test_that(".parseExcelObservedData warns and skips a dataFile outside dataFolder", {
-  prop <- function(name) {
-    switch(name, dataFile = "../Values.xlsx", dataFolder = "Data", NULL)
-  }
-  expect_warning(
-    result <- .parseExcelObservedData(
-      list(),
-      prop,
-      testthat::test_path("data", "TestProjectExcel")
-    ),
-    "dataFile.+points outside.+dataFolder"
-  )
-  expect_null(result$observedData)
-
-  warning <- tryCatch(
-    .parseExcelObservedData(
-      list(),
-      prop,
-      testthat::test_path("data", "TestProjectExcel")
-    ),
-    warning = function(w) conditionMessage(w)
-  )
-  expect_false(grepl("outside the project folder", warning, fixed = TRUE))
-})
-
-# The whole point of the downgrade: a project whose data sits on a synced drive
-# migrates unattended. The value stays in `filePaths` as the workbook spells it,
-# and the imported project loads, because nothing reads the folder once no
-# observed data was imported (#1182).
-test_that("an absolute dataFolder no longer blocks the import", {
-  projectDir <- localExcelProjectDir()
-  configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
-
-  shared <- withr::local_tempdir()
-  file.copy(
-    list.files(file.path(projectDir, "Data"), full.names = TRUE),
-    shared
-  )
-  props <- readExcel(configPath)
-  props$Value[props$Property == "dataFolder"] <- shared
-  .writeExcel(props, configPath)
-
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    configPath,
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  expect_length(project$definitions$observedData, 0L)
-  expect_identical(
-    jsonlite::fromJSON(jsonPath, simplifyVector = FALSE)$filePaths$dataFolder,
-    shared
-  )
 })
 
 # A parameter workbook routinely carries a notes, organ-list, or fit-bounds
@@ -1676,13 +1694,7 @@ test_that("a non-parameter sheet in a parameter workbook no longer aborts the im
 # abort (matching interactive authoring) rather than silently let a downstream
 # rename drop the second definition.
 test_that("importProjectFromExcel aborts when two ids canonicalize to the same value", {
-  work_dir <- withr::local_tempdir()
-  file.copy(
-    dirname(testProjectExcelPath()),
-    work_dir,
-    recursive = TRUE
-  )
-  projectDir <- file.path(work_dir, "TestProjectExcel")
+  projectDir <- localExcelProjectDir()
   scenariosFile <- file.path(projectDir, "Configurations", "Scenarios.xlsx")
 
   # Rewrite the OutputPaths sheet so two ids (`Aciclovir_PVB` and its
@@ -1708,6 +1720,31 @@ test_that("importProjectFromExcel aborts when two ids canonicalize to the same v
       outputDir = withr::local_tempdir(),
       silent = TRUE
     )
+  )
+})
+
+# Every sheet of the parameters workbook becomes a parameter set keyed by its
+# name, so two sheets whose names canonicalize alike are the same ambiguity as
+# two such ids anywhere else, and abort the import the same way.
+test_that("importProjectFromExcel aborts on two parameter sheets that canonicalize alike", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ModelParameters.xlsx"),
+    function(sheets) {
+      sheets[["Global Settings"]] <- sheets$Global
+      sheets[["Global_Settings"]] <- sheets$Global
+      sheets
+    }
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
   )
 })
 
@@ -1970,7 +2007,7 @@ test_that("importProjectFromExcel refuses to copy a folder that escapes the proj
 
   configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
   config <- readExcel(configPath)
-  config$Value[config$Property == "modelFolder"] <- "../Bystander"
+  config$Value[config$Property == "simulationsFolder"] <- "../Bystander"
   .writeExcel(config, configPath)
 
   outputDir <- withr::local_tempdir()
@@ -2572,7 +2609,7 @@ test_that("projectStatus() does not abort on a side-car canonicalization collisi
   work <- withr::local_tempdir()
   file.copy(
     list.files(
-      testthat::test_path("data", "TestProjectExcel"),
+      testthat::test_path("data", "TestProjectExcelV6"),
       full.names = TRUE
     ),
     work,
@@ -2690,11 +2727,11 @@ test_that(".parseExcelScenarios aborts on a renamed required column", {
   expect_snapshot(error = TRUE, .parseExcelScenarios(scenarioDf))
 })
 
-# `OverwriteFormulasInSS` is newer than the 5.x layout, so a pre-6.0 Scenarios
-# sheet omits it. Its absence must default to FALSE rather than abort, matching
-# the sibling `InitialConditions` column (#1158).
+# `OverwriteFormulasInSS` is optional: a project converted from one without the
+# column, or a hand-built sheet, omits it. Its absence must default to FALSE
+# rather than abort, matching the sibling `InitialConditions` column (#1158).
 test_that(".parseExcelScenarios defaults OverwriteFormulasInSS when the column is absent", {
-  # No `OverwriteFormulasInSS` column, as in a pre-6.0 sheet.
+  # No `OverwriteFormulasInSS` column.
   scenarioDf <- scenarioSheetRow(OverwriteFormulasInSS = NULL)
   scenarios <- .parseExcelScenarios(scenarioDf)
   # The parser drops the absent value to NULL; the JSON serializer defaults it
@@ -2713,7 +2750,8 @@ test_that(".parseExcelScenarios defaults a blank steady-state time and unit", {
 })
 
 # A multi-value cell may protect a comma with either backslash escaping (this
-# package's own writer) or double-quote wrapping (the legacy 5.x convention).
+# package's own writer) or double-quote wrapping (the convention esqlabsR 5
+# workbooks used, which converted and hand-built workbooks keep).
 # Both must parse, and the quoted form must strip the quotes and keep a quoted
 # comma inside a single token rather than splitting on it (#1158).
 test_that(".parseCommaListToArray parses the quoted-CSV and backslash conventions", {
@@ -3150,15 +3188,12 @@ test_that("a sheet whose every row is skipped becomes no parameter set", {
 
 # Legacy Excel fixture: characterization of the #1213 migration findings ----
 #
-# These tests pin what the importer does *today* with the workbook shapes real
-# pre-5.6 projects carry, using the `TestProjectExcelLegacy/` fixture. Several of
-# the behaviours pinned here are the defects reported in #1213: each such test
-# passes against the current behaviour and names the finding it covers, so it
-# flips visibly when that finding is fixed rather than quietly keeping a green
-# suite over a silent data loss.
-#
-# The sibling `TestProjectExcel/` fixture uses the modern spelling of every one
-# of these shapes, which is why none of them has been reproducible until now.
+# These tests pin what the importer does with the cell spellings a project
+# converted from a pre-5.6 one carries, using the `TestProjectExcelLegacyV6/`
+# fixture. Several of the behaviours pinned here are the defects reported in
+# #1213: each such test names the finding it covers, so it flips visibly if that
+# finding comes back rather than quietly keeping a green suite over a silent
+# data loss.
 
 # #1213 item 17: the imported observed-data declaration states its own `id`, the
 # canonicalized basename of the data file without its extension. Deriving one
@@ -3191,8 +3226,8 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
   editWorkbookSheets(
     legacyExcelProjectPath(projectDir),
     function(sheets) {
-      row <- sheets$Sheet1$Property == "dataFile"
-      sheets$Sheet1$Value[row] <- "My Data, v2.xlsx"
+      row <- sheets$Project$Property == "dataFile"
+      sheets$Project$Value[row] <- "My Data, v2.xlsx"
       sheets
     }
   )
@@ -3239,7 +3274,7 @@ test_that("a dangling parameter-identification observedData reference is reporte
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
     function(sheets) {
-      sheets$PIOutputMappings$DataSet <- "Laskin 1982.Group B_Aciclovir"
+      sheets$PIOutputMappings$observedData <- "Laskin 1982.Group B_Aciclovir"
       sheets
     }
   )
@@ -3394,7 +3429,7 @@ test_that("a plot id spelled quoted and unquoted is one reused id, and reported"
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
-      sheets$plotConfiguration$plotID[[2]] <- "\"P1\""
+      sheets$plotConfiguration$plotId[[2]] <- "\"P1\""
       sheets
     }
   )
@@ -3433,11 +3468,11 @@ test_that("two DataCombined names that canonicalize alike abort the import", {
   )
 })
 
-# #1213 item 5: an Excel project spells `populationsFolder` as a folder name under
-# the configurations folder, while a project resolves its working folders against
-# its own root. The import rewrites the value to the project-root-relative path of
-# the folder that actually holds the csv files, so the folder travels with the
-# project and the value means the same thing on both sides.
+# #1213 item 5: a converted project keeps its population csv folder under the
+# configurations folder, and its `populationsFolder` names it from the project
+# root (`Configurations/PopulationsCSV`). The import copies the folder at that
+# path, so the folder travels with the project and the value means the same
+# thing on both sides.
 test_that("the populations CSV folder travels with an imported project", {
   projectDir <- localLegacyExcelProject()
   imported <- importLegacyExcelProject(projectDir)
@@ -3577,7 +3612,7 @@ test_that("two plot rows sharing an id lose one plot, and it is reported", {
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
       # Row 2 (`observedVsSimulated`) takes row 1's id.
-      sheets$plotConfiguration$plotID[[2]] <- "P1"
+      sheets$plotConfiguration$plotId[[2]] <- "P1"
       sheets
     }
   )

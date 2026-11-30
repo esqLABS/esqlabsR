@@ -14,8 +14,8 @@ importProjectFromExcel(
 )
 }
 \arguments{
-\item{projectConfigPath}{Path to the project's top-level Excel file,
-\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects ccreated with v5 esqlabsR). Defaults to \code{"Project.xlsx"}.}
+\item{projectConfigPath}{Path to the project's top-level Excel file.
+Defaults to \code{"Project.xlsx"}.}
 
 \item{outputDir}{Directory where the JSON project is created. If \code{NULL}
 (default), it is created in the same directory as the Excel file.}
@@ -57,17 +57,30 @@ first project rather than sitting alongside it. Give each project its own
 Invisibly returns the path to the created project file.
 }
 \description{
-Reads all Excel configuration files in an esqlabsR project and
-converts them to the JSON project format: a \code{Project.json} project file plus
-one file per definition in the \verb{definitions/} folder. The result is a
-ready-to-use project: \code{loadProject("<outputDir>/Project.json")} can open it
-directly. This is the migration path from Excel-based projects to the
-JSON-primary workflow.
+Reads the Excel workbooks of a project and writes the JSON
+project from them: a \code{Project.json} project file plus one file per
+definition in the \verb{definitions/} folder. The result is a ready-to-use
+project: \code{loadProject("<outputDir>/Project.json")} can open it directly.
 
-The \code{configurationsFolder} and the per-section workbook filenames are read
-from the Excel file and must stay under the project folder: a value that
-escapes it (a \verb{../} climb or an absolute path) aborts naming the field. A
-folder deliberately placed outside the project with the \verb{$\{VAR\}}
+The workbooks must be in the layout of esqlabsR 6, the one
+\code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{initProject(createExcel = TRUE)} write. In that
+layout the first sheet of \code{projectConfigPath} has a row with Property
+\code{schemaVersion} and Value \code{2.0}; a workbook without that row stops the
+import, and so does one with another value. An esqlabsR 5 project is
+converted with \code{\link[=convertProjectToV6]{convertProjectToV6()}} instead.
+
+The individuals workbook is read from its \code{IndividualBiometrics} sheet and
+the applications workbook from its \code{ApplicationProtocols} sheet; any other
+sheet in them is named in a warning and not imported. Parameter sets belong
+in the model-parameters workbook, one sheet per set. A
+parameter-identification workbook without a \code{PITasks} sheet stops the
+import.
+
+The \code{configurationsFolder}, the per-section workbook filenames and the
+\code{dataFolder} are read from the Excel file and must stay under the project
+folder, and the \code{dataFile} under the \code{dataFolder}: a value that escapes it
+(a \verb{../} climb or an absolute path) aborts naming the field. A folder
+deliberately placed outside the project with the \verb{$\{VAR\}}
 environment-variable form is still allowed.
 
 The \code{DefaultSolverSettings} sheet of the workbook, when there is one, becomes

@@ -179,9 +179,3 @@ reference:
       - removeFromList
       - sourceAll
       - esqlabsRSettingNames
-  - title: Deprecated
-    desc: |
-      Legacy entry points retained for migration only. They emit a
-      deprecation warning. Use the new project-driven API above.
-    contents:
-      - ProjectConfiguration

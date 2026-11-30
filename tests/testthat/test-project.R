@@ -20,16 +20,6 @@ test_that("asList round-trips with .projectToJson", {
   expect_identical(project$asList, .projectToJson(project))
 })
 
-test_that("ProjectConfiguration() wrapper emits lifecycle warning and returns Project", {
-  withr::local_options(lifecycle_verbosity = "warning")
-  expect_warning(
-    project <- ProjectConfiguration(
-      testthat::test_path("data", "TestProject", "Project.json")
-    ),
-    class = "lifecycle_warning_deprecated"
-  )
-  expect_s3_class(project, "Project")
-})
 test_that("project$paths$simulationsFolder resolves a relative path against projectDirPath", {
   project <- loadProject(
     system.file(

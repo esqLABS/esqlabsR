@@ -75,7 +75,7 @@
       importProjectFromExcel(snapshot)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -83,7 +83,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json"))
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 # importProjectFromExcel refuses any other file that is not an Excel file and writes nothing
 
@@ -91,7 +91,7 @@
       importProjectFromExcel(project$info$projectFilePath)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -99,7 +99,7 @@
       importProjectFromExcel(broken)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
 
 ---
 
@@ -107,7 +107,18 @@
       importProjectFromExcel(table)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+
+# importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
+
+    Code
+      importProjectFromExcel(test_path("data", "TestProjectExcel",
+        "ProjectConfiguration.xlsx"), outputDir = outputDir)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x 'data/TestProjectExcel/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+      i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 
 # exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
 
@@ -118,6 +129,50 @@
       ! Excel workbooks already exist in '<tmp-path>'.
       x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
       i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
+
+# importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+      i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x The `schemaVersion` row of '<tmp-path>' has the value "3.1", but this version of esqlabsR reads workbooks of `schemaVersion` `2.0`.
+      i Set the Value of the `schemaVersion` row to `2.0`.
+
+# importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Warning:
+      ! 2 sheets of '<tmp-path>' were not read: "Indiv1" and "Indiv2".
+      i Only the IndividualBiometrics sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
+      Warning:
+      ! 1 sheet of '<tmp-path>' was not read: "Aciclovir_iv_250mg".
+      i Only the ApplicationProtocols sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
+
+# importProjectFromExcel aborts on a parameter-identification workbook without PITasks
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' has no PITasks sheet, so it holds no parameter-identification task to import.
+      i List the tasks on a PITasks sheet, one row per task, as `exportProjectToExcel()` writes it.
 
 # the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column
 
@@ -137,6 +192,36 @@
       x The "Demographics" sheet is missing required columns: PopulationName and population.
       i Add them to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
+# importProjectFromExcel aborts on a dataFolder or dataFile outside the project
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFolder "/srv/shared/Data" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFolder "../Data" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
+      i The data file is read from dataFolder. Move the file into that folder, or point dataFolder at the folder that holds it.
+
 # importProjectFromExcel aborts when two ids canonicalize to the same value
 
     Code
@@ -147,6 +232,17 @@
       ! Ids collide after canonicalization:
       x "Aciclovir_PVB" and "aciclovir_pvb" -> "aciclovir_pvb"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# importProjectFromExcel aborts on two parameter sheets that canonicalize alike
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x Sheets of '<tmp-path>' give the same parameter-set id:
+      * "Global Settings" and "Global_Settings" -> "global_settings"
+      i Each sheet becomes a parameter set named after the sheet, in lowercase and with spaces and other characters an id cannot hold replaced by "_". Rename the sheets so their names differ by more than that.
 
 # importProjectFromExcel rejects a projectFileName that is a path
 

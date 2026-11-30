@@ -171,10 +171,18 @@ readExcel <- function(path, sheet = NULL, ...) {
   absPath != absRoot && !startsWith(absPath, rootPrefix)
 }
 
-.resolveProjectPath <- function(path, root, fieldName = "path") {
+.resolveProjectPath <- function(
+  path,
+  root,
+  fieldName = "path",
+  .call = rlang::current_env()
+) {
   absRoot <- as.character(fs::path_abs(root))
   if (.pathEscapesRoot(path, root)) {
-    cli::cli_abort(messages$projectPathEscapesRoot(fieldName, path, root))
+    cli::cli_abort(
+      messages$projectPathEscapesRoot(fieldName, path, root),
+      call = .call
+    )
   }
   .absoluteAgainstRoot(path, absRoot)
 }
