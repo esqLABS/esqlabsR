@@ -11,6 +11,10 @@
 #'   configuration mistakes surface immediately, but loading still succeeds.
 #'   Use [validateProject()] for a full report.
 #'
+#'   Only a project file of esqlabsR 6 is loaded: a file without
+#'   `schemaVersion`, or with a field that esqlabsR 6 does not write, stops the
+#'   load. Convert a project made with esqlabsR 5 with [convertProjectToV6()].
+#'
 #' @param path Path to the project's JSON file, or to the folder holding it.
 #'   Given a folder, the project file inside it is opened: `Project.json` when
 #'   it is there, otherwise the single project file the folder carries, so a
