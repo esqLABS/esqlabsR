@@ -12,10 +12,20 @@
     Code
       writeLines(conditionMessage(warning))
     Output
-      ! 1 programmatic observed-data source resolved to no data: "x".
-      i A programmatic source holds its <DataSet> in the session that added it until `saveProject()` writes the <DataSet> to a PKML file.
-      i Re-add it with `addObservedData()` in this session, or declare it as a `pkml` source to persist across a reload.
+      ! No data found for observed-data source "x", so it is skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet> again with `addObservedData()`, then save the project with `saveProject()` to keep its data in a PKML file.
       This warning is displayed once per session.
+
+# the warning for sources with no data uses the plural for several
+
+    Code
+      cli::cli_warn(messages$observedDataProgrammaticUnresolved(c("pilot", "trial")))
+    Condition
+      Warning:
+      ! No data found for observed-data sources "pilot" and "trial", so they are skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet>s again with `addObservedData()`, then save the project with `saveProject()` to keep their data in a PKML file.
 
 # loadObservedData errors when excel entry is missing required fields
 

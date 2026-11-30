@@ -85,17 +85,25 @@ test_that("loadObservedData warns on orphan programmatic sentinels (no in-memory
   project <- loadProject(tmp)
   # A reloaded project sees the sentinel entry but has no in-memory DataSet to
   # back it (DataSets do not survive a JSON round-trip). loadObservedData warns
-  # that the source resolved to nothing and returns an empty result;
+  # that the source has no data and returns an empty result;
   # addObservedData is the supported path for re-attaching the runtime DataSet.
   # The warning fires once per session, so it is caught once here and its text
   # is recorded below; the checks before the snapshot also run on CRAN, where
   # snapshots are skipped.
   warning <- expect_warning(
     result <- loadObservedData(project),
-    "resolved to no data"
+    "No data found for observed-data source"
   )
   expect_length(result, 0L)
   expect_snapshot(writeLines(conditionMessage(warning)))
+})
+
+test_that("the warning for sources with no data uses the plural for several", {
+  expect_snapshot(
+    cli::cli_warn(
+      messages$observedDataProgrammaticUnresolved(c("pilot", "trial"))
+    )
+  )
 })
 
 test_that("loadObservedData errors when excel entry is missing required fields", {
