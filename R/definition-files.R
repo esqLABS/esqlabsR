@@ -186,15 +186,13 @@
         .serializeParameterSetSet(section)
       },
       parse = function(records, project) .parseParameterSetTree(records),
-      # The inline fallback merges any legacy three-section `Project.json` into
-      # the one `parameterSets` map (a clash aborts), then re-expresses it as
-      # the per-record list shape the tree parser consumes. A genuinely absent
-      # section stays `NULL` (parsed to a bare `list()`); a present empty `{}`
-      # becomes an empty record list (parsed to a named-empty list), preserving
-      # the absent-vs-empty distinction the monolithic parser kept.
+      # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
+      # present empty `{}` becomes an empty record list so the parser yields a
+      # named-empty list. This preserves the absent-vs-empty distinction the
+      # monolithic parser kept for the map-shaped sections.
       inline = function(jsonData) {
         .mapSectionToRecords(
-          .mergeParameterSetSectionsOrNull(jsonData),
+          jsonData$parameterSets,
           .parameterSetMapToRecords
         )
       }
@@ -646,30 +644,6 @@
     return(NULL)
   }
   toRecords(mapSection)
-}
-
-# Merge the legacy/unified parameter-set sections, but preserve a genuinely
-# absent `parameterSets` (no section and no legacy sections) as `NULL` so the
-# inline fallback yields a bare `list()`, not a named-empty list.
-#
-# @keywords internal
-# @noRd
-.mergeParameterSetSectionsOrNull <- function(jsonData) {
-  hasLegacy <- any(
-    vapply(
-      list(
-        jsonData$modelParameterSets,
-        jsonData$individualParameterSets,
-        jsonData$applicationParameterSets
-      ),
-      function(x) length(x) > 0L,
-      logical(1)
-    )
-  )
-  if (is.null(jsonData$parameterSets) && !hasLegacy) {
-    return(NULL)
-  }
-  .mergeParameterSetSections(jsonData)
 }
 
 # Convert the inline `{id: [entries]}` parameter-set map (the inline project

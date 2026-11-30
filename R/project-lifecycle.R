@@ -190,9 +190,7 @@ loadProject <- function(path = ".") {
   # each `outputPath` reference to the canonical id its definition was filed
   # under. There is no live `Project` yet to hand that parser (it reads
   # `project$definitions$outputPaths`), so a plain list exposing that one
-  # field stands in for it. The `parameterSets` inline fallback merges any
-  # legacy three-section `Project.json` into the one map (a clash aborts the
-  # load).
+  # field stands in for it.
   loadSection <- function(kind, project = NULL) {
     spec <- .definitionTreeSpec(kind)
     records <- .loadDefinitionTree(
