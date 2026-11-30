@@ -517,61 +517,6 @@ test_that("filePaths holds only the four live working folders", {
   )
 })
 
-test_that("a legacy `modelFolder` key loads as `simulationsFolder`", {
-  # A pre-6.0.0 project (or an Excel-imported one) carries the old key
-  # `modelFolder`; the loader accepts it and stores it under the current name
-  # so the project resolves without a manual edit.
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      esqlabsRVersion = "6.0.0",
-      filePaths = list(
-        modelFolder = "Models/Simulations/",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-
-  expect_true("simulationsFolder" %in% names(project$rawFilePaths()))
-  expect_false("modelFolder" %in% names(project$rawFilePaths()))
-  expect_match(project$paths$simulationsFolder, "Models/Simulations$")
-})
-
-test_that("both `modelFolder` and `simulationsFolder` keys warn and use the current name", {
-  # A hand-edited file could carry both keys; the current one wins with a
-  # warning rather than letting iteration order decide silently.
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(
-        modelFolder = "Legacy",
-        simulationsFolder = "Models/Simulations/",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  expect_warning(
-    project <- loadProject(tmp),
-    "both the legacy"
-  )
-  expect_match(project$paths$simulationsFolder, "Models/Simulations$")
-})
-
 test_that("a working folder resolving outside the project directory is rejected", {
   # The containment fix must also cover the folder roots themselves: an
   # absolute (or `../`-escaping) folder value from an untrusted `Project.json`

@@ -2039,14 +2039,6 @@ messages$pkmlOutsideSimulationsFolder <- function(pkmlPath, modelFile) {
   )
 }
 
-messages$duplicateSimulationsFolderKey <- function() {
-  cliBullets(
-    "!" = "{.code filePaths} carries both the legacy {.field modelFolder} and \\
-    the current {.field simulationsFolder}; using {.field simulationsFolder}.",
-    "i" = "Remove the legacy {.field modelFolder} key to silence this warning."
-  )
-}
-
 messages$observedDataNameCollision <- function(duplicates) {
   cliBullets(
     "x" = "Duplicate observed-data set name{?s} across sources: {.val {duplicates}}.",

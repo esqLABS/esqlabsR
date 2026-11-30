@@ -177,29 +177,13 @@ loadProject <- function(path = ".") {
   # `filePaths` (e.g. a hand-edited file) is routed to the Excel store too.
   fp <- jsonData$filePaths %||% list()
   excel <- jsonData$excel %||% list()
-  # A hand-edited `Project.json` could carry both the legacy `modelFolder`
-  # and the current `simulationsFolder` key. They map to the same slot, so
-  # rather than let iteration order decide, warn and drop the legacy key so
-  # the current `simulationsFolder` deterministically wins.
-  hasSimulationsCollision <- all(
-    c("modelFolder", "simulationsFolder") %in% names(fp)
-  )
-  if (hasSimulationsCollision) {
-    cli::cli_warn(messages$duplicateSimulationsFolderKey())
-    fp[["modelFolder"]] <- NULL
-  }
   filePathsData <- list()
   excelData <- list()
   for (n in names(fp)) {
-    # Accept the pre-6.0.0 key `modelFolder` and store it under the current
-    # name `simulationsFolder`, so a legacy `Project.json` (or an
-    # Excel-imported project whose `Property` column still says
-    # `modelFolder`) resolves without a manual edit.
-    key <- if (identical(n, "modelFolder")) "simulationsFolder" else n
-    if (key %in% .excelFilePathFields) {
-      excelData[[key]] <- list(value = fp[[n]], description = "")
+    if (n %in% .excelFilePathFields) {
+      excelData[[n]] <- list(value = fp[[n]], description = "")
     } else {
-      filePathsData[[key]] <- list(value = fp[[n]], description = "")
+      filePathsData[[n]] <- list(value = fp[[n]], description = "")
     }
   }
   for (n in names(excel)) {
