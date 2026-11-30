@@ -164,8 +164,16 @@
 #'
 #' @description Reads the Excel workbooks of a project and writes the JSON
 #' project from them: a `Project.json` project file plus one file per
-#' definition in the `definitions/` folder. The result is a ready-to-use
-#' project: `loadProject("<outputDir>/Project.json")` can open it directly.
+#' definition in the `definitions/` folder. Both are written into the folder
+#' that holds `projectConfigPath`, beside the workbooks. That is the folder the
+#' relative paths of the definitions (to models, data and population files) are
+#' resolved against, so the result is a ready-to-use project that
+#' [loadProject()] opens from that folder.
+#'
+#' After editing the workbooks, import them again with `overwrite = TRUE` to
+#' bring the edits into the JSON project. The import does not write the project
+#' anywhere else: to make a separate project from the same workbooks, copy the
+#' whole project folder and import the copy with `overwrite = TRUE`.
 #'
 #' The workbooks must be in the layout of esqlabsR 6, the one
 #' [exportProjectToExcel()] and `initProject(createExcel = TRUE)` write. In that
@@ -197,63 +205,49 @@
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file.
 #'   Defaults to `"Project.xlsx"`.
-#' @param outputDir Directory where the JSON project is created. If `NULL`
-#'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
 #'   project. With `overwrite = FALSE` (default), the import aborts when a
-#'   project file or a non-empty `definitions/` tree already exists in
-#'   `outputDir`. Pass `overwrite = TRUE`
-#'   to replace the existing JSON project.
+#'   project file or a non-empty `definitions/` tree already exists in the
+#'   folder of `projectConfigPath`. Pass `overwrite = TRUE` to replace the
+#'   existing JSON project.
 #' @param silent Logical. If `TRUE`, suppresses the import summary (the project
-#'   written, its per-section definition counts, and the folders and files
-#'   that could not be copied). Defaults to `FALSE`.
-#' @param copyAssets Logical. Whether to copy the input folders the project
-#'   references (models, data, csv populations) into `outputDir`, which is what
-#'   makes the imported project runnable where it was written. Defaults to
-#'   `TRUE`. From a data folder that is the project folder itself (`dataFolder`
-#'   is `"."`), only the data workbook and its importer configuration are
-#'   copied, and nothing else in that folder. Set it to `FALSE` when only
-#'   the definitions are wanted and the assets would be wasted work, as when
-#'   the import is only used for a comparison.
-#' @param projectFileName Name of the project file the import writes in
-#'   `outputDir`. Defaults to `"Project.json"`, the same name [initProject()]
-#'   and [loadProject()] use, so an imported project opens like any other. Pass
-#'   another name (for example `"MyStudy"`, or `"MyStudy.json"`) to label the
-#'   project file after the study rather than by the generic name; a `.json`
-#'   extension is appended when the name does not already end in one. It must be
-#'   a plain filename, not a path.
+#'   written, its per-section definition counts, the sections that imported
+#'   nothing, and the workbooks read without the project naming them). Defaults
+#'   to `FALSE`.
+#' @param projectFileName Name of the project file the import writes beside
+#'   `projectConfigPath`. Defaults to `"Project.json"`, the same name
+#'   [initProject()] and [loadProject()] use, so an imported project opens like
+#'   any other. Pass another name (for example `"MyStudy"`, or `"MyStudy.json"`)
+#'   to label the project file after the study rather than by the generic name;
+#'   a `.json` extension is appended when the name does not already end in one.
+#'   It must be a plain filename, not a path.
 #'
-#'   This names the project file only. The `definitions/` tree beside it, and
-#'   the copied `Models/` and `Data/` folders, are shared by whatever is in
-#'   `outputDir`, so a second import into the same folder still replaces the
-#'   first project rather than sitting alongside it. Give each project its own
-#'   `outputDir`.
+#'   This names the project file only. The `definitions/` tree beside it is
+#'   shared by every project file in the folder, so a second import in the same
+#'   folder still replaces the first project rather than sitting alongside it.
+#'   Keep each project in its own folder.
 #'
 #' @returns Invisibly returns the path to the created project file.
 #' @export
 #' @family projectPersistence
 importProjectFromExcel <- function(
   projectConfigPath = "Project.xlsx",
-  outputDir = NULL,
   overwrite = FALSE,
   silent = FALSE,
-  copyAssets = TRUE,
   projectFileName = "Project.json"
 ) {
   ospsuite.utils::validateIsString(projectConfigPath)
-  ospsuite.utils::validateIsLogical(copyAssets)
   .validateFilenameSegment(projectFileName, messages$invalidProjectFileName)
 
-  # The import writes beside the Excel project unless told otherwise, and the
-  # read half is handed that folder, so resolve it before reading.
-  outputDir <- outputDir %||% dirname(fs::path_abs(projectConfigPath))
+  # The project is written beside the workbook it is read from.
+  projectDir <- dirname(fs::path_abs(projectConfigPath))
 
   # Both preconditions are checked before the read, so a call that cannot
   # proceed says why instead of first reporting on the contents of a workbook it
   # is not going to import. `.excelToProjectJson()` checks the source path too;
   # repeated here so a mistyped `projectConfigPath` is named before the
-  # destination refusal, which would otherwise mask it whenever the default
-  # `outputDir` already holds a project.
+  # destination refusal, which would otherwise mask it whenever its folder
+  # already holds a project.
   if (!file.exists(projectConfigPath)) {
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
@@ -270,32 +264,30 @@ importProjectFromExcel <- function(
   # existing extension: a dotted stem like `trial.v1` reads as an extension, so
   # setting it would strip the `.v1` and collapse `trial.v1` and `trial.v2` onto
   # one container.
-  outputPath <- file.path(outputDir, .withJsonExtension(projectFileName))
+  outputPath <- file.path(projectDir, .withJsonExtension(projectFileName))
 
   # Guard against silently replacing an existing JSON project. The import writes
   # the container and fully reconciles the `definitions/` tree (deleting any
   # definition authored only on the JSON side), so re-importing over a JSON
   # project the user has since edited would erase that work. Abort unless
   # `overwrite = TRUE` when the target container file already exists, or a
-  # non-empty `definitions/` tree already sits in `outputDir`.
-  definitionsDir <- file.path(outputDir, "definitions")
+  # non-empty `definitions/` tree already sits in the project folder.
+  definitionsDir <- file.path(projectDir, "definitions")
   hasDefinitionTree <- dir.exists(definitionsDir) &&
     any(grepl("\\.json$", list.files(definitionsDir, recursive = TRUE)))
   if (!overwrite && (file.exists(outputPath) || hasDefinitionTree)) {
-    cli::cli_abort(messages$importWouldOverwriteProject(outputDir))
+    cli::cli_abort(messages$importWouldOverwriteProject(projectDir))
   }
 
-  read <- .excelToProjectJson(projectConfigPath, projectDir = outputDir)
+  read <- .excelToProjectJson(projectConfigPath)
   jsonData <- read$jsonData
-  pcDir <- read$pcDir
-  filePathProps <- read$filePathProps
   conventionWorkbooks <- read$conventionWorkbooks
 
   # Build an in-memory project from the imported data by writing the inlined
   # JSON to a throwaway container and parsing it back. The container sits in a
   # fresh folder of its own: a section loads from `definitions/<kind>/` beside
-  # the container whenever that folder exists, so a container written into
-  # `outputDir` would read back the project already there instead of the
+  # the container whenever that folder exists, so a container written into the
+  # project folder would read back the project already there instead of the
   # workbooks. `Project$new()` (not `loadProject()`) parses it without running
   # the cross-reference warning pass, so a project with dangling refs imports
   # quietly under `silent`.
@@ -322,17 +314,7 @@ importProjectFromExcel <- function(
   # the result holds the Excel state alone. The Excel sync check compares
   # the in-memory project against the workbook (see `.compareJsonToExcel()`), so
   # it needs no inlined container to diff against.
-  .writeProjectTree(importedProject, outputDir, containerPath = outputPath)
-
-  # The definitions reference models, data, and population files by a path
-  # relative to the project folder, so importing into a different folder would
-  # leave every one of those references dangling. Bring the referenced input
-  # folders along, so the imported project runs where it was written.
-  assets <- if (copyAssets) {
-    .copyExcelProjectAssets(filePathProps, pcDir, outputDir, overwrite)
-  } else {
-    .noAssetsCopied
-  }
+  .writeProjectTree(importedProject, projectDir, containerPath = outputPath)
 
   # Report what the import produced. Not gated on an interactive session: an
   # import run from a script is exactly the case where the call would otherwise
@@ -366,14 +348,6 @@ importProjectFromExcel <- function(
     if (length(conventionWorkbooks) > 0L) {
       .informFormatted(messages$importUndeclaredWorkbooks(conventionWorkbooks))
     }
-    if (length(assets$notCopied) > 0L) {
-      msg <- messages$importUncopiedAssetFolders(assets$notCopied)
-      cli::cli_warn("{msg}")
-    }
-    if (length(assets$notCopiedFiles) > 0L) {
-      msg <- messages$importUncopiedAssetFiles(assets$notCopiedFiles)
-      cli::cli_warn("{msg}")
-    }
   }
 
   invisible(outputPath)
@@ -386,15 +360,8 @@ importProjectFromExcel <- function(
 # `.compareJsonToExcel()` reads it to diff a live project against its workbooks
 # without running an import.
 #
-# `projectDir` is where the project the workbooks describe lives (the import's
-# `outputDir`). It anchors a relative `${VAR}` data folder, which is stored as
-# the raw `${VAR}` and so re-expanded on every load: anchoring it to the Excel
-# source instead would find a different folder after the import than before it.
-#
-# Returns the parsed data plus the pieces the writing half needs:
+# Returns the parsed data plus what the import summary reports:
 #   - jsonData            : the inlined project, ids canonicalized
-#   - pcDir               : the Excel project's own folder
-#   - filePathProps       : the live working folders, for the asset copy
 #   - conventionWorkbooks : workbooks read under their conventional filename
 #                           rather than one the property sheet names
 #
@@ -408,7 +375,6 @@ importProjectFromExcel <- function(
 # @noRd
 .excelToProjectJson <- function(
   projectConfigPath,
-  projectDir,
   .call = rlang::caller_env()
 ) {
   rlang::local_error_call(.call)
@@ -645,7 +611,7 @@ importProjectFromExcel <- function(
   # importer reifies it as one `excel` observed-data definition keyed by the
   # data-file basename, listing the workbook's sheets; the loader resolves the
   # `file` / `importerConfiguration` basenames against `dataFolder`.
-  jsonData <- .parseExcelObservedData(jsonData, prop, pcDir, projectDir)
+  jsonData <- .parseExcelObservedData(jsonData, prop, pcDir)
 
   # Canonicalize every id (and every reference to one) so the imported project
   # uses safe, lowercase, single-path-segment ids. This is the same transform
@@ -668,8 +634,6 @@ importProjectFromExcel <- function(
 
   list(
     jsonData = jsonData,
-    pcDir = pcDir,
-    filePathProps = filePathProps,
     conventionWorkbooks = conventionWorkbooks
   )
 }
@@ -1079,11 +1043,7 @@ exportProjectToExcel <- function(
 # @keywords internal
 # @noRd
 .compareJsonToExcel <- function(project, projectConfigPath, silent = FALSE) {
-  projectDir <- dirname(fs::path_abs(projectConfigPath))
-  excelJson <- .excelToProjectJson(
-    projectConfigPath,
-    projectDir = projectDir
-  )$jsonData
+  excelJson <- .excelToProjectJson(projectConfigPath)$jsonData
 
   # The container is parsed against a directory that does not exist, so every
   # section resolves to the one inlined in it. Pointing this at the real project
@@ -1791,237 +1751,6 @@ projectStatus <- function(project, silent = FALSE) {
   if (nchar(relative) <= nchar(absolute)) relative else absolute
 }
 
-#' The working folders whose contents an imported project needs to run
-#'
-#' The input folders a definition can reference: models (under either the current
-#' `simulationsFolder` key or the pre-6.0.0 `modelFolder` an Excel project still
-#' spells it with), observed data, and csv populations. `outputFolder` is
-#' deliberately absent: it holds results the project writes, not inputs it reads.
-#'
-#' @keywords internal
-#' @noRd
-.excelProjectAssetFolders <- c(
-  "simulationsFolder",
-  "modelFolder",
-  "dataFolder",
-  "populationsFolder"
-)
-
-# The result of an asset copy that copied nothing and skipped nothing, the
-# shape `.copyExcelProjectAssets()` returns and the import summary reads.
-# `copied` / `notCopied` are folder values copied whole or left out;
-# `copiedFiles` / `notCopiedFiles` are the observed-data files copied on their
-# own from a data folder that is the project folder, or kept because the output
-# already holds them. The import summary names only `notCopied` and
-# `notCopiedFiles`.
-.noAssetsCopied <- list(
-  copied = character(),
-  notCopied = character(),
-  copiedFiles = character(),
-  notCopiedFiles = character()
-)
-
-#' Copy an Excel project's referenced input folders next to the imported project
-#'
-#' A definition references a model, a data file, or a csv population by a path
-#' relative to the project folder, so importing into a folder other than the
-#' Excel project's own leaves every such reference dangling. Copying the
-#' referenced folders to the same relative location under `outputDir` makes those
-#' paths resolve again, which is what makes the imported project runnable rather
-#' than a definitions tree pointing at files that are not there.
-#'
-#' Whole folders are copied rather than only the individually referenced files,
-#' because a folder also holds assets nothing names statically (an importer
-#' configuration, a population csv chosen at run time, a model a scenario is
-#' added for later).
-#'
-#' A folder value that resolves to the project folder itself is the exception;
-#' see `.copyProjectFolderDataFiles()`.
-#'
-#' @param filePathProps The project's raw `filePaths` properties (folder values
-#'   exactly as the Excel file spells them).
-#' @param sourceDir Absolute path to the Excel project's folder.
-#' @param outputDir Directory the JSON project was written to.
-#' @param overwrite Whether the import was allowed to replace existing content.
-#'   With `FALSE`, a target folder that already holds files is left as it is and
-#'   reported, so the flag governs the assets as well as the definition tree.
-#' @returns A `.noAssetsCopied`-shaped list. `notCopied` holds the folder values
-#'   a definition may reference but that could not be copied (absent from the
-#'   source project, naming a location outside it, or already present in the
-#'   output when `overwrite` is `FALSE`). All fields are empty when the project
-#'   was imported in place (nothing to copy).
-#' @keywords internal
-#' @noRd
-.copyExcelProjectAssets <- function(
-  filePathProps,
-  sourceDir,
-  outputDir,
-  overwrite = FALSE
-) {
-  result <- .noAssetsCopied
-  # Imported in place: the folders are already where the definitions expect
-  # them, and no folder must be copied onto itself.
-  if (.samePath(sourceDir, outputDir)) {
-    return(result)
-  }
-
-  dataFolderIsProjectFolder <- FALSE
-  copiedDirs <- character()
-  for (field in .excelProjectAssetFolders) {
-    value <- filePathProps[[field]]
-    if (is.null(value) || is.na(value) || !nzchar(value)) {
-      next
-    }
-    # An absolute folder deliberately points outside the project: it resolves the
-    # same from the new location, so copying it would duplicate data the author
-    # chose to keep in one place. A `${VAR}` that expands to an absolute path is
-    # the same case. One that expands to a relative path is not: a relative path
-    # is resolved against the project file, so it names a folder inside the
-    # project and has to travel with it, under the expanded name the loader will
-    # look for. An unset variable expands to itself, matches no folder, and is
-    # reported below rather than skipped in silence.
-    copyAs <- value
-    if (.declaresEnvVarPath(value)) {
-      copyAs <- .replaceEnvVarPath(value)
-    }
-    if (fs::is_absolute_path(copyAs)) {
-      next
-    }
-    # A `../`-climbing value names something the project does not own. Copying it
-    # would read outside the source project and, worse, write outside
-    # `outputDir`, so it is contained the same way every other author-controlled
-    # path in this file is (`.resolveProjectPath()`) and reported rather than
-    # copied.
-    if (.pathEscapesRoot(copyAs, sourceDir)) {
-      result$notCopied <- c(result$notCopied, value)
-      next
-    }
-    from <- fs::path_norm(fs::path(sourceDir, copyAs))
-    # The project folder itself is never copied whole; see
-    # `.copyProjectFolderDataFiles()`, called after this loop.
-    if (.samePath(from, sourceDir)) {
-      if (identical(field, "dataFolder")) {
-        dataFolderIsProjectFolder <- TRUE
-      }
-      next
-    }
-    if (!fs::dir_exists(from)) {
-      result$notCopied <- c(result$notCopied, value)
-      next
-    }
-    to <- fs::path(outputDir, copyAs)
-    # A target folder the user already put files in is theirs, not the import's
-    # to replace: `overwrite = FALSE` means it here too, so a curated model or
-    # data file placed in the output beforehand survives and is reported instead
-    # of being silently replaced.
-    if (
-      !overwrite &&
-        fs::dir_exists(to) &&
-        length(fs::dir_ls(to, all = TRUE)) > 0L
-    ) {
-      result$notCopied <- c(result$notCopied, value)
-      next
-    }
-    fs::dir_create(fs::path_dir(to))
-    fs::dir_copy(from, to, overwrite = TRUE)
-    result$copied <- c(result$copied, value)
-    copiedDirs <- c(copiedDirs, as.character(fs::path_abs(to)))
-  }
-  if (dataFolderIsProjectFolder) {
-    files <- .copyProjectFolderDataFiles(
-      filePathProps,
-      sourceDir,
-      outputDir,
-      overwrite,
-      copiedDirs
-    )
-    result[names(files)] <- files
-  }
-  # `simulationsFolder` and `modelFolder` are two spellings of one folder, so a
-  # project carrying both would report it twice.
-  result$copied <- unique(result$copied)
-  result$notCopied <- unique(result$notCopied)
-  result
-}
-
-#' Copy the observed-data files of a data folder that is the project folder
-#'
-#' A `dataFolder` that resolves to the project folder itself (such as `"."`) is
-#' never copied whole: that would bring the whole Excel project, workbooks
-#' included, into the output. Only the two files the observed-data definition
-#' reads travel, the data workbook (`dataFile`) and its importer configuration
-#' (`dataImporterConfigurationFile`), each copied from `sourceDir` to the same
-#' relative path under `outputDir`. No other file of the project folder is
-#' copied.
-#'
-#' A file name left out is not reported:
-#' - A name that climbs out of the project folder, or names no file: the
-#'   observed-data import already warns about such a data workbook and writes no
-#'   definition for it, and such an importer configuration cannot be read from
-#'   the source project either.
-#' - An absolute name: the definition keeps the absolute path, which names the
-#'   file in the source project, so a copy would not be the file it names. The
-#'   new project refuses that path as outside its data folder, just as it does
-#'   for an absolute `dataFile` in a copied `Data/` folder.
-#' - A file inside a folder this import has just copied whole (for example a
-#'   `dataFile` of `Models/Simulations/x.xlsx`): it already traveled with that
-#'   folder.
-#'
-#' @param filePathProps The project's raw `filePaths` properties.
-#' @param sourceDir Absolute path to the project folder the files are read from.
-#' @param outputDir Directory the files are copied to.
-#' @param overwrite With `FALSE`, a file `outputDir` already holds is kept and
-#'   reported rather than replaced.
-#' @param copiedDirs Absolute paths of the folders under `outputDir` the same
-#'   import has just copied.
-#' @returns `list(copiedFiles, notCopiedFiles)`: the file names copied, and
-#'   those kept because `outputDir` already holds a file of that name.
-#' @keywords internal
-#' @noRd
-.copyProjectFolderDataFiles <- function(
-  filePathProps,
-  sourceDir,
-  outputDir,
-  overwrite,
-  copiedDirs = character()
-) {
-  result <- list(copiedFiles = character(), notCopiedFiles = character())
-  for (field in c("dataFile", "dataImporterConfigurationFile")) {
-    file <- filePathProps[[field]]
-    if (.isBlankCell(file)) {
-      next
-    }
-    if (fs::is_absolute_path(file) || .pathEscapesRoot(file, sourceDir)) {
-      next
-    }
-    from <- fs::path(sourceDir, file)
-    if (!fs::is_file(from)) {
-      next
-    }
-    to <- fs::path(outputDir, file)
-    # Absolute, because `.pathEscapesRoot()` resolves a relative path against
-    # the folder it is compared with, not against the working directory a
-    # relative `outputDir` is spelled from.
-    absoluteTo <- as.character(fs::path_abs(to))
-    inCopiedDir <- any(vapply(
-      copiedDirs,
-      function(dir) !.pathEscapesRoot(absoluteTo, dir),
-      logical(1)
-    ))
-    if (inCopiedDir) {
-      next
-    }
-    if (!overwrite && fs::file_exists(to)) {
-      result$notCopiedFiles <- c(result$notCopiedFiles, file)
-      next
-    }
-    fs::dir_create(fs::path_dir(to))
-    fs::file_copy(from, to, overwrite = TRUE)
-    result$copiedFiles <- c(result$copiedFiles, file)
-  }
-  result
-}
-
 #' The `.xlsx` workbooks under the configurations folder that nothing read
 #'
 #' Workbook resolution is driven entirely by the property sheet, so a workbook the
@@ -2436,12 +2165,11 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' @param jsonData The accumulating project JSON list.
 #' @param prop The `Property -> Value` lookup closure from the importer.
-#' @param pcDir Absolute path to the project-configuration directory.
-#' @param projectDir Directory the imported `Project.json` is written to. A
-#'   relative path is resolved against the project file, so a `${VAR}` that
-#'   expands to one is anchored here rather than at the Excel source, matching
-#'   how the loader (`Project$.resolveWorkingFolder()`) will resolve the very
-#'   same stored value.
+#' @param pcDir Absolute path to the project folder, which holds the
+#'   project-configuration workbook and the imported `Project.json`. A relative
+#'   `dataFolder`, and a `${VAR}` that expands to a relative path, are resolved
+#'   against it, as the loader (`Project$.resolveWorkingFolder()`) resolves the
+#'   same stored value against the folder of the project file.
 #' @param .call The call an out-of-project path is reported against.
 #' @returns `jsonData` with an `observedData` section added when applicable.
 #' @keywords internal
@@ -2450,7 +2178,6 @@ projectStatus <- function(project, silent = FALSE) {
   jsonData,
   prop,
   pcDir,
-  projectDir = pcDir,
   .call = rlang::caller_env()
 ) {
   dataFile <- prop("dataFile")
@@ -2462,14 +2189,14 @@ projectStatus <- function(project, silent = FALSE) {
     # A `${VAR}` is the sanctioned way to keep the data outside the project (a
     # synced drive shared between projects), so it is expanded and exempt from
     # containment. Only the raw `${VAR}` is stored, so the same value is
-    # expanded again on every load: a relative expansion must therefore be
-    # anchored to the project file, not to the Excel source it was read from, or
-    # the folder found here would not be the folder found after the import.
+    # expanded again on every load, where a relative expansion is resolved
+    # against the folder of the project file. That is the folder of the
+    # workbook, so it is anchored there here too.
     expanded <- .replaceEnvVarPath(dataFolderRaw)
     if (fs::is_absolute_path(expanded)) {
       expanded
     } else {
-      file.path(projectDir, expanded)
+      file.path(pcDir, expanded)
     }
   } else {
     .resolveProjectPath(dataFolderRaw, pcDir, "dataFolder", .call = .call)

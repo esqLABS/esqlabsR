@@ -11,8 +11,9 @@
 #                         testProject().
 #
 #   - TestProjectExcelV6/ v6 Excel project for the tests of the Excel import
-#                         / export bridge. Reached via testProjectExcelPath()
-#                         (the entry .xlsx) and localExcelProjectDir().
+#                         / export bridge. Reached via localExcelProjectDir(),
+#                         a writable copy, since an import writes beside the
+#                         workbook it reads.
 #
 #   - TestProjectExcelLegacyV6/
 #                         v6 Excel project converted from a pre-5.6 one, so it
@@ -266,48 +267,23 @@ localExcelProjectWithRootData <- function(envir = parent.frame()) {
   projectDir
 }
 
-#' The lines of an import summary about assets that were not copied.
-#'
-#' Evaluates `expr` (an `importProjectFromExcel()` call), muffling its messages
-#' and warnings, and returns those that report a folder or file as not copied,
-#' a warning prefixed with `Warning:`. Snapshotting only these
-#' lines keeps a change in the fixture's definition counts out of the snapshot.
-importAssetLines <- function(expr) {
-  shown <- character()
-  withCallingHandlers(
-    expr,
-    message = function(cnd) {
-      shown <<- c(shown, conditionMessage(cnd))
-      invokeRestart("muffleMessage")
-    },
-    warning = function(cnd) {
-      shown <<- c(shown, paste("Warning:", conditionMessage(cnd)))
-      invokeRestart("muffleWarning")
-    }
-  )
-  trimws(grep("not copied", shown, value = TRUE, fixed = TRUE))
-}
-
 #' Export a project to Excel and read it back, returning the re-imported one.
 #'
-#' The two temporary directories (the workbook set, and the JSON project built
-#' from it) are removed when the calling test finishes.
-#'
-#' The workbook set is written to a scratch directory, so the data folder the
-#' exported `dataFile` names is not beside it and the re-import reports the data
-#' workbook as missing and skips the observed data; the re-imported project then
-#' has one reference it cannot resolve. Both warnings are muffled here because
+#' The workbooks are written to a temporary directory and imported there, so
+#' the JSON project lands beside them; the directory is removed when the calling
+#' test finishes. The data folder the exported `dataFile` names is not in that
+#' directory, so the re-import reports the data workbook as missing and skips
+#' the observed data, and the re-imported project then has one reference it
+#' cannot resolve. Both warnings are muffled here because
 #' neither says anything about the section under test; every other warning is
 #' left to surface. Two tests assert them directly rather than calling this
 #' helper.
 excelRoundTrip <- function(project, envir = parent.frame()) {
-  excelOut <- withr::local_tempdir(.local_envir = envir)
-  exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  jsonOut <- withr::local_tempdir(.local_envir = envir)
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  exportProjectToExcel(project, outputDir = projectDir, silent = TRUE)
   .muffleRoundTripDataWarnings({
     reimportedJson <- importProjectFromExcel(
-      file.path(excelOut, "Project.xlsx"),
-      outputDir = jsonOut,
+      file.path(projectDir, "Project.xlsx"),
       silent = TRUE
     )
     loadProject(reimportedJson)
@@ -340,17 +316,6 @@ excelProjectProperties <- function(workbookPath) {
   stats::setNames(
     as.character(table$Value),
     as.character(table$Property)
-  )
-}
-
-#' Path to the v6 Excel `ProjectConfiguration.xlsx` fixture, used by
-#' Excel-bridge round-trip tests. The fixture is read in place, so a test that
-#' changes a workbook or needs the model file uses [localExcelProjectDir()].
-testProjectExcelPath <- function() {
-  testthat::test_path(
-    "data",
-    "TestProjectExcelV6",
-    "ProjectConfiguration.xlsx"
   )
 }
 
@@ -430,12 +395,12 @@ editWorkbookSheets <- function(path, edit) {
   invisible(path)
 }
 
-#' Import a copied legacy Excel project and load the result.
+#' Import a copied legacy Excel project in its own folder and load the result.
 #'
 #' @returns A list of
 #'   - `project`: the loaded `Project`.
-#'   - `outputDir`: where the JSON project was written (removed when the calling
-#'     test finishes), for assertions about which asset folders travelled.
+#'   - `projectDir`: the folder passed in, where the import wrote the JSON
+#'     project.
 #'   - `warnings`: every warning message the import raised.
 #'
 #' The warnings are collected rather than suppressed because most of what these
@@ -445,13 +410,7 @@ editWorkbookSheets <- function(path, edit) {
 #' bare `expect_no_warning()` keeps each test's assertion about its own defect,
 #' since a variant may legitimately raise an unrelated warning (a skipped sheet,
 #' an unresolved cross-reference) that has nothing to do with what it pins.
-importLegacyExcelProject <- function(
-  projectDir,
-  silent = TRUE,
-  ...,
-  envir = parent.frame()
-) {
-  outputDir <- withr::local_tempdir("LegacyOut_", .local_envir = envir)
+importLegacyExcelProject <- function(projectDir, silent = TRUE, ...) {
   warnings <- character()
   collect <- function(w) {
     warnings <<- c(warnings, conditionMessage(w))
@@ -460,14 +419,13 @@ importLegacyExcelProject <- function(
   jsonPath <- withCallingHandlers(
     importProjectFromExcel(
       legacyExcelProjectPath(projectDir),
-      outputDir = outputDir,
       silent = silent,
       ...
     ),
     warning = collect
   )
   project <- withCallingHandlers(loadProject(jsonPath), warning = collect)
-  list(project = project, outputDir = outputDir, warnings = warnings)
+  list(project = project, projectDir = projectDir, warnings = warnings)
 }
 
 #' Redact the throwaway-project absolute prefix from a quoted path in an error

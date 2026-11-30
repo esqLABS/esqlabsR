@@ -1352,9 +1352,9 @@
 # `containerPath` names the container file to write. `saveProject()` passes the
 # path the project was loaded from (`project$info$projectFilePath`), so a save
 # updates that file in place rather than writing a stray `Project.json` next to
-# a legacy-named container. The Excel import passes the path it builds in
-# `outputDir` from its `projectFileName` (`Project.json` unless the caller names
-# another).
+# a legacy-named container. The Excel import passes the path it builds beside
+# the workbook from its `projectFileName` (`Project.json` unless the caller
+# names another).
 #
 # @keywords internal
 # @noRd

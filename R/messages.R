@@ -283,7 +283,7 @@ messages$invalidProjectFileName <- function(name, given) {
     "{.arg projectFileName} must be a single filename without path separators.",
     "x" = if (is.null(given)) {
       "The name {.val {name}} contains a path separator or is {.val .} / \\
-      {.val ..}, so it could write outside {.arg outputDir}."
+      {.val ..}, so it could write outside the project folder."
     } else {
       "It is {given}, not a single non-empty string."
     },
@@ -313,13 +313,13 @@ messages$invalidDefinitionsFolder <- function(name, given) {
   )
 }
 
-messages$importWouldOverwriteProject <- function(outputDir) {
+messages$importWouldOverwriteProject <- function(projectDir) {
   cliBullets(
-    "A JSON project already exists in {.path {outputDir}}.",
+    "A JSON project already exists in {.path {projectDir}}.",
     "x" = "Re-importing replaces it with the Excel project and deletes any \\
     definitions that exist only on the JSON side.",
     "i" = "Pass {.code overwrite = TRUE} to replace the existing JSON project \\
-    with the Excel state, or import into a different {.arg outputDir}."
+    with the Excel state."
   )
 }
 
@@ -396,23 +396,6 @@ messages$importUnreadSheets <- function(file, sheets, readSheet) {
     "i" = "Only the {.field {readSheet}} sheet of this workbook is read. Put \\
     parameter sets in the model-parameters workbook, one sheet per set, and \\
     name them in the {.field ParameterSets} column."
-  )
-}
-
-messages$importUncopiedAssetFolders <- function(folders) {
-  ospsuite.utils::cliFormat(
-    "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",
-    "{cli::qty(length(folders))}{?It is/Each is} absent from the Excel project, points outside it, or already holds files in the new project (pass {.code overwrite = TRUE} to replace {?it/those}).",
-    "{cli::qty(length(folders))}A definition pointing into {?it/one of them} will not resolve until you place {?it/that folder} in the new project."
-  )
-}
-
-# Files from a data folder that is the project folder, kept because the new
-# project already holds a file of the same name.
-messages$importUncopiedAssetFiles <- function(files) {
-  ospsuite.utils::cliFormat(
-    "{length(files)} observed-data file{?s} {cli::qty(length(files))}{?was/were} not copied: {.file {files}}.",
-    "The new project already holds a file of {cli::qty(length(files))}{?that/each} name and reads {?it/those} instead (pass {.code overwrite = TRUE} to replace {?it/them})."
   )
 }
 

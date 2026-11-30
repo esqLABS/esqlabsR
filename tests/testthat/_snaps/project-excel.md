@@ -9,7 +9,7 @@
 # importProjectFromExcel reports an invalid DefaultSolverSettings sheet
 
     Code
-      importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
+      importProjectFromExcel(workbook, silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       ! defaultSolverSettings is not valid.
@@ -23,7 +23,7 @@
 # importProjectFromExcel aborts on a DefaultSolverSettings sheet without its columns
 
     Code
-      importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
+      importProjectFromExcel(workbook, silent = TRUE)
     Condition
       Error:
       x The "DefaultSolverSettings" sheet is missing required columns: Setting and Value.
@@ -32,28 +32,27 @@
 # importProjectFromExcel aborts over an existing JSON project unless overwrite = TRUE
 
     Code
-      suppressWarnings(importProjectFromExcel(testProjectExcelPath(), outputDir = out,
-      silent = TRUE))
+      suppressWarnings(importProjectFromExcel(workbook, silent = TRUE))
     Condition
       Error in `importProjectFromExcel()`:
       ! A JSON project already exists in '<tmp-path>'.
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
-      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state, or import into a different `outputDir`.
+      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state.
 
 # importProjectFromExcel checks its preconditions before reading the workbook
 
     Code
-      importProjectFromExcel(unreadable, outputDir = out, silent = TRUE)
+      importProjectFromExcel(unreadable, silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       ! A JSON project already exists in '<tmp-path>'.
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
-      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state, or import into a different `outputDir`.
+      i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state.
 
 ---
 
     Code
-      importProjectFromExcel(file.path(out, "Missing.xlsx"), outputDir = out, silent = TRUE)
+      importProjectFromExcel(file.path(out, "Missing.xlsx"), silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       ! File not found: '<tmp-path>'
@@ -61,7 +60,7 @@
 # importProjectFromExcel names itself when the workbook cannot be read
 
     Code
-      importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
+      importProjectFromExcel(workbook, silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       ! '<tmp-path>/Project.xlsx' is not a readable Excel project file.
@@ -112,8 +111,7 @@
 # importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
 
     Code
-      importProjectFromExcel(test_path("data", "TestProjectExcel",
-        "ProjectConfiguration.xlsx"), outputDir = outputDir)
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"))
     Condition
       Error in `importProjectFromExcel()`:
       x 'data/TestProjectExcel/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
@@ -134,7 +132,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
@@ -145,7 +143,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x The `schemaVersion` row of '<tmp-path>' has the value "3.1", but this version of esqlabsR reads workbooks of `schemaVersion` `2.0`.
@@ -155,7 +153,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Warning:
       ! 2 sheets of '<tmp-path>' were not read: "Indiv1" and "Indiv2".
@@ -168,7 +166,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x '<tmp-path>' has no PITasks sheet, so it holds no parameter-identification task to import.
@@ -196,7 +194,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = outputDir, silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x dataFolder "/srv/shared/Data" resolves outside the project folder.
@@ -206,7 +204,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = outputDir, silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x dataFolder "../Data" resolves outside the project folder.
@@ -216,7 +214,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = outputDir, silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
@@ -226,7 +224,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `.canonicalizeId()`:
       ! Ids collide after canonicalization:
@@ -237,7 +235,7 @@
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(), silent = TRUE)
+      silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       x Sheets of '<tmp-path>' give the same parameter-set id:
@@ -247,21 +245,12 @@
 # importProjectFromExcel rejects a projectFileName that is a path
 
     Code
-      importProjectFromExcel(testProjectExcelPath(), outputDir = withr::local_tempdir(),
-      silent = TRUE, projectFileName = "../Project.json")
+      importProjectFromExcel(workbook, silent = TRUE, projectFileName = "../Project.json")
     Condition
       Error in `importProjectFromExcel()`:
       ! `projectFileName` must be a single filename without path separators.
-      x The name "../Project.json" contains a path separator or is "." / "..", so it could write outside `outputDir`.
+      x The name "../Project.json" contains a path separator or is "." / "..", so it could write outside the project folder.
       i Pass a single filename segment, for example "Project.json" (the default) or "MyStudy"; a .json extension is appended when the name does not already end in one.
-
-# importProjectFromExcel keeps an observed-data file already in outputDir and says so
-
-    Code
-      writeLines(importAssetLines(importProjectFromExcel(file.path(projectDir,
-        "ProjectConfiguration.xlsx"), outputDir = outputDir)))
-    Output
-      Warning: 1 observed-data file was not copied: 'TestProject_TimeValuesData.xlsx'. The new project already holds a file of that name and reads it instead (pass `overwrite = TRUE` to replace it).
 
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
 

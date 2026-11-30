@@ -78,7 +78,6 @@ test_that("Excel round-trip preserves initial-condition sets and scenario refs",
 
   reimportedJson <- suppressWarnings(importProjectFromExcel(
     file.path(excel_out, "Project.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   reimported <- suppressWarnings(loadProject(reimportedJson))
@@ -488,7 +487,6 @@ test_that("importProjectFromExcel reports an invalid DefaultSolverSettings sheet
     transform = .redactProjectWorkbookPath,
     importProjectFromExcel(
       workbook,
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )
   )
@@ -511,7 +509,6 @@ test_that("importProjectFromExcel aborts on a DefaultSolverSettings sheet withou
     error = TRUE,
     importProjectFromExcel(
       workbook,
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )
   )
@@ -621,7 +618,7 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
 
   reimported <- loadProject(importProjectFromExcel(
     file.path(projectDir, "Project.xlsx"),
-    outputDir = withr::local_tempdir(),
+    overwrite = TRUE,
     silent = TRUE
   ))
   expect_length(reimported$definitions$observedData, 1L)
@@ -668,8 +665,7 @@ test_that("exporting several observed-data declarations writes one and names the
 # changes what a project imported from Excel exports.
 test_that("an Excel-imported project's own workbook names survive the export", {
   project <- suppressWarnings(loadProject(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = withr::local_tempdir(),
+    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
     silent = TRUE
   )))
   # A second declaration whose file differs from the one the container names:
@@ -707,10 +703,9 @@ test_that("an Excel-imported project's own workbook names survive the export", {
 })
 
 test_that("importProjectFromExcel writes a usable definitions/ tree", {
-  out <- withr::local_tempdir()
+  out <- localExcelProjectDir()
   jsonPath <- importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
+    file.path(out, "ProjectConfiguration.xlsx"),
     silent = TRUE
   )
 
@@ -733,10 +728,8 @@ test_that("importProjectFromExcel writes a usable definitions/ tree", {
 # reads an empty project, and only loading it alongside its tree reads the
 # definitions.
 test_that("importProjectFromExcel writes a slim container, definitions in the tree", {
-  out <- withr::local_tempdir()
   jsonPath <- importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
+    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
     silent = TRUE
   )
 
@@ -765,33 +758,24 @@ test_that("importProjectFromExcel writes a slim container, definitions in the tr
 # Regression (#1126): re-importing over an existing JSON project deletes any
 # definition authored only on the JSON side (the tree reconcile empties every
 # `definitions/<kind>/` not present in the Excel). importProjectFromExcel()
-# aborts by default when a JSON project already exists in `outputDir`, and only
-# replaces it when `overwrite = TRUE`.
+# aborts by default when a JSON project already exists in the project folder, and
+# only replaces it when `overwrite = TRUE`.
 test_that("importProjectFromExcel aborts over an existing JSON project unless overwrite = TRUE", {
-  out <- withr::local_tempdir()
+  workbook <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
 
-  # First import succeeds: the output directory holds no JSON project yet.
-  suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
-    silent = TRUE
-  ))
+  # First import succeeds: the project folder holds no JSON project yet.
+  suppressWarnings(importProjectFromExcel(workbook, silent = TRUE))
 
   # A second import over it aborts by default (the JSON project is now present).
   expect_snapshot(
     error = TRUE,
     transform = .redactTmpDir,
-    suppressWarnings(importProjectFromExcel(
-      testProjectExcelPath(),
-      outputDir = out,
-      silent = TRUE
-    ))
+    suppressWarnings(importProjectFromExcel(workbook, silent = TRUE))
   )
 
   # With overwrite = TRUE it replaces the existing JSON project.
   expect_no_error(suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
+    workbook,
     overwrite = TRUE,
     silent = TRUE
   )))
@@ -888,30 +872,26 @@ test_that("importProjectFromExcel(overwrite = TRUE) replaces the project with th
 # reporting on the contents of a project it will not import (an id collision
 # aborts the read, an incomplete observed curve warns during it). The source
 # path is checked ahead of the destination, so a mistyped `projectConfigPath` is
-# named rather than masked by an `outputDir` that already holds a project.
+# named rather than masked by a project folder that already holds a project.
 test_that("importProjectFromExcel checks its preconditions before reading the workbook", {
   out <- withr::local_tempdir()
   writeLines("{}", file.path(out, "Project.json"))
 
   # A source that exists but is not a readable workbook: the overwrite refusal
   # still wins, which it can only do if the guard runs before the read.
-  unreadable <- file.path(withr::local_tempdir(), "Project.xlsx")
+  unreadable <- file.path(out, "Project.xlsx")
   writeLines("not a workbook", unreadable)
   expect_snapshot(
     error = TRUE,
     transform = .redactTmpDir,
-    importProjectFromExcel(unreadable, outputDir = out, silent = TRUE)
+    importProjectFromExcel(unreadable, silent = TRUE)
   )
 
   # A missing source is named ahead of the occupied destination.
   expect_snapshot(
     error = TRUE,
     transform = .redactTmpDir,
-    importProjectFromExcel(
-      file.path(out, "Missing.xlsx"),
-      outputDir = out,
-      silent = TRUE
-    )
+    importProjectFromExcel(file.path(out, "Missing.xlsx"), silent = TRUE)
   )
 })
 
@@ -933,16 +913,14 @@ test_that("importProjectFromExcel names itself when the workbook cannot be read"
     transform = .redactProjectWorkbookPath,
     importProjectFromExcel(
       workbook,
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )
   )
 })
 
 # `importProjectFromExcel()` reads only Excel files. Any other file gets the
-# same refusal before anything is written: with the default `outputDir`, the
-# folder holding the file is where the import would have written, so that
-# folder must come out unchanged (#1417).
+# same refusal before anything is written: the folder holding the file is where
+# the import would have written, so that folder must come out unchanged (#1417).
 test_that("importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and writes nothing", {
   # The JSON file alone.
   dir <- withr::local_tempdir()
@@ -1018,15 +996,28 @@ test_that("importProjectFromExcel refuses any other file that is not an Excel fi
 # `schemaVersion` on the property sheet. An esqlabsR 5 workbook has no such row,
 # so the import refuses it before writing anything and names the conversion.
 test_that("importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing", {
-  outputDir <- withr::local_tempdir()
+  # A copy of the esqlabsR 5 fixture at the same relative path, so the refusal
+  # names the path it names for the fixture while the committed folder, where
+  # the import would write, is never at stake.
+  workDir <- withr::local_tempdir()
+  dir.create(file.path(workDir, "data"))
+  file.copy(
+    test_path("data", "TestProjectExcel"),
+    file.path(workDir, "data"),
+    recursive = TRUE
+  )
+  withr::local_dir(workDir)
+  projectDir <- file.path("data", "TestProjectExcel")
+  before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
+
   expect_snapshot(
-    importProjectFromExcel(
-      test_path("data", "TestProjectExcel", "ProjectConfiguration.xlsx"),
-      outputDir = outputDir
-    ),
+    importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx")),
     error = TRUE
   )
-  expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
+  expect_identical(
+    list.files(projectDir, recursive = TRUE, all.files = TRUE),
+    before
+  )
 })
 
 # Regression (#1126): exportProjectToExcel() replaces Project.xlsx and the
@@ -1100,7 +1091,6 @@ test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses 
   projectDir <- .excelFixtureWithProperty("schemaVersion", "2")
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   expect_identical(jsonlite::read_json(jsonPath)$schemaVersion, "2.0")
@@ -1110,7 +1100,6 @@ test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses 
     expect_snapshot(
       importProjectFromExcel(
         file.path(projectDir, "ProjectConfiguration.xlsx"),
-        outputDir = withr::local_tempdir(),
         silent = TRUE
       ),
       error = TRUE,
@@ -1125,7 +1114,6 @@ test_that("importProjectFromExcel aborts on a configurationsFolder that escapes 
   expect_error(
     suppressWarnings(importProjectFromExcel(
       file.path(workAbs, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )),
     "configurationsFolder"
@@ -1139,7 +1127,6 @@ test_that("importProjectFromExcel aborts on a configurationsFolder that escapes 
   expect_error(
     suppressWarnings(importProjectFromExcel(
       file.path(workRel, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )),
     "configurationsFolder"
@@ -1154,7 +1141,6 @@ test_that("importProjectFromExcel aborts on a workbook filename that escapes the
   expect_error(
     suppressWarnings(importProjectFromExcel(
       file.path(work, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )),
     "scenariosFile"
@@ -1174,7 +1160,6 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -1186,10 +1171,8 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
 # only comparing the import against itself. The fixture's canonical ids and the
 # two output-path literals are stable, so they can be asserted directly.
 test_that("the Excel import carries the known fixture ids and values", {
-  out <- withr::local_tempdir()
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
+    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -1284,7 +1267,6 @@ test_that("importProjectFromExcel names the sheets of the individuals and applic
   expect_snapshot(
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     transform = .redactTmpDir
@@ -1306,7 +1288,6 @@ test_that("importProjectFromExcel aborts on a parameter-identification workbook 
     error = TRUE,
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     transform = .redactTmpDir
@@ -1455,7 +1436,7 @@ test_that("hand-authored ontogenies survive an Excel round trip without drifting
 
   reimported <- suppressWarnings(loadProject(importProjectFromExcel(
     file.path(tp$path, "Project.xlsx"),
-    outputDir = withr::local_tempdir(),
+    overwrite = TRUE,
     silent = TRUE
   )))
   expect_identical(
@@ -1502,10 +1483,8 @@ test_that(".parseExcelObservedData keeps a subfolder path rather than truncating
 # workbook's sheets, so a plot or PI mapping that references observed data has
 # something to resolve against (#1158).
 test_that("the Excel import reifies the configured data file as observed data", {
-  out <- withr::local_tempdir()
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
+    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -1551,17 +1530,19 @@ test_that("importProjectFromExcel aborts on a dataFolder or dataFile outside the
     c("dataFile", "../TestProject_TimeValuesData.xlsx")
   )) {
     projectDir <- .excelFixtureWithProperty(setting[[1]], setting[[2]])
-    outputDir <- withr::local_tempdir()
+    before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
     expect_snapshot(
       importProjectFromExcel(
         file.path(projectDir, "ProjectConfiguration.xlsx"),
-        outputDir = outputDir,
         silent = TRUE
       ),
       error = TRUE,
       transform = .redactTmpDir
     )
-    expect_length(list.files(outputDir, all.files = TRUE, no.. = TRUE), 0L)
+    expect_identical(
+      list.files(projectDir, recursive = TRUE, all.files = TRUE),
+      before
+    )
   }
 })
 
@@ -1679,7 +1660,6 @@ test_that("a non-parameter sheet in a parameter workbook no longer aborts the im
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -1717,7 +1697,6 @@ test_that("importProjectFromExcel aborts when two ids canonicalize to the same v
     error = TRUE,
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     )
   )
@@ -1741,7 +1720,6 @@ test_that("importProjectFromExcel aborts on two parameter sheets that canonicali
     error = TRUE,
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     transform = .redactTmpDir
@@ -1757,34 +1735,32 @@ test_that("importProjectFromExcel aborts on two parameter sheets that canonicali
 # and `initProject()` did not match. The name is now canonical whatever the
 # workbook is called, so the obvious next call after an import works.
 test_that("importProjectFromExcel writes Project.json whatever the workbook is called", {
-  outputDir <- withr::local_tempdir()
+  projectDir <- localExcelProjectDir()
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
     silent = TRUE
   ))
 
   expect_identical(fs::path_file(jsonPath), "Project.json")
-  expect_false(file.exists(file.path(outputDir, "ProjectConfiguration.json")))
+  expect_false(file.exists(file.path(projectDir, "ProjectConfiguration.json")))
   expect_s3_class(
-    suppressWarnings(loadProject(file.path(outputDir, "Project.json"))),
+    suppressWarnings(loadProject(file.path(projectDir, "Project.json"))),
     "Project"
   )
 })
 
 test_that("importProjectFromExcel honours projectFileName, and saving keeps it", {
-  outputDir <- withr::local_tempdir()
+  projectDir <- localExcelProjectDir()
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
     silent = TRUE,
     projectFileName = "MyStudy.json"
   ))
 
   expect_identical(fs::path_file(jsonPath), "MyStudy.json")
-  expect_false(file.exists(file.path(outputDir, "Project.json")))
+  expect_false(file.exists(file.path(projectDir, "Project.json")))
 
   # A project saves back to the file it was loaded from, so the chosen name
   # survives an edit rather than forking a stray `Project.json`.
@@ -1792,7 +1768,7 @@ test_that("importProjectFromExcel honours projectFileName, and saving keeps it",
   project$info$description <- "edited"
   saveProject(project)
 
-  expect_false(file.exists(file.path(outputDir, "Project.json")))
+  expect_false(file.exists(file.path(projectDir, "Project.json")))
   expect_identical(
     suppressWarnings(loadProject(jsonPath))$info$description,
     "edited"
@@ -1800,11 +1776,8 @@ test_that("importProjectFromExcel honours projectFileName, and saving keeps it",
 })
 
 test_that("importProjectFromExcel adds the .json extension to projectFileName", {
-  outputDir <- withr::local_tempdir()
-
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
     silent = TRUE,
     projectFileName = "MyStudy"
   ))
@@ -1816,17 +1789,15 @@ test_that("importProjectFromExcel adds the .json extension to projectFileName", 
 # of a dotted stem as an extension and replace it, silently collapsing
 # `trial.v1` and `trial.v2` onto one project file.
 test_that("importProjectFromExcel keeps a dotted projectFileName stem intact", {
-  outputDir <- withr::local_tempdir()
+  workbook <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
 
   first <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    workbook,
     silent = TRUE,
     projectFileName = "trial.v1"
   ))
   second <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    workbook,
     silent = TRUE,
     overwrite = TRUE,
     projectFileName = "trial.v2"
@@ -1837,11 +1808,11 @@ test_that("importProjectFromExcel keeps a dotted projectFileName stem intact", {
 })
 
 test_that("importProjectFromExcel rejects a projectFileName that is a path", {
+  workbook <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
   expect_snapshot(
     error = TRUE,
     importProjectFromExcel(
-      testProjectExcelPath(),
-      outputDir = withr::local_tempdir(),
+      workbook,
       silent = TRUE,
       projectFileName = "../Project.json"
     )
@@ -1851,11 +1822,11 @@ test_that("importProjectFromExcel rejects a projectFileName that is a path", {
 test_that("importProjectFromExcel says what is wrong with a projectFileName that is no name at all", {
   # An empty string, an `NA` and a number are not names that "contain a path
   # separator", so the rejection describes the value it got instead (#1213).
+  workbook <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
   for (bad in list("", NA_character_, 42, c("a", "b"))) {
     err <- expect_error(
       importProjectFromExcel(
-        testProjectExcelPath(),
-        outputDir = withr::local_tempdir(),
+        workbook,
         silent = TRUE,
         projectFileName = bad
       )
@@ -1871,90 +1842,37 @@ test_that("importProjectFromExcel reports what it produced, and stays quiet unde
 
   summaryText <- paste(
     utils::capture.output(
-      suppressWarnings(importProjectFromExcel(
-        configPath,
-        outputDir = withr::local_tempdir()
-      )),
+      suppressWarnings(importProjectFromExcel(configPath)),
       type = "message"
     ),
     collapse = "\n"
   )
 
-  # The output path and the per-section counts. The folders the import copies
-  # are expected, so the summary does not list them.
+  # The output path and the per-section counts.
   expect_match(summaryText, "Project.json", fixed = TRUE)
   expect_match(summaryText, "Scenarios: 8", fixed = TRUE)
-  expect_no_match(summaryText, "Copied", fixed = TRUE)
 
   expect_silent(suppressWarnings(importProjectFromExcel(
     configPath,
-    outputDir = withr::local_tempdir(),
+    overwrite = TRUE,
     silent = TRUE
   )))
-})
-
-# A definition references a model or a data file by a path relative to the
-# project folder, so those folders have to travel with the definitions for an
-# import into a different folder to resolve. Otherwise the output is a
-# definitions tree pointing at files that are not there.
-test_that("importProjectFromExcel copies the referenced input folders into a separate outputDir", {
-  projectDir <- localExcelProjectDir()
-
-  outputDir <- withr::local_tempdir()
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
-    silent = TRUE
-  ))
-
-  # The models and the observed data travelled with the definitions.
-  expect_true(file.exists(file.path(
-    outputDir,
-    "Models",
-    "Simulations",
-    "Aciclovir.pkml"
-  )))
-  expect_true(file.exists(file.path(
-    outputDir,
-    "Data",
-    "TestProject_TimeValuesData.xlsx"
-  )))
-  # Including an asset nothing references statically (the importer config).
-  expect_true(file.exists(file.path(
-    outputDir,
-    "Data",
-    "esqlabs_dataImporter_configuration.xml"
-  )))
-
-  # So the imported project no longer validates with File-Not-Found warnings for
-  # its own models and data.
-  report <- suppressWarnings(validateProject(suppressWarnings(loadProject(
-    jsonPath
-  ))))
-  fileWarnings <- unlist(lapply(report, function(section) {
-    vapply(section$warnings, function(w) w$category, character(1))
-  }))
-  expect_false("File Not Found" %in% fileWarnings)
 })
 
 # An Excel project spells `populationsFolder` as a folder name under the
 # configurations folder, while a project resolves working folders against its own
-# root. Read literally the folder was neither copied nor resolvable, so a
-# csv-population scenario failed at run time with `validateProject()` reporting
-# nothing (#1213).
-test_that("importProjectFromExcel brings the population csv folder along and resolves it", {
+# root. Read literally the folder was not resolvable, so a csv-population
+# scenario failed at run time with `validateProject()` reporting nothing (#1213).
+test_that("importProjectFromExcel resolves the population csv folder", {
   projectDir <- localExcelProjectDir()
 
-  outputDir <- withr::local_tempdir()
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  # The folder the project resolves is the folder the csv file was copied into,
-  # which is the whole point: the two used to disagree.
+  # The folder the project resolves is the folder that holds the csv file.
   expect_true(dir.exists(project$paths$populationsFolder))
   expect_true(file.exists(file.path(
     project$paths$populationsFolder,
@@ -1968,207 +1886,6 @@ test_that("importProjectFromExcel brings the population csv folder along and res
   expect_false("File Not Found" %in% notFound)
 })
 
-test_that("importProjectFromExcel does not copy the results folder or the Excel workbooks", {
-  projectDir <- localExcelProjectDir()
-
-  outputDir <- withr::local_tempdir()
-  suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
-    silent = TRUE
-  ))
-
-  # `outputFolder` holds what the project writes, not what it reads.
-  expect_false(dir.exists(file.path(outputDir, "Results")))
-  # The workbooks are the source, not an asset of the JSON project. The
-  # configurations folder itself does travel, because the population csv files
-  # the project reads live under it, so what is asserted is that no workbook
-  # came with them.
-  expect_length(
-    list.files(
-      file.path(outputDir, "Configurations"),
-      pattern = "\\.xlsx$",
-      recursive = TRUE
-    ),
-    0L
-  )
-})
-
-# A `../`-climbing folder value names something the project does not own.
-# Copying it would read outside the source project and write outside outputDir,
-# overwriting whatever sits beside it.
-test_that("importProjectFromExcel refuses to copy a folder that escapes the project", {
-  projectDir <- localExcelProjectDir()
-
-  # A sibling of the project, which must not be touched.
-  bystander <- file.path(dirname(projectDir), "Bystander")
-  dir.create(bystander)
-  writeLines("keep me", file.path(bystander, "keep.txt"))
-
-  configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
-  config <- readExcel(configPath)
-  config$Value[config$Property == "simulationsFolder"] <- "../Bystander"
-  .writeExcel(config, configPath)
-
-  outputDir <- withr::local_tempdir()
-  expect_warning(
-    withCallingHandlers(
-      importProjectFromExcel(configPath, outputDir = outputDir),
-      esqlabsR_importSkippedObservedData = function(cnd) {
-        invokeRestart("muffleWarning")
-      }
-    ),
-    "not copied"
-  )
-
-  # Nothing was written outside outputDir, and the escaping folder did not
-  # travel into it either.
-  expect_false(dir.exists(file.path(dirname(outputDir), "Bystander")))
-  expect_false(dir.exists(file.path(outputDir, "Bystander")))
-  expect_true(file.exists(file.path(bystander, "keep.txt")))
-})
-
-# The asset copy makes a *user-facing* import runnable. `.compareJsonToExcel()`
-# imports into a throwaway folder purely to serialize and diff it, and that runs
-# on every `projectStatus()` read, so copying the whole asset tree there would
-# turn a cheap status query into a recursive tree copy.
-test_that("importProjectFromExcel skips the asset copy under copyAssets = FALSE", {
-  projectDir <- localExcelProjectDir()
-
-  outputDir <- withr::local_tempdir()
-  suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
-    silent = TRUE,
-    copyAssets = FALSE
-  ))
-
-  # The definitions are written; none of the referenced folders travelled.
-  expect_true(dir.exists(file.path(outputDir, "definitions")))
-  expect_false(dir.exists(file.path(outputDir, "Models")))
-  expect_false(dir.exists(file.path(outputDir, "Data")))
-})
-
-test_that("projectStatus() does not copy the asset tree into its comparison snapshot", {
-  projectDir <- localExcelProjectDir()
-
-  outputDir <- withr::local_tempdir()
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  # Count the copies the status read performs by watching `fs::dir_copy()`.
-  copies <- 0L
-  local_mocked_bindings(
-    dir_copy = function(...) {
-      copies <<- copies + 1L
-      invisible(NULL)
-    },
-    .package = "fs"
-  )
-  suppressWarnings(projectStatus(project, silent = TRUE))
-
-  expect_identical(copies, 0L)
-})
-
-# `overwrite` governs the definition tree; it has to govern the assets too, or a
-# user who curates a model or data file in the output folder and then imports the
-# legacy workbook beside it loses that file with no warning and no way to decline.
-test_that("importProjectFromExcel leaves a non-empty asset folder alone unless overwrite = TRUE", {
-  projectDir <- localExcelProjectDir()
-  configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
-
-  outputDir <- withr::local_tempdir()
-  curated <- file.path(outputDir, "Data", "curated.txt")
-  dir.create(dirname(curated), recursive = TRUE)
-  writeLines("hand-curated", curated)
-
-  expect_warning(
-    withCallingHandlers(
-      importProjectFromExcel(configPath, outputDir = outputDir),
-      esqlabsR_importSkippedObservedData = function(cnd) {
-        invokeRestart("muffleWarning")
-      }
-    ),
-    "not copied"
-  )
-  # The curated file survives, and the workbook's own data did not land on it.
-  expect_identical(readLines(curated), "hand-curated")
-  expect_false(file.exists(file.path(
-    outputDir,
-    "Data",
-    "TestProject_TimeValuesData.xlsx"
-  )))
-
-  # With overwrite = TRUE the assets do travel.
-  suppressWarnings(importProjectFromExcel(
-    configPath,
-    outputDir = outputDir,
-    overwrite = TRUE,
-    silent = TRUE
-  ))
-  expect_true(file.exists(file.path(
-    outputDir,
-    "Data",
-    "TestProject_TimeValuesData.xlsx"
-  )))
-})
-
-# `fs::path_norm()` is lexical: it never resolves a symlink, so the same folder
-# reached by two spellings compared unequal and every asset folder was copied
-# onto itself.
-test_that("importProjectFromExcel detects an in-place import through a symlinked path", {
-  skip_on_os("windows")
-  projectDir <- localExcelProjectDir()
-
-  # Reach the very same directory by a symlink, and hand that spelling to
-  # outputDir while the workbook is named by its real path.
-  linked <- file.path(dirname(projectDir), "linked")
-  file.symlink(projectDir, linked)
-
-  before <- sort(list.files(projectDir, recursive = TRUE))
-  suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = linked,
-    overwrite = TRUE,
-    silent = TRUE
-  ))
-  after <- sort(list.files(projectDir, recursive = TRUE))
-
-  # Recognized as in place: the project file and its definition files were
-  # added, no folder was duplicated into its own subtree.
-  added <- setdiff(after, before)
-  expect_match(added[added != "Project.json"], "^definitions/", all = TRUE)
-  expect_false(dir.exists(file.path(projectDir, "Models", "Models")))
-  expect_false(dir.exists(file.path(projectDir, "Data", "Data")))
-})
-
-test_that("importProjectFromExcel names a referenced folder the Excel project does not have", {
-  projectDir <- localExcelProjectDir()
-
-  # The configuration keeps naming `Data/`, but the folder is gone: there is
-  # nothing to copy, and the user has to be told which folder to place.
-  unlink(file.path(projectDir, "Data"), recursive = TRUE)
-
-  expect_warning(
-    withCallingHandlers(
-      importProjectFromExcel(
-        file.path(projectDir, "ProjectConfiguration.xlsx"),
-        outputDir = withr::local_tempdir()
-      ),
-      # The absent data file also warns from the observed-data parse; muffle it
-      # so the assertion is on the asset report alone.
-      esqlabsR_importSkippedObservedData = function(cnd) {
-        invokeRestart("muffleWarning")
-      }
-    ),
-    "Data/"
-  )
-})
-
 test_that("importProjectFromExcel in place leaves the referenced folders untouched", {
   projectDir <- localExcelProjectDir()
 
@@ -2180,77 +1897,25 @@ test_that("importProjectFromExcel in place leaves the referenced folders untouch
   ))
   after <- sort(list.files(projectDir, recursive = TRUE))
 
-  # Everything the import added is the project file or a definition file; no
-  # folder was copied onto itself, which would have duplicated the models and
-  # data into subfolders.
+  # Everything the import added is the project file or a definition file.
   added <- setdiff(after, before)
   expect_match(added[added != "Project.json"], "^definitions/", all = TRUE)
 })
 
-# A data folder of `"."` is the project folder itself, which is never copied as
-# a folder: that would bring every workbook along. The data workbook and the
-# importer configuration the observed-data definition names have to travel
-# anyway, or the imported project cannot read its observed data (#1409).
-test_that("importProjectFromExcel copies the observed-data files when the data folder is the project folder", {
+# A data folder of `"."` is the project folder itself, which holds the data
+# workbook and the importer configuration beside the project workbooks.
+test_that("importProjectFromExcel reads the observed data when the data folder is the project folder", {
   projectDir <- localExcelProjectWithRootData()
-  outputDir <- withr::local_tempdir()
 
-  # Nothing is reported: every file the import needed was copied.
-  expect_identical(
-    importAssetLines(importProjectFromExcel(
-      file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = outputDir
-    )),
-    character()
-  )
+  suppressWarnings(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    silent = TRUE
+  ))
 
-  # The two data files and nothing else from the project folder: no workbook,
-  # and not the `ProjectConfiguration.json` the fixture also holds.
-  expect_setequal(
-    list.files(outputDir),
-    c(
-      "Configurations",
-      "definitions",
-      "esqlabs_dataImporter_configuration.xml",
-      "Models",
-      "Project.json",
-      "TestProject_TimeValuesData.xlsx"
-    )
-  )
   # The fixture's workbooks carry an unresolved PI reference, which the load
   # warns about; it has nothing to do with the observed-data source.
-  observedData <- loadObservedData(suppressWarnings(loadProject(outputDir)))
+  observedData <- loadObservedData(suppressWarnings(loadProject(projectDir)))
   expect_gt(length(observedData), 0L)
-})
-
-test_that("importProjectFromExcel keeps an observed-data file already in outputDir and says so", {
-  projectDir <- localExcelProjectWithRootData()
-  outputDir <- withr::local_tempdir()
-  curated <- file.path(outputDir, "TestProject_TimeValuesData.xlsx")
-  writeLines("hand-curated", curated)
-
-  expect_snapshot(writeLines(importAssetLines(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir
-  ))))
-  expect_identical(readLines(curated), "hand-curated")
-  expect_true(file.exists(file.path(
-    outputDir,
-    "esqlabs_dataImporter_configuration.xml"
-  )))
-
-  # With overwrite = TRUE the data workbook replaces the file.
-  suppressMessages(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = outputDir,
-    overwrite = TRUE
-  ))
-  expect_identical(
-    tools::md5sum(curated)[[1]],
-    tools::md5sum(file.path(projectDir, "TestProject_TimeValuesData.xlsx"))[[
-      1
-    ]]
-  )
 })
 
 # An observed DataCombined row may name a scenario just as a simulated row does.
@@ -2275,7 +1940,6 @@ test_that("importProjectFromExcel canonicalizes an observed dataCombined entry's
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -2385,14 +2049,9 @@ test_that(".parseExcelParameterSheets allows a blank Value cell", {
 # drift: a project imported from Excel and loaded back is in sync with the Excel
 # it came from.
 test_that(".compareJsonToExcel does not count id canonicalization as drift", {
-  out <- withr::local_tempdir()
-  excelPath <- testProjectExcelPath()
+  excelPath <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
 
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    excelPath,
-    outputDir = out,
-    silent = TRUE
-  ))
+  jsonPath <- suppressWarnings(importProjectFromExcel(excelPath, silent = TRUE))
   project <- suppressWarnings(loadProject(jsonPath))
 
   inSync <- suppressWarnings(.compareJsonToExcel(
@@ -2407,13 +2066,8 @@ test_that(".compareJsonToExcel still reports a real edit as drift", {
   # The comparison deliberately ignores several differences the round trip does
   # not preserve (key order, definition order, storage type), so it needs a case
   # proving it has not been normalized into always saying "in sync".
-  out <- withr::local_tempdir()
-  excelPath <- testProjectExcelPath()
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    excelPath,
-    outputDir = out,
-    silent = TRUE
-  ))
+  excelPath <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
+  jsonPath <- suppressWarnings(importProjectFromExcel(excelPath, silent = TRUE))
   project <- suppressWarnings(loadProject(jsonPath))
 
   addOutputPath(project, "drifted", "Organism|Liver|Volume")
@@ -2431,13 +2085,8 @@ test_that(".compareJsonToExcel writes nothing", {
   # It answers a read-only question, so it must leave the Excel project folder
   # exactly as it found it (it used to run the importer for real against a
   # temporary directory).
-  out <- withr::local_tempdir()
-  excelPath <- testProjectExcelPath()
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    excelPath,
-    outputDir = out,
-    silent = TRUE
-  ))
+  excelPath <- file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx")
+  jsonPath <- suppressWarnings(importProjectFromExcel(excelPath, silent = TRUE))
   project <- suppressWarnings(loadProject(jsonPath))
 
   excelDir <- dirname(excelPath)
@@ -2537,10 +2186,9 @@ test_that("projectStatus() does not report false section drift after a dirty sav
 # folder holds no matching workbook must say which file was looked for and how
 # to produce it, rather than naming a fixed `Project.xlsx` it never checked.
 test_that("projectStatus() names the missing Excel side-car it looked for", {
-  outputDir <- withr::local_tempdir()
+  projectDir <- localExcelProjectDir()
   jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = outputDir,
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
     silent = TRUE,
     projectFileName = "MyStudy"
   ))
@@ -2557,12 +2205,15 @@ test_that("projectStatus() names the missing Excel side-car it looked for", {
 
   # The advice has to be followable: exporting writes the very workbook the
   # status check looked for, so the Excel axis stops reporting "cannot compare".
+  # The project folder already holds the `Configurations/` workbooks the import
+  # read, so exporting over them needs overwrite = TRUE.
   suppressWarnings(exportProjectToExcel(
     project,
-    outputDir = outputDir,
+    outputDir = projectDir,
+    overwrite = TRUE,
     silent = TRUE
   ))
-  expect_true(file.exists(file.path(outputDir, "MyStudy.xlsx")))
+  expect_true(file.exists(file.path(projectDir, "MyStudy.xlsx")))
   expect_false(is.na(
     suppressWarnings(projectStatus(project, silent = TRUE))$excel_in_sync
   ))
@@ -2618,7 +2269,6 @@ test_that("projectStatus() does not abort on a side-car canonicalization collisi
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
-    outputDir = work,
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -2796,163 +2446,11 @@ test_that(".stripWrappingQuotes drops only the wrapping pair", {
   expect_identical(.stripWrappingQuotes(1.96), 1.96)
 })
 
-# Only the raw `${VAR}` is stored, so it is expanded afresh on every load and a
-# relative expansion is resolved against the project file. The import therefore
-# has to anchor it the same way, and the folder has to travel with the project,
-# or the folder found at import is not the folder found afterwards (#1182).
-test_that("a ${VAR} folder expanding to a relative path travels with the project", {
-  src <- withr::local_tempdir()
-  out <- withr::local_tempdir()
-  dir.create(file.path(src, "Inner", "Data"), recursive = TRUE)
-  writeLines("x", file.path(src, "Inner", "Data", "values.csv"))
-  withr::local_envvar(ESQLABSR_TEST_REL = "Inner/Data")
-
-  result <- .copyExcelProjectAssets(
-    list(dataFolder = "${ESQLABSR_TEST_REL}"),
-    src,
-    out,
-    overwrite = TRUE
-  )
-
-  # Copied under the expanded name, which is where the loader will look, and
-  # reported under the raw one, which is what the project spells.
-  expect_identical(result$copied, "${ESQLABSR_TEST_REL}")
-  expect_true(file.exists(file.path(out, "Inner", "Data", "values.csv")))
-})
-
-# An absolute expansion resolves identically from anywhere, so it is left where
-# it is; an unset variable matches nothing and is reported rather than skipped
-# without a word.
-test_that("a ${VAR} folder is skipped when absolute and reported when unset", {
-  src <- withr::local_tempdir()
-  out <- withr::local_tempdir()
-  elsewhere <- withr::local_tempdir()
-
-  withr::local_envvar(ESQLABSR_TEST_ABS = elsewhere)
-  absolute <- .copyExcelProjectAssets(
-    list(dataFolder = "${ESQLABSR_TEST_ABS}"),
-    src,
-    out,
-    overwrite = TRUE
-  )
-  expect_length(absolute$copied, 0L)
-  expect_length(absolute$notCopied, 0L)
-
-  unset <- .copyExcelProjectAssets(
-    list(dataFolder = "${ESQLABSR_TEST_NEVER_SET}"),
-    src,
-    out,
-    overwrite = TRUE
-  )
-  expect_identical(unset$notCopied, "${ESQLABSR_TEST_NEVER_SET}")
-})
-
-# From a data folder that is the project folder, only the files the project
-# configuration names travel, and a name that climbs out of the project is not
-# followed: copying it would read outside the source and write outside
-# `outputDir` (#1409).
-test_that("a data folder that is the project folder copies only its named files inside the project", {
-  base <- withr::local_tempdir()
-  src <- file.path(base, "Project")
-  dir.create(src)
-  writeLines("observed values", file.path(src, "Values.xlsx"))
-  writeLines("unrelated", file.path(src, "Other.xlsx"))
-  writeLines("<importer/>", file.path(base, "Importer.xml"))
-  out <- file.path(withr::local_tempdir(), "Output")
-  dir.create(out)
-
-  result <- .copyExcelProjectAssets(
-    list(
-      dataFolder = ".",
-      dataFile = "Values.xlsx",
-      dataImporterConfigurationFile = "../Importer.xml"
-    ),
-    src,
-    out,
-    overwrite = TRUE
-  )
-
-  expect_identical(
-    result,
-    list(
-      copied = character(),
-      notCopied = character(),
-      copiedFiles = "Values.xlsx",
-      notCopiedFiles = character()
-    )
-  )
-  expect_identical(list.files(out), "Values.xlsx")
-  expect_false(file.exists(file.path(dirname(out), "Importer.xml")))
-})
-
-# A data file inside a folder the same import copies whole has already
-# traveled with it, so it is neither copied again nor reported as one the
-# output already held.
-test_that("a data file inside a copied folder is not reported as kept", {
-  src <- withr::local_tempdir()
-  dir.create(file.path(src, "Models"))
-  writeLines("observed values", file.path(src, "Models", "Values.xlsx"))
-  out <- withr::local_tempdir()
-
-  result <- .copyExcelProjectAssets(
-    list(
-      simulationsFolder = "Models",
-      dataFolder = ".",
-      dataFile = "Models/Values.xlsx"
-    ),
-    src,
-    out,
-    overwrite = FALSE
-  )
-
-  expect_identical(
-    result,
-    list(
-      copied = "Models",
-      notCopied = character(),
-      copiedFiles = character(),
-      notCopiedFiles = character()
-    )
-  )
-  expect_true(file.exists(file.path(out, "Models", "Values.xlsx")))
-})
-
-# An `outputDir` given relative to the working directory names the same folders
-# as its absolute spelling, so the check for a file inside a copied folder must
-# not take every observed-data file for one and leave it behind (#1409).
-test_that("importProjectFromExcel copies the observed-data files into a relative outputDir", {
-  projectDir <- localExcelProjectWithRootData()
-  workDir <- withr::local_tempdir()
-  withr::local_dir(workDir)
-
-  suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = "out",
-    silent = TRUE
-  ))
-
-  expect_true(all(file.exists(file.path(
-    workDir,
-    "out",
-    c(
-      "TestProject_TimeValuesData.xlsx",
-      "esqlabs_dataImporter_configuration.xml"
-    )
-  ))))
-  # The models folder traveled too, so the data files were compared against a
-  # folder this import copied.
-  expect_true(dir.exists(file.path(workDir, "out", "Models", "Simulations")))
-  # The fixture's workbooks carry an unresolved PI reference, which the load
-  # warns about; it has nothing to do with the observed-data source.
-  project <- suppressWarnings(loadProject(file.path(workDir, "out")))
-  expect_gt(length(loadObservedData(project)), 0L)
-})
-
-# The observed-data parser anchors a relative expansion at the project file it
-# is writing, not at the Excel source it is reading, so import and load agree
-# on which folder the stored `${VAR}` names (#1182).
+# Only the raw `${VAR}` is stored, and a load resolves a relative expansion
+# against the folder of the project file. The observed-data parser anchors it at
+# that same folder, so import and load agree on which folder the stored `${VAR}`
+# names (#1182).
 test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file", {
-  source <- withr::local_tempdir()
   project <- withr::local_tempdir()
   dir.create(file.path(project, "Shared"))
   .writeExcel(
@@ -2969,10 +2467,8 @@ test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file
       NULL
     )
   }
-  # Found under the project directory, though the Excel source is elsewhere.
-  expect_silent(
-    result <- .parseExcelObservedData(list(), prop, source, project)
-  )
+  # Found under the project folder, not under the working directory.
+  expect_silent(result <- .parseExcelObservedData(list(), prop, project))
   expect_named(result$observedData, "values")
 })
 
@@ -2998,7 +2494,6 @@ test_that("blank rows in a populations sheet do not become definitions", {
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
   project <- suppressWarnings(loadProject(jsonPath))
@@ -3031,7 +2526,6 @@ test_that("a non-numeric Value skips the row, not the import", {
   expect_warning(
     jsonPath <- importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     class = "esqlabsR_importSkippedNonNumericRows"
@@ -3067,7 +2561,6 @@ test_that("an observed curve with no dataSet is kept and reported", {
   expect_warning(
     jsonPath <- importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     class = "esqlabsR_importIncompleteObservedCurves"
@@ -3101,7 +2594,6 @@ test_that("a missing data file says the project will not validate", {
   expect_warning(
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
       silent = TRUE
     ),
     "validateProject"
@@ -3207,7 +2699,7 @@ test_that("the imported observed-data declaration carries a canonicalized id", {
 
   expect_identical(entry$id, "testproject_timevaluesdata")
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(imported$projectDir, "definitions", "observed-data")),
     "testproject_timevaluesdata.json"
   )
   # And the id is the handle `removeObservedData()` matches on.
@@ -3238,7 +2730,7 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
     "my_data__v2"
   )
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(imported$projectDir, "definitions", "observed-data")),
     "my_data__v2.json"
   )
   # The stored `file` is untouched: it is a path the loader resolves under the
@@ -3346,7 +2838,7 @@ test_that("a freshly exported workbook reports an imported project as in sync", 
   imported <- importLegacyExcelProject(projectDir)
   suppressMessages(exportProjectToExcel(
     imported$project,
-    outputDir = imported$outputDir,
+    outputDir = imported$projectDir,
     overwrite = TRUE,
     silent = TRUE
   ))
@@ -3461,49 +2953,10 @@ test_that("two DataCombined names that canonicalize alike abort the import", {
   expect_error(
     suppressWarnings(importProjectFromExcel(
       legacyExcelProjectPath(projectDir),
-      outputDir = withr::local_tempdir("LegacyOut_"),
       silent = TRUE
     )),
     "collide after canonicalization"
   )
-})
-
-# #1213 item 5: a converted project keeps its population csv folder under the
-# configurations folder, and its `populationsFolder` names it from the project
-# root (`Configurations/PopulationsCSV`). The import copies the folder at that
-# path, so the folder travels with the project and the value means the same
-# thing on both sides.
-test_that("the populations CSV folder travels with an imported project", {
-  projectDir <- localLegacyExcelProject()
-  imported <- importLegacyExcelProject(projectDir)
-
-  # It is there in the Excel project, under the configurations folder.
-  expect_true(dir.exists(
-    file.path(projectDir, "Configurations", "PopulationsCSV")
-  ))
-
-  # The sibling asset folders travelled.
-  expect_true(dir.exists(file.path(
-    imported$outputDir,
-    "Models",
-    "Simulations"
-  )))
-  expect_true(dir.exists(file.path(imported$outputDir, "Data")))
-
-  # So did the populations folder, keeping the layout it was authored in.
-  expect_true(dir.exists(
-    file.path(imported$outputDir, "Configurations", "PopulationsCSV")
-  ))
-  expect_false(dir.exists(file.path(imported$outputDir, "PopulationsCSV")))
-
-  # And the folder the project resolves is the one the csv file was copied into.
-  expect_true(file.exists(file.path(
-    imported$project$paths$populationsFolder,
-    "CsvPop.csv"
-  )))
-
-  # Nothing was left behind, so nothing is reported as uncopied.
-  expect_false(any(grepl("not copied", imported$warnings, fixed = TRUE)))
 })
 
 # The tests below each derive a variant of the legacy fixture by mutating exactly
@@ -3534,8 +2987,8 @@ test_that("a named but absent workbook is reported, and its empty section named"
   expect_true(any(grepl("Populations.xlsx", imported$warnings, fixed = TRUE)))
 
   # The count block still lists only what imported something, so the summary names
-  # the empty sections separately. Matched on the section line, since the folder
-  # the import copies is named after the section too.
+  # the empty sections separately. Matched on the count line rather than on the
+  # bare section name, which the empty-sections line carries too.
   summary <- paste(messages, collapse = "")
   expect_match(summary, "* Individuals:", fixed = TRUE)
   expect_no_match(summary, "* Populations:", fixed = TRUE)
@@ -3672,7 +3125,7 @@ test_that("an id containing a no-break space canonicalizes into a plain filename
 
   # So the definition filenames carry no invisible at all.
   files <- list.files(file.path(
-    imported$outputDir,
+    imported$projectDir,
     "definitions",
     "output-paths"
   ))
@@ -3706,7 +3159,6 @@ test_that("two ids differing only by a zero-width space abort the import as a co
   expect_error(
     suppressWarnings(importProjectFromExcel(
       legacyExcelProjectPath(projectDir),
-      outputDir = withr::local_tempdir("LegacyOut_"),
       silent = TRUE
     )),
     "collide after canonicalization"
