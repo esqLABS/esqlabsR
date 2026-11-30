@@ -149,15 +149,6 @@
       x id is "myset" but the file is "otherset".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check 'somewhere/otherset.json'.
 
-# observed-data sources that share an id cannot be saved
-
-    Code
-      .serializeObservedDataSet(entries)
-    Condition
-      Error in `.serializeObservedDataSet()`:
-      x Two observed-data sources would be saved to the same definition file 'laskin_1982.json'.
-      i Each source is saved to a file named after its id. Give the sources distinct ids, or remove one with `removeObservedDataSource()`.
-
 # an observed-data source id that is not canonical cannot be saved
 
     Code

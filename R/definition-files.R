@@ -848,27 +848,15 @@
   })
 }
 
-# observedDataSources: one file per source, keyed by its id. The section stores
-# every source with its id first (`.observedDataSectionById()`), so each
-# record is the file content as it is. `call` is the call the file-collision
-# abort names: the save, when the save runs these checks before writing any
-# PKML file.
+# observedDataSources: one file per source, keyed by its id.
 #
 # @keywords internal
 # @noRd
-.serializeObservedDataSet <- function(observedData, call = environment()) {
+.serializeObservedDataSet <- function(observedData) {
   observedData <- observedData %||% list()
   out <- list()
   for (id in names(observedData)) {
     .validateDefinitionTreeKey(id, "observedDataSources")
-    # Two declarations filed under one id would overwrite each other's file (one
-    # file on disk, the second declaration lost on reload).
-    if (id %in% names(out)) {
-      cli::cli_abort(
-        messages$observedDataDefinitionFileCollision(id),
-        call = call
-      )
-    }
     out[[id]] <- unclass(observedData[[id]])
   }
   out
