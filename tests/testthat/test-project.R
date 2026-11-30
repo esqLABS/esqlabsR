@@ -645,40 +645,6 @@ test_that("definitionsFolder defaults to 'definitions' and is reported", {
   expect_identical(project$paths$definitionsFolder, "definitions")
 })
 
-test_that("a legacy flat-filePaths Project.json loads and splits the fields", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      esqlabsRVersion = "6.0.0",
-      filePaths = list(
-        simulationsFolder = "Models/",
-        configurationsFolder = "Configurations/",
-        modelParamsFile = "ModelParameters.xlsx",
-        dataFolder = "Data/",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-
-  expect_named(
-    project$rawFilePaths(),
-    c("simulationsFolder", "dataFolder", "outputFolder"),
-    ignore.order = TRUE
-  )
-  expect_named(
-    project$rawExcel(),
-    c("configurationsFolder", "modelParamsFile"),
-    ignore.order = TRUE
-  )
-})
-
 test_that("definitionsFolder honors a non-default tree location", {
   # Write a tree project under a custom definitions folder, then load it.
   # Re-pointing the folder is a pure in-memory change now (no clone, no

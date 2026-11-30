@@ -169,22 +169,14 @@ loadProject <- function(path = ".") {
 
   # The container separates two concerns: the live working folders
   # (the `filePaths` block) the runtime reads, and the Excel-bridge
-  # sheet-name fields (the `excel` block) only the Excel bridge reads. A
-  # legacy project carries both sets in one flat `filePaths` block; split
-  # it on read so both on-disk shapes load (the field-to-block mapping is
-  # fixed, so the partition is deterministic). A new-shape project reads
-  # each block from its own key; any Excel field that still appears in
-  # `filePaths` (e.g. a hand-edited file) is routed to the Excel store too.
+  # sheet-name fields (the `excel` block) only the Excel bridge reads. Each
+  # block is read from its own key.
   fp <- jsonData$filePaths %||% list()
   excel <- jsonData$excel %||% list()
   filePathsData <- list()
   excelData <- list()
   for (n in names(fp)) {
-    if (n %in% .excelFilePathFields) {
-      excelData[[n]] <- list(value = fp[[n]], description = "")
-    } else {
-      filePathsData[[n]] <- list(value = fp[[n]], description = "")
-    }
+    filePathsData[[n]] <- list(value = fp[[n]], description = "")
   }
   for (n in names(excel)) {
     excelData[[n]] <- list(value = excel[[n]], description = "")
