@@ -2149,22 +2149,6 @@ messages$observedDataDataFolderNotDeclared <- function(file) {
   )
 }
 
-messages$observedDataProgrammaticAdded <- function(
-  name,
-  id,
-  hasDataFolder = TRUE
-) {
-  saveNote <- if (hasDataFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(id, '.pkml')}} under the data folder, so it survives a reload."
-  } else {
-    "Declare a {.field dataFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a PKML file there so it survives a reload, and aborts if no data folder is declared."
-  }
-  cliBullets(
-    "i" = "Added the {.cls DataSet} {.val {name}} as observed-data source {.val {id}}. It lives in this session until you save.",
-    "i" = saveNote
-  )
-}
-
 messages$observedDataPersistNoDataFolder <- function(id) {
   cliBullets(
     "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
