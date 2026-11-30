@@ -2118,9 +2118,9 @@ messages$observedDataFileNotFound <- function(filePath) {
 
 messages$observedDataProgrammaticUnresolved <- function(ids) {
   cliBullets(
-    "!" = "{length(ids)} programmatic observed-data source{?s} resolved to no data: {.val {ids}}.",
-    "i" = "A programmatic source holds its {.cls DataSet} in the session that added it until {.fn saveProject} writes the {.cls DataSet} to a PKML file.",
-    "i" = "Re-add {cli::qty(ids)}{?it/them} with {.fn addObservedDataSource} in this session, or declare {?it/them} as a {.code pkml} source to persist across a reload."
+    "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
+    "i" = "A source of type {.code programmatic} is a {.cls DataSet} added in R. Its data exists only in the R session that added it, until {.fn saveProject} saves it to a PKML file. This R session does not have it.",
+    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedDataSource}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
   )
 }
 
