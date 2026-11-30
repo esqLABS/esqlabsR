@@ -457,3 +457,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 13:57: The warning for a programmatic observed-data source with no data in the session says in plain words that the source is skipped, why, and how to bring its data back. (#1368)
 - 2026-11-30 14:05: The loadObservedData() help, the observed-data article and NEWS describe a skipped programmatic source in plain words, matching its warning. (#1368)
 - 2026-11-30 14:17: addObservedData() no longer prints a message when it adds a DataSet; every change, not only a DataSet, is kept only once saveProject() runs. (#1368)
+- 2026-11-30 14:30: addPopulation() no longer prints a message when it adds a Population object, and the tests no longer wrap the add functions that print nothing in suppressMessages(). (#1368)

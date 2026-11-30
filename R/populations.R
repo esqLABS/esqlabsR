@@ -650,10 +650,6 @@ addPopulation <- function(
   populations[[id]] <- sentinel
   private$.setSection("populations", populations)
   private$.programmaticPopulations[[id]] <- population
-  cli::cli_inform(messages$populationProgrammaticAdded(
-    id,
-    hasPopulationsFolder = !is.null(self$paths$populationsFolder)
-  ))
   invisible(self)
 }
 
