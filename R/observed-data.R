@@ -264,13 +264,12 @@ print.ObservedDataSource <- function(x, ...) {
 #' Reads the observed-data sources from a [Project][loadProject()]
 #' and returns the corresponding [`ospsuite::DataSet`] objects. Source
 #' types: `excel` (via importer configuration), `pkml`, and
-#' `programmatic`. A `programmatic` declaration is a sentinel for a
-#' `DataSet` added at runtime with [addObservedDataSource()]; its data lives in
-#' the session until you save, and [saveProject()] writes it to `<id>.pkml`
-#' in the data folder and rewrites the entry as a `pkml` source. A
-#' `programmatic` sentinel read from disk with no matching in-session
-#' `DataSet` (a declaration written by hand, or a project opened before it was
-#' ever saved) resolves to nothing, and the load warns you, naming its id.
+#' `programmatic`. A `programmatic` source is a `DataSet` added in R with
+#' [addObservedDataSource()]. Its data exists only in the R session that
+#' added it, until [saveProject()] saves it to `<id>.pkml` in the data folder
+#' and turns the entry into a `pkml` source. A `programmatic` source whose
+#' `DataSet` this R session does not have (for example one written into a
+#' definition file by hand) is skipped, and the load warns you, naming its id.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
