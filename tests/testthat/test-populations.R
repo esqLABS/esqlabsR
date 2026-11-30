@@ -789,7 +789,7 @@ test_that(".validatePopulations flags an unrecognized type", {
 test_that("addPopulation stores an injected Population and writes a programmatic sentinel", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
 
   entry <- project$definitions$populations[["injected"]]
   expect_s3_class(entry, "PopulationSource")
@@ -838,7 +838,7 @@ test_that("addPopulation still requires numberOfIndividuals for a demographics s
 test_that("removePopulation drops the injected object from the runtime store", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   suppressWarnings(removePopulation(project, "injected"))
   expect_null(project$getProgrammaticPopulation("injected"))
   expect_false("injected" %in% names(project$definitions$populations))
@@ -868,7 +868,7 @@ test_that(".populationCsvFileName keeps the case of the file on disk", {
 test_that("saveProject freezes an injected Population to CSV and rewrites the entry", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   suppressMessages(saveProject(project))
 
   csvPath <- file.path(project$paths$populationsFolder, "injected.csv")
@@ -908,7 +908,7 @@ test_that("saveProject aborts freezing an injected Population without a populati
   project <- testProject()
   project$paths$populationsFolder <- NULL
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   expect_snapshot(saveProject(project), error = TRUE)
 })
 
@@ -924,7 +924,7 @@ test_that("saveProject aborts when a frozen population CSV would collide with an
   .setSection(project, "populations", populations)
 
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   expect_snapshot(saveProject(project), error = TRUE)
 })
 

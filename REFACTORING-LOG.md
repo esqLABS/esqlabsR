@@ -498,3 +498,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 14:17: addObservedData() no longer prints a message when it adds a DataSet; every change, not only a DataSet, is kept only once saveProject() runs. (#1368)
 - 2026-11-30 14:18: The parent branch's removal of the message addObservedData() printed for a DataSet is merged in with loading selected sources. (#1370)
 - 2026-11-30 14:19: The parent branches' removal of the message printed when a DataSet is added is merged in under the observedDataSources names. (#1369)
+- 2026-11-30 14:30: addPopulation() no longer prints a message when it adds a Population object, and the tests no longer wrap the add functions that print nothing in suppressMessages(). (#1368)
+- 2026-11-30 14:30: The parent branch's removal of the population message and of the suppressMessages() wrappers is merged in with loading selected sources, including the wrappers in the tests of loading selected sources. (#1370)
+- 2026-11-30 14:32: The parent branches' removal of the population message and of the suppressMessages() wrappers is merged in under the observedDataSources names. (#1369)

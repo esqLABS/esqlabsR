@@ -1359,7 +1359,7 @@ test_that("removeObservedDataSource warns when a dataCombined still references i
   # The source id differs from the DataSet name, so only the name can match.
   ds <- ospsuite::DataSet$new(name = "MyObs")
   ds$setValues(c(1, 2, 3), c(10, 20, 30))
-  suppressMessages(addObservedDataSource(project, ds, id = "pilot"))
+  addObservedDataSource(project, ds, id = "pilot")
   addDataCombined(
     project,
     id = "dc1",
