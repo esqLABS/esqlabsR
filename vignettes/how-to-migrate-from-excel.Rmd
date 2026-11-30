@@ -137,7 +137,7 @@ When `excel_in_sync` is `FALSE`, `status$details` describes the difference, and 
 
 * **A scenario's `solverSettings` is JSON only.** The scenario sheet has no solver-settings columns, so a scenario carrying a `solverSettings` block cannot be written to a workbook. `exportProjectToExcel()` warns and names those scenarios, and `projectStatus()` reports the project as out of sync with its workbooks for as long as the block is there. The project-wide `defaultSolverSettings` do travel: `exportProjectToExcel()` writes them to a `DefaultSolverSettings` sheet of `Project.xlsx`, and `importProjectFromExcel()` reads them back. A converted project has none until you set them.
 
-* **Keep the `esqlabsR5/` folder until you trust the new project.** It holds the workbooks exactly as esqlabsR 5 used them, including the sheets the conversion did not carry over.
+* **Keep the `esqlabsR5/` folder until you trust the new project.** It holds the workbooks exactly as esqlabsR 5 used them, including the sheets the conversion did not carry over. If the project's `configurationsFolder` is the project folder itself (`.`), each `importProjectFromExcel()` warns that the workbooks in `esqlabsR5/` were not read; the warning stops once you move `esqlabsR5/` out of the project.
 
 ## Where to go next
 
