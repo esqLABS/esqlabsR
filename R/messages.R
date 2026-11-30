@@ -2206,21 +2206,6 @@ messages$observedDataAddFileCollision <- function(file) {
   )
 }
 
-messages$populationProgrammaticAdded <- function(
-  id,
-  hasPopulationsFolder = TRUE
-) {
-  saveNote <- if (hasPopulationsFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(id, '.csv')}} under the populations folder, so it survives a reload."
-  } else {
-    "Declare a {.field populationsFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a CSV file there so it survives a reload, and aborts if no populations folder is declared."
-  }
-  cliBullets(
-    "i" = "Added programmatic population {.val {id}}. It lives in this session until you save.",
-    "i" = saveNote
-  )
-}
-
 messages$populationProgrammaticUnresolved <- function(id, scenarioName) {
   cliBullets(
     "x" = "Population {.val {id}} referenced by scenario {.val {scenarioName}} was injected in a previous session and holds no data now.",
