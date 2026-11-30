@@ -101,14 +101,6 @@
       ! observed-data source "prog_ds" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addObservedData with a DataSet reads no other source's file
-
-    Code
-      addObservedData(project, ospsuite::DataSet$new(name = "Scratch measurement"))
-    Message
-      i Added the <DataSet> "Scratch measurement" as observed-data source "scratch_measurement". It lives in this session until you save.
-      i Declare a dataFolder in `filePaths` before saving: `saveProject()` writes it to a PKML file there so it survives a reload, and aborts if no data folder is declared.
-
 # addObservedData checks a DataSet name against the names already loaded
 
     Code
@@ -310,14 +302,7 @@
       addObservedData(project, c(list(id = "group_b_entry"), groupB))
       addObservedData(project, groupB)
       addObservedData(project, ospsuite::DataSet$new(name = "Scratch measurement"))
-    Message
-      i Added the <DataSet> "Scratch measurement" as observed-data source "scratch_measurement". It lives in this session until you save.
-      i On `saveProject()` it is written to 'scratch_measurement.pkml' under the data folder, so it survives a reload.
-    Code
       addObservedData(project, ospsuite::DataSet$new(name = "Pilot measurement"), id = "pilot")
-    Message
-      i Added the <DataSet> "Pilot measurement" as observed-data source "pilot". It lives in this session until you save.
-      i On `saveProject()` it is written to 'pilot.pkml' under the data folder, so it survives a reload.
 
 # an id you give warns once when it is canonicalized, a taken one never
 

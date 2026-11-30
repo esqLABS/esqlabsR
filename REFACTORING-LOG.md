@@ -474,3 +474,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 13:58: The parent branch's reworded warning for a programmatic observed-data source with no data is merged in with loading selected sources. (#1370)
 - 2026-11-30 14:05: The loadObservedData() help, the observed-data article and NEWS describe a skipped programmatic source in plain words, matching its warning. (#1368)
 - 2026-11-30 14:06: The parent branch's plain description of a skipped programmatic source is merged in with loading selected sources. (#1370)
+- 2026-11-30 14:17: addObservedData() no longer prints a message when it adds a DataSet; every change, not only a DataSet, is kept only once saveProject() runs. (#1368)
+- 2026-11-30 14:18: The parent branch's removal of the message addObservedData() printed for a DataSet is merged in with loading selected sources. (#1370)
