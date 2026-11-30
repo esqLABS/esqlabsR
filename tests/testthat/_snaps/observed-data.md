@@ -170,6 +170,16 @@
     Condition
       Error in `loadObservedData()`:
       ! `sources` must be a character vector with no NA or empty element.
+    Code
+      loadObservedData(project, sources = 1L)
+    Condition
+      Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
+    Code
+      loadObservedData(project, sources = "")
+    Condition
+      Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
 
 # loadObservedData canonicalizes a source id as removeObservedData does
 
@@ -179,6 +189,19 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Laskin IV" -> "laskin_iv"
+
+# loadObservedData aborts on two spellings of one source id
+
+    Code
+      loadObservedData(project, sources = c("Laskin_IV", "laskin_iv"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin_IV" -> "laskin_iv"
+      Error in `.canonicalizeId()`:
+      ! Ids collide after canonicalization:
+      x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
 # loadObservedData warns only about a selected programmatic source with no data
 
@@ -194,7 +217,15 @@
 # a warning about selected sources leaves the warning of a full load
 
     Code
-      result <- loadObservedData(project)
+      selected <- loadObservedData(project, sources = "lost_cohort_a")
+    Condition
+      Warning:
+      ! No data found for observed-data source "lost_cohort_a", so it is skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet> again with `addObservedData()`, then save the project with `saveProject()` to keep its data in a PKML file.
+      This warning is displayed once per session.
+    Code
+      full <- loadObservedData(project)
     Condition
       Warning:
       ! No data found for observed-data sources "lost_cohort_a" and "lost_cohort_b", so they are skipped.

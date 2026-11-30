@@ -649,11 +649,14 @@ test_that("loadObservedData rejects sources that are not source ids", {
   project <- testProject()
   expect_snapshot(error = TRUE, {
     loadObservedData(project, sources = NA_character_)
+    loadObservedData(project, sources = 1L)
+    loadObservedData(project, sources = "")
   })
 })
 
-test_that("loadObservedData canonicalizes a source id as removeObservedData does", {
-  project <- testProject()
+# Declare a `pkml` source `laskin_iv` whose file holds the data set of
+# digitizedPlasmaDataSet().
+.addLaskinIvSource <- function(project) {
   ospsuite::saveDataSetToPKML(
     digitizedPlasmaDataSet(),
     file.path(project$paths$dataFolder, "laskin_1982_iv.pkml")
@@ -663,16 +666,37 @@ test_that("loadObservedData canonicalizes a source id as removeObservedData does
     list(type = "pkml", file = "laskin_1982_iv.pkml"),
     id = "laskin_iv"
   )
-  expected <- ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
+}
+
+test_that("loadObservedData canonicalizes a source id as removeObservedData does", {
+  project <- testProject()
+  .addLaskinIvSource(project)
 
   expect_snapshot(result <- loadObservedData(project, sources = "Laskin IV"))
-  expect_equal(ospsuite::dataSetToDataFrame(result), expected)
-  # A source named twice is loaded once.
   expect_equal(
-    ospsuite::dataSetToDataFrame(
-      loadObservedData(project, sources = c("laskin_iv", "laskin_iv"))
-    ),
-    expected
+    ospsuite::dataSetToDataFrame(result),
+    ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
+  )
+})
+
+test_that("a source named twice is loaded once", {
+  project <- testProject()
+  .addLaskinIvSource(project)
+
+  result <- loadObservedData(project, sources = c("laskin_iv", "laskin_iv"))
+  expect_equal(
+    ospsuite::dataSetToDataFrame(result),
+    ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
+  )
+})
+
+test_that("loadObservedData aborts on two spellings of one source id", {
+  project <- testProject()
+  .addLaskinIvSource(project)
+
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project, sources = c("Laskin_IV", "laskin_iv"))
   )
 })
 
@@ -699,40 +723,54 @@ test_that("loadObservedData returns selected sources in the order the project de
 })
 
 test_that("loadObservedData of selected sources leaves the data-set names alone", {
+  # Adding a source clears the data-set names found so far. This source's file
+  # was never exported: had the selected load filled the names with those of
+  # its subset, getObservedDataNames() would return them instead of aborting on
+  # the missing file.
   project <- testProject()
-  seam <- .projectSeam(project)
-  # Adding a source clears the data-set names found so far.
   addObservedData(project, list(type = "pkml", file = "cohort_b_export.pkml"))
-  expect_null(seam$.observedDataNamesCache)
   loadObservedData(project, sources = "aciclovir_timevaluesdata")
-  expect_null(seam$.observedDataNamesCache)
+  expect_error(
+    getObservedDataNames(project),
+    "source file not found: .*cohort_b_export\\.pkml"
+  )
 
+  # After a full load has found the names, the PKML file is removed: had the
+  # selected load cleared the names, getObservedDataNames() would abort on the
+  # missing file, and had it replaced them, "Digitized plasma" would be gone.
   project <- testProject()
-  seam <- .projectSeam(project)
-  addObservedData(project, digitizedPlasmaDataSet())
+  pkmlPath <- .addDigitizedPkmlSource(project)
   allNames <- getObservedDataNames(project)
   expect_identical(allNames, c(testObservedDataId, "Digitized plasma"))
-  # A full load caches the names read from files.
-  expect_identical(seam$.observedDataNamesCache, testObservedDataId)
-  loadObservedData(project, sources = "digitized_plasma")
-  expect_identical(seam$.observedDataNamesCache, testObservedDataId)
+  unlink(pkmlPath)
+  loadObservedData(project, sources = "aciclovir_timevaluesdata")
   expect_identical(getObservedDataNames(project), allNames)
 })
 
-test_that("loadObservedData warns only about a selected programmatic source with no data", {
-  project <- testProject()
-  addObservedData(project, digitizedPlasmaDataSet())
-  addObservedData(
-    project,
-    ospsuite::DataSet$new(name = "Lost cohort")
+# A project read from a project file that declares a `programmatic` source for
+# each of `ids`. The file holds no data for them, so this R session has no
+# DataSet for any of them, as after opening a project whose definition file was
+# written by hand.
+.projectWithLostSources <- function(ids, envir = parent.frame()) {
+  projectFile <- withr::local_tempfile(fileext = ".json", .local_envir = envir)
+  jsonlite::write_json(
+    list(
+      schemaVersion = "2.0",
+      filePaths = list(dataFolder = "."),
+      outputPaths = structure(list(), names = character(0)),
+      scenarios = list(),
+      observedData = lapply(ids, \(id) list(id = id, type = "programmatic"))
+    ),
+    projectFile,
+    auto_unbox = TRUE,
+    null = "null"
   )
-  # A reload loses the DataSet of a source that was never saved.
-  seam <- .projectSeam(project)
-  seam$.programmaticDataSets[["lost_cohort"]] <- NULL
-  rlang::reset_warning_verbosity(paste0(
-    "esqlabsR_observed_data_unresolved_programmatic_",
-    .projectWarningKey(project)
-  ))
+  loadProject(projectFile)
+}
+
+test_that("loadObservedData warns only about a selected programmatic source with no data", {
+  project <- .projectWithLostSources("lost_cohort")
+  addObservedData(project, digitizedPlasmaDataSet())
 
   expect_no_warning(
     result <- loadObservedData(project, sources = "digitized_plasma")
@@ -747,29 +785,14 @@ test_that("loadObservedData warns only about a selected programmatic source with
 })
 
 test_that("a warning about selected sources leaves the warning of a full load", {
-  project <- testProject()
-  for (name in c("Lost cohort A", "Lost cohort B")) {
-    addObservedData(
-      project,
-      ospsuite::DataSet$new(name = name)
-    )
-  }
-  # A reload loses the DataSets of sources that were never saved.
-  seam <- .projectSeam(project)
-  seam$.programmaticDataSets <- list()
-  rlang::reset_warning_verbosity(paste0(
-    "esqlabsR_observed_data_unresolved_programmatic_",
-    .projectWarningKey(project)
-  ))
+  project <- .projectWithLostSources(c("lost_cohort_a", "lost_cohort_b"))
 
-  expect_warning(
-    loadObservedData(project, sources = "lost_cohort_a"),
-    "lost_cohort_a"
-  )
-  # The full load, as createDataCombined() runs it, still names every source
-  # that resolved to no data.
-  expect_snapshot(result <- loadObservedData(project))
-  expect_named(result, testObservedDataId)
+  # The selected load names only the source it selects. The full load, as
+  # createDataCombined() runs it, still names every source with no data.
+  expect_snapshot({
+    selected <- loadObservedData(project, sources = "lost_cohort_a")
+    full <- loadObservedData(project)
+  })
 })
 
 test_that("addObservedData overwrite = TRUE replaces a config entry in place", {
