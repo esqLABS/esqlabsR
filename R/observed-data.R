@@ -262,14 +262,7 @@ print.ObservedDataSource <- function(x, ...) {
 #'
 #' @description
 #' Reads the observed-data sources from a [Project][loadProject()]
-#' and returns the corresponding [`ospsuite::DataSet`] objects. Source
-#' types: `excel` (via importer configuration), `pkml`, and
-#' `programmatic`. A `programmatic` source is a `DataSet` added in R with
-#' [addObservedDataSource()]. Its data exists only in the R session that
-#' added it, until [saveProject()] saves it to `<id>.pkml` in the data folder
-#' and turns the entry into a `pkml` source. A `programmatic` source whose
-#' `DataSet` this R session does not have (for example one written into a
-#' definition file by hand) is skipped, and the load warns you, naming its id.
+#' and returns the corresponding [`ospsuite::DataSet`] objects. See `Project$definitions$observedDataSources` for the list of dedfined data sources.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -501,56 +494,31 @@ getObservedDataNames <- function(project) {
 #'
 #' @description
 #' Adds one observed-data source. `entry` is either an [`ospsuite::DataSet`]
-#' built in the session, or a list naming the file the data is read from:
+#' object, or a list naming the file the data is read from:
 #'
 #' | `type` | required fields | optional fields |
 #' | --- | --- | --- |
 #' | `"excel"` | `file`, `importerConfiguration`, `sheets` | `id` |
 #' | `"pkml"` | `file` | `id` |
 #'
-#' Paths are relative to the project's data folder: `"observed.xlsx"`, not
-#' `"Data/observed.xlsx"`.
+#' Paths are relative to the project's data folder.
 #'
-#' Every source has an id: it names the source's definition file and is what
-#' [removeObservedDataSource()] takes. The id is the `id` argument, else the `id`
-#' field of a list `entry`, else it is taken from the source: the `file` name
-#' without its extension, or the name of the `DataSet`. Like every other
-#' definition id, it is lowercased and made a safe file name, so
-#' `"Laskin 1982.xlsx"` gives the id `laskin_1982`. An id you give warns when
-#' that changes it. The source stores its id, so
-#' `project$definitions$observedDataSources[[id]]` reads it. An `excel` or `pkml`
-#' source read that way, changed and passed back with `overwrite = TRUE`
-#' replaces itself. To replace a `DataSet` added in the session, pass the new
-#' `DataSet` itself with the same `id` and `overwrite = TRUE`. A `dataCombined`
-#' entry refers to the name of a data set inside the source, not to this id.
+#' Every source has an id, given with the `id` argument, OR as `id`
+#' field of a list `entry`, OR it is taken from the source: the `file` name
+#' without its extension, or the name of the `DataSet` object.
 #'
 #' @details
 #' A `DataSet` is stored as a `type = "programmatic"` source, and its data
 #' stays in the R session until [saveProject()] writes it to `<id>.pkml` in the
-#' data folder. Saving therefore needs a data folder. From then on it is a
-#' `pkml` source with the same id, and the `DataSet` keeps its own name inside
-#' that file.
-#'
-#' Two files with the same name, such as `data.xlsx` and `data.pkml`, give the
-#' same id, so the second is refused. Give it another `id`.
-#'
-#' Adding a `DataSet` reads no source. Its name is refused at once when
-#' another source of the project already has it, for example a `DataSet`
-#' added or saved earlier, also with `overwrite = TRUE`. The name of the
-#' `DataSet` that `overwrite = TRUE` replaces is free for its replacement. A
-#' clash with a data set inside an Excel or PKML source that has not been
-#' loaded yet stops the next [loadObservedData()] with an error naming the
-#' duplicate. Then remove the
-#' `DataSet`'s source with [removeObservedDataSource()], rename the `DataSet`, and
-#' add it again.
+#' data folder.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
 #'   type's fields (see the table above).
-#' @param id Character scalar, the id of the new source. `NULL` (default) uses
+#' @param id Character, the id of the new source. `NULL` (default) uses
 #'   the `id` field of a list `entry`, or else takes the id from the source (see
 #'   Description).
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
+#' @param overwrite Logical. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
 #'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
 #'   replace one kind with the other, remove the existing source with
@@ -731,30 +699,13 @@ addObservedDataSource <- function(project, entry, id = NULL, overwrite = FALSE) 
 
 #' Remove one or more observed-data sources from a Project
 #'
-#' Removes by the source's id, the `id` field of each entry in
-#' `project$definitions$observedDataSources` (also the names of that list). Accepts a
+#' Removes by the source's id. Accepts a
 #' vector of ids and removes them all at once; [saveProject()] then deletes
 #' their definition files. Warns and skips any id with no matching entry.
 #'
-#' Unlike the other authoring functions, `addObservedDataSource()` is not
-#' vectorized over ids: its second argument is a `DataSet` or a configuration
-#' list, not an id, so it adds a single source per call. Add several sources
-#' with several calls.
-#'
-#' @details
-#' A `dataCombined` entry refers to a data set by its name, not by the id of its
-#' source. When some `dataCombined` entry refers to a data set,
-#' `removeObservedDataSource()` reads the removed source to learn the names of its
-#' data sets, and warns for each `dataCombined` that still refers to one of
-#' them. A source that cannot be read (a missing file, for example) is removed
-#' without this warning; [createDataCombined()] reports the reference that no
-#' longer resolves when it builds that `DataCombined`.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of ids. Like every other definition id, each is
-#'   lowercased and made a safe file name before it is looked up, with a
-#'   warning when that changes it, so `"Scratch measurement"` finds the source
-#'   `scratch_measurement`.
+#' @param id Character vector of ids of data source definitions.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
@@ -764,9 +715,6 @@ removeObservedDataSource <- function(project, id) {
 }
 
 # Implementation behind `project$removeObservedDataSource()` / `removeObservedDataSource()`.
-# Every id is validated before anything changes, and the whole batch is applied
-# in a single in-memory update, as every other vectorized remove* does. Nothing
-# is written to disk; persist with saveProject().
 #
 # @keywords internal
 # @noRd

@@ -509,3 +509,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 18:48: The tests of loading selected observed-data sources check what their names say through public functions and a loaded project file, and cover more invalid and doubled source ids. (#1370)
 - 2026-11-30 18:57: The parent branch's test cleanup for observed data is merged in under the observedDataSources names. (#1369)
 - 2026-12-01 08:27: The observed-data tests check the earlier-layout guard with a custom definitions folder and say "source" instead of "declaration" in test names and comments. (#1369)
+- 2026-12-01 09:31: The help pages are regenerated from the shortened observed-data documentation. (#1368)
+- 2026-12-01 09:43: The regenerated observed-data help pages and the shortened documentation of the parent branch are merged in. (#1370)
+- 2026-12-01 09:46: The parent branch's shortened observed-data documentation is merged in under the observedDataSources names, and the help pages are regenerated. (#1369)
