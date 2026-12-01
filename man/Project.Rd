@@ -108,10 +108,7 @@ field group. Each section is one field: \code{outputPaths}, \code{scenarios},
 \code{applications}, \code{observedData}, \code{dataCombined}, \code{plots}, \code{plotGrids},
 \code{parameterIdentification}. Read a section with
 \code{project$definitions$scenarios} (returned as a printable, read-only
-named list keyed by id). An observed-data source is read by its id
-like any other definition
-(\code{project$definitions$observedData[["aciclovir_timevaluesdata"]]}),
-the id \code{\link[=removeObservedData]{removeObservedData()}} takes.
+named list keyed by id).
 The group is read-only from the handle: every assignment form aborts.
 The only sanctioned way to change a section is
 an authoring function (\code{\link[=addScenario]{addScenario()}} / \code{\link[=setScenario]{setScenario()}} /
