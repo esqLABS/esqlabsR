@@ -17,7 +17,7 @@ The \code{project} object, invisibly.
 \description{
 Removes by the source's id. Accepts a
 vector of ids and removes them all at once; \code{\link[=saveProject]{saveProject()}} then deletes
-their definition files. Warns and skips any id with no matching entry.
+their definition files.
 }
 \seealso{
 Other observedData:

@@ -574,7 +574,11 @@ test_that("an observedData id that is not canonical cannot be saved", {
   }
   before <- treeFiles()
 
-  expect_snapshot(saveProject(project), error = TRUE, transform = .redactTmpPath)
+  expect_snapshot(
+    saveProject(project),
+    error = TRUE,
+    transform = .redactTmpPath
+  )
   expect_identical(treeFiles(), before)
 })
 
