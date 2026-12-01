@@ -414,9 +414,9 @@ test_that("an observed-data source file without a usable id aborts", {
   }
 })
 
-# observedDataSources is keyed like every other section: the stored id must agree with
-# the filename, or the next save files the declaration elsewhere and reconciles
-# the loaded file away.
+# observedDataSources is keyed like every other section: the stored id must
+# agree with the filename, or the next save files the source elsewhere and
+# reconciles the loaded file away.
 test_that("an observed-data source file whose id disagrees with its filename aborts", {
   project <- testProject()
   dir <- file.path(

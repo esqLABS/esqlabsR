@@ -1125,7 +1125,7 @@ test_that("removeObservedDataSource deletes the definition file on save", {
 
   suppressWarnings(removeObservedDataSource(project, id))
 
-  # In memory the declaration is gone; the definition file is deleted on save
+  # In memory the source is gone; the definition file is deleted on save
   # and a fresh load no longer sees it.
   expect_length(project$definitions$observedDataSources, 0L)
   saveProject(project)
@@ -1333,9 +1333,9 @@ test_that("a source read from the project and passed back replaces itself", {
 
 test_that("addObservedDataSource rejects an id that is not a single non-empty string", {
   project <- testProject()
-  # An id names the declaration's file and is its remove handle, so a blank, NA,
-  # or non-string one is a mistake to report, not a value to quietly ignore in
-  # favor of the file name.
+  # An id names the source's definition file and is its remove handle, so a
+  # blank, NA, or non-string one is a mistake to report, not a value to quietly
+  # ignore in favor of the file name.
   laskin <- list(type = "pkml", file = "laskin_iv.pkml")
   scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
   expect_snapshot(error = TRUE, {
@@ -1955,7 +1955,7 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
 
 # Print method ----
 
-test_that("print.ObservedDataSource renders the source declaration", {
+test_that("print.ObservedDataSource renders the source", {
   project <- testProject()
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()
@@ -1964,7 +1964,7 @@ test_that("print.ObservedDataSource renders the source declaration", {
 
 # Printing the section lists the ids the authoring functions take (#1281).
 
-test_that("printing the observedDataSources section lists the declaration ids", {
+test_that("printing the observedDataSources section lists the source ids", {
   project <- testProject()
   addObservedDataSource(
     project,
@@ -1994,6 +1994,24 @@ test_that("loading a project that keeps its sources in the earlier folder aborts
   )
 
   expect_snapshot(loadProject(file.path(dir, "Project.json")), error = TRUE)
+})
+
+# The earlier folder is looked for in the folder `definitionsFolder` names, and
+# the message names that folder.
+test_that("loading a project with a custom definitions folder finds the earlier folder in it and aborts", {
+  dir <- .copyTestProjectDir()
+  definitionsDir <- file.path(dir, "defs")
+  file.rename(file.path(dir, "definitions"), definitionsDir)
+  file.rename(
+    file.path(definitionsDir, "observed-data-sources"),
+    file.path(definitionsDir, earlierFolder)
+  )
+  path <- file.path(dir, "Project.json")
+  container <- jsonlite::read_json(path)
+  container$definitionsFolder <- "defs"
+  jsonlite::write_json(container, path, auto_unbox = TRUE, null = "null")
+
+  expect_snapshot(loadProject(path), error = TRUE)
 })
 
 test_that("loading a Project.json with the earlier observed-data key aborts", {

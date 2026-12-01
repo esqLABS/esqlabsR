@@ -513,7 +513,7 @@
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
       i Pass another `id`.
 
-# print.ObservedDataSource renders the source declaration
+# print.ObservedDataSource renders the source
 
     Code
       print(project$definitions$observedDataSources[[1]])
@@ -525,7 +525,7 @@
         * Importer Configuration: esqlabs_dataImporter_configuration.xml
         * Sheets: Laskin 1982.Group A
 
-# printing the observedDataSources section lists the declaration ids
+# printing the observedDataSources section lists the source ids
 
     Code
       print(project$definitions$observedDataSources)
@@ -543,6 +543,16 @@
       Error:
       ! 'Project.json' was saved by an earlier development version of esqlabsR, which used other names for observed-data sources.
       x The project's 'definitions' folder has the subfolder 'observed-data'.
+      i Rename the subfolder to 'observed-data-sources'.
+
+# loading a project with a custom definitions folder finds the earlier folder in it and aborts
+
+    Code
+      loadProject(path)
+    Condition
+      Error:
+      ! 'Project.json' was saved by an earlier development version of esqlabsR, which used other names for observed-data sources.
+      x The project's 'defs' folder has the subfolder 'observed-data'.
       i Rename the subfolder to 'observed-data-sources'.
 
 # loading a Project.json with the earlier observed-data key aborts

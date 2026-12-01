@@ -597,7 +597,7 @@ test_that("Excel round-trip preserves the filePaths/excel container split", {
   )
 
   # The live folders stay in filePaths, joined by the experimental-data workbook
-  # the export derives from the observed-data declaration; the Excel-bridge
+  # the export derives from the observed-data source; the Excel-bridge
   # sheet names re-split back into the excel block (not leaking into filePaths).
   expect_named(
     reimported$rawFilePaths(),
@@ -672,7 +672,7 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
     silent = TRUE
   ))
   expect_length(reimported$definitions$observedDataSources, 1L)
-  # The declaration is back, so the PI task's output mappings resolve against a
+  # The source is back, so the PI task's output mappings resolve against a
   # data set that exists instead of dangling.
   expect_identical(
     validateProject(reimported)$crossReferences$critical_errors,
@@ -684,7 +684,7 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
 # declaring several observed-data sources cannot state them all. The first
 # `excel` source is written and the rest are named in a warning, rather than one
 # of several being picked silently.
-test_that("exporting several observed-data declarations writes one and names the rest", {
+test_that("exporting several observed-data sources writes one and names the rest", {
   project <- exampleProject()
   addObservedDataSource(
     project,
@@ -719,7 +719,7 @@ test_that("an Excel-imported project's own workbook names survive the export", {
     outputDir = withr::local_tempdir(),
     silent = TRUE
   )))
-  # A second declaration whose file differs from the one the container names:
+  # A second source whose file differs from the one the container names:
   # without the container-wins rule the export would write this one instead.
   addObservedDataSource(
     project,
@@ -1731,7 +1731,7 @@ test_that(".parseExcelObservedData keeps a subfolder path rather than truncating
   result <- .parseExcelObservedData(list(), prop, work)
   entry <- result$observedDataSources[[1]]
   expect_identical(entry$file, "Sub/Values.xlsx")
-  # The declaration states its own canonicalized id, so the section is keyed and
+  # The source states its own canonicalized id, so the section is keyed and
   # the definition file is `values.json` rather than `Values.xlsx.json`.
   expect_identical(names(result$observedDataSources), "values")
   expect_identical(entry$id, "values")
@@ -4121,10 +4121,10 @@ test_that("a legacy parameter-identification Units cell is carried through", {
   )
 })
 
-# #1213 item 17: the imported observed-data declaration states its own `id`, the
+# #1213 item 17: the imported observed-data source states its own `id`, the
 # canonicalized basename of the data file without its extension, the id the
 # authoring functions would give it. The definition file is named after that id.
-test_that("the imported observed-data declaration carries a canonicalized id", {
+test_that("the imported observed-data source carries a canonicalized id", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
   entry <- imported$project$definitions$observedDataSources[[1]]
 
