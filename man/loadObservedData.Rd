@@ -25,14 +25,7 @@ or \code{NULL}.
 }
 \description{
 Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
-and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. Source
-types: \code{excel} (via importer configuration), \code{pkml}, and
-\code{programmatic}. A \code{programmatic} source is a \code{DataSet} added in R with
-\code{\link[=addObservedData]{addObservedData()}}. Its data exists only in the R session that added it,
-until \code{\link[=saveProject]{saveProject()}} saves it to \verb{<id>.pkml} in the data folder and turns
-the entry into a \code{pkml} source. A \code{programmatic} source whose \code{DataSet} this
-R session does not have (for example one written into a definition file by
-hand) is skipped, and the load warns you, naming its id.
+and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of dedfined data sources.
 }
 \examples{
 \dontrun{

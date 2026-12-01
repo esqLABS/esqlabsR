@@ -483,3 +483,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 18:27: The observed-data tests drop duplicate checks, check more where they were weak, and reach a failed save and a non-canonical id through saveProject() instead of internal helpers. (#1368)
 - 2026-11-30 18:39: The parent branch's cleanup of the observed-data tests is merged in with loading selected sources. (#1370)
 - 2026-11-30 18:48: The tests of loading selected observed-data sources check what their names say through public functions and a loaded project file, and cover more invalid and doubled source ids. (#1370)
+- 2026-12-01 09:31: The help pages are regenerated from the shortened observed-data documentation. (#1368)
+- 2026-12-01 09:43: The regenerated observed-data help pages and the shortened documentation of the parent branch are merged in. (#1370)
