@@ -18,7 +18,7 @@ return, for every source of the project.
 }
 \seealso{
 Other observedData:
-\code{\link[=addObservedData]{addObservedData()}},
-\code{\link[=removeObservedData]{removeObservedData()}}
+\code{\link[=addObservedDataSource]{addObservedDataSource()}},
+\code{\link[=removeObservedDataSource]{removeObservedDataSource()}}
 }
 \concept{observedData}

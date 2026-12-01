@@ -597,7 +597,7 @@ test_that("Excel round-trip preserves the filePaths/excel container split", {
   )
 
   # The live folders stay in filePaths, joined by the experimental-data workbook
-  # the export derives from the observed-data declaration; the Excel-bridge
+  # the export derives from the observed-data source; the Excel-bridge
   # sheet names re-split back into the excel block (not leaking into filePaths).
   expect_named(
     reimported$rawFilePaths(),
@@ -671,8 +671,8 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
     outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
-  expect_length(reimported$definitions$observedData, 1L)
-  # The declaration is back, so the PI task's output mappings resolve against a
+  expect_length(reimported$definitions$observedDataSources, 1L)
+  # The source is back, so the PI task's output mappings resolve against a
   # data set that exists instead of dangling.
   expect_identical(
     validateProject(reimported)$crossReferences$critical_errors,
@@ -684,9 +684,9 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
 # declaring several observed-data sources cannot state them all. The first
 # `excel` source is written and the rest are named in a warning, rather than one
 # of several being picked silently.
-test_that("exporting several observed-data declarations writes one and names the rest", {
+test_that("exporting several observed-data sources writes one and names the rest", {
   project <- exampleProject()
-  addObservedData(
+  addObservedDataSource(
     project,
     list(
       type = "excel",
@@ -719,9 +719,9 @@ test_that("an Excel-imported project's own workbook names survive the export", {
     outputDir = withr::local_tempdir(),
     silent = TRUE
   )))
-  # A second declaration whose file differs from the one the container names:
+  # A second source whose file differs from the one the container names:
   # without the container-wins rule the export would write this one instead.
-  addObservedData(
+  addObservedDataSource(
     project,
     list(
       type = "excel",
@@ -1729,11 +1729,11 @@ test_that(".parseExcelObservedData keeps a subfolder path rather than truncating
     switch(name, dataFile = "Sub/Values.xlsx", dataFolder = "Data", NULL)
   }
   result <- .parseExcelObservedData(list(), prop, work)
-  entry <- result$observedData[[1]]
+  entry <- result$observedDataSources[[1]]
   expect_identical(entry$file, "Sub/Values.xlsx")
-  # The declaration states its own canonicalized id, so the section is keyed and
+  # The source states its own canonicalized id, so the section is keyed and
   # the definition file is `values.json` rather than `Values.xlsx.json`.
-  expect_identical(names(result$observedData), "values")
+  expect_identical(names(result$observedDataSources), "values")
   expect_identical(entry$id, "values")
 })
 
@@ -1750,8 +1750,8 @@ test_that("the Excel import reifies the configured data file as observed data", 
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_length(project$definitions$observedData, 1L)
-  entry <- .unwrapDefinitionList(project$definitions$observedData)[[1]]
+  expect_length(project$definitions$observedDataSources, 1L)
+  entry <- .unwrapDefinitionList(project$definitions$observedDataSources)[[1]]
   expect_identical(entry$type, "excel")
   expect_identical(entry$file, "TestProject_TimeValuesData.xlsx")
   expect_identical(
@@ -1776,7 +1776,7 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
     ),
     "was not found"
   )
-  expect_null(result$observedData)
+  expect_null(result$observedDataSources)
 })
 
 # An absolute `dataFolder` pointing at a synced drive is common in real 5.x
@@ -1799,7 +1799,7 @@ test_that(".parseExcelObservedData warns and skips an out-of-project dataFolder"
       result <- .parseExcelObservedData(list(), prop, work),
       "points outside the project folder"
     )
-    expect_null(result$observedData)
+    expect_null(result$observedDataSources)
   }
 
   # The path is absolute by definition here, so echoing it would put the user's
@@ -1835,8 +1835,8 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
     )
   }
   expect_silent(result <- .parseExcelObservedData(list(), prop, work))
-  expect_named(result$observedData, "values")
-  expect_identical(result$observedData[[1]]$sheets, list("Sheet1"))
+  expect_named(result$observedDataSources, "values")
+  expect_identical(result$observedDataSources[[1]]$sheets, list("Sheet1"))
 })
 
 # A `dataFile` that climbs out of its `dataFolder` is the same situation one
@@ -1855,7 +1855,7 @@ test_that(".parseExcelObservedData warns and skips a dataFile outside dataFolder
     ),
     "dataFile.+points outside.+dataFolder"
   )
-  expect_null(result$observedData)
+  expect_null(result$observedDataSources)
 
   warning <- tryCatch(
     .parseExcelObservedData(
@@ -1892,7 +1892,7 @@ test_that("an absolute dataFolder no longer blocks the import", {
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_length(project$definitions$observedData, 0L)
+  expect_length(project$definitions$observedDataSources, 0L)
   expect_identical(
     jsonlite::fromJSON(jsonPath, simplifyVector = FALSE)$filePaths$dataFolder,
     shared
@@ -3127,7 +3127,7 @@ test_that("projectStatus() does not report false section drift after a dirty sav
   # emptied on-disk container no longer blinds the comparison into flagging
   # untouched sections.
   definitionSections <- c(
-    "observedData",
+    "observedDataSources",
     "outputPaths",
     "scenarios",
     "parameterSets",
@@ -3599,7 +3599,7 @@ test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file
   expect_silent(
     result <- .parseExcelObservedData(list(), prop, source, project)
   )
-  expect_named(result$observedData, "values")
+  expect_named(result$observedDataSources, "values")
 })
 
 # A `ParameterSets` / `Individual Parameter Sets` cell names sheets of its own
@@ -4121,21 +4121,25 @@ test_that("a legacy parameter-identification Units cell is carried through", {
   )
 })
 
-# #1213 item 17: the imported observed-data declaration states its own `id`, the
+# #1213 item 17: the imported observed-data source states its own `id`, the
 # canonicalized basename of the data file without its extension, the id the
 # authoring functions would give it. The definition file is named after that id.
-test_that("the imported observed-data declaration carries a canonicalized id", {
+test_that("the imported observed-data source carries a canonicalized id", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
-  entry <- imported$project$definitions$observedData[[1]]
+  entry <- imported$project$definitions$observedDataSources[[1]]
 
   expect_identical(entry$id, "testproject_timevaluesdata")
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(
+      imported$outputDir,
+      "definitions",
+      "observed-data-sources"
+    )),
     "testproject_timevaluesdata.json"
   )
   # And the section is keyed by that id.
   expect_identical(
-    names(imported$project$definitions$observedData),
+    names(imported$project$definitions$observedDataSources),
     "testproject_timevaluesdata"
   )
 })
@@ -4157,17 +4161,21 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
   imported <- importLegacyExcelProject(projectDir)
 
   expect_identical(
-    imported$project$definitions$observedData[[1]]$id,
+    imported$project$definitions$observedDataSources[[1]]$id,
     "my_data__v2"
   )
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(
+      imported$outputDir,
+      "definitions",
+      "observed-data-sources"
+    )),
     "my_data__v2.json"
   )
   # The stored `file` is untouched: it is a path the loader resolves under the
   # data folder, not an id.
   expect_identical(
-    imported$project$definitions$observedData[[1]]$file,
+    imported$project$definitions$observedDataSources[[1]]$file,
     "My Data, v2.xlsx"
   )
 })

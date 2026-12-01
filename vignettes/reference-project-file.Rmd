@@ -34,7 +34,7 @@ MyProject/
 │   ├── initial-conditions/
 │   ├── applications/
 │   ├── output-paths/
-│   ├── observed-data/
+│   ├── observed-data-sources/
 │   ├── data-combined/
 │   ├── plots/
 │   ├── plot-grids/
@@ -64,7 +64,7 @@ Twelve sections. Each is a folder under `definitions/` holding one JSON file per
 | `project$definitions$initialConditions` | `initial-conditions/` |
 | `project$definitions$applications` | `applications/` |
 | `project$definitions$outputPaths` | `output-paths/` |
-| `project$definitions$observedData` | `observed-data/` |
+| `project$definitions$observedDataSources` | `observed-data-sources/` |
 | `project$definitions$dataCombined` | `data-combined/` |
 | `project$definitions$plots` | `plots/` |
 | `project$definitions$plotGrids` | `plot-grids/` |

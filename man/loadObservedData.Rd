@@ -16,11 +16,11 @@ load, or \code{NULL} (default) to load every source. \code{character(0)} returns
 A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects: those of the
 \code{excel} and \code{pkml} sources in the order the project declares
 them, followed by the \code{DataSet}s added in this session with
-\code{\link[=addObservedData]{addObservedData()}}. Empty list when \code{observedData} definitions is empty., or \code{sources} is \code{character(0)}.
+\code{\link[=addObservedDataSource]{addObservedDataSource()}}. Empty list when the project has no observed-data
+sources, or \code{sources} is \code{character(0)}.
 }
 \description{
-Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
-and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of dedfined data sources.
+Load \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects from observed-data sources from a \link[=loadProject]{Project}. See \code{Project$definitions$observedDataSources} for the list of dedfined data sources.
 }
 \examples{
 \dontrun{

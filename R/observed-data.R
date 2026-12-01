@@ -1,16 +1,16 @@
 # Observed data: project-driven loader dispatch + section CRUD.
 #
-# Owns Project$observedData end-to-end. Called by:
+# Owns project$definitions$observedDataSources end-to-end. Called by:
 #   - users via loadObservedData(project) — the public dispatcher.
 #   - createDataCombined() internally to resolve observed sources.
-#   - validateProject() via .observedDataValidatorAdapter()
-#   - users via the public addObservedData / removeObservedData
+#   - validateProject() via .observedDataSourcesValidatorAdapter()
+#   - users via the public addObservedDataSource / removeObservedDataSource
 #     functions.
 #
 # The three declared source types in v2.0 Project.json are:
 #   - excel  : ospsuite::loadDataSetsFromExcel via importer config
 #   - pkml   : ospsuite::loadDataSetFromPKML
-#   - programmatic : DataSets added at runtime via addObservedData(project).
+#   - programmatic : DataSets added at runtime via addObservedDataSource(project).
 #                    The DataSet itself is not JSON-serializable, so it
 #                    is held on the Project's private slot
 #                    (.programmaticDataSets), keyed by its source id, and the
@@ -43,9 +43,9 @@ print.ObservedDataSource <- function(x, ...) {
 
 #' @keywords internal
 #' @noRd
-.observedDataValidatorAdapter <- function(project) {
+.observedDataSourcesValidatorAdapter <- function(project) {
   .validateObservedData(
-    project$definitions$observedData,
+    project$definitions$observedDataSources,
     project$paths$dataFolder
   )
 }
@@ -85,14 +85,14 @@ print.ObservedDataSource <- function(x, ...) {
   is.null(val) || length(val) == 0L
 }
 
-#' Validate the `observedData` section of a Project
+#' Validate the `observedDataSources` section of a Project
 #'
 #' Per-entry checks: `type` is set and is one of `excel`, `pkml`,
 #' `programmatic`; per-type required fields are present;
 #' referenced files exist on disk (warnings only — missing files do
 #' not block parsing).
 #'
-#' @param observedData List from `observedData` definitions.
+#' @param observedData List from `observedDataSources` definitions.
 #' @param dataFolder Resolved absolute path to the project's data
 #'   folder, or `NULL` when unset.
 #' @return validationResult.
@@ -102,7 +102,7 @@ print.ObservedDataSource <- function(x, ...) {
   result <- validationResult$new()
 
   if (is.null(observedData) || length(observedData) == 0) {
-    result$addWarning("Data", "No observedData defined")
+    result$addWarning("Data", "No observed-data sources defined")
     return(result)
   }
 
@@ -110,7 +110,7 @@ print.ObservedDataSource <- function(x, ...) {
 
   for (i in seq_along(observedData)) {
     entry <- observedData[[i]]
-    entryLabel <- paste0("observedData entry ", i)
+    entryLabel <- paste0("Observed-data source ", i)
 
     if (is.null(entry$type)) {
       result$addCriticalError(
@@ -205,8 +205,7 @@ print.ObservedDataSource <- function(x, ...) {
 #' Load observed data declared in a Project
 #'
 #' @description
-#' Reads the `observedData` declarations from a [Project][loadProject()]
-#' and returns the corresponding [`ospsuite::DataSet`] objects. See `Project$definitions$observedData` for the list of dedfined data sources.
+#' Load [`ospsuite::DataSet`] objects from observed-data sources from a [Project][loadProject()]. See `Project$definitions$observedDataSources` for the list of dedfined data sources.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -214,7 +213,8 @@ print.ObservedDataSource <- function(x, ...) {
 #' @returns A named list of [`ospsuite::DataSet`] objects: those of the
 #'   `excel` and `pkml` sources in the order the project declares
 #'   them, followed by the `DataSet`s added in this session with
-#'   [addObservedData()]. Empty list when `observedData` definitions is empty., or `sources` is `character(0)`.
+#'   [addObservedDataSource()]. Empty list when the project has no observed-data
+#'   sources, or `sources` is `character(0)`.
 #'
 #' @examples
 #' \dontrun{
@@ -240,12 +240,12 @@ loadObservedData <- function(project, sources = NULL) {
   if (!is.null(sources)) {
     .assertIdVector(sources, arg = "sources", allowEmpty = TRUE)
   }
-  observedData <- private$.getSection("observedData") %||% list()
+  observedData <- private$.getSection("observedDataSources") %||% list()
   sectionIds <- names(observedData) %||% character()
   selected <- seq_along(observedData)
   programmaticDataSets <- private$.programmaticDataSets
   if (!is.null(sources)) {
-    # Canonicalized and matched exactly, as `removeObservedData()` does.
+    # Canonicalized and matched exactly, as `removeObservedDataSource()` does.
     sources <- .canonicalizeId(sources)
     matched <- match(sources, sectionIds)
     unknown <- unique(sources[is.na(matched)])
@@ -425,9 +425,9 @@ getObservedDataNames <- function(project) {
   )
 }
 
-# Public CRUD: observedData ----
+# Public CRUD: observedDataSources ----
 
-#' Add observed data to a Project
+#' Add an observed-data source to a Project
 #'
 #' @description
 #' Adds one observed-data source. `entry` is either an [`ospsuite::DataSet`]
@@ -459,21 +459,26 @@ getObservedDataNames <- function(project) {
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
 #'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
 #'   replace one kind with the other, remove the existing source with
-#'   [removeObservedData()] first.
+#'   [removeObservedDataSource()] first.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
-addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
+addObservedDataSource <- function(
+  project,
+  entry,
+  id = NULL,
+  overwrite = FALSE
+) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$addObservedData(entry, id, overwrite)
+  project$addObservedDataSource(entry, id, overwrite)
 }
 
-# Implementation behind `project$addObservedData()` / `addObservedData()`.
+# Implementation behind `project$addObservedDataSource()` / `addObservedDataSource()`.
 # Reaches the runtime programmatic store and names cache through `private`.
 #
 # @keywords internal
 # @noRd
-.addObservedData_impl <- function(
+.addObservedDataSource_impl <- function(
   self,
   private,
   entry,
@@ -503,13 +508,13 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     # type, so an under-specified config entry is rejected at add time.
     .validateObservedDataEntry(
       entry,
-      length(self$definitions$observedData) + 1L,
+      length(self$definitions$observedDataSources) + 1L,
       call = .call
     )
   }
 
   id <- .resolveObservedDataId(entry, id, isDataSet, call = .call)
-  sources <- self$definitions$observedData
+  sources <- self$definitions$observedDataSources
   sectionIds <- names(sources) %||% character()
   .assertNoOverwriteClash(
     id,
@@ -520,7 +525,7 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
   )
   idx <- match(id, sectionIds)
   replacing <- !is.na(idx)
-  observedData <- private$.getSection("observedData")
+  observedData <- private$.getSection("observedDataSources")
 
   if (isDataSet) {
     # Only a programmatic source can be replaced by a DataSet: a file source
@@ -567,11 +572,11 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     } else {
       observedData <- c(observedData, list(sentinel))
     }
-    private$.setSection("observedData", observedData)
+    private$.setSection("observedDataSources", observedData)
     private$.programmaticDataSets[[id]] <- entry
-    # The observedData setter resets the names cache, so restore it after the
-    # write: adding a DataSet changes no file source. An unfilled cache stays
-    # unfilled: the next lookup reads every source.
+    # The observedDataSources setter resets the names cache, so restore it after
+    # the write: adding a DataSet changes no file source. An unfilled cache
+    # stays unfilled: the next lookup reads every source.
     private$.observedDataNamesCache <- namesCache
     return(invisible(self))
   }
@@ -589,8 +594,8 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
     cli::cli_abort(messages$observedDataNotReplaceableByEntry(id))
   }
   # The data-set names inside a config source are known only by reading it, so
-  # the observedData setter leaves the names cache unset, and the next lookup
-  # reads every source.
+  # the observedDataSources setter leaves the names cache unset, and the next
+  # lookup reads every source.
   record <- unclass(entry)
   record$id <- id
   if (replacing) {
@@ -598,11 +603,11 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
   } else {
     observedData <- c(observedData, list(record))
   }
-  private$.setSection("observedData", observedData)
+  private$.setSection("observedDataSources", observedData)
   invisible(self)
 }
 
-# The id a source added with `addObservedData()` is filed under. An id the
+# The id a source added with `addObservedDataSource()` is filed under. An id the
 # user typed (the `id` argument, else the `id` field of a list entry) is
 # canonicalized like every other definition id, with the standard warning when
 # that changes it. Without one, the id is taken from the source (the `file`
@@ -646,25 +651,25 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
-removeObservedData <- function(project, id) {
+removeObservedDataSource <- function(project, id) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$removeObservedData(id)
+  project$removeObservedDataSource(id)
 }
 
-# Implementation behind `project$removeObservedData()` / `removeObservedData()`.
+# Implementation behind `project$removeObservedDataSource()` / `removeObservedDataSource()`.
 #
 # @keywords internal
 # @noRd
-.removeObservedData_impl <- function(self, private, id, .call) {
+.removeObservedDataSource_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  observedData <- private$.getSection("observedData")
+  observedData <- private$.getSection("observedDataSources")
   sectionIds <- names(observedData) %||% character()
 
   missingIds <- setdiff(id, sectionIds)
   if (length(missingIds) > 0L) {
-    cli::cli_warn("observedData entry {.val {missingIds}} not found; no-op.")
+    cli::cli_warn("observed-data source {.val {missingIds}} not found; no-op.")
   }
   removedIds <- intersect(id, sectionIds)
   if (length(removedIds) == 0L) {
@@ -693,7 +698,7 @@ removeObservedData <- function(project, id) {
   # `pkml` while its DataSet is still held.
   storedIds <- intersect(removedIds, names(private$.programmaticDataSets))
   observedData[removedIds] <- NULL
-  private$.setSection("observedData", observedData)
+  private$.setSection("observedDataSources", observedData)
   for (storedId in storedIds) {
     private$.programmaticDataSets[[storedId]] <- NULL
   }
@@ -784,13 +789,13 @@ removeObservedData <- function(project, id) {
 # only the source knows, so answering means loading it. Reading an Excel or PKML
 # source is the same kind of filesystem access the section validators already
 # do. A load that fails returns `NULL`, since an unreadable source is the
-# observedData section's own finding rather than a dangling reference. `NULL`
+# observedDataSources section's own finding rather than a dangling reference. `NULL`
 # therefore means "unresolved", not "nothing defined".
 #
 # @keywords internal
 # @noRd
 .observedDataNamesForCrossReference <- function(project) {
-  declarations <- project$definitions$observedData %||% list()
+  declarations <- project$definitions$observedDataSources %||% list()
   if (length(declarations) == 0L) {
     return(character(0))
   }
@@ -947,7 +952,7 @@ removeObservedData <- function(project, id) {
   call = rlang::caller_env()
 ) {
   rlang::local_error_call(call)
-  observedData <- private$.getSection("observedData")
+  observedData <- private$.getSection("observedDataSources")
   sectionIds <- names(observedData) %||% character()
   toPersist <- which(
     vapply(
@@ -1009,8 +1014,8 @@ removeObservedData <- function(project, id) {
     )
   }
 
-  private$.setSection("observedData", observedData)
-  # `.setSection("observedData", ...)` already reset the names cache; the entries
+  private$.setSection("observedDataSources", observedData)
+  # `.setSection("observedDataSources", ...)` already reset the names cache; the entries
   # still resolve to the same DataSet names (now from PKML), so a rebuild on the
   # next read is correct. The runtime-store entries stay until the whole save
   # commits (dropped by the caller after the tree write succeeds), so a save that

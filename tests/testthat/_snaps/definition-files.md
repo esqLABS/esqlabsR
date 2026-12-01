@@ -99,15 +99,15 @@
       x id is "differentname" but the file is "populationscenario".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/scenarios/populationscenario.json'.
 
-# an observedData file without a usable id aborts
+# an observed-data source file without a usable id aborts
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
       Error in `.keyedTreeRecordId()`:
-      ! A definition file for kind observedData has no usable id.
+      ! A definition file for kind observedDataSources has no usable id.
       x id must be a single non-empty string (it names the definition and its file).
-      i Check '<project>/definitions/observed-data/cohort_b.json'.
+      i Check '<project>/definitions/observed-data-sources/cohort_b.json'.
 
 ---
 
@@ -115,19 +115,19 @@
       loadProject(project$info$projectFilePath)
     Condition
       Error in `.keyedTreeRecordId()`:
-      ! A definition file for kind observedData has no usable id.
+      ! A definition file for kind observedDataSources has no usable id.
       x id must be a single non-empty string (it names the definition and its file).
-      i Check '<project>/definitions/observed-data/cohort_b.json'.
+      i Check '<project>/definitions/observed-data-sources/cohort_b.json'.
 
-# an observedData file whose id disagrees with its filename aborts
+# an observed-data source file whose id disagrees with its filename aborts
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
       Error in `.keyedTreeRecordId()`:
-      ! A definition file for kind observedData has a stored id that disagrees with its filename.
+      ! A definition file for kind observedDataSources has a stored id that disagrees with its filename.
       x id is "elsewhere" but the file is "mismatch".json.
-      i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/observed-data/mismatch.json'.
+      i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/observed-data-sources/mismatch.json'.
 
 # a non-scalar scalar field fails load naming the scenario and field
 
@@ -149,13 +149,13 @@
       x id is "myset" but the file is "otherset".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check 'somewhere/otherset.json'.
 
-# an observedData id that is not canonical cannot be saved
+# an observed-data source id that is not canonical cannot be saved
 
     Code
       saveProject(project)
     Condition
       Error in `.validateDefinitionTreeKey()`:
-      ! observedData id "Laskin" is not a canonical definition-file id.
+      ! observedDataSources id "Laskin" is not a canonical definition-file id.
       i Use the add/set API, which canonicalizes it to "laskin", or store the definition under the key "laskin".
 
 # a full-tree write aborts when a stale file cannot be removed
