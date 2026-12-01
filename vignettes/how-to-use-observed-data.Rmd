@@ -47,15 +47,44 @@ Two strings attach to every source, and they are not interchangeable. The **sour
 
 The working rule: **read the DataSet name from `getObservedDataNames()` rather than typing it**, and use the source id to read or remove a source.
 
-Every source requires an `id`, either given as the argument, or in the list passed to `entry`, or derived automatically - the file name without its extension, or the `DataSet` name.
+Every source requires an `id`. `addObservedData()` takes the first of these that is present:
 
-```{r, eval = FALSE}
+1. the `id` argument,
+2. the `id` field of the list passed as `entry`,
+3. an id derived from the source: the file name without its extension, or the `DataSet` name when you pass a `DataSet`.
+
+The `id` argument wins over the `id` field of the list when both are given.
+
+```{r}
+# 1. The `id` argument
 addObservedData(
   project,
   list(type = "pkml", file = "Laskin 1982 IV.pkml"),
   id = "laskin_iv"
 )
-removeObservedData(project, "laskin_iv")
+
+# 2. The `id` field of the list
+addObservedData(
+  project,
+  list(id = "laskin_po", type = "pkml", file = "Laskin 1982 PO.pkml")
+)
+
+# 3. No id: derived from the file name
+addObservedData(
+  project,
+  list(type = "pkml", file = "Laskin 1982 Group B.pkml")
+)
+
+names(project$definitions$observedData)
+```
+
+Observed data sources are moved from the project with their id.
+
+```{r}
+removeObservedData(
+  project,
+  c("laskin_iv", "laskin_po", "laskin_1982_group_b")
+)
 ```
 
 Two files with the same name, such as `laskin.xlsx` and `laskin.pkml`, give the same id, so the second one needs an `id` of its own.
