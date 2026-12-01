@@ -391,9 +391,32 @@ test_that("a scenario file whose id disagrees with its filename aborts", {
   )
 })
 
-# observedData is keyed like every other section, except its id may be derived
-# rather than stored. Both forms must still agree with the filename, or the next
-# save files the declaration elsewhere and reconciles the loaded file away.
+test_that("an observedData file without a usable id aborts", {
+  project <- testProject()
+  f <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "observed-data",
+    "cohort_b.json"
+  )
+  # No id, and an id that is a number instead of a string.
+  for (record in list(
+    list(type = "pkml", file = "cohort_b.pkml"),
+    list(type = "pkml", file = "cohort_b.pkml", id = 2024)
+  )) {
+    jsonlite::write_json(record, f, auto_unbox = TRUE)
+
+    expect_snapshot(
+      loadProject(project$info$projectFilePath),
+      error = TRUE,
+      transform = .redactTmpPath
+    )
+  }
+})
+
+# observedData is keyed like every other section: the stored id must agree with
+# the filename, or the next save files the declaration elsewhere and reconciles
+# the loaded file away.
 test_that("an observedData file whose id disagrees with its filename aborts", {
   project <- testProject()
   dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
@@ -409,43 +432,6 @@ test_that("an observedData file whose id disagrees with its filename aborts", {
     error = TRUE,
     transform = .redactTmpPath
   )
-})
-
-# A hand-edited id of the wrong type would otherwise reach `basename()` and a
-# `character(1)` vapply as a number, failing far from the file that caused it.
-test_that("an observedData file whose id is not a string aborts", {
-  project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-  f <- file.path(dir, "obs.pkml.json")
-  jsonlite::write_json(
-    list(type = "pkml", file = "obs.pkml", id = 2024),
-    f,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(
-    loadProject(project$info$projectFilePath),
-    error = TRUE,
-    transform = .redactTmpPath
-  )
-})
-
-test_that("an observedData file whose declared id matches its filename loads", {
-  project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-  jsonlite::write_json(
-    list(type = "pkml", file = "sub/obs.pkml", id = "named"),
-    file.path(dir, "named.json"),
-    auto_unbox = TRUE
-  )
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  ids <- vapply(
-    reloaded$definitions$observedData,
-    function(e) e[["id"]] %||% NA_character_,
-    character(1)
-  )
-  expect_true("named" %in% ids)
 })
 
 # A hand-edited scenario file whose scalar field became an empty
@@ -568,20 +554,32 @@ test_that("a tree-loaded initialConditions id must match its filename stem", {
   expect_snapshot(spec$parse(list(rec), NULL), error = TRUE)
 })
 
-# observed-data id escape guard ----
+# observed-data id guard ----
 
-# The observed-data id becomes a filename, and a programmatic `name` reaches it
-# verbatim. A name carrying a path separator (or `..`) must be rejected so it
-# cannot escape the observed-data definition directory.
-test_that("a programmatic observedData name that escapes its directory aborts", {
-  entries <- list(
-    list(type = "programmatic", name = "../escape")
+# The observed-data id becomes a filename, so it is checked like every other
+# definition id: it must already be canonical. A hand-edited file whose id
+# matches its own name loads, and the save refuses it before writing anything.
+test_that("an observedData id that is not canonical cannot be saved", {
+  project <- testProject()
+  defs <- file.path(project$info$projectDirPath, "definitions")
+  jsonlite::write_json(
+    list(id = "Laskin", type = "pkml", file = "laskin.pkml"),
+    file.path(defs, "observed-data", "Laskin.json"),
+    auto_unbox = TRUE
   )
+  project <- loadProject(project$info$projectFilePath)
+  addObservedData(project, list(type = "pkml", file = "laskin_po.pkml"))
+  treeFiles <- function() {
+    tools::md5sum(list.files(defs, recursive = TRUE, full.names = TRUE))
+  }
+  before <- treeFiles()
 
   expect_snapshot(
-    .serializeObservedDataSet(entries),
-    error = TRUE
+    saveProject(project),
+    error = TRUE,
+    transform = .redactTmpPath
   )
+  expect_identical(treeFiles(), before)
 })
 
 # Stale-file policy: the full-tree reconciler owns the `<kind>/` directory ----

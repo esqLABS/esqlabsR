@@ -4,7 +4,7 @@
 \alias{addObservedData}
 \title{Add observed data to a Project}
 \usage{
-addObservedData(project, entry, overwrite = FALSE)
+addObservedData(project, entry, id = NULL, overwrite = FALSE)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
@@ -12,45 +12,38 @@ addObservedData(project, entry, overwrite = FALSE)
 \item{entry}{An \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}, or a list with a \code{type} and that
 type's fields (see the table above).}
 
-\item{overwrite}{Logical scalar. When \code{FALSE} (default), an id or \code{DataSet}
-name that already exists aborts. When \code{TRUE}, the existing source is
-replaced, but only by one of the same kind (a \code{DataSet} by a \code{DataSet}, a
-list by a list). To replace one kind with the other, remove the existing
-source with \code{\link[=removeObservedData]{removeObservedData()}} first.}
+\item{id}{Character, the id of the new source. \code{NULL} (default) uses
+the \code{id} field of a list \code{entry}, or else takes the id from the source (see
+Description).}
+
+\item{overwrite}{Logical. When \code{FALSE} (default), an id that already
+exists aborts. When \code{TRUE}, the source with that id is replaced, but only
+by one of the same kind (a \code{DataSet} by a \code{DataSet}, a list by a list). To
+replace one kind with the other, remove the existing source with
+\code{\link[=removeObservedData]{removeObservedData()}} first.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
 Adds one observed-data source. \code{entry} is either an \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}
-built in the session, or a list naming the file the data is read from:\tabular{lll}{
+object, or a list naming the file the data is read from:\tabular{lll}{
    \code{type} \tab required fields \tab optional fields \cr
    \code{"excel"} \tab \code{file}, \code{importerConfiguration}, \code{sheets} \tab \code{id} \cr
    \code{"pkml"} \tab \code{file} \tab \code{id} \cr
 }
 
 
-Paths are relative to the project's data folder: \code{"observed.xlsx"}, not
-\code{"Data/observed.xlsx"}.
+Paths are relative to the project's data folder.
 
-\code{id} names the source: it is the name of its definition file and what
-\code{\link[=removeObservedData]{removeObservedData()}} takes. It is lowercased and made a safe file name,
-with a message when that changes it. Left out, the \code{file} basename is used
-as it is. A \code{dataCombined} entry refers to the name of a data set inside the
-source, not to this id.
+Every source has an id, given with the \code{id} argument, OR as \code{id}
+field of a list \code{entry}, OR it is taken from the source: the \code{file} name
+without its extension, or the name of the \code{DataSet} object.
 }
 \details{
-A \code{DataSet} is stored as a \code{type = "programmatic"} entry whose id is its
-name, and its data stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to
-\verb{<name>.pkml} in the data folder. Saving therefore needs a data folder. From
-then on it is a \code{pkml} source with the id \verb{<name>.pkml}.
-
-Adding a \code{DataSet} reads no source. Its name is refused at once when the
-project already knows it, for example from a \code{DataSet} of that name added or
-saved earlier. A clash with a data set inside an Excel or PKML source that
-has not been loaded yet stops the next \code{\link[=loadObservedData]{loadObservedData()}} with an error
-naming the duplicate. Then remove the \code{DataSet} with \code{\link[=removeObservedData]{removeObservedData()}},
-rename it, and add it again.
+A \code{DataSet} is stored as a \code{type = "programmatic"} source, and its data
+stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to \verb{<id>.pkml} in the
+data folder.
 }
 \seealso{
 Other observedData:
