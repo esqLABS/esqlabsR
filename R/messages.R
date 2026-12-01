@@ -2306,7 +2306,7 @@ messages$observedDataEarlierLayout <- function(
 messages$observedDataUnknownSources <- function(unknown, available) {
   if (length(available) == 0L) {
     return(cliBullets(
-      "Unknown {.arg sources}: {.val {unknown}}. The project has no observed-data sources."
+      "Unknown {.arg sources}: {.val {unknown}}. The project has no observed-data sources specified."
     ))
   }
   cliBullets(

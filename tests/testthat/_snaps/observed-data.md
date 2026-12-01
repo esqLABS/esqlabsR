@@ -162,7 +162,7 @@
       emptyProject$loadObservedData(sources = "laskin_po")
     Condition
       Error:
-      ! Unknown `sources`: "laskin_po". The project has no observed-data sources.
+      ! Unknown `sources`: "laskin_po". The project has no observed-data sources specified.
 
 # loadObservedData rejects sources that are not source ids
 

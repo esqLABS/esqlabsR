@@ -10,18 +10,14 @@ loadObservedData(project, sources = NULL)
 \item{project}{A \code{Project} object (see \code{\link[=loadProject]{loadProject()}}).}
 
 \item{sources}{Character vector of the ids of the observed-data sources to
-load, or \code{NULL} (default) to load every source. Only the sources you name
-are read, so a source you leave out cannot stop the load with a missing
-file or a data-set name another source also uses. An id is matched as in
-\code{\link[=removeObservedDataSource]{removeObservedDataSource()}}. An id that names no source is an error listing the
-project's source ids. \code{character(0)} returns an empty list.}
+load, or \code{NULL} (default) to load every source. \code{character(0)} returns an empty list.}
 }
 \value{
 A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects: those of the
 \code{excel} and \code{pkml} sources in the order the project declares
 them, followed by the \code{DataSet}s added in this session with
 \code{\link[=addObservedDataSource]{addObservedDataSource()}}. Empty list when the project has no observed-data
-sources.
+sources, or \code{sources} is \code{character(0)}.
 }
 \description{
 Reads the observed-data sources from a \link[=loadProject]{Project}

@@ -266,16 +266,12 @@ print.ObservedDataSource <- function(x, ...) {
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
-#'   load, or `NULL` (default) to load every source. Only the sources you name
-#'   are read, so a source you leave out cannot stop the load with a missing
-#'   file or a data-set name another source also uses. An id is matched as in
-#'   [removeObservedDataSource()]. An id that names no source is an error listing the
-#'   project's source ids. `character(0)` returns an empty list.
+#'   load, or `NULL` (default) to load every source. `character(0)` returns an empty list.
 #' @returns A named list of [`ospsuite::DataSet`] objects: those of the
 #'   `excel` and `pkml` sources in the order the project declares
 #'   them, followed by the `DataSet`s added in this session with
 #'   [addObservedDataSource()]. Empty list when the project has no observed-data
-#'   sources.
+#'   sources, or `sources` is `character(0)`.
 #'
 #' @examples
 #' \dontrun{
@@ -451,9 +447,7 @@ loadObservedData <- function(project, sources = NULL) {
 #' Get names of all observed data in a Project
 #'
 #' Returns the names of all DataSets that `loadObservedData(project)` would
-#' return, for every source of the project. On first call this loads the data to discover
-#' names; subsequent calls return cached names until a mutation
-#' invalidates the cache.
+#' return, for every source of the project.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A character vector of DataSet names.
@@ -526,7 +520,12 @@ getObservedDataNames <- function(project) {
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
-addObservedDataSource <- function(project, entry, id = NULL, overwrite = FALSE) {
+addObservedDataSource <- function(
+  project,
+  entry,
+  id = NULL,
+  overwrite = FALSE
+) {
   ospsuite.utils::validateIsOfType(project, "Project")
   project$addObservedDataSource(entry, id, overwrite)
 }
@@ -701,7 +700,7 @@ addObservedDataSource <- function(project, entry, id = NULL, overwrite = FALSE) 
 #'
 #' Removes by the source's id. Accepts a
 #' vector of ids and removes them all at once; [saveProject()] then deletes
-#' their definition files. Warns and skips any id with no matching entry.
+#' their definition files.
 #'
 #'
 #' @param project A `Project` object.

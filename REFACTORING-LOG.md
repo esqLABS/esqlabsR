@@ -512,3 +512,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-01 09:31: The help pages are regenerated from the shortened observed-data documentation. (#1368)
 - 2026-12-01 09:43: The regenerated observed-data help pages and the shortened documentation of the parent branch are merged in. (#1370)
 - 2026-12-01 09:46: The parent branch's shortened observed-data documentation is merged in under the observedDataSources names, and the help pages are regenerated. (#1369)
+- 2026-12-01 13:59: The parent branch's shorter loadObservedData() help, id vignette examples and NEWS bullet are merged in under the observedDataSources names. (#1369)

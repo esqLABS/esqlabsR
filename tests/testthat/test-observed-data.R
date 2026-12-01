@@ -637,7 +637,6 @@ test_that("loadObservedData reads a selected PKML source and no other", {
   # Only the data set the PKML file holds: the DataSet of the same name added in
   # this session is not added, which would abort the load on the duplicate name.
   expect_named(result, "Digitized plasma")
-  # PKML stores single precision.
   expect_equal(
     result[["Digitized plasma"]]$yValues,
     c(0, 4.1, 2.3),
