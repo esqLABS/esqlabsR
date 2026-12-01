@@ -102,9 +102,10 @@ NULL
 # Validate the `id` vector that sets N for a vectorized authoring call: a
 # non-empty character vector with no NA / empty element. Returns the value
 # unchanged. The caller canonicalizes ids separately. `arg` names the argument
-# in the abort, `call` attributes it to the public caller. `allowEmpty` accepts
-# a zero-length vector, for an argument that selects ids, where selecting none
-# is a valid choice.
+# in the abort, `call` attributes it to the public caller. With
+# `allowEmpty = TRUE`, `id` may be `character(0)`: use this for an argument
+# that selects ids, such as `sources` in `loadObservedData()`, where selecting
+# none is a valid choice.
 #
 # @keywords internal
 # @noRd
