@@ -39,62 +39,6 @@ print.ObservedDataSource <- function(x, ...) {
   invisible(x)
 }
 
-# Earlier section names ----
-
-# Abort on a project saved by an earlier 6.0.0 development version, which kept
-# its observed-data sources under the key `observedData` and in the folder
-# `<definitions>/observed-data`. Read under the current names such a project
-# would show no sources at all and lose them on the next save, so the load
-# stops and names what to change instead. When the current key or folder is
-# there too (the project was saved again under the current names), the earlier
-# one cannot simply be renamed, so the message says to move its content over.
-# The loader reads the current folder in place of the key whenever the folder
-# exists, so sources listed under the earlier key next to that folder have to
-# become definition files in it: a renamed key would be ignored and its
-# sources dropped on the next save.
-#
-# @keywords internal
-# @noRd
-.abortOnEarlierObservedDataLayout <- function(
-  jsonData,
-  container,
-  definitionsDir,
-  call = rlang::caller_env()
-) {
-  hasEarlierKey <- "observedData" %in% names(jsonData)
-  hasEarlierFolder <- dir.exists(file.path(definitionsDir, "observed-data"))
-  if (!hasEarlierKey && !hasEarlierFolder) {
-    return(invisible(NULL))
-  }
-  # "rename" when only the earlier name is there, "move" when the current one
-  # is there as well, `NULL` when the earlier name is absent.
-  change <- function(hasEarlier, hasCurrent) {
-    if (!hasEarlier) {
-      return(NULL)
-    }
-    if (hasCurrent) "move" else "rename"
-  }
-  hasCurrentFolder <- dir.exists(
-    file.path(definitionsDir, "observed-data-sources")
-  )
-  keyChange <- if (
-    hasCurrentFolder && length(jsonData[["observedData"]]) > 0L
-  ) {
-    "toFolder"
-  } else {
-    change(hasEarlierKey, "observedDataSources" %in% names(jsonData))
-  }
-  cli::cli_abort(
-    messages$observedDataEarlierLayout(
-      container,
-      keyChange = keyChange,
-      folderChange = change(hasEarlierFolder, hasCurrentFolder),
-      definitionsFolder = basename(definitionsDir)
-    ),
-    call = call
-  )
-}
-
 # Section validation adapter ----
 
 #' @keywords internal
@@ -261,8 +205,7 @@ print.ObservedDataSource <- function(x, ...) {
 #' Load observed data declared in a Project
 #'
 #' @description
-#' Reads the observed-data sources from a [Project][loadProject()]
-#' and returns the corresponding [`ospsuite::DataSet`] objects. See `Project$definitions$observedDataSources` for the list of dedfined data sources.
+#' Load [`ospsuite::DataSet`] objects from observed-data sources from a [Project][loadProject()]. See `Project$definitions$observedDataSources` for the list of dedfined data sources.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
