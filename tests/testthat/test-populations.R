@@ -789,7 +789,7 @@ test_that(".validatePopulations flags an unrecognized type", {
 test_that("addPopulation stores an injected Population and writes a programmatic sentinel", {
   project <- testProject()
   pop <- .injectablePopulation()
-  addPopulation(project, "injected", pop)
+  expect_silent(addPopulation(project, "injected", pop))
 
   entry <- project$definitions$populations[["injected"]]
   expect_s3_class(entry, "PopulationSource")

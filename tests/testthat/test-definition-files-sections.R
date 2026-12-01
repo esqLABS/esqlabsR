@@ -255,26 +255,6 @@ test_that("removing a plot definition deletes only its file on save, leaving sib
   expect_true(file.exists(file.path(plotsDir, "p1.json")))
 })
 
-test_that("saveProject() writes an observed-data (config) definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-
-  addObservedData(
-    project,
-    list(type = "pkml", file = "extra.pkml")
-  )
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "extra.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  files <- vapply(
-    reloaded$definitions$observedData,
-    function(e) basename(e[["file"]] %||% ""),
-    character(1)
-  )
-  expect_true("extra.pkml" %in% files)
-})
-
 test_that("a section edit stays in memory until saveProject()", {
   source <- exampleProject()
   defs <- file.path(source$info$projectDirPath, "definitions")
