@@ -645,7 +645,7 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
 #'
 #' Removes by the source's id. Accepts a
 #' vector of ids and removes them all at once; [saveProject()] then deletes
-#' their definition files. Warns and skips any id with no matching entry.
+#' their definition files.
 #'
 #'
 #' @param project A `Project` object.

@@ -47,15 +47,44 @@ Two strings attach to every source, and they are not interchangeable. The **sour
 
 The working rule: **read the DataSet name from `getObservedDataNames()` rather than typing it**, and use the source id to read, load or remove a source.
 
-Every source carries its id in its `id` field, and `project$definitions$observedData` is keyed by it. Without an `id`, the id is taken from the source: the file name without its extension, or the `DataSet` name. Like every other id it is lowercased and made a safe file name, so `Laskin 1982 IV.pkml` gives the id `laskin_1982_iv`. Pass `id` when you want to choose the name yourself. Since the id also names the definition file, saving the project while the source below is in it writes `definitions/observed-data/laskin_iv.json`; the example removes it again right away:
+Every source requires an `id`. `addObservedData()` takes the first of these that is present:
 
-```{r, eval = FALSE}
+1. the `id` argument,
+2. the `id` field of the list passed as `entry`,
+3. an id derived from the source: the file name without its extension, or the `DataSet` name when you pass a `DataSet`.
+
+The `id` argument wins over the `id` field of the list when both are given.
+
+```{r}
+# 1. The `id` argument
 addObservedData(
   project,
   list(type = "pkml", file = "Laskin 1982 IV.pkml"),
   id = "laskin_iv"
 )
-removeObservedData(project, "laskin_iv")
+
+# 2. The `id` field of the list
+addObservedData(
+  project,
+  list(id = "laskin_po", type = "pkml", file = "Laskin 1982 PO.pkml")
+)
+
+# 3. No id: derived from the file name
+addObservedData(
+  project,
+  list(type = "pkml", file = "Laskin 1982 Group B.pkml")
+)
+
+names(project$definitions$observedData)
+```
+
+Observed data sources are moved from the project with their id.
+
+```{r}
+removeObservedData(
+  project,
+  c("laskin_iv", "laskin_po", "laskin_1982_group_b")
+)
 ```
 
 Two files with the same name, such as `laskin.xlsx` and `laskin.pkml`, give the same id, so the second one needs an `id` of its own.
@@ -121,7 +150,10 @@ pkml_data <- ospsuite::DataSet$new(name = "Aciclovir extra cohort")
 pkml_data$setValues(xValues = c(0, 1, 2, 4, 8), yValues = c(0, 9, 6, 3, 1))
 pkml_data$xDimension <- ospsuite::ospDimensions$Time
 pkml_data$yDimension <- ospsuite::ospDimensions$`Concentration (molar)`
-ospsuite::saveDataSetToPKML(pkml_data, file.path(data_folder, "extra_cohort.pkml"))
+ospsuite::saveDataSetToPKML(
+  pkml_data,
+  file.path(data_folder, "extra_cohort.pkml")
+)
 
 addObservedData(project, list(type = "pkml", file = "extra_cohort.pkml"))
 getObservedDataNames(project)

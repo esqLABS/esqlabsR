@@ -402,7 +402,9 @@ test_that("addObservedData with a DataSet reads no other source's file and print
       ospsuite::DataSet$new(name = "Scratch measurement")
     )
   )
-  expect_true("scratch_measurement" %in% names(project$definitions$observedData))
+  expect_true(
+    "scratch_measurement" %in% names(project$definitions$observedData)
+  )
 })
 
 test_that("addObservedData checks a DataSet name against the names already loaded", {
@@ -525,7 +527,10 @@ test_that("addObservedData compares data files by where they lie", {
     )
   }
   for (name in c("Cohort G", "Cohort H")) {
-    expect_no_error(addObservedData(project, ospsuite::DataSet$new(name = name)))
+    expect_no_error(addObservedData(
+      project,
+      ospsuite::DataSet$new(name = name)
+    ))
   }
 })
 
