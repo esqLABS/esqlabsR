@@ -17,8 +17,7 @@
 #                    `{type: "programmatic", name: ...}` until
 #                    saveProject() writes it to a PKML file and rewrites
 #                    the sentinel as a `pkml` source. It is not a type
-#                    the project's files can declare: a declaration of it
-#                    there is an unsupported type, like any other.
+#                    the project's files can declare.
 
 # Print ----
 
@@ -53,9 +52,7 @@ print.ObservedDataSource <- function(x, ...) {
 
 # Whether an observedData entry is a source added in this session with
 # `addObservedData()`: its DataSet is in the session store rather than in a
-# file, so it is not a declaration and the type and field checks skip it. An
-# entry of the same shape read from the project's files has no DataSet in the
-# store and is checked, and rejected, like any unsupported type.
+# file, so it is not a declaration and the type and field checks skip it.
 #
 # @keywords internal
 # @noRd
@@ -77,8 +74,7 @@ print.ObservedDataSource <- function(x, ...) {
 #
 # These are the types a project's files can declare. A `programmatic` source is
 # not one of them: it is the session's own record of a DataSet added with
-# `addObservedData()` (see `.isSessionObservedData()`), so a declaration of it in
-# the project's files is an unsupported type like any other.
+# `addObservedData()` (see `.isSessionObservedData()`).
 #
 # @keywords internal
 # @noRd
@@ -234,15 +230,7 @@ print.ObservedDataSource <- function(x, ...) {
 #'
 #' @description
 #' Reads the `observedData` declarations from a [Project][loadProject()]
-#' and returns the corresponding [`ospsuite::DataSet`] objects. Source
-#' types: `excel` (via importer configuration), `pkml`, and
-#' `programmatic`. A `programmatic` declaration is a sentinel for a
-#' `DataSet` added at runtime with [addObservedData()]; its data lives in
-#' the session until you save, and [saveProject()] persists it to a PKML
-#' file and rewrites the entry as a `pkml` source. The project's files can
-#' declare only `excel` and `pkml` sources: a `programmatic` source exists only
-#' in the R session that added it, so a declaration of one in the files is
-#' reported as an invalid type.
+#' and returns the corresponding [`ospsuite::DataSet`] objects.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A named list of [`ospsuite::DataSet`] objects. Empty list when
@@ -859,9 +847,7 @@ removeObservedData <- function(project, id) {
 # project, so it survives a reload. Called from the save path before the tree is
 # written: for each `programmatic` entry whose DataSet is in the runtime store,
 # write `<dataFolder>/<name>.pkml` and rewrite the section entry to a `pkml`
-# source pointing at that file. A programmatic entry with no DataSet in the store
-# (a declaration read from the project's files, which is an unsupported type) is
-# left untouched, like any other unsupported entry.
+# source pointing at that file.
 #
 # Returns the character vector of persisted DataSet names; the caller drops these
 # from the runtime store only after the whole save commits, so an abort partway
