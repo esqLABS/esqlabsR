@@ -1282,11 +1282,22 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(self, sections = sections)
+      results <- .runProjectValidation(
+        self,
+        sections = sections,
+        sessionDataSetNames = private$.getProgrammaticDataSetNames()
+      )
       if (isAnyCriticalErrors(results)) {
         .abortValidationErrors(results, opName)
       }
       invisible(NULL)
+    },
+
+    # The names of the `DataSet`s added in this session with
+    # `addObservedData()` and not yet saved. Validation receives them from
+    # here, because they are not part of the project's definitions.
+    .getProgrammaticDataSetNames = function() {
+      names(private$.programmaticDataSets) %||% character()
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the

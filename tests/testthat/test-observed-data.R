@@ -68,30 +68,12 @@ test_that("loadObservedData errors when an entry has invalid type", {
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-test_that("loadObservedData warns on orphan programmatic sentinels (no in-memory DataSet)", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedData = list(list(type = "programmatic", name = "x"))
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-  # A reloaded project sees the sentinel entry but has no in-memory DataSet to
-  # back it (DataSets do not survive a JSON round-trip). loadObservedData warns
-  # that the source resolved to nothing and returns an empty result;
-  # addObservedData is the supported path for re-attaching the runtime DataSet.
-  expect_warning(
-    result <- loadObservedData(project),
-    "resolved to no data"
-  )
-  expect_length(result, 0L)
+test_that("a DataSet added in the session passes validation", {
+  project <- exampleProject()
+  dataSet <- ospsuite::DataSet$new(name = "Aciclovir_plasma_digitized")
+  suppressMessages(addObservedData(project, dataSet))
+
+  expect_false(validateProject(project)$observedData$hasCriticalErrors())
 })
 
 test_that("loadObservedData errors when excel entry is missing required fields", {
@@ -481,8 +463,8 @@ test_that("addObservedData rejects a DataSet name that is not a safe filename", 
   expect_error(addObservedData(project, ds), "safe filename segment")
 })
 
-# A hand-authored `programmatic` sentinel with no `name` is schema-legal (a
-# programmatic entry has no required fields). The persist step must not crash on
+# A `programmatic` sentinel with no `name` is set directly on the section here
+# (a programmatic entry has no required fields). The persist step must not crash on
 # `store[[NULL]]`; a name-less entry has no id to name its definition file, so
 # the save aborts with the serializer's clear "no id" message, not an opaque
 # `subscript out of bounds`.

@@ -232,7 +232,7 @@ Required fields by `type`:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
-| `type` | **yes** | one of the three above | Critical error. |
+| `type` | **yes** | `excel` or `pkml` | Critical error. |
 | `file` | per type | string | Critical error for `excel`, `pkml`. Relative to the project's data folder. |
 | `importerConfiguration` | `excel` only | string | Critical error for an `excel` source. |
 | `sheets` | `excel` only | character vector | Critical error for an `excel` source. An empty but present `sheets` counts as missing. |

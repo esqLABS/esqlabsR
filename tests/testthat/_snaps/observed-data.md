@@ -5,7 +5,7 @@
     Condition
       Error in `loadObservedData()`:
       x Invalid type "invalid_type" in `observedData` entry.
-      i Must be one of: "excel", "pkml", or "programmatic".
+      i Must be one of: "excel" or "pkml".
 
 # loadObservedData errors when excel entry is missing required fields
 

@@ -13,9 +13,11 @@
 #   - programmatic : DataSets added at runtime via addObservedData(project).
 #                    The DataSet itself is not JSON-serializable, so it
 #                    is held on the Project's private slot
-#                    (.programmaticDataSets) and the JSON sentinel
-#                    `{type: "programmatic", name: ...}` is what
-#                    survives a round-trip.
+#                    (.programmaticDataSets) under the sentinel
+#                    `{type: "programmatic", name: ...}` until
+#                    saveProject() writes it to a PKML file and rewrites
+#                    the sentinel as a `pkml` source. It is not a type
+#                    the project's files can declare.
 
 # Print ----
 
@@ -38,13 +40,32 @@ print.ObservedDataSource <- function(x, ...) {
 
 # Section validation adapter ----
 
+#' @param sessionDataSetNames Names of the `DataSet`s added in this session,
+#'   which are not declarations and are not checked as such.
 #' @keywords internal
 #' @noRd
-.observedDataValidatorAdapter <- function(project) {
+.observedDataValidatorAdapter <- function(
+  project,
+  sessionDataSetNames = character()
+) {
   .validateObservedData(
     project$definitions$observedData,
-    project$paths$dataFolder
+    project$paths$dataFolder,
+    sessionNames = sessionDataSetNames
   )
+}
+
+# Whether an observedData entry is a source added in this session with
+# `addObservedData()`: its DataSet is in the session store rather than in a
+# file, so it is not a declaration and the type and field checks skip it.
+#
+# @keywords internal
+# @noRd
+.isSessionObservedData <- function(entry, sessionNames) {
+  identical(entry$type, "programmatic") &&
+    is.character(entry$name) &&
+    length(entry$name) == 1L &&
+    entry$name %in% sessionNames
 }
 
 # Single source of truth for observed-data source shape, shared by both
@@ -53,20 +74,22 @@ print.ObservedDataSource <- function(x, ...) {
 # can never disagree about which fields a source type requires.
 #
 # The rule an Excel source carries `sheets` (the sheet names to import), while
-# a `pkml` source is a single file and `programmatic` is a runtime
-# sentinel with no source fields at all. `sheets` is a required field for
-# `excel` in BOTH entry points.
+# a `pkml` source is a single file. `sheets` is a required field for `excel` in
+# BOTH entry points.
+#
+# These are the types a project's files can declare. A `programmatic` source is
+# not one of them: it is the session's own record of a DataSet added with
+# `addObservedData()` (see `.isSessionObservedData()`).
 #
 # @keywords internal
 # @noRd
-.observedDataValidTypes <- c("excel", "pkml", "programmatic")
+.observedDataValidTypes <- c("excel", "pkml")
 
 .observedDataRequiredFields <- function(type) {
   switch(
     type,
     "excel" = c("file", "importerConfiguration", "sheets"),
     "pkml" = "file",
-    "programmatic" = character(0),
     character(0)
   )
 }
@@ -84,18 +107,24 @@ print.ObservedDataSource <- function(x, ...) {
 
 #' Validate the `observedData` section of a Project
 #'
-#' Per-entry checks: `type` is set and is one of `excel`, `pkml`,
-#' `programmatic`; per-type required fields are present;
+#' Per-entry checks: `type` is set and is one of `excel`, `pkml`;
+#' per-type required fields are present;
 #' referenced files exist on disk (warnings only — missing files do
-#' not block parsing).
+#' not block parsing). A source added in this session with
+#' `addObservedData()` is not a declaration and is skipped.
 #'
 #' @param observedData List from `observedData` definitions.
 #' @param dataFolder Resolved absolute path to the project's data
 #'   folder, or `NULL` when unset.
+#' @param sessionNames Names of the DataSets added in this session.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
-.validateObservedData <- function(observedData, dataFolder) {
+.validateObservedData <- function(
+  observedData,
+  dataFolder,
+  sessionNames = character()
+) {
   result <- validationResult$new()
 
   if (is.null(observedData) || length(observedData) == 0) {
@@ -108,6 +137,9 @@ print.ObservedDataSource <- function(x, ...) {
   for (i in seq_along(observedData)) {
     entry <- observedData[[i]]
     entryLabel <- paste0("observedData entry ", i)
+    if (.isSessionObservedData(entry, sessionNames)) {
+      next
+    }
 
     if (is.null(entry$type)) {
       result$addCriticalError(
@@ -203,15 +235,7 @@ print.ObservedDataSource <- function(x, ...) {
 #'
 #' @description
 #' Reads the `observedData` declarations from a [Project][loadProject()]
-#' and returns the corresponding [`ospsuite::DataSet`] objects. Source
-#' types: `excel` (via importer configuration), `pkml`, and
-#' `programmatic`. A `programmatic` declaration is a sentinel for a
-#' `DataSet` added at runtime with [addObservedData()]; its data lives in
-#' the session until you save, and [saveProject()] persists it to a PKML
-#' file and rewrites the entry as a `pkml` source. A `programmatic` sentinel
-#' read from disk with no matching in-session `DataSet` (a hand-authored
-#' declaration, or a project opened before it was ever saved) resolves to
-#' nothing, and the load warns you by name.
+#' and returns the corresponding [`ospsuite::DataSet`] objects.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A named list of [`ospsuite::DataSet`] objects. Empty list when
@@ -243,77 +267,28 @@ loadObservedData <- function(project) {
     return(list())
   }
   allDataSets <- list()
+  sessionNames <- names(private$.programmaticDataSets)
   for (i in seq_along(self$definitions$observedData)) {
     entry <- self$definitions$observedData[[i]]
+    # A source added in this session is merged from the session store below.
+    if (.isSessionObservedData(entry, sessionNames)) {
+      next
+    }
     .validateObservedDataEntry(entry, i)
     dataSets <- switch(
       entry$type,
       "excel" = .loadObservedExcel(entry, self$paths$dataFolder),
-      "pkml" = .loadObservedPkml(entry, self$paths$dataFolder),
-      "programmatic" = NULL
+      "pkml" = .loadObservedPkml(entry, self$paths$dataFolder)
     )
-    if (!is.null(dataSets)) {
-      allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
-    }
+    allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
   # Merge runtime programmatic store, then cache names.
   allDataSets <- .mergeObservedDataSets(
     allDataSets,
     private$.programmaticDataSets
   )
-  # A `programmatic` sentinel resolves to nothing unless this session added its
-  # DataSet: the data lives only in the runtime store, so a sentinel read from
-  # disk (a reload, or a project opened elsewhere) has no backing DataSet and
-  # would silently vanish from the result. Warn by name so the drop is loud
-  # instead of surfacing later as an obscure dangling DataCombined reference.
-  unresolved <- .unresolvedProgrammaticNames(
-    self$definitions$observedData,
-    names(allDataSets)
-  )
-  if (length(unresolved) > 0) {
-    # `.loadObservedData_impl()` is reentered often (from `getObservedDataNames()`
-    # and `addObservedData()`, and on every `createDataCombined()`/`createPlots()`),
-    # so throttle to once per session per project rather than firing on every call.
-    cli::cli_warn(
-      messages$observedDataProgrammaticUnresolved(unresolved),
-      .frequency = "once",
-      .frequency_id = paste0(
-        "esqlabsR_observed_data_unresolved_programmatic_",
-        .projectWarningKey(self)
-      )
-    )
-  }
   private$.observedDataNamesCache <- names(allDataSets)
   allDataSets
-}
-
-# A stable per-project key for once-per-session warning frequency ids, so a
-# throttled warning fires once per project rather than once globally: two
-# projects in the same session each get their own warning. Falls back to a
-# constant for a session-only project (no file on disk to key on).
-#
-# @keywords internal
-# @noRd
-.projectWarningKey <- function(self) {
-  self$info$projectFilePath %||% "session"
-}
-
-# Names of `programmatic` sentinels with no backing DataSet in the resolved set
-# (their data was never added this session, or was lost across a reload).
-#
-# @keywords internal
-# @noRd
-.unresolvedProgrammaticNames <- function(observedData, resolvedNames) {
-  programmatic <- Filter(
-    function(e) identical(e$type, "programmatic"),
-    observedData
-  )
-  names <- vapply(
-    programmatic,
-    function(e) e$name %||% NA_character_,
-    character(1)
-  )
-  setdiff(names[!is.na(names)], resolvedNames)
 }
 
 # Merge a batch of loaded DataSets into the accumulator, aborting on a name
@@ -877,8 +852,7 @@ removeObservedData <- function(project, id) {
 # project, so it survives a reload. Called from the save path before the tree is
 # written: for each `programmatic` entry whose DataSet is in the runtime store,
 # write `<dataFolder>/<name>.pkml` and rewrite the section entry to a `pkml`
-# source pointing at that file. A programmatic entry with no DataSet in the store
-# (an orphan sentinel read from disk) is left untouched.
+# source pointing at that file.
 #
 # Returns the character vector of persisted DataSet names; the caller drops these
 # from the runtime store only after the whole save commits, so an abort partway
@@ -892,10 +866,10 @@ removeObservedData <- function(project, id) {
   toPersist <- which(vapply(
     observedData,
     function(e) {
-      # A hand-authored `programmatic` sentinel may carry no `name`; guard it
-      # before indexing the store (`store[[NULL]]` aborts). A name-less sentinel
-      # has no backing DataSet, so it is left untouched, matching this function's
-      # orphan-sentinel contract.
+      # A `programmatic` entry read from the project's files may carry no
+      # `name`; guard it before indexing the store (`store[[NULL]]` aborts). A
+      # name-less sentinel has no backing DataSet, so it is left untouched, like
+      # any entry whose DataSet is not in the store.
       identical(e$type, "programmatic") &&
         !is.null(e$name) &&
         !is.null(private$.programmaticDataSets[[e$name]])
