@@ -366,17 +366,8 @@ Project <- R6::R6Class(
     #'   to resolve a `{type: "programmatic"}` sentinel from the runtime store.
     #' @param id Population id.
     #' @keywords internal
-    .getProgrammaticPopulation = function(id) {
+    getProgrammaticPopulation = function(id) {
       private$.programmaticPopulations[[id]]
-    },
-
-    #' @description Internal: the names of the `DataSet`s added in this
-    #'   session with [addObservedData()] and not yet saved. Used by
-    #'   [validateProject()] to tell those sources from the project's
-    #'   declarations.
-    #' @keywords internal
-    .getProgrammaticDataSetNames = function() {
-      names(private$.programmaticDataSets) %||% character()
     },
 
     #' @description Add an application. See [addApplication()].
@@ -1291,11 +1282,22 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(self, sections = sections)
+      results <- .runProjectValidation(
+        self,
+        sections = sections,
+        sessionDataSetNames = private$.getProgrammaticDataSetNames()
+      )
       if (isAnyCriticalErrors(results)) {
         .abortValidationErrors(results, opName)
       }
       invisible(NULL)
+    },
+
+    # The names of the `DataSet`s added in this session with
+    # `addObservedData()` and not yet saved. Validation receives them from
+    # here, because they are not part of the project's definitions.
+    .getProgrammaticDataSetNames = function() {
+      names(private$.programmaticDataSets) %||% character()
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the

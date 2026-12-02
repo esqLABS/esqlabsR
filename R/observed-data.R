@@ -40,13 +40,18 @@ print.ObservedDataSource <- function(x, ...) {
 
 # Section validation adapter ----
 
+#' @param sessionDataSetNames Names of the `DataSet`s added in this session,
+#'   which are not declarations and are not checked as such.
 #' @keywords internal
 #' @noRd
-.observedDataValidatorAdapter <- function(project) {
+.observedDataValidatorAdapter <- function(
+  project,
+  sessionDataSetNames = character()
+) {
   .validateObservedData(
     project$definitions$observedData,
     project$paths$dataFolder,
-    sessionNames = project$.getProgrammaticDataSetNames()
+    sessionNames = sessionDataSetNames
   )
 }
 

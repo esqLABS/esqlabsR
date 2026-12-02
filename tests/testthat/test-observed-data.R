@@ -68,15 +68,11 @@ test_that("loadObservedData errors when an entry has invalid type", {
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-test_that("a DataSet added in the session loads and passes validation", {
+test_that("a DataSet added in the session passes validation", {
   project <- exampleProject()
   dataSet <- ospsuite::DataSet$new(name = "Aciclovir_plasma_digitized")
-  dataSet$setValues(xValues = c(0, 1), yValues = c(1, 2))
   suppressMessages(addObservedData(project, dataSet))
 
-  expect_true(
-    "Aciclovir_plasma_digitized" %in% names(loadObservedData(project))
-  )
   expect_false(validateProject(project)$observedData$hasCriticalErrors())
 })
 

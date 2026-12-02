@@ -253,7 +253,11 @@ validateProject <- function(project) {
 # @noRd
 .validateProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  results <- .runProjectValidation(self, sections = NULL)
+  results <- .runProjectValidation(
+    self,
+    sections = NULL,
+    sessionDataSetNames = private$.getProgrammaticDataSetNames()
+  )
 
   if (!isAnyCriticalErrors(results)) {
     private$.markValidated()
@@ -381,16 +385,24 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold.
+#' sections hold. `observedData` also receives the names of the `DataSet`s
+#' added in this session, which only a caller with the project's private
+#' state can read.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
+#' @param sessionDataSetNames Names of the `DataSet`s added in this session
+#'   with `addObservedData()` and not yet saved.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
 #' @noRd
-.runProjectValidation <- function(project, sections = NULL) {
+.runProjectValidation <- function(
+  project,
+  sections = NULL,
+  sessionDataSetNames = character()
+) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
     sections <- known
@@ -402,6 +414,13 @@ validationSummary <- function(validationResults) {
   for (section in sections) {
     if (section == "crossReferences") {
       results[[section]] <- .validateCrossReferences(project, sections)
+      next
+    }
+    if (section == "observedData") {
+      results[[section]] <- .validationAdapters[[section]](
+        project,
+        sessionDataSetNames
+      )
       next
     }
     results[[section]] <- .validationAdapters[[section]](project)
