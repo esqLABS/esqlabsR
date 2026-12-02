@@ -383,6 +383,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 10:44: Tests cover refusing a 5.x JSON whose model folder climbs out of the project with ../, and recognizing an in-place import when the output folder is spelled differently. (#1399)
 - 2026-11-26 10:44: The importProjectFromExcel() help page is regenerated from the revised documentation. (#1399)
 - 2026-11-26 11:58: The addObservedData() help page is regenerated, so it no longer carries the paragraph its documentation dropped with the script source.
+- 2026-11-26 13:35: NEWS no longer mentions script sources in the Excel export and output-mapping validation bullets. (#1397)
 - 2026-11-26 14:06: The test helper that hides temp paths in snapshots also recognizes the macOS temp folder, whose path carries a double slash. (#1399)
 - 2026-11-26 14:37: Importing a 5.x JSON whose data folder is the project folder itself reads the data workbook beside it instead of warning that it is missing. (#1399)
 - 2026-11-26 14:45: An in-place import of a 5.x JSON adds the files a folder already there lacks, such as a population CSV beside a README, without replacing any file, and names them in the summary. (#1399)
@@ -412,3 +413,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 11:51: Merged v6, which removed the script source, and dropped the removeObservedData() note that a script source was not checked, with its message and tests. (#1364)
 - 2026-11-26 15:33: The DataSet-name lookup of removeObservedData() drops its explicit NULL fallback, which only repeated what switch() returns when no type matches. (#1364)
 - 2026-11-27 19:41: A test covers removeObservedData() on a project where no DataCombined or PI task uses observed data, which removes the source without reading it. (#1364)
+- 2026-12-01 14:04: Merged v6 into the branch, bringing in the NEWS edit that drops script sources; the only conflict was this log, settled by keeping both sides in date order. (#1399)
+- 2026-12-02 08:35: Merged 1399-remove-snapshot-project, which drops the last script mentions from NEWS; the only conflict was this log, settled by keeping both sides in date order. (#1364)
