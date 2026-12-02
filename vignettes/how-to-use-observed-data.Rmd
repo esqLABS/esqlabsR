@@ -143,7 +143,7 @@ addObservedData(project, scratch)
 
 Until you save, that `DataSet` exists only in your R session, and the project lists it as a `programmatic` source named after the `DataSet`. On `saveProject()` the package writes the `DataSet` to a PKML file named after it (`Scratch measurement.pkml`) under the data folder and rewrites the entry to a `pkml` source. From then on it is an ordinary file-backed source: it survives a reload, and its remove id becomes the PKML file basename rather than the DataSet name.
 
-Because saving turns a `programmatic` source into a `pkml` file, the data folder must be declared before you save; a project with no data folder cannot write the PKML and stops with a clear message. A `programmatic` source cannot be declared in the project's files, because its `DataSet` exists only in the R session that added it: `loadProject()` stops with an error that names the source. To keep a `DataSet` you built in R with the project, add it with `addObservedData()` and save; for data already in a file, declare a `pkml` or `excel` source.
+Because saving turns a `programmatic` source into a `pkml` file, the data folder must be declared before you save; a project with no data folder cannot write the PKML and stops with a clear message. The project's files can declare only `excel` and `pkml` sources. A `programmatic` source exists only in the R session that added it, so `loadObservedData()` and `validateProject()` report a declaration of one in the files as an invalid type. To keep a `DataSet` you built in R with the project, add it with `addObservedData()` and save; for data already in a file, declare a `pkml` or `excel` source.
 
 ## Data you compute in R
 
