@@ -372,6 +372,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 10:44: Tests cover refusing a 5.x JSON whose model folder climbs out of the project with ../, and recognizing an in-place import when the output folder is spelled differently. (#1399)
 - 2026-11-26 10:44: The importProjectFromExcel() help page is regenerated from the revised documentation. (#1399)
 - 2026-11-26 11:58: The addObservedData() help page is regenerated, so it no longer carries the paragraph its documentation dropped with the script source.
+- 2026-11-26 13:35: NEWS no longer mentions script sources in the Excel export and output-mapping validation bullets. (#1397)
 - 2026-11-26 14:06: The test helper that hides temp paths in snapshots also recognizes the macOS temp folder, whose path carries a double slash. (#1399)
 - 2026-11-26 14:37: Importing a 5.x JSON whose data folder is the project folder itself reads the data workbook beside it instead of warning that it is missing. (#1399)
 - 2026-11-26 14:45: An in-place import of a 5.x JSON adds the files a folder already there lacks, such as a population CSV beside a README, without replacing any file, and names them in the summary. (#1399)
@@ -404,3 +405,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 18:19: The error for a programmatic observed-data source in the project's files no longer calls a definition file the project file, labels a declaration with no name "(no id)" from the message catalog, and its tests cover several definition files and a declaration with no name. (#1365)
 - 2026-11-27 18:20: The observed-data guide no longer says a programmatic source sits on disk before saving and says how to keep a DataSet built in R; the help, guide and field reference speak of the project's files rather than the project file; the NEWS sentence moves to the addObservedData() persistence bullet. (#1365)
 - 2026-11-27 18:20: Comments in the observed-data code and tests no longer describe a programmatic sentinel read from disk, which a project can no longer load. (#1365)
+- 2026-12-01 14:04: Merged v6 into the branch, bringing in the NEWS edit that drops script sources; the only conflict was this log, settled by keeping both sides in date order. (#1399)
+- 2026-12-02 08:34: Merged 1399-remove-snapshot-project, which drops the last script mentions from NEWS; the only conflict was this log, settled by keeping both sides in date order. (#1365)
