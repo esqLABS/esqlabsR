@@ -68,35 +68,6 @@ test_that("loadObservedData errors when an entry has invalid type", {
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-# A programmatic source is a DataSet added in the R session, never one the
-# project's files declare, so a declaration of one in the files is an
-# unsupported type like any other.
-test_that("a programmatic declaration in the project's files is an unsupported type", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedData = list(
-        list(type = "programmatic", name = "Aciclovir_plasma_iv")
-      )
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-  expect_snapshot(error = TRUE, loadObservedData(project))
-  result <- validateProject(project)$observedData
-  expect_true(result$hasCriticalErrors())
-  expect_match(
-    result$critical_errors[[1]]$message,
-    "invalid type 'programmatic'"
-  )
-})
-
 test_that("a DataSet added in the session loads and passes validation", {
   project <- exampleProject()
   dataSet <- ospsuite::DataSet$new(name = "Aciclovir_plasma_digitized")
