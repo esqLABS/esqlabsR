@@ -16,8 +16,9 @@
 #                    (.programmaticDataSets) under the sentinel
 #                    `{type: "programmatic", name: ...}` until
 #                    saveProject() writes it to a PKML file and rewrites
-#                    the sentinel as a `pkml` source. A project file that
-#                    declares a sentinel does not load.
+#                    the sentinel as a `pkml` source. It is not a type
+#                    the project's files can declare: a declaration of it
+#                    there is an unsupported type, like any other.
 
 # Print ----
 
@@ -45,8 +46,24 @@ print.ObservedDataSource <- function(x, ...) {
 .observedDataValidatorAdapter <- function(project) {
   .validateObservedData(
     project$definitions$observedData,
-    project$paths$dataFolder
+    project$paths$dataFolder,
+    sessionNames = project$getProgrammaticDataSetNames()
   )
+}
+
+# Whether an observedData entry is a source added in this session with
+# `addObservedData()`: its DataSet is in the session store rather than in a
+# file, so it is not a declaration and the type and field checks skip it. An
+# entry of the same shape read from the project's files has no DataSet in the
+# store and is checked, and rejected, like any unsupported type.
+#
+# @keywords internal
+# @noRd
+.isSessionObservedData <- function(entry, sessionNames) {
+  identical(entry$type, "programmatic") &&
+    is.character(entry$name) &&
+    length(entry$name) == 1L &&
+    entry$name %in% sessionNames
 }
 
 # Single source of truth for observed-data source shape, shared by both
@@ -55,20 +72,23 @@ print.ObservedDataSource <- function(x, ...) {
 # can never disagree about which fields a source type requires.
 #
 # The rule an Excel source carries `sheets` (the sheet names to import), while
-# a `pkml` source is a single file and `programmatic` is a runtime
-# sentinel with no source fields at all. `sheets` is a required field for
-# `excel` in BOTH entry points.
+# a `pkml` source is a single file. `sheets` is a required field for `excel` in
+# BOTH entry points.
+#
+# These are the types a project's files can declare. A `programmatic` source is
+# not one of them: it is the session's own record of a DataSet added with
+# `addObservedData()` (see `.isSessionObservedData()`), so a declaration of it in
+# the project's files is an unsupported type like any other.
 #
 # @keywords internal
 # @noRd
-.observedDataValidTypes <- c("excel", "pkml", "programmatic")
+.observedDataValidTypes <- c("excel", "pkml")
 
 .observedDataRequiredFields <- function(type) {
   switch(
     type,
     "excel" = c("file", "importerConfiguration", "sheets"),
     "pkml" = "file",
-    "programmatic" = character(0),
     character(0)
   )
 }
@@ -86,18 +106,24 @@ print.ObservedDataSource <- function(x, ...) {
 
 #' Validate the `observedData` section of a Project
 #'
-#' Per-entry checks: `type` is set and is one of `excel`, `pkml`,
-#' `programmatic`; per-type required fields are present;
+#' Per-entry checks: `type` is set and is one of `excel`, `pkml`;
+#' per-type required fields are present;
 #' referenced files exist on disk (warnings only — missing files do
-#' not block parsing).
+#' not block parsing). A source added in this session with
+#' `addObservedData()` is not a declaration and is skipped.
 #'
 #' @param observedData List from `observedData` definitions.
 #' @param dataFolder Resolved absolute path to the project's data
 #'   folder, or `NULL` when unset.
+#' @param sessionNames Names of the DataSets added in this session.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
-.validateObservedData <- function(observedData, dataFolder) {
+.validateObservedData <- function(
+  observedData,
+  dataFolder,
+  sessionNames = character()
+) {
   result <- validationResult$new()
 
   if (is.null(observedData) || length(observedData) == 0) {
@@ -110,6 +136,9 @@ print.ObservedDataSource <- function(x, ...) {
   for (i in seq_along(observedData)) {
     entry <- observedData[[i]]
     entryLabel <- paste0("observedData entry ", i)
+    if (.isSessionObservedData(entry, sessionNames)) {
+      next
+    }
 
     if (is.null(entry$type)) {
       result$addCriticalError(
@@ -210,10 +239,10 @@ print.ObservedDataSource <- function(x, ...) {
 #' `programmatic`. A `programmatic` declaration is a sentinel for a
 #' `DataSet` added at runtime with [addObservedData()]; its data lives in
 #' the session until you save, and [saveProject()] persists it to a PKML
-#' file and rewrites the entry as a `pkml` source. A `programmatic` source
-#' cannot be declared in the project's files: its `DataSet` exists only in the
-#' R session that added it, so [loadProject()] stops with an error that names
-#' it.
+#' file and rewrites the entry as a `pkml` source. The project's files can
+#' declare only `excel` and `pkml` sources: a `programmatic` source exists only
+#' in the R session that added it, so a declaration of one in the files is
+#' reported as an invalid type.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A named list of [`ospsuite::DataSet`] objects. Empty list when
@@ -245,18 +274,20 @@ loadObservedData <- function(project) {
     return(list())
   }
   allDataSets <- list()
+  sessionNames <- names(private$.programmaticDataSets)
   for (i in seq_along(self$definitions$observedData)) {
     entry <- self$definitions$observedData[[i]]
+    # A source added in this session is merged from the session store below.
+    if (.isSessionObservedData(entry, sessionNames)) {
+      next
+    }
     .validateObservedDataEntry(entry, i)
     dataSets <- switch(
       entry$type,
       "excel" = .loadObservedExcel(entry, self$paths$dataFolder),
-      "pkml" = .loadObservedPkml(entry, self$paths$dataFolder),
-      "programmatic" = NULL
+      "pkml" = .loadObservedPkml(entry, self$paths$dataFolder)
     )
-    if (!is.null(dataSets)) {
-      allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
-    }
+    allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
   # Merge runtime programmatic store, then cache names.
   allDataSets <- .mergeObservedDataSets(
@@ -829,8 +860,8 @@ removeObservedData <- function(project, id) {
 # written: for each `programmatic` entry whose DataSet is in the runtime store,
 # write `<dataFolder>/<name>.pkml` and rewrite the section entry to a `pkml`
 # source pointing at that file. A programmatic entry with no DataSet in the store
-# is left untouched; only a section set directly (as tests do) can hold one, since
-# a project file declaring a programmatic source does not load.
+# (a declaration read from the project's files, which is an unsupported type) is
+# left untouched, like any other unsupported entry.
 #
 # Returns the character vector of persisted DataSet names; the caller drops these
 # from the runtime store only after the whole save commits, so an abort partway
@@ -844,7 +875,7 @@ removeObservedData <- function(project, id) {
   toPersist <- which(vapply(
     observedData,
     function(e) {
-      # A `programmatic` sentinel set directly on the section may carry no
+      # A `programmatic` entry read from the project's files may carry no
       # `name`; guard it before indexing the store (`store[[NULL]]` aborts). A
       # name-less sentinel has no backing DataSet, so it is left untouched, like
       # any entry whose DataSet is not in the store.

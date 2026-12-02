@@ -370,6 +370,15 @@ Project <- R6::R6Class(
       private$.programmaticPopulations[[id]]
     },
 
+    #' @description Internal: the names of the `DataSet`s added in this
+    #'   session with [addObservedData()] and not yet saved. Used by
+    #'   [validateProject()] to tell those sources from the project's
+    #'   declarations.
+    #' @keywords internal
+    getProgrammaticDataSetNames = function() {
+      names(private$.programmaticDataSets) %||% character()
+    },
+
     #' @description Add an application. See [addApplication()].
     addApplication = function(id, parameterSets = NULL, overwrite = FALSE) {
       private$.impl(.addApplication_impl, id, parameterSets, overwrite)

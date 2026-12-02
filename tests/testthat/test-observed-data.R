@@ -68,9 +68,10 @@ test_that("loadObservedData errors when an entry has invalid type", {
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-# A programmatic source's DataSet lives only in the R session that added it, so
-# a project file that declares one has no data for it and does not load.
-test_that("loadProject refuses a project file declaring programmatic sources", {
+# A programmatic source is a DataSet added in the R session, never one the
+# project's files declare, so a declaration of one in the files is an
+# unsupported type like any other.
+test_that("a programmatic declaration in the project's files is an unsupported type", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
     list(
@@ -79,31 +80,33 @@ test_that("loadProject refuses a project file declaring programmatic sources", {
       outputPaths = structure(list(), names = character(0)),
       scenarios = list(),
       observedData = list(
-        list(type = "programmatic", name = "Aciclovir_plasma_iv"),
-        list(type = "programmatic", name = "Aciclovir_plasma_po"),
-        list(type = "programmatic")
+        list(type = "programmatic", name = "Aciclovir_plasma_iv")
       )
     ),
     tmp,
     auto_unbox = TRUE,
     null = "null"
   )
-  expect_snapshot(loadProject(tmp), error = TRUE)
+  project <- loadProject(tmp)
+  expect_snapshot(error = TRUE, loadObservedData(project))
+  result <- validateProject(project)$observedData
+  expect_true(result$hasCriticalErrors())
+  expect_match(
+    result$critical_errors[[1]]$message,
+    "invalid type 'programmatic'"
+  )
 })
 
-test_that("loadProject names the definition files declaring programmatic sources", {
+test_that("a DataSet added in the session loads and passes validation", {
   project <- exampleProject()
-  for (name in c("Aciclovir_plasma_digitized", "Aciclovir_urine_digitized")) {
-    dataSet <- ospsuite::DataSet$new(name = name)
-    dataSet$setValues(xValues = c(0, 1), yValues = c(1, 2))
-    addObservedData(project, dataSet)
-  }
-  dir <- withr::local_tempdir("Handwritten_")
-  # Writing the tree directly keeps the `programmatic` declarations on disk, as
-  # hand-written files would; `saveProject()` writes them as `pkml` sources.
-  path <- .writeProjectTree(project, dir)
+  dataSet <- ospsuite::DataSet$new(name = "Aciclovir_plasma_digitized")
+  dataSet$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  suppressMessages(addObservedData(project, dataSet))
 
-  expect_snapshot(loadProject(path), error = TRUE, transform = .redactTmpPath)
+  expect_true(
+    "Aciclovir_plasma_digitized" %in% names(loadObservedData(project))
+  )
+  expect_false(validateProject(project)$observedData$hasCriticalErrors())
 })
 
 test_that("loadObservedData errors when excel entry is missing required fields", {
@@ -493,9 +496,8 @@ test_that("addObservedData rejects a DataSet name that is not a safe filename", 
   expect_error(addObservedData(project, ds), "safe filename segment")
 })
 
-# A `programmatic` sentinel with no `name` is set directly on the section here,
-# since a project file declaring one does not load (a programmatic entry has no
-# required fields). The persist step must not crash on
+# A `programmatic` sentinel with no `name` is set directly on the section here
+# (a programmatic entry has no required fields). The persist step must not crash on
 # `store[[NULL]]`; a name-less entry has no id to name its definition file, so
 # the save aborts with the serializer's clear "no id" message, not an opaque
 # `subscript out of bounds`.
