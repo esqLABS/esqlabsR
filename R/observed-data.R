@@ -46,7 +46,7 @@ print.ObservedDataSource <- function(x, ...) {
   .validateObservedData(
     project$definitions$observedData,
     project$paths$dataFolder,
-    sessionNames = project$getProgrammaticDataSetNames()
+    sessionNames = project$.getProgrammaticDataSetNames()
   )
 }
 

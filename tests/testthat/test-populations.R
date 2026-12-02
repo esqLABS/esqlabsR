@@ -794,7 +794,7 @@ test_that("addPopulation stores an injected Population and writes a programmatic
   entry <- project$definitions$populations[["injected"]]
   expect_s3_class(entry, "PopulationSource")
   expect_identical(entry$type, "programmatic")
-  expect_identical(project$getProgrammaticPopulation("injected"), pop)
+  expect_identical(project$.getProgrammaticPopulation("injected"), pop)
 })
 
 test_that("addPopulation rejects extra fields when injecting a Population", {
@@ -824,7 +824,7 @@ test_that("addPopulation does not treat a non-Population .NET object as an injec
     system.file("extdata", "simple.pkml", package = "ospsuite")
   )
   expect_error(addPopulation(project, "wrong", sim))
-  expect_null(project$getProgrammaticPopulation("wrong"))
+  expect_null(project$.getProgrammaticPopulation("wrong"))
 })
 
 test_that("addPopulation still requires numberOfIndividuals for a demographics spec", {
@@ -840,7 +840,7 @@ test_that("removePopulation drops the injected object from the runtime store", {
   pop <- .injectablePopulation()
   suppressMessages(addPopulation(project, "injected", pop))
   suppressWarnings(removePopulation(project, "injected"))
-  expect_null(project$getProgrammaticPopulation("injected"))
+  expect_null(project$.getProgrammaticPopulation("injected"))
   expect_false("injected" %in% names(project$definitions$populations))
 })
 
@@ -878,7 +878,7 @@ test_that("saveProject freezes an injected Population to CSV and rewrites the en
   expect_identical(entry$type, "csv")
   expect_identical(entry$file, "injected.csv")
   # Runtime store drained after the save committed.
-  expect_null(project$getProgrammaticPopulation("injected"))
+  expect_null(project$.getProgrammaticPopulation("injected"))
 
   # The frozen population reloads from CSV without re-injecting.
   reloaded <- loadProject(project$info$projectFilePath)

@@ -366,7 +366,7 @@ Project <- R6::R6Class(
     #'   to resolve a `{type: "programmatic"}` sentinel from the runtime store.
     #' @param id Population id.
     #' @keywords internal
-    getProgrammaticPopulation = function(id) {
+    .getProgrammaticPopulation = function(id) {
       private$.programmaticPopulations[[id]]
     },
 
@@ -375,7 +375,7 @@ Project <- R6::R6Class(
     #'   [validateProject()] to tell those sources from the project's
     #'   declarations.
     #' @keywords internal
-    getProgrammaticDataSetNames = function() {
+    .getProgrammaticDataSetNames = function() {
       names(private$.programmaticDataSets) %||% character()
     },
 
