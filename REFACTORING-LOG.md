@@ -557,3 +557,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:21: The tolerant read of an observed-data source always checks its definition, given the source's position. (#1439)
 - 2026-12-07 15:22: The observed data-set names known without reading a file come from one helper shared by the DataSet add and the PI hint, and the two new internal Project methods sit with the other internal ones. (#1439)
 - 2026-12-07 15:22: The PI build takes the hint's data-set names only when runPI() loads the observed data itself. (#1439)
+- 2026-12-07 15:24: The unreadable-source error leaves the attached read error to speak for one source, and names the source it comes from when there are several. (#1439)

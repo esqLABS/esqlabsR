@@ -397,7 +397,18 @@
       Error:
       x Observed data set "Cohort B plasma" not found in the observed-data sources that could be read.
       ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
-      i Below is why it could not be read.
+      Caused by error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+---
+
+    Code
+      project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma"))
+    Condition
+      Error:
+      x Observed data sets "Cohort B plasma" and "Cohort C plasma" not found in the observed-data sources that could be read.
+      ! Observed-data sources "cohort_b_export" and "cohort_c_export" could not be read, and these data sets may be in them.
+      i The error below is from "cohort_b_export".
       Caused by error in `.resolveDataPath()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 

@@ -1465,15 +1465,22 @@ test_that("loadObservedDataSets aborts on a data set not found while a source ca
   project <- .projectWithBrokenSources()
 
   # The read error names the file under the temporary project folder.
+  redactDataFolder <- \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
   expect_snapshot(
     error = TRUE,
     project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma")),
-    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+    transform = redactDataFolder
   )
-  error <- rlang::catch_cnd(project$loadObservedDataSets("Cohort B plasma"))
-  expect_match(
-    conditionMessage(error$parent),
-    "Observed-data source file not found"
+  # With a second source that cannot be read, the message says which source
+  # the attached error is from.
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_c_export.pkml")
+  )
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma")),
+    transform = redactDataFolder
   )
 })
 

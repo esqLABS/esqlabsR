@@ -2275,15 +2275,22 @@ messages$observedDataNameCollision <- function(duplicates) {
   )
 }
 
+# The read error of the first unreadable source is attached as the parent
+# condition, which rlang prints below the message; with several such sources,
+# the message says which one it is from.
 messages$observedDataSetsInUnreadableSources <- function(
   dataSetNames,
   sourceIds
 ) {
-  cliBullets(
+  bullets <- c(
     "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found in the observed-data sources that could be read.",
-    "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}.",
-    "i" = "{cli::qty(sourceIds)}Below is why {?it/the first of them} could not be read."
+    "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}."
   )
+  if (length(sourceIds) > 1L) {
+    firstId <- sourceIds[[1]]
+    bullets <- c(bullets, "i" = "The error below is from {.val {firstId}}.")
+  }
+  cliBullets(bullets)
 }
 
 messages$observedDataStillReferenced <- function(id, holders) {
