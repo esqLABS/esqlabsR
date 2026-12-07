@@ -175,6 +175,23 @@ test_that("createDataCombined errors when a requested plots id is unknown", {
   )
 })
 
+test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
+  project <- exampleProject()
+  # Reading observed data fails here, so each error below can only come from
+  # the id check that runs before it.
+  local_mocked_bindings(
+    loadObservedData = function(project) stop("observed data was read")
+  )
+  expect_error(
+    createDataCombined(project, plotGrids = "DoesNotExist"),
+    "plot grids are not defined"
+  )
+  expect_error(
+    createDataCombined(project, plots = "ghost"),
+    "plots are not defined"
+  )
+})
+
 test_that("createDataCombined(plots) builds only the DataCombined the plot draws from", {
   # The result holds the DataCombined of the plot outside every plot grid, and
   # not the one the example grid uses.
