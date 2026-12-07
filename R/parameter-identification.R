@@ -982,12 +982,15 @@ print.PITask <- function(x, ...) {
         m$yFactor == 1
       ))
       if (hasNonDefaultTransform) {
+        # Each value is named by the data set it applies to.
+        # ospsuite.parameteridentification 2.3.0.9010 reads transformations
+        # only in this form; earlier versions also accept it.
+        named <- \(value) stats::setNames(value, m$observedDataId)
         runtime$setDataTransformations(
-          labels = m$observedDataId,
-          xOffsets = m$xOffset,
-          yOffsets = m$yOffset,
-          xFactors = m$xFactor,
-          yFactors = m$yFactor
+          xOffsets = named(m$xOffset),
+          yOffsets = named(m$yOffset),
+          xFactors = named(m$xFactor),
+          yFactors = named(m$yFactor)
         )
       }
       if (!is.null(m$weight)) {

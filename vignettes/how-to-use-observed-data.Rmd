@@ -53,32 +53,32 @@ Every source requires an `id`. `addObservedDataSource()` takes the first of thes
 2. the `id` field of the list passed as `entry`,
 3. an id derived from the source: the file name without its extension, or the `DataSet` name when you pass a `DataSet`.
 
-The `id` argument wins over the `id` field of the list when both are given.
+The `id` argument wins over the `id` field of the list when both are given. It comes right after `project`, as in every other `add*` function; when you leave it out, name the source: `addObservedDataSource(project, entry = ...)`.
 
 ```{r}
 # 1. The `id` argument
 addObservedDataSource(
   project,
-  list(type = "pkml", file = "Laskin 1982 IV.pkml"),
-  id = "laskin_iv"
+  "laskin_iv",
+  list(type = "pkml", file = "Laskin 1982 IV.pkml")
 )
 
 # 2. The `id` field of the list
 addObservedDataSource(
   project,
-  list(id = "laskin_po", type = "pkml", file = "Laskin 1982 PO.pkml")
+  entry = list(id = "laskin_po", type = "pkml", file = "Laskin 1982 PO.pkml")
 )
 
 # 3. No id: derived from the file name
 addObservedDataSource(
   project,
-  list(type = "pkml", file = "Laskin 1982 Group B.pkml")
+  entry = list(type = "pkml", file = "Laskin 1982 Group B.pkml")
 )
 
 names(project$definitions$observedDataSources)
 ```
 
-Observed data sources are moved from the project with their id.
+Observed data sources are removed from the project with their id.
 
 ```{r}
 removeObservedDataSource(
@@ -128,7 +128,7 @@ An `excel` source names a workbook, an importer configuration, and the sheets to
 # duplicate file id aborts
 addObservedDataSource(
   project,
-  list(
+  entry = list(
     type = "excel",
     file = "Aciclovir_TimeValuesData.xlsx",
     importerConfiguration = "esqlabs_dataImporter_configuration.xml",
@@ -155,7 +155,7 @@ ospsuite::saveDataSetToPKML(
   file.path(data_folder, "extra_cohort.pkml")
 )
 
-addObservedDataSource(project, list(type = "pkml", file = "extra_cohort.pkml"))
+addObservedDataSource(project, entry = list(type = "pkml", file = "extra_cohort.pkml"))
 getObservedDataNames(project)
 ```
 
@@ -169,7 +169,7 @@ The source id is the file name without its extension, `extra_cohort`, so the nex
 scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
 scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
 
-addObservedDataSource(project, scratch)
+addObservedDataSource(project, entry = scratch)
 ```
 
 The source id is taken from the DataSet name, `scratch_measurement`; pass `id` to choose another. Until you save, that `DataSet` lives only in your R session and its entry is `{id: "scratch_measurement", type: "programmatic"}`. On `saveProject()` the package writes the `DataSet` to a PKML file named after the id (`scratch_measurement.pkml`) under the data folder and rewrites the entry to a `pkml` source reading that file. The `DataSet` keeps its own name inside the file, so a DataCombined still refers to `Scratch measurement`. From then on it is an ordinary file-backed source that survives a reload, and it keeps its id: you remove it by `scratch_measurement` before and after saving.
