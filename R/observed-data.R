@@ -604,8 +604,8 @@ loadObservedData <- function(project, sources = NULL) {
 #' reads a file, removing a source, or changing the project's data folder makes
 #' the next call read the files again; adding or replacing a `DataSet` keeps the
 #' remembered names. A data file you change outside R keeps its remembered
-#' names until [loadObservedData()] reads it again, so until then the two
-#' functions can differ for that file.
+#' names until it is read again, for example by [loadObservedData()], so until
+#' then the two functions can differ for that file.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to

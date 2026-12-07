@@ -31,8 +31,8 @@ again for the same sources reads no file. Adding or replacing a source that
 reads a file, removing a source, or changing the project's data folder makes
 the next call read the files again; adding or replacing a \code{DataSet} keeps the
 remembered names. A data file you change outside R keeps its remembered
-names until \code{\link[=loadObservedData]{loadObservedData()}} reads it again, so until then the two
-functions can differ for that file.
+names until it is read again, for example by \code{\link[=loadObservedData]{loadObservedData()}}, so until
+then the two functions can differ for that file.
 }
 \examples{
 \dontrun{

@@ -16,9 +16,11 @@
 #' with `stopIfNotFound = FALSE`, since its data is probably in that source; the
 #' error names that source and shows why it could not be read.
 #'
-#' The names inside a data file are remembered once it has been read. A data
-#' file changed outside R keeps its remembered names until [loadObservedData()]
-#' reads it again, so a duplicate name it introduces is not detected until then.
+#' The names inside a data file are remembered once it has been read, and a
+#' file whose remembered names include none of the data sets the build uses is
+#' not read. A duplicate that a change made outside R adds to such a file can
+#' therefore go unnoticed until the file is read again, for example by
+#' [loadObservedData()].
 #'
 #' A simulated entry's `path` may be either a model quantity path or an
 #' output-path id (a key of the project's `outputPaths` definitions). An id is

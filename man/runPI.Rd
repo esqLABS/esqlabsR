@@ -28,9 +28,11 @@ a data set of the same name as another source, then does not stop the run
 as long as none of its data is used. A data set used by a task and provided
 twice is an error, and so is a data set that no readable source provides
 while some source could not be read; that error names the source and shows
-why it could not be read. A data file changed outside R keeps its
-remembered data-set names until \code{\link[=loadObservedData]{loadObservedData()}} reads it again, so a
-duplicate name it introduces is not detected until then. The project check
+why it could not be read. The names inside a data file are remembered
+once it has been read, and a file whose remembered names include none of
+the data sets the tasks use is not read, so a duplicate that a change made
+outside R adds to such a file can go unnoticed until the file is read
+again, for example by \code{\link[=loadObservedData]{loadObservedData()}}. The project check
 that runs first may still read every observed-data source: a source whose
 file is missing or cannot be read does not stop it, but a malformed source
 definition does.}

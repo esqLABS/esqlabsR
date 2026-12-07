@@ -117,7 +117,7 @@ observed <- loadObservedData(project)
 names(observed)
 ```
 
-`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It remembers the names inside each data file it has read, so asking again reads no file. Adding or replacing a source that reads a file, removing a source, or changing the data folder makes it read the files again; adding or replacing a `DataSet` keeps the remembered names. A data file you change outside R keeps its remembered names until `loadObservedData()` reads it again.
+`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It remembers the names inside each data file it has read, so asking again reads no file. Adding or replacing a source that reads a file, removing a source, or changing the data folder makes it read the files again; adding or replacing a `DataSet` keeps the remembered names. A data file you change outside R keeps its remembered names until it is read again, for example by `loadObservedData()`.
 
 ## Source type 1: Excel
 
@@ -196,7 +196,7 @@ observed <- loadObservedData(
 names(observed)
 ```
 
-`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source, so it stops where `loadObservedData()` with the same `sources` stops, with one difference: it uses the names it remembers from an earlier read, so after a data file changes outside R the two can differ until `loadObservedData()` reads that file again:
+`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source, so it stops where `loadObservedData()` with the same `sources` stops, with one difference: it uses the names it remembers from an earlier read, so after a data file changes outside R the two can differ until that file is read again:
 
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")
@@ -207,9 +207,9 @@ Figures and parameter identification choose the sources for you. `createDataComb
 - a data set they use is provided twice, by two sources or by a source and a `DataSet` added in this session;
 - a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
 
-`runPI()` given its own `observedData` list reads no source at all.
+`runPI()` given its own `observedData` list loads no observed data from the project; only its project check may read the sources.
 
-Like `getObservedDataNames()`, they remember the names inside each data file they read. A data file you change outside R keeps its remembered names until `loadObservedData()` reads it again, so a duplicate name the change introduces is not detected until then.
+Like `getObservedDataNames()`, they remember the names inside each data file they read, and they do not read a file whose remembered names include none of the data sets they use. A duplicate that a change made outside R adds to such a file can therefore go unnoticed until the file is read again, for example by `loadObservedData()`.
 
 ## Remove a source
 
