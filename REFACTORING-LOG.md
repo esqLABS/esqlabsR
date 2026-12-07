@@ -344,6 +344,11 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-12 12:17: Message catalog entries let cli list vectors instead of pre-joining them with paste().
 - 2026-11-12 12:25: The agent guide prefers snapshot tests over hand-written identical checks, and says how to mock functions from other packages.
 - 2026-11-13 09:19: The agent guide allows base stop() and warning() to re-raise a condition that a handler caught.
+- 2026-11-20 20:15: One helper lists the plot ids of plot grids, used wherever a grid's plots are read. (#1362)
+- 2026-11-20 20:16: The plotting vignette and NEWS say that createDataCombined() also takes plot ids. (#1362)
+- 2026-11-20 20:16: createDataCombined() also builds the DataCombined of the plots named in its new plots argument, with tests. (#1362)
+- 2026-11-20 20:16: createDataCombined() checks the requested plot grids before reading any file and finds their DataCombined through their plot ids. (#1362)
+- 2026-11-20 20:16: createPlots() passes its standalone plots to createDataCombined() instead of looking up their DataCombined itself. (#1362)
 - 2026-11-20 20:52: createDataCombinedFromExcel() and createPlotsFromExcel() are removed, with their help-page entries and reference-index entries. (#1361)
 - 2026-11-20 20:52: NEWS lists the removal of createDataCombinedFromExcel() and createPlotsFromExcel() as a breaking change, with the renamed arguments, and drops their soft-deprecation entry. (#1361)
 - 2026-11-20 20:56: The NEWS deprecation intro is in plain words and no longer claims removed functions abort, and the removal bullet says project is now the first argument. (#1361)
@@ -565,6 +570,11 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:49: The base branch's wording on when getObservedDataNames() keeps its remembered names is merged in. (#1439)
 - 2026-12-07 16:39: The help, article and NEWS say that any read of a data file refreshes its remembered names, that a build can miss a duplicate only in a file it skips, that runPI() stops on an unused source only through the project check, and that runPI() with its own observedData still runs that check. (#1439)
 - 2026-12-07 16:41: The help and article say a file skipped on its remembered names is read after all when a data set the build uses is found in no other source. (#1439)
+- 2026-12-07 17:40: A test checks that createDataCombined() stops on an unknown plot grid or plot id before it reads any observed data. (#1362)
+- 2026-12-07 17:43: createDataCombined() names the plot when a requested plot draws from a DataCombined the project does not define, and stops before it reads any observed data. (#1362)
+- 2026-12-07 17:50: The createPlots() help says that with stopIfNotFound = FALSE an undefined plot grid or plot id is skipped, while createDataCombined() always stops on it. (#1362)
+- 2026-12-07 17:50: createPlots() with stopIfNotFound = FALSE builds the defined plot grids when the request also names a grid the project does not define, instead of stopping. (#1362)
+- 2026-12-07 17:51: Merged 1399-remove-snapshot-project into the branch, bringing in its NEWS edit that drops script mentions; the only conflict was this log, settled by keeping both sides in date order. (#1362)
 - 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
 - 2026-12-07 18:46: The base branch, which recorded the squashed selected-sources work, is merged in; only this log changes. (#1440)
 - 2026-12-07 18:46: The base branch, which recorded the squashed selected-sources work, is merged in; only this log changes. (#1439)
@@ -574,3 +584,8 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 19:20: The base branch's source-first addObservedData(), the trimmed NEWS issue numbers and the canonicalization test are merged in under the addObservedDataSource() name. (#1369)
 - 2026-12-07 19:26: The base branch's source-first addObservedDataSource() is merged in, and this branch's own overwrite test passes the source first. (#1440)
 - 2026-12-07 19:32: The base branch's source-first addObservedDataSource() is merged in, and the shared observed-data test helpers and the data-combined test pass the source first. (#1439)
+- 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
+- 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
+- 2026-12-07 19:45: The base branch's createDataCombined() selection by plot id is merged in under the observedDataSources names. (#1369)
+- 2026-12-07 19:54: The base branch's createDataCombined() selection by plot id is merged in. (#1440)
+- 2026-12-07 20:01: The base branch's createDataCombined() selection by plot id is merged in: the selected DataCombined still load only the sources they use, and its two tests that check nothing is read before the id check count file reads instead of mocking loadObservedData(). (#1439)

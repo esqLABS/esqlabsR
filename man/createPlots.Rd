@@ -34,7 +34,10 @@ objects. If \code{NULL}, the function builds them via \code{\link[=createDataCom
 
 \item{stopIfNotFound}{If \code{TRUE}, errors when a referenced DataCombined or
 simulated/observed entry cannot be resolved, or when a requested
-\code{plotGrids} / \code{plots} id is not defined in the project. An observed data set
+\code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, a
+requested \code{plotGrids} / \code{plots} id that is not defined is skipped. This
+differs from \code{\link[=createDataCombined]{createDataCombined()}}, which always stops on such an id
+because it returns exactly the DataCombined asked for. An observed data set
 that is probably in an observed-data source that could not be read aborts
 even with \code{FALSE}; see \code{\link[=createDataCombined]{createDataCombined()}}.}
 
