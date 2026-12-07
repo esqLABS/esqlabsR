@@ -23,9 +23,14 @@ Returns the names of the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objec
 \code{\link[=loadObservedData]{loadObservedData()}} returns for the same \code{sources}, in the same order. A
 \code{DataCombined} refers to observed data by these names.
 
-The names of a data file are read once and remembered, so asking again for
-the same sources reads no file. Only the named sources are read, so a source
-you leave out cannot stop the call, for example because its file is missing.
+Only the named sources are read, so a source you leave out cannot stop the
+call, for example because its file is missing.
+
+The names inside a data file are remembered once it has been read, so asking
+again for the same sources reads no file. Adding a source that reads a file,
+replacing or removing a source, or changing the project's data folder makes
+the next call read the files again. A data file you change outside R keeps
+its remembered names until \code{\link[=loadObservedData]{loadObservedData()}} reads it again.
 }
 \examples{
 \dontrun{
