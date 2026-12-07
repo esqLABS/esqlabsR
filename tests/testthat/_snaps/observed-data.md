@@ -155,7 +155,7 @@
       Error:
       ! Unknown `sources`: "laskin_po". The project has no observed-data sources specified.
 
-# loadObservedData rejects sources that are not source ids
+# loadObservedData and getObservedDataNames reject sources that are not source ids
 
     Code
       loadObservedData(project, sources = NA_character_)
@@ -171,6 +171,21 @@
       loadObservedData(project, sources = "")
     Condition
       Error in `loadObservedData()`:
+      ! `sources` must be a character vector with no NA or empty element.
+    Code
+      getObservedDataNames(project, sources = NA_character_)
+    Condition
+      Error in `getObservedDataNames()`:
+      ! `sources` must be a character vector with no NA or empty element.
+    Code
+      getObservedDataNames(project, sources = 1L)
+    Condition
+      Error in `getObservedDataNames()`:
+      ! `sources` must be a character vector with no NA or empty element.
+    Code
+      getObservedDataNames(project, sources = "")
+    Condition
+      Error in `getObservedDataNames()`:
       ! `sources` must be a character vector with no NA or empty element.
 
 # loadObservedData canonicalizes a source id as removeObservedDataSource does
@@ -225,6 +240,15 @@
       i Add the <DataSet>s again with `addObservedDataSource()`, then save the project with `saveProject()` to keep their data in a PKML file.
       This warning is displayed once per session.
 
+# getObservedDataNames aborts on a named source that cannot be read
+
+    Code
+      getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
+        "cohort_b_export"))
+    Condition
+      Error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
 # getObservedDataNames aborts on a name two named sources provide
 
     Code
@@ -239,6 +263,15 @@
     Condition
       Error in `getObservedDataNames()`:
       x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
+# getObservedDataNames aborts on a session DataSet renamed to a name a file source provides
+
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_".
       i Each loaded <DataSet> must have a unique name; rename the source or the data set.
 
 # getObservedDataNames aborts on an unknown source id, listing the ids

@@ -530,3 +530,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:54: The help pages are regenerated for the sources argument of getObservedDataNames(). (#1440)
 - 2026-12-07 13:46: Changing the project's data folder forgets the observed-data names found so far. (#1440)
 - 2026-12-07 13:46: The lookup of one file source's data-set names and the tolerant read used when adding or removing a source are shared helpers, and the session DataSets are selected the same way in both observed-data functions. (#1440)
+- 2026-12-07 13:48: Tests cover declaration order with sources named in reverse, overwriting a source, and invalid sources ids for getObservedDataNames(), and more error tests are snapshots. (#1440)

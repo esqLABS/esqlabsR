@@ -720,12 +720,15 @@ test_that("loadObservedData aborts on an unknown source id, listing the ids", {
   )
 })
 
-test_that("loadObservedData rejects sources that are not source ids", {
+test_that("loadObservedData and getObservedDataNames reject sources that are not source ids", {
   project <- testProject()
   expect_snapshot(error = TRUE, {
     loadObservedData(project, sources = NA_character_)
     loadObservedData(project, sources = 1L)
     loadObservedData(project, sources = "")
+    getObservedDataNames(project, sources = NA_character_)
+    getObservedDataNames(project, sources = 1L)
+    getObservedDataNames(project, sources = "")
   })
 })
 
@@ -908,6 +911,47 @@ test_that("getObservedDataNames lists the names loadObservedData returns for the
   )
 })
 
+test_that("getObservedDataNames lists file sources in the order the project declares them", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  selected <- c("digitized_plasma", "aciclovir_timevaluesdata")
+
+  dataSetNames <- getObservedDataNames(project, sources = selected)
+
+  expect_identical(dataSetNames, c(testObservedDataId, "Digitized plasma"))
+  expect_identical(
+    dataSetNames,
+    names(loadObservedData(project, sources = selected))
+  )
+})
+
+test_that("overwriting a source forgets the data-set names found in its file", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma"
+  )
+  cohortB <- ospsuite::DataSet$new(name = "Cohort B plasma")
+  cohortB$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
+  ospsuite::saveDataSetToPKML(
+    cohortB,
+    file.path(project$paths$dataFolder, "cohort_b.pkml")
+  )
+
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b.pkml"),
+    id = "digitized_plasma",
+    overwrite = TRUE
+  )
+
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Cohort B plasma"
+  )
+})
+
 test_that("getObservedDataNames with no sources selected returns no names", {
   project <- .projectWithBrokenSources()
 
@@ -920,13 +964,14 @@ test_that("getObservedDataNames with no sources selected returns no names", {
 test_that("getObservedDataNames aborts on a named source that cannot be read", {
   project <- .projectWithBrokenSources()
 
-  # Matched by pattern: the message holds the path of the temporary data folder.
-  expect_error(
+  # The message names the file under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
     getObservedDataNames(
       project,
       sources = c("aciclovir_timevaluesdata", "cohort_b_export")
     ),
-    "source file not found: .*cohort_b_export\\.pkml"
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
   )
 })
 
@@ -954,10 +999,7 @@ test_that("getObservedDataNames aborts on a session DataSet renamed to a name a 
   )
   plasma$name <- testObservedDataId
 
-  expect_error(
-    getObservedDataNames(project),
-    "Duplicate observed-data set name"
-  )
+  expect_snapshot(error = TRUE, getObservedDataNames(project))
 })
 
 test_that("getObservedDataNames aborts on an unknown source id, listing the ids", {
