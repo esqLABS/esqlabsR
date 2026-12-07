@@ -410,3 +410,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 17:50: createPlots() with stopIfNotFound = FALSE builds the defined plot grids when the request also names a grid the project does not define, instead of stopping. (#1362)
 - 2026-12-07 17:50: The createPlots() help says that with stopIfNotFound = FALSE an undefined plot grid or plot id is skipped, while createDataCombined() always stops on it. (#1362)
 - 2026-12-07 17:51: Merged 1399-remove-snapshot-project into the branch, bringing in its NEWS edit that drops script mentions; the only conflict was this log, settled by keeping both sides in date order. (#1362)
+- 2026-12-07 18:29: The list of project validators names each validator instead of holding a copy of it, so test coverage counts the validators' lines; a test checks that every name is a validator.
