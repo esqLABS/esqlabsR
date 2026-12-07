@@ -213,18 +213,25 @@ print.ObservedDataSource <- function(x, ...) {
 #' `vignette("how-to-use-observed-data")` for the source types.
 #'
 #' @param project A `Project` object (see [loadProject()]).
-#' @returns A named list of [`ospsuite::DataSet`] objects. Empty list when
-#'   `observedData` definitions is empty or `NULL`.
+#' @param sources Character vector of the ids of the observed-data sources to
+#'   load, or `NULL` (default) to load every source. `character(0)` returns an empty list.
+#' @returns A named list of [`ospsuite::DataSet`] objects: those of the
+#'   `excel` and `pkml` sources in the order the project declares
+#'   them, followed by the `DataSet`s added in this session with
+#'   [addObservedData()]. Empty list when the project has no observed-data
+#'   sources, or `sources` is `character(0)`.
 #'
 #' @examples
 #' \dontrun{
 #' project <- loadProject("path/to/Project.json")
 #' dataSets <- loadObservedData(project)
+#' # Only the data of one source
+#' dataSets <- loadObservedData(project, sources = "aciclovir_timevaluesdata")
 #' }
 #' @export
-loadObservedData <- function(project) {
+loadObservedData <- function(project, sources = NULL) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$loadObservedData()
+  project$loadObservedData(sources)
 }
 
 # Implementation behind `project$loadObservedData()` / `loadObservedData()`.
@@ -233,17 +240,35 @@ loadObservedData <- function(project) {
 #
 # @keywords internal
 # @noRd
-.loadObservedData_impl <- function(self, private, .call) {
+.loadObservedData_impl <- function(self, private, sources = NULL, .call) {
   rlang::local_error_call(.call)
-  if (
-    is.null(self$definitions$observedData) ||
-      length(self$definitions$observedData) == 0
-  ) {
+  if (!is.null(sources)) {
+    .assertIdVector(sources, arg = "sources", allowEmpty = TRUE)
+  }
+  observedData <- private$.getSection("observedData") %||% list()
+  sectionIds <- names(observedData) %||% character()
+  selected <- seq_along(observedData)
+  programmaticDataSets <- private$.programmaticDataSets
+  if (!is.null(sources)) {
+    # Canonicalized and matched exactly, as `removeObservedData()` does.
+    sources <- .canonicalizeId(sources, call = .call)
+    matched <- match(sources, sectionIds)
+    unknown <- unique(sources[is.na(matched)])
+    if (length(unknown) > 0L) {
+      cli::cli_abort(messages$observedDataUnknownSources(unknown, sectionIds))
+    }
+    selected <- sort(unique(matched))
+    programmaticDataSets <- programmaticDataSets[intersect(
+      names(programmaticDataSets),
+      sectionIds[selected]
+    )]
+  }
+  if (length(selected) == 0L) {
     return(list())
   }
   allDataSets <- list()
-  for (i in seq_along(self$definitions$observedData)) {
-    entry <- self$definitions$observedData[[i]]
+  for (i in selected) {
+    entry <- observedData[[i]]
     .validateObservedDataEntry(entry, i)
     dataSets <- switch(
       entry$type,
@@ -258,9 +283,10 @@ loadObservedData <- function(project) {
   # The cache keeps only the names read from files: a session DataSet can be
   # renamed at any time, so its name is always read from the DataSet itself.
   fileDataSetNames <- names(allDataSets)
+  # Merge the DataSets this session added, under their own names.
   allDataSets <- .mergeObservedDataSets(
     allDataSets,
-    .programmaticDataSetsByName(private$.programmaticDataSets)
+    .programmaticDataSetsByName(programmaticDataSets)
   )
   # A `programmatic` sentinel resolves to nothing unless this session added its
   # DataSet: the data lives only in the runtime store, so a sentinel read from
@@ -268,23 +294,36 @@ loadObservedData <- function(project) {
   # would silently vanish from the result. Warn by id so the drop is loud
   # instead of surfacing later as an obscure dangling DataCombined reference.
   unresolved <- .unresolvedProgrammaticIds(
-    self$definitions$observedData,
+    observedData[selected],
     names(private$.programmaticDataSets)
   )
   if (length(unresolved) > 0) {
     # `.loadObservedData_impl()` is reentered often (from `getObservedDataNames()`
     # and on every `createDataCombined()`/`createPlots()`), so throttle to once
     # per session per project rather than firing on every call.
+    frequencyId <- paste0(
+      "esqlabsR_observed_data_unresolved_programmatic_",
+      .projectWarningKey(self)
+    )
+    if (!is.null(sources)) {
+      # A load of selected sources warns under a key of its own, so it never
+      # uses up the warning a full load gives about every such source.
+      frequencyId <- paste0(
+        frequencyId,
+        "_selected_",
+        paste(sort(unresolved), collapse = "|")
+      )
+    }
     cli::cli_warn(
       messages$observedDataProgrammaticUnresolved(unresolved),
       .frequency = "once",
-      .frequency_id = paste0(
-        "esqlabsR_observed_data_unresolved_programmatic_",
-        .projectWarningKey(self)
-      )
+      .frequency_id = frequencyId
     )
   }
-  private$.observedDataNamesCache <- fileDataSetNames %||% character(0)
+  # The names of a subset are not the project's names.
+  if (is.null(sources)) {
+    private$.observedDataNamesCache <- fileDataSetNames %||% character(0)
+  }
   allDataSets
 }
 
@@ -355,10 +394,8 @@ loadObservedData <- function(project) {
 
 #' Get names of all observed data in a Project
 #'
-#' Returns the names of all DataSets that would be returned by
-#' [loadObservedData()]. On first call this loads the data to discover
-#' names; subsequent calls return cached names until a mutation
-#' invalidates the cache.
+#' Returns the names of all DataSets that `loadObservedData(project)` would
+#' return, for every source of the project.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A character vector of DataSet names.

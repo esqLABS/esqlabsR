@@ -4,14 +4,20 @@
 \alias{loadObservedData}
 \title{Load observed data declared in a Project}
 \usage{
-loadObservedData(project)
+loadObservedData(project, sources = NULL)
 }
 \arguments{
 \item{project}{A \code{Project} object (see \code{\link[=loadProject]{loadProject()}}).}
+
+\item{sources}{Character vector of the ids of the observed-data sources to
+load, or \code{NULL} (default) to load every source. \code{character(0)} returns an empty list.}
 }
 \value{
-A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. Empty list when
-\code{observedData} definitions is empty or \code{NULL}.
+A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects: those of the
+\code{excel} and \code{pkml} sources in the order the project declares
+them, followed by the \code{DataSet}s added in this session with
+\code{\link[=addObservedData]{addObservedData()}}. Empty list when the project has no observed-data
+sources, or \code{sources} is \code{character(0)}.
 }
 \description{
 Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
@@ -25,5 +31,7 @@ with a warning naming its id; see \code{\link[=addObservedData]{addObservedData(
 \dontrun{
 project <- loadProject("path/to/Project.json")
 dataSets <- loadObservedData(project)
+# Only the data of one source
+dataSets <- loadObservedData(project, sources = "aciclovir_timevaluesdata")
 }
 }
