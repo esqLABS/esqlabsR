@@ -464,3 +464,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 11:58: Adding a DataSet reads the observed-data files that can be read, so a name clash with an unread source aborts the add instead of the next load. (#1368)
 - 2026-12-07 12:00: The error for a DataSet that would be saved over another source's data file names that source and how to remove it. (#1368)
 - 2026-12-07 12:01: A typo in the loadObservedData() help is fixed. (#1368)
+- 2026-12-07 12:04: The definition-fields reference says that adding a DataSet reads the sources it can to check its name. (#1368)
