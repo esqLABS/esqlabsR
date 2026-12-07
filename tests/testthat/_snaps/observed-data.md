@@ -374,6 +374,44 @@
       x Cannot save the <DataSet> of observed-data source "nofolderset" added in this session: dataFolder is not declared in `filePaths`.
       i A <DataSet> added with `addObservedDataSource()` is written to a PKML file under dataFolder on save. Declare dataFolder, then save again.
 
+# loadObservedDataSets aborts on a named data set two sources provide
+
+    Code
+      project$loadObservedDataSets("Digitized plasma")
+    Condition
+      Error:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+    Code
+      twoFiles$loadObservedDataSets("Digitized plasma")
+    Condition
+      Error:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
+# loadObservedDataSets aborts on a data set not found while a source cannot be read
+
+    Code
+      project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma"))
+    Condition
+      Error:
+      x Observed data set "Cohort B plasma" not found in the observed-data sources that could be read.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      i Below is why it could not be read.
+      Caused by error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# loadObservedDataSets warns about a programmatic source with no data only for a data set not found
+
+    Code
+      result <- project$loadObservedDataSets("Cohort B plasma")
+    Condition
+      Warning:
+      ! No data found for observed-data source "lost_cohort", so it is skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
+      This warning is displayed once per session.
+
 # addObservedDataSource rejects a duplicate declared id
 
     Code

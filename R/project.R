@@ -537,6 +537,21 @@ Project <- R6::R6Class(
       private$.impl(.getObservedDataNames_impl, sources)
     },
 
+    #' @description Package-internal loader of the observed data sets named
+    #'   `dataSetNames`, reading only the observed-data sources that can provide
+    #'   them. A source whose data is not named cannot stop the load. Used by
+    #'   [createDataCombined()] and [runPI()]; not intended for end users, who
+    #'   load observed data with [loadObservedData()].
+    #' @param dataSetNames Character vector of observed data set names. `NA`
+    #'   values are ignored.
+    #' @returns A named list of the `DataSet` objects found, file sources in the
+    #'   order the project declares them, then the `DataSet`s added in this
+    #'   session. A name no source provides is left out.
+    #' @keywords internal
+    loadObservedDataSets = function(dataSetNames) {
+      private$.impl(.loadObservedDataSets_impl, dataSetNames)
+    },
+
     #' @description Add a parameter-identification task. See [addPITask()].
     addPITask = function(
       id,

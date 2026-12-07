@@ -2275,6 +2275,17 @@ messages$observedDataNameCollision <- function(duplicates) {
   )
 }
 
+messages$observedDataSetsInUnreadableSources <- function(
+  dataSetNames,
+  sourceIds
+) {
+  cliBullets(
+    "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found in the observed-data sources that could be read.",
+    "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}.",
+    "i" = "{cli::qty(sourceIds)}Below is why {?it/the first of them} could not be read."
+  )
+}
+
 messages$observedDataStillReferenced <- function(id, holders) {
   cliBullets(
     "Removed observed-data source {.val {id}} is still referenced by {length(holders)} dataCombined entr{?y/ies}:",

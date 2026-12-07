@@ -700,3 +700,88 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
   }
   project
 }
+
+# Observed-data fixtures ----
+
+# A DataSet named "Digitized plasma", as digitized from a published figure.
+digitizedPlasmaDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
+  ds$setValues(xValues = c(0, 0.5, 1, 2), yValues = c(0, 3.8, 4.1, 2.3))
+  ds
+}
+
+# Declare a `pkml` source in the project's data folder holding one DataSet
+# named "Digitized plasma". Returns the path of its PKML file.
+.addDigitizedPkmlSource <- function(project) {
+  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
+  ds$setValues(xValues = c(0, 1, 2), yValues = c(0, 4.1, 2.3))
+  filePath <- file.path(project$paths$dataFolder, "digitized_plasma.pkml")
+  ospsuite::saveDataSetToPKML(ds, filePath)
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "digitized_plasma.pkml")
+  )
+  filePath
+}
+
+# A project whose full load fails: next to the Excel source it declares a
+# DataSet named "Digitized plasma" added in the session as
+# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
+# set of that same name, and a PKML source `cohort_b_export` whose file was
+# never exported. The DataSet is added before the PKML source: added after it,
+# it would abort, since adding a DataSet reads the sources it can.
+.projectWithBrokenSources <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  addObservedDataSource(
+    project,
+    "digitized_plasma_session",
+    digitizedPlasmaDataSet()
+  )
+  .addDigitizedPkmlSource(project)
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_b_export.pkml")
+  )
+  project
+}
+
+# Count the observed-data files read while the calling test runs: the PKML
+# files and Excel workbooks esqlabsR asks ospsuite to load, by base name, in the
+# order they are read. A file that is missing is not counted, since the load
+# stops before ospsuite is asked. Returns a function giving the names read so
+# far.
+.localObservedDataReads <- function(envir = parent.frame()) {
+  reads <- character(0)
+  loadPkml <- ospsuite::loadDataSetFromPKML
+  loadExcel <- ospsuite::loadDataSetsFromExcel
+  testthat::local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      reads <<- c(reads, basename(filePath))
+      loadPkml(filePath, ...)
+    },
+    loadDataSetsFromExcel = function(xlsFilePath, ...) {
+      reads <<- c(reads, basename(xlsFilePath))
+      loadExcel(xlsFilePath, ...)
+    },
+    .package = "ospsuite",
+    .env = envir
+  )
+  \() reads
+}
+
+# Save `dataSet` to `file` in the project's data folder and declare it as the
+# `pkml` source `id`.
+.addPkmlSource <- function(project, id, dataSet, file = paste0(id, ".pkml")) {
+  ospsuite::saveDataSetToPKML(
+    dataSet,
+    file.path(project$paths$dataFolder, file)
+  )
+  addObservedDataSource(project, id, list(type = "pkml", file = file))
+}
+
+# A DataSet named "Cohort B plasma", the data of a second study cohort.
+cohortBPlasmaDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = "Cohort B plasma")
+  ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
+  ds
+}

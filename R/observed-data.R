@@ -2,7 +2,8 @@
 #
 # Owns project$definitions$observedDataSources end-to-end. Called by:
 #   - users via loadObservedData(project) — the public dispatcher.
-#   - createDataCombined() internally to resolve observed sources.
+#   - createDataCombined() and runPI() internally, through
+#     project$loadObservedDataSets(), to load the data sets they use.
 #   - validateProject() via .observedDataSourcesValidatorAdapter()
 #   - users via the public addObservedDataSource / removeObservedDataSource
 #     functions.
@@ -276,9 +277,139 @@ loadObservedData <- function(project, sources = NULL) {
     observedData[selected],
     names(private$.programmaticDataSets),
     .projectWarningKey(self),
-    selectedOnly = !is.null(sources)
+    keySuffix = if (!is.null(sources)) "selected"
   )
   allDataSets
+}
+
+# Implementation behind `project$loadObservedDataSets()`: the observed data sets
+# named `dataSetNames`, read from only the sources that can provide them. Used
+# by `createDataCombined()` and `runPI()`, so a source whose data a figure or a
+# parameter-identification task does not use cannot stop it.
+#
+# A session DataSet is matched by its current name. A file source whose names
+# are cached is read only when one of them is referenced, and then strictly: its
+# errors propagate. A file source whose names are not cached may hold any name,
+# so it is read, tolerantly: a source that cannot be read is set aside, and its
+# warnings and messages reach the user only when its data is used. A name still
+# unresolved after that makes every source skipped on its cached names be read
+# again, since a file rewritten outside R keeps its cached names.
+#
+# A name that stays unresolved aborts when some source could not be read (it is
+# probably in that source); otherwise it is left out of the result, for the
+# caller to report. Only referenced DataSets are merged, so a name two sources
+# provide aborts only when it is referenced.
+#
+# @keywords internal
+# @noRd
+.loadObservedDataSets_impl <- function(self, private, dataSetNames, .call) {
+  rlang::local_error_call(.call)
+  referenced <- unique(as.character(dataSetNames[!is.na(dataSetNames)]))
+  if (length(referenced) == 0L) {
+    return(list())
+  }
+  observedData <- private$.getSection("observedDataSources") %||% list()
+  sectionIds <- names(observedData) %||% character()
+  dataFolder <- self$paths$dataFolder
+  store <- private$.programmaticDataSets
+  sessionDataSets <- .programmaticDataSetsByName(
+    store[intersect(names(store), sectionIds)]
+  )
+  sessionDataSets <- sessionDataSets[names(sessionDataSets) %in% referenced]
+
+  # The referenced DataSets of each file source, by its position in the
+  # section, so the result keeps the order the project declares them in.
+  found <- vector("list", length(observedData))
+  failed <- list()
+  readTolerantly <- function(i) {
+    read <- .readFileSourceTolerantly(observedData[[i]], dataFolder, i)
+    if (!is.null(read$error)) {
+      failed[[sectionIds[[i]]]] <<- read$error
+      return(invisible(NULL))
+    }
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(
+      read$dataSets
+    ) %||%
+      character(0)
+    used <- names(read$dataSets) %in% referenced
+    if (any(used)) {
+      .resignalConditions(read$conditions)
+    }
+    found[i] <<- list(read$dataSets[used])
+    invisible(NULL)
+  }
+  unresolvedNames <- function() {
+    setdiff(
+      referenced,
+      c(unlist(lapply(found, names)), names(sessionDataSets))
+    )
+  }
+
+  skipped <- integer(0)
+  for (i in seq_along(observedData)) {
+    entry <- observedData[[i]]
+    if (identical(entry$type, "programmatic")) {
+      next
+    }
+    cachedNames <- private$.observedDataNamesCache[[sectionIds[[i]]]]
+    if (is.null(cachedNames)) {
+      readTolerantly(i)
+      next
+    }
+    if (!any(cachedNames %in% referenced)) {
+      skipped <- c(skipped, i)
+      next
+    }
+    .validateObservedDataEntry(entry, i)
+    dataSets <- .observedDataFileLoader(entry$type)(entry, dataFolder)
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(dataSets) %||%
+      character(0)
+    found[i] <- list(dataSets[names(dataSets) %in% referenced])
+  }
+  if (length(unresolvedNames()) > 0L) {
+    for (i in skipped) {
+      readTolerantly(i)
+    }
+  }
+
+  unresolved <- unresolvedNames()
+  if (length(unresolved) > 0L && length(failed) > 0L) {
+    failedIds <- intersect(sectionIds, names(failed))
+    cli::cli_abort(
+      messages$observedDataSetsInUnreadableSources(unresolved, failedIds),
+      parent = failed[[failedIds[[1]]]]
+    )
+  }
+  if (length(unresolved) > 0L) {
+    .warnUnresolvedProgrammatic(
+      observedData,
+      names(store),
+      .projectWarningKey(self),
+      keySuffix = "referenced"
+    )
+  }
+
+  dataSets <- list()
+  for (sourceDataSets in c(found, list(sessionDataSets))) {
+    dataSets <- .mergeObservedDataSets(dataSets, sourceDataSets)
+  }
+  dataSets
+}
+
+# Signal again the warnings and messages `.readFileSourceTolerantly()` held
+# back, as they were raised.
+#
+# @keywords internal
+# @noRd
+.resignalConditions <- function(conditions) {
+  for (cnd in conditions) {
+    if (inherits(cnd, "warning")) {
+      warning(cnd)
+    } else {
+      message(cnd)
+    }
+  }
+  invisible(NULL)
 }
 
 # The function that reads the data sets of an observed-data source of `type`,
@@ -342,9 +473,10 @@ loadObservedData <- function(project, sources = NULL) {
 #
 # Loads and name lookups run often (on every `createDataCombined()` /
 # `createPlots()`), so the warning is throttled to once per session per project
-# (`projectKey`). A call for selected sources (`selectedOnly`) warns under a key
-# of its own, so it never uses up the warning a full call gives about every such
-# source.
+# (`projectKey`). A call that reads only some sources passes a `keySuffix`
+# naming how it chose them (`"selected"` for chosen source ids, `"referenced"`
+# for the sources of referenced data sets) and warns under a key of its own, so
+# it never uses up the warning a full call gives about every such source.
 #
 # @keywords internal
 # @noRd
@@ -352,7 +484,7 @@ loadObservedData <- function(project, sources = NULL) {
   observedData,
   storeIds,
   projectKey,
-  selectedOnly
+  keySuffix = NULL
 ) {
   unresolved <- .unresolvedProgrammaticIds(observedData, storeIds)
   if (length(unresolved) == 0L) {
@@ -362,10 +494,12 @@ loadObservedData <- function(project, sources = NULL) {
     "esqlabsR_observed_data_unresolved_programmatic_",
     projectKey
   )
-  if (selectedOnly) {
+  if (!is.null(keySuffix)) {
     frequencyId <- paste0(
       frequencyId,
-      "_selected_",
+      "_",
+      keySuffix,
+      "_",
       paste(sort(unresolved), collapse = "|")
     )
   }
@@ -536,7 +670,7 @@ getObservedDataNames <- function(project, sources = NULL) {
     observedData[selected],
     names(private$.programmaticDataSets),
     .projectWarningKey(self),
-    selectedOnly = !is.null(sources)
+    keySuffix = if (!is.null(sources)) "selected"
   )
   dataSetNames
 }
