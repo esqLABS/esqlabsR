@@ -240,11 +240,6 @@ loadObservedData <- function(project, sources = NULL) {
   observedData <- private$.getSection("observedDataSources") %||% list()
   sectionIds <- names(observedData) %||% character()
   selected <- .selectObservedDataSources(sources, sectionIds, call = .call)
-  programmaticDataSets <- .selectedProgrammaticDataSets(
-    private$.programmaticDataSets,
-    sources,
-    sectionIds[selected]
-  )
   if (length(selected) == 0L) {
     return(list())
   }
@@ -263,10 +258,15 @@ loadObservedData <- function(project, sources = NULL) {
       character(0)
     allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
-  # Merge the DataSets this session added, under their own names.
+  # Merge the DataSets this session added, under their own names. The store is
+  # keyed by source id.
+  store <- private$.programmaticDataSets
   allDataSets <- .mergeObservedDataSets(
     allDataSets,
-    .programmaticDataSetsByName(programmaticDataSets)
+    .programmaticDataSetsByName(store[intersect(
+      names(store),
+      sectionIds[selected]
+    )])
   )
   .warnUnresolvedProgrammatic(
     observedData[selected],
@@ -328,18 +328,6 @@ loadObservedData <- function(project, sources = NULL) {
     )
   }
   sort(unique(matched))
-}
-
-# The session's DataSets of the selected sources: all of them for
-# `sources = NULL`, else those filed under `selectedIds`.
-#
-# @keywords internal
-# @noRd
-.selectedProgrammaticDataSets <- function(store, sources, selectedIds) {
-  if (is.null(sources)) {
-    return(store)
-  }
-  store[intersect(names(store), selectedIds)]
 }
 
 # Warn about the selected `programmatic` sentinels that resolve to nothing. A
@@ -507,30 +495,31 @@ getObservedDataNames <- function(project, sources = NULL) {
   for (i in selected) {
     entry <- observedData[[i]]
     .validateObservedDataEntry(entry, i)
-    loader <- .observedDataFileLoader(entry$type)
-    if (is.null(loader)) {
+    sourceNames <- .observedDataFileSourceNames(
+      self,
+      private,
+      sectionIds[[i]],
+      entry
+    )
+    if (is.null(sourceNames)) {
       next
     }
-    id <- sectionIds[[i]]
-    sourceNames <- private$.observedDataNamesCache[[id]]
-    if (is.null(sourceNames)) {
-      sourceNames <- names(loader(entry, self$paths$dataFolder)) %||%
-        character(0)
-      private$.observedDataNamesCache[[id]] <- sourceNames
-    }
+    dataSetNames <- c(dataSetNames, sourceNames)
     # Checked source by source, so a clash aborts before a later source is
     # read, as in a load.
-    dataSetNames <- .assertUniqueObservedDataNames(c(dataSetNames, sourceNames))
+    .assertUniqueObservedDataNames(dataSetNames, call = .call)
   }
-  programmaticDataSets <- .selectedProgrammaticDataSets(
-    private$.programmaticDataSets,
-    sources,
-    sectionIds[selected]
-  )
-  dataSetNames <- .assertUniqueObservedDataNames(c(
+  store <- private$.programmaticDataSets
+  dataSetNames <- c(
     dataSetNames,
-    vapply(programmaticDataSets, \(ds) ds$name, character(1), USE.NAMES = FALSE)
-  ))
+    vapply(
+      store[intersect(names(store), sectionIds[selected])],
+      \(ds) ds$name,
+      character(1),
+      USE.NAMES = FALSE
+    )
+  )
+  .assertUniqueObservedDataNames(dataSetNames, call = .call)
   .warnUnresolvedProgrammatic(
     observedData[selected],
     names(private$.programmaticDataSets),
@@ -538,6 +527,27 @@ getObservedDataNames <- function(project, sources = NULL) {
     selectedOnly = !is.null(sources)
   )
   dataSetNames
+}
+
+# The data-set names of the file source `entry`, filed under `id`: taken from
+# the names cache, or else read from its file and cached. A source that cannot
+# be read aborts with its own error. `NULL` for a source that reads no file (a
+# `programmatic` one).
+#
+# @keywords internal
+# @noRd
+.observedDataFileSourceNames <- function(self, private, id, entry) {
+  loader <- .observedDataFileLoader(entry$type)
+  if (is.null(loader)) {
+    return(NULL)
+  }
+  sourceNames <- private$.observedDataNamesCache[[id]]
+  if (is.null(sourceNames)) {
+    sourceNames <- names(loader(entry, self$paths$dataFolder)) %||%
+      character(0)
+    private$.observedDataNamesCache[[id]] <- sourceNames
+  }
+  sourceNames
 }
 
 # Public CRUD: observedDataSources ----
@@ -826,7 +836,6 @@ removeObservedDataSource <- function(project, id) {
   for (storedId in storedIds) {
     private$.programmaticDataSets[[storedId]] <- NULL
   }
-  private$.observedDataNamesCache <- list()
   invisible(self)
 }
 
@@ -888,19 +897,7 @@ removeObservedDataSource <- function(project, id) {
   if (!is.null(dataSet)) {
     return(dataSet$name)
   }
-  load <- switch(
-    entry$type %||% "",
-    "pkml" = .loadObservedPkml,
-    "excel" = .loadObservedExcel,
-    NULL
-  )
-  if (is.null(load)) {
-    return(NULL)
-  }
-  tryCatch(
-    suppressMessages(suppressWarnings(names(load(entry, dataFolder)))),
-    error = function(cnd) NULL
-  )
+  .readableFileSourceNames(entry, dataFolder)
 }
 
 # Internal helpers ----
@@ -1054,29 +1051,40 @@ removeObservedDataSource <- function(project, id) {
 
 # The data-set names inside the `excel` and `pkml` sources of `sources` that
 # can be read now, as a list named by source id, for the name check when a
-# DataSet is added. A source that is missing or fails to read is left out, and
-# its warnings and messages are dropped: the add must not stop on it, and the
-# next load reports it.
+# DataSet is added. A source that cannot be read is left out: the add must not
+# stop on it, and the next load reports it.
 #
 # @keywords internal
 # @noRd
 .readableObservedDataNames <- function(sources, dataFolder) {
   readable <- list()
   for (id in names(sources)) {
-    entry <- sources[[id]]
-    loader <- .observedDataFileLoader(entry$type)
-    if (is.null(loader)) {
-      next
-    }
-    dataSets <- tryCatch(
-      suppressWarnings(suppressMessages(loader(entry, dataFolder))),
-      error = function(e) NULL
-    )
-    if (!is.null(dataSets)) {
-      readable[[id]] <- names(dataSets) %||% character(0)
+    sourceNames <- .readableFileSourceNames(sources[[id]], dataFolder)
+    if (!is.null(sourceNames)) {
+      readable[[id]] <- sourceNames
     }
   }
   readable
+}
+
+# The data-set names inside the file source `entry`, or `NULL` when it reads no
+# file or cannot be read (a missing file, for example). The read's warnings and
+# messages are dropped: a caller that must not stop on a broken source leaves
+# the report to the next load.
+#
+# @keywords internal
+# @noRd
+.readableFileSourceNames <- function(entry, dataFolder) {
+  loader <- .observedDataFileLoader(entry$type)
+  if (is.null(loader)) {
+    return(NULL)
+  }
+  tryCatch(
+    suppressWarnings(suppressMessages(
+      names(loader(entry, dataFolder)) %||% character(0)
+    )),
+    error = function(cnd) NULL
+  )
 }
 
 # Persist every session-added programmatic DataSet to a PKML file next to the
