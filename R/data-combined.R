@@ -3,9 +3,18 @@
 #' @description
 #' Builds [`ospsuite::DataCombined`] objects from a JSON-driven
 #' [Project][loadProject()]. The project's `dataCombined` section declares the
-#' simulated/observed entries; `loadObservedData(project)` resolves observed
-#' sources internally. Either `dataCombined` or `plotGrids` (or both)
+#' simulated/observed entries. Either `dataCombined` or `plotGrids` (or both)
 #' selects which DataCombined to build.
+#'
+#' The observed data is loaded from the project, and only from the
+#' observed-data sources that provide the data sets the requested DataCombined
+#' use: a source whose file is missing or cannot be read, or that has a data set
+#' of the same name as another source, stops nothing as long as none of its
+#' data is used. A data set used twice over, by two sources or by a source and a
+#' `DataSet` added in this session, is an error. A data set that no source
+#' provides while some source could not be read is an error too, also with
+#' `stopIfNotFound = FALSE`, since its data is probably in that source; the
+#' error names that source and shows why it could not be read.
 #'
 #' A simulated entry's `path` may be either a model quantity path or an
 #' output-path id (a key of the project's `outputPaths` definitions). An id is
@@ -66,8 +75,6 @@ createDataCombined <- function(
     )
   }
 
-  observedData <- loadObservedData(project)
-
   if (!is.null(plotGrids)) {
     allGridIds <- names(
       .unwrapDefinitionList(project$definitions$plotGrids) %||% list()
@@ -98,6 +105,9 @@ createDataCombined <- function(
     list()
 
   selectedSpecs <- allSpecs[intersect(names(allSpecs), dataCombined)]
+  observedData <- project$loadObservedDataSets(
+    unlist(.dataCombinedDataSetReferences(selectedSpecs), use.names = FALSE)
+  )
 
   # Capture this frame before the loop so a build-time abort attributes to
   # `createDataCombined()`, not the anonymous `lapply()` closure.

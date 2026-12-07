@@ -683,3 +683,83 @@ test_that(".validateDataCombined reports duplicate labels as a critical error", 
   )
   expect_false(.validateDataCombined(ok)$hasCriticalErrors())
 })
+
+# Observed data of the requested DataCombined only ----
+
+test_that("createDataCombined builds a DataCombined while another source cannot be read", {
+  # The file of `cohort_b_export` is missing, and two sources provide a data set
+  # named "Digitized plasma". The DataCombined uses neither.
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "laskin_iv",
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
+  )
+
+  expect_no_warning(result <- createDataCombined(project, "laskin_iv"))
+
+  df <- result$laskin_iv$toDataFrame()
+  expect_identical(unique(as.character(df$name)), "Laskin 1982")
+  expect_identical(unique(as.character(df$dataType)), "observed")
+})
+
+test_that("createDataCombined reads no observed data for a DataCombined without observed entries", {
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "pvb",
+    simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
+  )
+  simulated <- runScenarios(project, scenarios = "testscenario")
+  reads <- .localObservedDataReads()
+
+  result <- createDataCombined(
+    project,
+    "pvb",
+    scenarioResults = simulated
+  )
+
+  expect_identical(reads(), character(0))
+  expect_identical(
+    unique(as.character(result$pvb$toDataFrame()$name)),
+    "aciclovir_pvb"
+  )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read", {
+  # The data set is probably in the source that cannot be read, so it is not
+  # dropped with a warning as a data set no source provides would be.
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "cohort_b",
+    observed = list(list(label = "Cohort B", dataSet = "Cohort B plasma"))
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, "cohort_b", stopIfNotFound = FALSE),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) warns on a data set no source provides", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  addDataCombined(
+    project,
+    "plasma",
+    observed = list(
+      list(label = "Digitized", dataSet = "Digitized plasma"),
+      list(label = "Cohort B", dataSet = "Cohort B plasma")
+    )
+  )
+
+  expect_snapshot(
+    result <- createDataCombined(project, "plasma", stopIfNotFound = FALSE)
+  )
+  expect_identical(
+    unique(as.character(result$plasma$toDataFrame()$name)),
+    "Digitized"
+  )
+})
