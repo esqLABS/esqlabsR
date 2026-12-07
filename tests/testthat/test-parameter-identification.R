@@ -3544,8 +3544,8 @@ test_that("a PI task record and file use the addPITask() argument names", {
 
 # Observed data of the tasks run only ----
 
-# Replace the build of a PI task with one that records the observed data and
-# the available data-set names it is given, then builds the task for real. The
+# Replace the build of a PI task with one that records the names of the
+# observed data it is given, then builds the task for real. The
 # returned runtime's run does nothing, so no optimisation runs. Returns a
 # function giving the records, one per task built.
 .localRecordedPIBuilds <- function(envir = parent.frame()) {

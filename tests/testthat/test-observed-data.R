@@ -1461,6 +1461,32 @@ test_that("loadObservedDataSets aborts on a named data set two sources provide",
   })
 })
 
+test_that("loadObservedDataSets aborts on a name repeated inside one source only when it is named", {
+  # The workbook holds two sheets whose data sets carry one name.
+  project <- testProject()
+  laskin <- digitizedPlasmaDataSet()
+  laskin$name <- testObservedDataId
+  repeated <- cohortBPlasmaDataSet()
+  local_mocked_bindings(
+    loadDataSetsFromExcel = function(...) {
+      stats::setNames(
+        list(laskin, repeated, repeated),
+        c(testObservedDataId, "Cohort B plasma", "Cohort B plasma")
+      )
+    },
+    .package = "ospsuite"
+  )
+
+  expect_named(
+    project$loadObservedDataSets(testObservedDataId),
+    testObservedDataId
+  )
+  expect_error(
+    project$loadObservedDataSets("Cohort B plasma"),
+    "Duplicate observed-data set name"
+  )
+})
+
 test_that("loadObservedDataSets aborts on a data set not found while a source cannot be read", {
   project <- .projectWithBrokenSources()
 

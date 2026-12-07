@@ -785,3 +785,33 @@ test_that("createDataCombined(stopIfNotFound = FALSE) warns on a data set no sou
     "Digitized"
   )
 })
+
+test_that("createDataCombined aborts on a data set no source provides", {
+  # Two readable sources provide a data set named "Digitized plasma", which the
+  # DataCombined does not use.
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    "digitized_plasma_session",
+    digitizedPlasmaDataSet()
+  )
+  .addDigitizedPkmlSource(project)
+  addDataCombined(
+    project,
+    "cohort_b",
+    observed = list(list(label = "Cohort B", dataSet = "Cohort B plasma"))
+  )
+
+  expect_snapshot(error = TRUE, createDataCombined(project, "cohort_b"))
+})
+
+test_that("createDataCombined aborts on a data set it uses that two sources provide", {
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "digitized",
+    observed = list(list(label = "Digitized", dataSet = "Digitized plasma"))
+  )
+
+  expect_snapshot(error = TRUE, createDataCombined(project, "digitized"))
+})

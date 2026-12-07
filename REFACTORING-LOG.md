@@ -559,3 +559,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:22: The PI build takes the hint's data-set names only when runPI() loads the observed data itself. (#1439)
 - 2026-12-07 15:24: The unreadable-source error leaves the attached read error to speak for one source, and names the source it comes from when there are several. (#1439)
 - 2026-12-07 15:25: The help, article and NEWS say that the project check may still read every source, that stopIfNotFound = FALSE still aborts on data probably in an unreadable source, and that a file changed outside R keeps its remembered names. (#1439)
+- 2026-12-07 15:26: Tests pin the not-found and duplicate errors of createDataCombined() and a name repeated inside one source. (#1439)

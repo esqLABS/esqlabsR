@@ -44,3 +44,20 @@
       Warning:
       The following data sets are not present in `observedData`: "Cohort B plasma". Data can not be added to `DataCombined` object.
 
+# createDataCombined aborts on a data set no source provides
+
+    Code
+      createDataCombined(project, "cohort_b")
+    Condition
+      Error in `createDataCombined()`:
+      ! The following data sets are not present in `observedData`: "Cohort B plasma"
+
+# createDataCombined aborts on a data set it uses that two sources provide
+
+    Code
+      createDataCombined(project, "digitized")
+    Condition
+      Error in `createDataCombined()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
