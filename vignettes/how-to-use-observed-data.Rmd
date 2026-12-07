@@ -78,7 +78,7 @@ addObservedData(
 names(project$definitions$observedData)
 ```
 
-Observed data sources are moved from the project with their id.
+Observed data sources are removed from the project with their id.
 
 ```{r}
 removeObservedData(
