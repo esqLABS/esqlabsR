@@ -792,8 +792,8 @@ test_that("createDataCombined aborts on a data set no source provides", {
   project <- testProject()
   addObservedDataSource(
     project,
-    "digitized_plasma_session",
-    digitizedPlasmaDataSet()
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
   )
   .addDigitizedPkmlSource(project)
   addDataCombined(

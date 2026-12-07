@@ -941,16 +941,16 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   Add an observed-data source. See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$addObservedDataSource(id = NULL, entry, overwrite = FALSE)}
+    \preformatted{Project$addObservedDataSource(entry, id = NULL, overwrite = FALSE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{id}}{Character scalar, the id of the new source, or \code{NULL} to take
-it from the entry or the source. See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.}
       \item{\code{entry}}{An observed-data source: a \code{DataSet} or a configuration list.
 See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.}
+      \item{\code{id}}{Character scalar, the id of the new source, or \code{NULL} to take
+it from the entry or the source. See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.}
       \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
 the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
     }

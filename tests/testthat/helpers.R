@@ -734,8 +734,8 @@ digitizedPlasmaDataSet <- function() {
   project <- testProject(envir)
   addObservedDataSource(
     project,
-    "digitized_plasma_session",
-    digitizedPlasmaDataSet()
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
   )
   .addDigitizedPkmlSource(project)
   addObservedDataSource(
@@ -776,7 +776,7 @@ digitizedPlasmaDataSet <- function() {
     dataSet,
     file.path(project$paths$dataFolder, file)
   )
-  addObservedDataSource(project, id, list(type = "pkml", file = file))
+  addObservedDataSource(project, list(type = "pkml", file = file), id = id)
 }
 
 # A DataSet named "Cohort B plasma", the data of a second study cohort.

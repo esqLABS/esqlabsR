@@ -725,9 +725,9 @@ getObservedDataNames <- function(project, sources = NULL) {
 #'
 #' Paths are relative to the project's data folder.
 #'
-#' Every source has an id, given with the `id` argument, OR as `id`
-#' field of a list `entry`, OR it is taken from the source: the `file` name
-#' without its extension, or the name of the `DataSet` object.
+#' Every source has an id: the `id` argument, or the `id` field of a list
+#' `entry`. Without either, the id is the `file` name without its extension, or
+#' the name of the `DataSet` object.
 #'
 #' @details
 #' A `DataSet` is stored as a `type = "programmatic"` source, and its data
@@ -735,12 +735,11 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' data folder.
 #'
 #' @param project A `Project` object.
-#' @param id Character, the id of the new source. `NULL` (default) uses
-#'   the `id` field of a list `entry`, or else takes the id from the source (see
-#'   Description). When you leave it out, name the source argument:
-#'   `addObservedDataSource(project, entry = dataSet)`.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
 #'   type's fields (see the table above).
+#' @param id Character, the id of the new source. `NULL` (default) uses
+#'   the `id` field of a list `entry`, or else takes the id from the source (see
+#'   Description).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
 #'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
@@ -753,24 +752,24 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' # A PKML file in the data folder, filed under the id "laskin_iv".
 #' addObservedDataSource(
 #'   project,
-#'   "laskin_iv",
-#'   list(type = "pkml", file = "Laskin IV.pkml")
+#'   list(type = "pkml", file = "Laskin IV.pkml"),
+#'   id = "laskin_iv"
 #' )
 #' # A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
 #' # from its name.
 #' dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
-#' addObservedDataSource(project, entry = dataSet)
+#' addObservedDataSource(project, dataSet)
 #' }
 #' @export
 #' @family observedData
 addObservedDataSource <- function(
   project,
-  id = NULL,
   entry,
+  id = NULL,
   overwrite = FALSE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$addObservedDataSource(id, entry, overwrite)
+  project$addObservedDataSource(entry, id, overwrite)
 }
 
 # Implementation behind `project$addObservedDataSource()` / `addObservedDataSource()`.
@@ -781,17 +780,17 @@ addObservedDataSource <- function(
 .addObservedDataSource_impl <- function(
   self,
   private,
-  id = NULL,
   entry,
+  id = NULL,
   overwrite = FALSE,
   .call
 ) {
   rlang::local_error_call(.call)
-  # A source passed right after `project` without a name lands in `id`, the
-  # second argument, and leaves `entry` missing. Name `entry` in the message
-  # rather than report a missing argument.
-  if (missing(entry) && (inherits(id, "DataSet") || is.list(id))) {
-    cli::cli_abort(messages$observedDataEntryPassedAsId(id))
+  # Every other `add*` function takes the id second, so a call written that way
+  # puts the id in `entry` and the source in `id`. Say to name `id` rather than
+  # report a wrong-typed entry.
+  if (is.character(entry) && (inherits(id, "DataSet") || is.list(id))) {
+    cli::cli_abort(messages$observedDataIdPassedAsEntry())
   }
   # `inherits()` rather than `ospsuite.utils::isOfType()`, which is also TRUE
   # for a list of DataSets.
