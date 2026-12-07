@@ -48,6 +48,21 @@
       Error in `addObservedData()`:
       ! observedData entry must include a type field
 
+# addObservedData asks for `entry =` when the source is passed as the id
+
+    Code
+      addObservedData(project, scratch)
+    Condition
+      Error in `addObservedData()`:
+      ! `id` must be a character string, not a <DataSet>.
+      i To add a source without an id, pass it as `entry`: `addObservedData(project, entry = ...)`.
+    Code
+      addObservedData(project, list(type = "pkml", file = "laskin_iv.pkml"))
+    Condition
+      Error in `addObservedData()`:
+      ! `id` must be a character string, not a <list>.
+      i To add a source without an id, pass it as `entry`: `addObservedData(project, entry = ...)`.
+
 # addObservedData rejects a script entry
 
     Code

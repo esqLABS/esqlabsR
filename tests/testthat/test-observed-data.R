@@ -292,6 +292,16 @@ test_that("addObservedData rejects an entry that is neither a DataSet nor a list
   expect_length(project$definitions$observedData, 1L)
 })
 
+test_that("addObservedData asks for `entry =` when the source is passed as the id", {
+  project <- testProject()
+  scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
+  expect_snapshot(error = TRUE, {
+    addObservedData(project, scratch)
+    addObservedData(project, list(type = "pkml", file = "laskin_iv.pkml"))
+  })
+  expect_length(project$definitions$observedData, 1L)
+})
+
 test_that("addObservedData rejects a script entry", {
   project <- testProject()
   expect_snapshot(

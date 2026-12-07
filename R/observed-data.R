@@ -461,6 +461,12 @@ addObservedData <- function(project, id = NULL, entry, overwrite = FALSE) {
   .call
 ) {
   rlang::local_error_call(.call)
+  # A source passed right after `project` without a name lands in `id`, the
+  # second argument, and leaves `entry` missing. Name `entry` in the message
+  # rather than report a missing argument.
+  if (missing(entry) && (inherits(id, "DataSet") || is.list(id))) {
+    cli::cli_abort(messages$observedDataEntryPassedAsId(id))
+  }
   # `inherits()` rather than `ospsuite.utils::isOfType()`, which is also TRUE
   # for a list of DataSets.
   isDataSet <- inherits(entry, "DataSet")

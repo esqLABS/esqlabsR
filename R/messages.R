@@ -2130,6 +2130,13 @@ messages$observedDataEntryNotDataSetOrList <- function() {
   )
 }
 
+messages$observedDataEntryPassedAsId <- function(id) {
+  cliBullets(
+    "{.arg id} must be a character string, not a {.cls {class(id)[[1]]}}.",
+    "i" = "To add a source without an id, pass it as {.arg entry}: {.code addObservedData(project, entry = ...)}."
+  )
+}
+
 messages$observedDataEntryMissingType <- function() {
   ospsuite.utils::cliFormat(
     "observedData entry must include a {.field type} field"
