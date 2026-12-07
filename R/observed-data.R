@@ -247,7 +247,7 @@ loadObservedData <- function(project, sources = NULL) {
   programmaticDataSets <- private$.programmaticDataSets
   if (!is.null(sources)) {
     # Canonicalized and matched exactly, as `removeObservedData()` does.
-    sources <- .canonicalizeId(sources)
+    sources <- .canonicalizeId(sources, call = .call)
     matched <- match(sources, sectionIds)
     unknown <- unique(sources[is.na(matched)])
     if (length(unknown) > 0L) {

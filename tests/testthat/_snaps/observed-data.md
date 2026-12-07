@@ -189,7 +189,7 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Laskin_IV" -> "laskin_iv"
-      Error in `.canonicalizeId()`:
+      Error in `loadObservedData()`:
       ! Ids collide after canonicalization:
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.

@@ -491,3 +491,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:01: The parent branch's add-time name check against readable sources, the file-collision error naming the source and a help typo fix are merged in. (#1370)
 - 2026-12-07 12:01: The loadObservedData() help says it returns an empty list when the project has no observed-data sources or sources is character(0). (#1370)
 - 2026-12-07 12:04: The selected-sources tests add the session DataSet before the PKML source of the same name, since adding it afterwards now aborts. (#1370)
+- 2026-12-07 12:04: Two spellings of one source id passed to loadObservedData() abort with an error naming loadObservedData() instead of an internal helper. (#1370)
