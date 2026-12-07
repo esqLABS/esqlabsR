@@ -138,15 +138,6 @@
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
       i Pass another `id`.
 
-# a DataSet name inside a PKML source not loaded yet aborts the next load
-
-    Code
-      suppressWarnings(suppressMessages(loadObservedData(project)))
-    Condition
-      Error in `loadObservedData()`:
-      x Duplicate observed-data set name across sources: "Digitized plasma".
-      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
-
 # sources whose files share a name take one id, and the second add aborts
 
     Code

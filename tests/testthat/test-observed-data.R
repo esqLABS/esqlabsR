@@ -534,20 +534,55 @@ test_that("addObservedData compares data files by where they lie", {
   }
 })
 
-test_that("a DataSet name inside a PKML source not loaded yet aborts the next load", {
-  # The add cannot see the name without reading the source, so it is accepted
-  # and the next load reports the duplicate.
+test_that("a DataSet name inside a source not loaded yet aborts the add", {
   project <- testProject()
+  state <- .projectSeam(project)
   .addDigitizedPkmlSource(project)
-  addObservedData(
-    project,
-    ospsuite::DataSet$new(name = "Digitized plasma"),
-    id = "digitized_plasma_rerun"
-  )
 
-  expect_snapshot(
-    error = TRUE,
-    suppressWarnings(suppressMessages(loadObservedData(project)))
+  expect_error(
+    addObservedData(
+      project,
+      ospsuite::DataSet$new(name = "Digitized plasma"),
+      id = "digitized_plasma_rerun"
+    ),
+    "already provides a data set named"
+  )
+  expect_false(
+    "digitized_plasma_rerun" %in% names(project$definitions$observedData)
+  )
+  # An add that reads every source fills the names cache.
+  addObservedData(project, ospsuite::DataSet$new(name = "Scratch measurement"))
+  expect_identical(
+    state$.observedDataNamesCache,
+    c(testObservedDataId, "Digitized plasma")
+  )
+})
+
+test_that("a source that cannot be read does not stop a DataSet add", {
+  # The add skips the missing file, so a clash with a name inside it surfaces
+  # at the next load.
+  project <- testProject()
+  state <- .projectSeam(project)
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  unlink(pkmlPath)
+
+  expect_no_error(addObservedData(
+    project,
+    ospsuite::DataSet$new(name = "Scratch measurement")
+  ))
+  expect_true(
+    "scratch_measurement" %in% names(project$definitions$observedData)
+  )
+  # The missing source was not read, so the names cache stays unfilled.
+  expect_null(state$.observedDataNamesCache)
+  # A clash with a source that can be read is still caught.
+  expect_error(
+    addObservedData(
+      project,
+      ospsuite::DataSet$new(name = testObservedDataId),
+      id = "excel_rerun"
+    ),
+    "already provides a data set named"
   )
 })
 
