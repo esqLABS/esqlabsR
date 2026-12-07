@@ -38,20 +38,35 @@
 # addObservedDataSource rejects an entry that is neither a DataSet nor a list with a type
 
     Code
-      addObservedDataSource(project, 42)
+      addObservedDataSource(project, entry = 42)
     Condition
       Error in `addObservedDataSource()`:
       ! An observed-data source must be a <DataSet> or a configuration list
     Code
-      addObservedDataSource(project, list(file = "a.pkml"))
+      addObservedDataSource(project, entry = list(file = "a.pkml"))
     Condition
       Error in `addObservedDataSource()`:
       ! An observed-data source must include a type field
 
+# addObservedDataSource asks for `entry =` when the source is passed as the id
+
+    Code
+      addObservedDataSource(project, scratch)
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a character string, not a <DataSet>.
+      i To add a source without an id, pass it as `entry`: `addObservedDataSource(project, entry = ...)`.
+    Code
+      addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"))
+    Condition
+      Error in `addObservedDataSource()`:
+      ! `id` must be a character string, not a <list>.
+      i To add a source without an id, pass it as `entry`: `addObservedDataSource(project, entry = ...)`.
+
 # addObservedDataSource rejects a script entry
 
     Code
-      addObservedDataSource(project, list(type = "script", file = "make_dataset.R"))
+      addObservedDataSource(project, entry = list(type = "script", file = "make_dataset.R"))
     Condition
       Error in `addObservedDataSource()`:
       x Invalid type "script" in an observed-data source.
@@ -68,7 +83,7 @@
 # addObservedDataSource rejects an under-specified config entry, naming every gap at once
 
     Code
-      addObservedDataSource(project, list(type = "excel", file = "x.xlsx"))
+      addObservedDataSource(project, entry = list(type = "excel", file = "x.xlsx"))
     Condition
       Error in `addObservedDataSource()`:
       ! Observed-data source 2 (type "excel") is missing required fields importerConfiguration and sheets.
@@ -76,7 +91,7 @@
 ---
 
     Code
-      addObservedDataSource(project, list(type = "excel"))
+      addObservedDataSource(project, entry = list(type = "excel"))
     Condition
       Error in `addObservedDataSource()`:
       ! Observed-data source 2 (type "excel") is missing required fields file, importerConfiguration, and sheets.
@@ -84,7 +99,7 @@
 # a DataSet whose id is taken aborts, and overwrite replaces it under the same name
 
     Code
-      addObservedDataSource(project, ds2)
+      addObservedDataSource(project, entry = ds2)
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "prog_ds" already exists.
@@ -93,8 +108,8 @@
 # addObservedDataSource checks a DataSet name against the names already loaded
 
     Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Digitized plasma"),
-      id = "digitized_plasma_rerun")
+      addObservedDataSource(project, "digitized_plasma_rerun", ospsuite::DataSet$new(
+        name = "Digitized plasma"))
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Digitized plasma".
@@ -103,13 +118,13 @@
 # a DataSet name known under another id aborts, also with overwrite
 
     Code
-      addObservedDataSource(project, rerun, id = "main")
+      addObservedDataSource(project, "main", rerun)
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
       i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedDataSource()`.
     Code
-      addObservedDataSource(project, rerun, id = "main", overwrite = TRUE)
+      addObservedDataSource(project, "main", rerun, overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
@@ -118,13 +133,13 @@
 # addObservedDataSource refuses a DataSet saved earlier under its id
 
     Code
-      addObservedDataSource(project, scratch)
+      addObservedDataSource(project, entry = scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "scratch_measurement" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
-      addObservedDataSource(project, scratch, overwrite = TRUE)
+      addObservedDataSource(project, entry = scratch, overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       x The observed-data source "scratch_measurement" reads its data from a file, so a <DataSet> cannot replace it.
@@ -133,7 +148,7 @@
 # addObservedDataSource refuses a DataSet whose PKML file another source reads
 
     Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Cohort B"))
+      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
@@ -328,13 +343,13 @@
 # sources whose files share a name take one id, and the second add aborts
 
     Code
-      addObservedDataSource(project, list(type = "pkml", file = "dirB/obs.pkml"))
+      addObservedDataSource(project, entry = list(type = "pkml", file = "dirB/obs.pkml"))
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "obs" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
-      addObservedDataSource(project, list(type = "pkml", file = "data.pkml"))
+      addObservedDataSource(project, entry = list(type = "pkml", file = "data.pkml"))
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "data" already exists.
@@ -362,7 +377,7 @@
 # addObservedDataSource rejects a duplicate declared id
 
     Code
-      addObservedDataSource(project, list(id = "obs", type = "pkml", file = "b.pkml"))
+      addObservedDataSource(project, entry = list(id = "obs", type = "pkml", file = "b.pkml"))
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "obs" already exists.
@@ -371,28 +386,29 @@
 # the id argument wins over the entry's id, which wins over the source
 
     Code
-      addObservedDataSource(project, list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"),
-      id = "laskin_argument")
-      addObservedDataSource(project, list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"))
-      addObservedDataSource(project, list(type = "pkml", file = "sub/Cohort B.pkml"))
-      addObservedDataSource(project, c(list(id = "group_b_entry"), groupB), id = "group_b_argument")
-      addObservedDataSource(project, c(list(id = "group_b_entry"), groupB))
-      addObservedDataSource(project, groupB)
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Scratch measurement"))
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Pilot measurement"),
-      id = "pilot")
+      addObservedDataSource(project, "laskin_argument", list(id = "laskin_entry",
+        type = "pkml", file = "Laskin IV.pkml"))
+      addObservedDataSource(project, entry = list(id = "laskin_entry", type = "pkml",
+        file = "Laskin IV.pkml"))
+      addObservedDataSource(project, entry = list(type = "pkml", file = "sub/Cohort B.pkml"))
+      addObservedDataSource(project, "group_b_argument", c(list(id = "group_b_entry"),
+      groupB))
+      addObservedDataSource(project, entry = c(list(id = "group_b_entry"), groupB))
+      addObservedDataSource(project, entry = groupB)
+      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Scratch measurement"))
+      addObservedDataSource(project, "pilot", ospsuite::DataSet$new(name = "Pilot measurement"))
 
 # an id you give warns once when it is canonicalized
 
     Code
-      addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"),
-      id = "Laskin IV")
+      addObservedDataSource(project, "Laskin IV", list(type = "pkml", file = "laskin_iv.pkml"))
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
       * "Laskin IV" -> "laskin_iv"
     Code
-      addObservedDataSource(project, list(id = "Laskin PO", type = "pkml", file = "laskin_po.pkml"))
+      addObservedDataSource(project, entry = list(id = "Laskin PO", type = "pkml",
+        file = "laskin_po.pkml"))
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
@@ -401,47 +417,47 @@
 # addObservedDataSource rejects an id that is not a single non-empty string
 
     Code
-      addObservedDataSource(project, laskin, id = "")
+      addObservedDataSource(project, "", laskin)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, laskin, id = NA_character_)
+      addObservedDataSource(project, NA_character_, laskin)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, laskin, id = 2024)
+      addObservedDataSource(project, 2024, laskin)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, laskin, id = c("laskin_iv", "laskin_po"))
+      addObservedDataSource(project, c("laskin_iv", "laskin_po"), laskin)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty string
     Code
-      addObservedDataSource(project, scratch, id = "")
+      addObservedDataSource(project, "", scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, scratch, id = NA_character_)
+      addObservedDataSource(project, NA_character_, scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, scratch, id = 2024)
+      addObservedDataSource(project, 2024, scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, scratch, id = c("laskin_iv", "laskin_po"))
+      addObservedDataSource(project, c("laskin_iv", "laskin_po"), scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty string
     Code
-      addObservedDataSource(project, list(id = 2024, type = "pkml", file = "a.pkml"))
+      addObservedDataSource(project, entry = list(id = 2024, type = "pkml", file = "a.pkml"))
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
@@ -449,7 +465,7 @@
 # addObservedDataSource aborts when a source has nothing to take an id from
 
     Code
-      addObservedDataSource(project, list(type = "pkml", file = 2024))
+      addObservedDataSource(project, entry = list(type = "pkml", file = 2024))
     Condition
       Error in `addObservedDataSource()`:
       x Cannot take an id from this observed-data source.
@@ -458,8 +474,8 @@
 # a config entry cannot overwrite a live programmatic source
 
     Code
-      addObservedDataSource(project, list(id = "prog_src", type = "pkml", file = "x.pkml"),
-      overwrite = TRUE)
+      addObservedDataSource(project, entry = list(id = "prog_src", type = "pkml",
+        file = "x.pkml"), overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       ! Observed-data source with id "prog_src" stands for a <DataSet> added in this session, so it cannot be overwritten with a configuration entry.
@@ -468,19 +484,19 @@
 # a DataSet clashes with the id of another source
 
     Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Cohort B"))
+      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "cohort b"))
+      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "cohort b"))
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
-      addObservedDataSource(project, ospsuite::DataSet$new(name = "Cohort B"),
+      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"),
       overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
@@ -580,7 +596,7 @@
 # a DataSet replaces a programmatic source with no data only with overwrite
 
     Code
-      addObservedDataSource(project, scratch)
+      addObservedDataSource(project, entry = scratch)
     Condition
       Error in `addObservedDataSource()`:
       ! observed-data source "scratch_measurement" already exists.
@@ -589,7 +605,7 @@
 # a DataSet overwrite is refused when another source provides its name
 
     Code
-      addObservedDataSource(project, lower, overwrite = TRUE)
+      addObservedDataSource(project, entry = lower, overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "cohort b".
@@ -598,7 +614,7 @@
 # a DataSet overwrite is refused when another source reads its PKML file
 
     Code
-      addObservedDataSource(project, lower, overwrite = TRUE)
+      addObservedDataSource(project, entry = lower, overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".

@@ -688,7 +688,7 @@ test_that("exporting several observed-data sources writes one and names the rest
   project <- exampleProject()
   addObservedDataSource(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "laskin_group_b",
       file = "Laskin_GroupB_TimeValuesData.xlsx",
@@ -723,7 +723,7 @@ test_that("an Excel-imported project's own workbook names survive the export", {
   # without the container-wins rule the export would write this one instead.
   addObservedDataSource(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "later_addition",
       file = "Later_TimeValuesData.xlsx",
