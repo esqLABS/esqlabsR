@@ -599,19 +599,21 @@ digitizedPlasmaDataSet <- function() {
   ds
 }
 
-# A project whose full load fails: next to the Excel source it declares a PKML
-# source `digitized_plasma` holding a data set named "Digitized plasma", a PKML
-# source `cohort_b_export` whose file was never exported, and a DataSet of that
-# same name added in the session as `digitized_plasma_session`.
+# A project whose full load fails: next to the Excel source it declares a
+# DataSet named "Digitized plasma" added in the session as
+# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
+# set of that same name, and a PKML source `cohort_b_export` whose file was
+# never exported. The DataSet is added before the PKML source: added after it,
+# it would abort, since adding a DataSet reads the sources it can.
 .projectWithBrokenSources <- function(envir = parent.frame()) {
   project <- testProject(envir)
-  .addDigitizedPkmlSource(project)
-  addObservedData(project, list(type = "pkml", file = "cohort_b_export.pkml"))
   addObservedData(
     project,
     digitizedPlasmaDataSet(),
     id = "digitized_plasma_session"
   )
+  .addDigitizedPkmlSource(project)
+  addObservedData(project, list(type = "pkml", file = "cohort_b_export.pkml"))
   project
 }
 

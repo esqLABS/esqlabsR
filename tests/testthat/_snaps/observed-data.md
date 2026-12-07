@@ -144,7 +144,7 @@
       loadObservedData(project, sources = c("aciclovir_timevaluesdata", "laskin_po"))
     Condition
       Error in `loadObservedData()`:
-      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma", "cohort_b_export", and "digitized_plasma_session".
+      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma_session", "digitized_plasma", and "cohort_b_export".
 
 ---
 
