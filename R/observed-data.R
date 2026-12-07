@@ -237,27 +237,14 @@ loadObservedData <- function(project, sources = NULL) {
 # @noRd
 .loadObservedData_impl <- function(self, private, sources = NULL, .call) {
   rlang::local_error_call(.call)
-  if (!is.null(sources)) {
-    .assertIdVector(sources, arg = "sources", allowEmpty = TRUE)
-  }
   observedData <- private$.getSection("observedDataSources") %||% list()
   sectionIds <- names(observedData) %||% character()
-  selected <- seq_along(observedData)
-  programmaticDataSets <- private$.programmaticDataSets
-  if (!is.null(sources)) {
-    # Canonicalized and matched exactly, as `removeObservedDataSource()` does.
-    sources <- .canonicalizeId(sources, call = .call)
-    matched <- match(sources, sectionIds)
-    unknown <- unique(sources[is.na(matched)])
-    if (length(unknown) > 0L) {
-      cli::cli_abort(messages$observedDataUnknownSources(unknown, sectionIds))
-    }
-    selected <- sort(unique(matched))
-    programmaticDataSets <- programmaticDataSets[intersect(
-      names(programmaticDataSets),
-      sectionIds[selected]
-    )]
-  }
+  selected <- .selectObservedDataSources(sources, sectionIds, call = .call)
+  programmaticDataSets <- .selectedProgrammaticDataSets(
+    private$.programmaticDataSets,
+    sources,
+    sectionIds[selected]
+  )
   if (length(selected) == 0L) {
     return(list())
   }
@@ -283,38 +270,12 @@ loadObservedData <- function(project, sources = NULL) {
     allDataSets,
     .programmaticDataSetsByName(programmaticDataSets)
   )
-  # A `programmatic` sentinel resolves to nothing unless this session added its
-  # DataSet: the data lives only in the runtime store, so a sentinel read from
-  # disk (a reload, or a project opened elsewhere) has no backing DataSet and
-  # would silently vanish from the result. Warn by id so the drop is loud
-  # instead of surfacing later as an obscure dangling DataCombined reference.
-  unresolved <- .unresolvedProgrammaticIds(
+  .warnUnresolvedProgrammatic(
     observedData[selected],
-    names(private$.programmaticDataSets)
+    names(private$.programmaticDataSets),
+    .projectWarningKey(self),
+    selectedOnly = !is.null(sources)
   )
-  if (length(unresolved) > 0) {
-    # `.loadObservedData_impl()` is reentered often (from `getObservedDataNames()`
-    # and on every `createDataCombined()`/`createPlots()`), so throttle to once
-    # per session per project rather than firing on every call.
-    frequencyId <- paste0(
-      "esqlabsR_observed_data_unresolved_programmatic_",
-      .projectWarningKey(self)
-    )
-    if (!is.null(sources)) {
-      # A load of selected sources warns under a key of its own, so it never
-      # uses up the warning a full load gives about every such source.
-      frequencyId <- paste0(
-        frequencyId,
-        "_selected_",
-        paste(sort(unresolved), collapse = "|")
-      )
-    }
-    cli::cli_warn(
-      messages$observedDataProgrammaticUnresolved(unresolved),
-      .frequency = "once",
-      .frequency_id = frequencyId
-    )
-  }
   # The names of a subset are not the project's names.
   if (is.null(sources)) {
     private$.observedDataNamesCache <- fileDataSetNames %||% character(0)
@@ -331,6 +292,89 @@ loadObservedData <- function(project, sources = NULL) {
 # @noRd
 .projectWarningKey <- function(self) {
   self$info$projectFilePath %||% "session"
+}
+
+# The indices of the sources a load or a name lookup reads, in the order the
+# project declares them: every source for `sources = NULL`, else the sources
+# `sources` names. Ids are canonicalized and matched exactly, as
+# `removeObservedDataSource()` does, and an id that names no source aborts.
+#
+# @keywords internal
+# @noRd
+.selectObservedDataSources <- function(
+  sources,
+  sectionIds,
+  call = rlang::caller_env()
+) {
+  if (is.null(sources)) {
+    return(seq_along(sectionIds))
+  }
+  .assertIdVector(sources, arg = "sources", allowEmpty = TRUE, call = call)
+  sources <- .canonicalizeId(sources, call = call)
+  matched <- match(sources, sectionIds)
+  unknown <- unique(sources[is.na(matched)])
+  if (length(unknown) > 0L) {
+    cli::cli_abort(
+      messages$observedDataUnknownSources(unknown, sectionIds),
+      call = call
+    )
+  }
+  sort(unique(matched))
+}
+
+# The session's DataSets of the selected sources: all of them for
+# `sources = NULL`, else those filed under `selectedIds`.
+#
+# @keywords internal
+# @noRd
+.selectedProgrammaticDataSets <- function(store, sources, selectedIds) {
+  if (is.null(sources)) {
+    return(store)
+  }
+  store[intersect(names(store), selectedIds)]
+}
+
+# Warn about the selected `programmatic` sentinels that resolve to nothing. A
+# sentinel's data lives only in the runtime store, so one read from disk (a
+# reload, or a project opened elsewhere) has no backing DataSet and would
+# silently vanish from a load or a name lookup. Warn by id so the drop is loud
+# instead of surfacing later as an obscure dangling DataCombined reference.
+#
+# Loads and name lookups run often (on every `createDataCombined()` /
+# `createPlots()`), so the warning is throttled to once per session per project
+# (`projectKey`). A call for selected sources (`selectedOnly`) warns under a key
+# of its own, so it never uses up the warning a full call gives about every such
+# source.
+#
+# @keywords internal
+# @noRd
+.warnUnresolvedProgrammatic <- function(
+  observedData,
+  storeIds,
+  projectKey,
+  selectedOnly
+) {
+  unresolved <- .unresolvedProgrammaticIds(observedData, storeIds)
+  if (length(unresolved) == 0L) {
+    return(invisible(NULL))
+  }
+  frequencyId <- paste0(
+    "esqlabsR_observed_data_unresolved_programmatic_",
+    projectKey
+  )
+  if (selectedOnly) {
+    frequencyId <- paste0(
+      frequencyId,
+      "_selected_",
+      paste(sort(unresolved), collapse = "|")
+    )
+  }
+  cli::cli_warn(
+    messages$observedDataProgrammaticUnresolved(unresolved),
+    .frequency = "once",
+    .frequency_id = frequencyId
+  )
+  invisible(NULL)
 }
 
 # Ids of `programmatic` sentinels with no DataSet in the session's store, which
@@ -376,15 +420,27 @@ loadObservedData <- function(project, sources = NULL) {
   if (length(incoming) == 0) {
     return(accumulated)
   }
-  incomingNames <- names(incoming)
-  duplicates <- unique(c(
-    intersect(names(accumulated), incomingNames),
-    incomingNames[duplicated(incomingNames)]
-  ))
+  .assertUniqueObservedDataNames(
+    c(names(accumulated), names(incoming)),
+    call = call
+  )
+  c(accumulated, incoming)
+}
+
+# Abort when a data-set name occurs more than once in `dataSetNames`, listing
+# each repeated name once, in the order it first occurs.
+#
+# @keywords internal
+# @noRd
+.assertUniqueObservedDataNames <- function(
+  dataSetNames,
+  call = rlang::caller_env()
+) {
+  duplicates <- unique(dataSetNames[duplicated(dataSetNames, fromLast = TRUE)])
   if (length(duplicates) > 0) {
     cli::cli_abort(messages$observedDataNameCollision(duplicates), call = call)
   }
-  c(accumulated, incoming)
+  invisible(dataSetNames)
 }
 
 #' Get names of all observed data in a Project
