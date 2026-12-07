@@ -173,6 +173,8 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removeObservedDataSource}{\code{Project$removeObservedDataSource()}}
     \item \href{#method-Project-loadObservedData}{\code{Project$loadObservedData()}}
     \item \href{#method-Project-getObservedDataNames}{\code{Project$getObservedDataNames()}}
+    \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-addPITask}{\code{Project$addPITask()}}
     \item \href{#method-Project-setPITask}{\code{Project$setPITask()}}
     \item \href{#method-Project-removePITask}{\code{Project$removePITask()}}
@@ -1015,6 +1017,51 @@ or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedD
 or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-loadObservedDataSets"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-loadObservedDataSets}{}}}
+\subsection{\code{Project$loadObservedDataSets()}}{
+  Package-internal loader of the observed data sets named
+\code{dataSetNames}, reading only the observed-data sources that can provide
+them. A source whose data is not named cannot stop the load. Used by
+\code{\link[=createDataCombined]{createDataCombined()}} and \code{\link[=runPI]{runPI()}}; not intended for end users, who
+load observed data with \code{\link[=loadObservedData]{loadObservedData()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$loadObservedDataSets(dataSetNames)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{dataSetNames}}{Character vector of observed data set names. \code{NA}
+values are ignored.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named list of the \code{DataSet} objects found, file sources in the
+order the project declares them, then the \code{DataSet}s added in this
+session. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-knownObservedDataNames"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-knownObservedDataNames}{}}}
+\subsection{\code{Project$knownObservedDataNames()}}{
+  Package-internal reader of the observed data set names known
+without reading a file: those of the data files read so far, and those
+of the \code{DataSet}s added in this session. Used for the hint of an error
+about a missing data set; not intended for end users, who list the
+names with \code{\link[=getObservedDataNames]{getObservedDataNames()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$knownObservedDataNames()}
     \if{html}{\out{</div>}}
   }
 }
