@@ -529,8 +529,11 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
       .observedDataSourceFiles(sources),
       dataFolder
     )
-    if (.observedDataResolvedFiles(savedFile, dataFolder) %in% sourceFiles) {
-      cli::cli_abort(messages$observedDataAddFileCollision(savedFile))
+    readers <- names(sources)[
+      sourceFiles %in% .observedDataResolvedFiles(savedFile, dataFolder)
+    ]
+    if (length(readers) > 0L) {
+      cli::cli_abort(messages$observedDataAddFileCollision(savedFile, readers))
     }
 
     # Update the in-memory section and the runtime store together: under

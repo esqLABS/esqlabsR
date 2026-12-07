@@ -135,8 +135,8 @@
       addObservedData(project, ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedData()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedData()`.
 
 # sources whose files share a name take one id, and the second add aborts
 
@@ -411,8 +411,8 @@
       addObservedData(project, lower, overwrite = TRUE)
     Condition
       Error in `addObservedData()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedData()`.
 
 # print.ObservedDataSource renders the source declaration
 

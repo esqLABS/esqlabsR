@@ -519,10 +519,15 @@ test_that("addObservedData compares data files by where they lie", {
     list(id = "shared", type = "pkml", file = "../shared/cohort_h.pkml")
   )
 
+  # The error names the source that reads the file.
   for (name in names(sameFile)) {
     expect_error(
       addObservedData(project, ospsuite::DataSet$new(name = name)),
-      "would be saved to .*, the data file of another source",
+      paste0(
+        "would be saved to .*, the data file of source \"",
+        sub("cohort ", "lab_", tolower(name)),
+        "\""
+      ),
       info = name
     )
   }

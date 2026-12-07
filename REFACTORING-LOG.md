@@ -462,3 +462,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 18:27: The observed-data tests drop duplicate checks, check more where they were weak, and reach a failed save and a non-canonical id through saveProject() instead of internal helpers. (#1368)
 - 2026-12-01 09:31: The help pages are regenerated from the shortened observed-data documentation. (#1368)
 - 2026-12-07 11:58: Adding a DataSet reads the observed-data files that can be read, so a name clash with an unread source aborts the add instead of the next load. (#1368)
+- 2026-12-07 12:00: The error for a DataSet that would be saved over another source's data file names that source and how to remove it. (#1368)
