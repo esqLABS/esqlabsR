@@ -27,10 +27,12 @@ Only the named sources are read, so a source you leave out cannot stop the
 call, for example because its file is missing.
 
 The names inside a data file are remembered once it has been read, so asking
-again for the same sources reads no file. Adding a source that reads a file,
-replacing or removing a source, or changing the project's data folder makes
-the next call read the files again. A data file you change outside R keeps
-its remembered names until \code{\link[=loadObservedData]{loadObservedData()}} reads it again.
+again for the same sources reads no file. Adding or replacing a source that
+reads a file, removing a source, or changing the project's data folder makes
+the next call read the files again; adding or replacing a \code{DataSet} keeps the
+remembered names. A data file you change outside R keeps its remembered
+names until \code{\link[=loadObservedData]{loadObservedData()}} reads it again, so until then the two
+functions can differ for that file.
 }
 \examples{
 \dontrun{

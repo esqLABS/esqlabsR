@@ -553,6 +553,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 14:43: runPI() reads only the observed-data sources that provide the data sets of the tasks it runs, and its missing-data hint lists the names known so far. (#1439)
 - 2026-12-07 14:43: The observed-data article and NEWS say that figures and parameter identification read only the sources they use, and what stops them. (#1439)
 - 2026-12-07 14:44: The help pages of createDataCombined(), runPI() and Project are regenerated. (#1439)
+- 2026-12-07 15:19: The getObservedDataNames() help and the observed-data article say that adding or replacing a DataSet keeps the remembered names, and that a file changed outside R can make it differ from loadObservedData(). (#1440)
 - 2026-12-07 15:20: The name-based observed-data load reads every source it needs the same tolerant way, so a cached source whose file is gone gets the dedicated error, and a lost programmatic source is warned about before that error. (#1439)
 - 2026-12-07 15:21: The tolerant read of an observed-data source always checks its definition, given the source's position. (#1439)
 - 2026-12-07 15:22: The observed data-set names known without reading a file come from one helper shared by the DataSet add and the PI hint, and the two new internal Project methods sit with the other internal ones. (#1439)
@@ -561,3 +562,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:25: The help, article and NEWS say that the project check may still read every source, that stopIfNotFound = FALSE still aborts on data probably in an unreadable source, and that a file changed outside R keeps its remembered names. (#1439)
 - 2026-12-07 15:26: Tests pin the not-found and duplicate errors of createDataCombined() and a name repeated inside one source. (#1439)
 - 2026-12-07 15:26: The help pages of createDataCombined(), createPlots(), runPI() and Project are regenerated with the refined wording. (#1439)
+- 2026-12-07 15:49: The base branch's wording on when getObservedDataNames() keeps its remembered names is merged in. (#1439)
