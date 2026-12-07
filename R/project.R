@@ -742,7 +742,9 @@ Project <- R6::R6Class(
     # written to `Project.json`.
     .excelData = list(),
     .programmaticDataSets = list(),
-    .observedDataNamesCache = NULL,
+    # Data-set names of the `excel` and `pkml` sources read so far, named by
+    # source id.
+    .observedDataNamesCache = list(),
     # Session-only store for `Population` objects injected via
     # `addPopulation(project, id, <Population>)`. Keyed by population id; the
     # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
@@ -1249,10 +1251,9 @@ Project <- R6::R6Class(
         value <- .observedDataSectionById(value)
       }
       private[[field]] <- value
-      # Writing observed data invalidates the cached observed-data names, as the
-      # active-binding setter did.
+      # Writing observed data empties the cached observed-data names.
       if (identical(kind, "observedDataSources")) {
-        private$.observedDataNamesCache <- NULL
+        private$.observedDataNamesCache <- list()
       }
       private$.modified <- TRUE
       private$.invalidate()
@@ -1425,7 +1426,7 @@ Project <- R6::R6Class(
       # is not part of the on-disk tree, so a freshly loaded project starts
       # without it.
       private$.programmaticDataSets <- list()
-      private$.observedDataNamesCache <- NULL
+      private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()
 

@@ -252,19 +252,17 @@ loadObservedData <- function(project, sources = NULL) {
   for (i in selected) {
     entry <- observedData[[i]]
     .validateObservedDataEntry(entry, i)
-    dataSets <- switch(
-      entry$type,
-      "excel" = .loadObservedExcel(entry, self$paths$dataFolder),
-      "pkml" = .loadObservedPkml(entry, self$paths$dataFolder),
-      "programmatic" = NULL
-    )
-    if (!is.null(dataSets)) {
-      allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
+    loader <- .observedDataFileLoader(entry$type)
+    if (is.null(loader)) {
+      next
     }
+    dataSets <- loader(entry, self$paths$dataFolder)
+    # What a file source provides does not depend on the other sources, so its
+    # names are kept even when they clash with another source's below.
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(dataSets) %||%
+      character(0)
+    allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
-  # The cache keeps only the names read from files: a session DataSet can be
-  # renamed at any time, so its name is always read from the DataSet itself.
-  fileDataSetNames <- names(allDataSets)
   # Merge the DataSets this session added, under their own names.
   allDataSets <- .mergeObservedDataSets(
     allDataSets,
@@ -276,11 +274,21 @@ loadObservedData <- function(project, sources = NULL) {
     .projectWarningKey(self),
     selectedOnly = !is.null(sources)
   )
-  # The names of a subset are not the project's names.
-  if (is.null(sources)) {
-    private$.observedDataNamesCache <- fileDataSetNames %||% character(0)
-  }
   allDataSets
+}
+
+# The function that reads the data sets of an observed-data source of `type`,
+# or `NULL` for a type that reads no file.
+#
+# @keywords internal
+# @noRd
+.observedDataFileLoader <- function(type) {
+  switch(
+    type %||% "",
+    "excel" = .loadObservedExcel,
+    "pkml" = .loadObservedPkml,
+    NULL
+  )
 }
 
 # A stable per-project key for once-per-session warning frequency ids, so a
@@ -460,25 +468,57 @@ getObservedDataNames <- function(project) {
 # Implementation behind `project$getObservedDataNames()` /
 # `getObservedDataNames()`.
 #
+# Returns the names `.loadObservedData_impl()` would return for the same
+# `sources`, in the same order, and aborts where it does. The names of a file
+# source are read once and then taken from the names cache, which is keyed by
+# source id. The names of the session's DataSets are never cached: a DataSet can
+# be renamed at any time, so its name is read from the DataSet itself.
+#
 # @keywords internal
 # @noRd
-.getObservedDataNames_impl <- function(self, private, .call) {
+.getObservedDataNames_impl <- function(self, private, sources = NULL, .call) {
   rlang::local_error_call(.call)
-  if (is.null(private$.observedDataNamesCache)) {
-    # Reentrant call: pass the attribution call on rather than re-resolving it.
-    .loadObservedData_impl(self, private, .call = .call)
+  observedData <- private$.getSection("observedDataSources") %||% list()
+  sectionIds <- names(observedData) %||% character()
+  selected <- .selectObservedDataSources(sources, sectionIds, call = .call)
+  if (length(selected) == 0L) {
+    return(character(0))
   }
-  # The cache holds the names read from files; the names of the session's
-  # DataSets are read from the DataSets, in the order a load returns them.
-  c(
-    private$.observedDataNamesCache %||% character(0),
-    vapply(
-      private$.programmaticDataSets,
-      \(ds) ds$name,
-      character(1),
-      USE.NAMES = FALSE
-    )
+  dataSetNames <- character(0)
+  for (i in selected) {
+    entry <- observedData[[i]]
+    .validateObservedDataEntry(entry, i)
+    loader <- .observedDataFileLoader(entry$type)
+    if (is.null(loader)) {
+      next
+    }
+    id <- sectionIds[[i]]
+    sourceNames <- private$.observedDataNamesCache[[id]]
+    if (is.null(sourceNames)) {
+      sourceNames <- names(loader(entry, self$paths$dataFolder)) %||%
+        character(0)
+      private$.observedDataNamesCache[[id]] <- sourceNames
+    }
+    # Checked source by source, so a clash aborts before a later source is
+    # read, as in a load.
+    dataSetNames <- .assertUniqueObservedDataNames(c(dataSetNames, sourceNames))
+  }
+  programmaticDataSets <- .selectedProgrammaticDataSets(
+    private$.programmaticDataSets,
+    sources,
+    sectionIds[selected]
   )
+  dataSetNames <- .assertUniqueObservedDataNames(c(
+    dataSetNames,
+    vapply(programmaticDataSets, \(ds) ds$name, character(1), USE.NAMES = FALSE)
+  ))
+  .warnUnresolvedProgrammatic(
+    observedData[selected],
+    names(private$.programmaticDataSets),
+    .projectWarningKey(self),
+    selectedOnly = !is.null(sources)
+  )
+  dataSetNames
 }
 
 # Public CRUD: observedDataSources ----
@@ -591,27 +631,24 @@ addObservedDataSource <- function(
     }
     name <- entry$name
     # Check the name against the data sets of the file sources and the
-    # session's other DataSets. The names cache holds the file sources' names
-    # once a lookup has filled it; until then, the sources that can be read are
-    # read now. A source that cannot be read is skipped rather than stopping
-    # the add, so a clash with a name inside it aborts the next load instead
-    # (`.mergeObservedDataSets()`). The DataSet this one replaces is left out
-    # by its id, so its name is free for its replacement but stays taken when
-    # another DataSet has it too.
+    # session's other DataSets. A file source whose names are not cached yet is
+    # read now, and its names are cached. A source that cannot be read is
+    # skipped rather than stopping the add, so a clash with a name inside it
+    # aborts the next load instead (`.mergeObservedDataSets()`). The DataSet
+    # this one replaces is left out by its id, so its name is free for its
+    # replacement but stays taken when another DataSet has it too.
     namesCache <- private$.observedDataNamesCache
-    fileNames <- namesCache
-    if (is.null(fileNames)) {
-      readable <- .readableObservedDataNames(sources, self$paths$dataFolder)
-      fileNames <- readable$names
-      # Every source read, so these are the names a full load would cache.
-      if (readable$complete) {
-        namesCache <- fileNames
-      }
-    }
+    namesCache <- c(
+      namesCache,
+      .readableObservedDataNames(
+        observedData[setdiff(names(observedData), names(namesCache))],
+        self$paths$dataFolder
+      )
+    )
     otherDataSets <- private$.programmaticDataSets
     otherDataSets[[id]] <- NULL
     knownNames <- c(
-      fileNames,
+      unlist(namesCache, use.names = FALSE),
       vapply(otherDataSets, \(ds) ds$name, character(1), USE.NAMES = FALSE)
     )
     if (name %in% knownNames) {
@@ -643,9 +680,8 @@ addObservedDataSource <- function(
     }
     private$.setSection("observedDataSources", observedData)
     private$.programmaticDataSets[[id]] <- entry
-    # The observedDataSources setter resets the names cache, so restore it after the
-    # write: adding a DataSet changes no file source. A cache this add could
-    # not fill stays unfilled: the next lookup reads every source.
+    # The observedDataSources setter resets the names cache, so restore it after
+    # the write: adding a DataSet changes no file source.
     private$.observedDataNamesCache <- namesCache
     return(invisible(self))
   }
@@ -663,8 +699,8 @@ addObservedDataSource <- function(
     cli::cli_abort(messages$observedDataNotReplaceableByEntry(id))
   }
   # The data-set names inside a config source are known only by reading it, so
-  # the observedDataSources setter leaves the names cache unset, and the next
-  # lookup reads every source.
+  # the observedDataSources setter empties the names cache, and the next lookup
+  # reads every source.
   record <- unclass(entry)
   record$id <- id
   if (replacing) {
@@ -771,7 +807,7 @@ removeObservedDataSource <- function(project, id) {
   for (storedId in storedIds) {
     private$.programmaticDataSets[[storedId]] <- NULL
   }
-  private$.observedDataNamesCache <- NULL
+  private$.observedDataNamesCache <- list()
   invisible(self)
 }
 
@@ -997,25 +1033,19 @@ removeObservedDataSource <- function(project, id) {
   stats::setNames(list(ds), ds$name)
 }
 
-# The data-set names inside the `excel` and `pkml` sources that can be read
-# now, for the name check when a DataSet is added. A source that is missing or
-# fails to read is skipped, as are its warnings and messages: the add must not
-# stop on it, and the next load reports it. `complete` is TRUE when every file
-# source was read and their names are distinct, so `names` are the names a full
-# load would cache.
+# The data-set names inside the `excel` and `pkml` sources of `sources` that
+# can be read now, as a list named by source id, for the name check when a
+# DataSet is added. A source that is missing or fails to read is left out, and
+# its warnings and messages are dropped: the add must not stop on it, and the
+# next load reports it.
 #
 # @keywords internal
 # @noRd
 .readableObservedDataNames <- function(sources, dataFolder) {
-  dataSetNames <- character(0)
-  complete <- TRUE
-  for (entry in sources %||% list()) {
-    loader <- switch(
-      entry$type %||% "",
-      "excel" = .loadObservedExcel,
-      "pkml" = .loadObservedPkml,
-      NULL
-    )
+  readable <- list()
+  for (id in names(sources)) {
+    entry <- sources[[id]]
+    loader <- .observedDataFileLoader(entry$type)
     if (is.null(loader)) {
       next
     }
@@ -1023,16 +1053,11 @@ removeObservedDataSource <- function(project, id) {
       suppressWarnings(suppressMessages(loader(entry, dataFolder))),
       error = function(e) NULL
     )
-    if (is.null(dataSets)) {
-      complete <- FALSE
-      next
+    if (!is.null(dataSets)) {
+      readable[[id]] <- names(dataSets) %||% character(0)
     }
-    dataSetNames <- c(dataSetNames, names(dataSets))
   }
-  list(
-    names = dataSetNames,
-    complete = complete && !anyDuplicated(dataSetNames)
-  )
+  readable
 }
 
 # Persist every session-added programmatic DataSet to a PKML file next to the

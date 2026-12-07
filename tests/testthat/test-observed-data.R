@@ -572,14 +572,17 @@ test_that("a DataSet name inside a source not loaded yet aborts the add", {
   expect_false(
     "digitized_plasma_rerun" %in% names(project$definitions$observedDataSources)
   )
-  # An add that reads every source fills the names cache.
+  # The add keeps the names of every source it read.
   addObservedDataSource(
     project,
     ospsuite::DataSet$new(name = "Scratch measurement")
   )
   expect_identical(
     state$.observedDataNamesCache,
-    c(testObservedDataId, "Digitized plasma")
+    list(
+      aciclovir_timevaluesdata = testObservedDataId,
+      digitized_plasma = "Digitized plasma"
+    )
   )
 })
 
@@ -598,8 +601,11 @@ test_that("a source that cannot be read does not stop a DataSet add", {
   expect_true(
     "scratch_measurement" %in% names(project$definitions$observedDataSources)
   )
-  # The missing source was not read, so the names cache stays unfilled.
-  expect_null(state$.observedDataNamesCache)
+  # The names of the missing source stay unknown.
+  expect_identical(
+    state$.observedDataNamesCache,
+    list(aciclovir_timevaluesdata = testObservedDataId)
+  )
   # A clash with a source that can be read is still caught.
   expect_error(
     addObservedDataSource(
