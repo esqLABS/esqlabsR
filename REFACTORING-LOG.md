@@ -535,3 +535,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:50: The parent branch's parameter-identification fix for ospsuite.parameteridentification 2.3.0.9010 and its latest v6 changes are merged in. (#1368)
 - 2026-12-07 13:53: The parent branch's id-second addObservedData(), NEWS rewrite and parameter-identification fix are merged in, and the selected-sources tests call addObservedData() in the new order. (#1370)
 - 2026-12-07 13:55: The parent branch's id-second addObservedDataSource(), NEWS rewrite and parameter-identification fix are merged in under the observedDataSources names. (#1369)
+- 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
