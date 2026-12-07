@@ -989,8 +989,9 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load, or \code{NULL}
-for all of them. See \code{\link[=loadObservedData]{loadObservedData()}}.}
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
+or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+\code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -1004,7 +1005,16 @@ for all of them. See \code{\link[=loadObservedData]{loadObservedData()}}.}
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getObservedDataNames()}
+    \preformatted{Project$getObservedDataNames(sources = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
+or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+\code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
+    }
     \if{html}{\out{</div>}}
   }
 }

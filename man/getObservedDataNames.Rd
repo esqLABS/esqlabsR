@@ -2,19 +2,38 @@
 % Please edit documentation in R/observed-data.R
 \name{getObservedDataNames}
 \alias{getObservedDataNames}
-\title{Get names of all observed data in a Project}
+\title{Get the names of the observed data in a Project}
 \usage{
-getObservedDataNames(project)
+getObservedDataNames(project, sources = NULL)
 }
 \arguments{
 \item{project}{A \code{Project} object (see \code{\link[=loadProject]{loadProject()}}).}
+
+\item{sources}{Character vector of the ids of the observed-data sources to
+list, or \code{NULL} (default) to list every source. \code{character(0)} returns an
+empty character vector.}
 }
 \value{
-A character vector of DataSet names.
+A character vector of DataSet names: those of the \code{excel} and \code{pkml}
+sources in the order the project declares them, followed by those of the
+\code{DataSet}s added in this session with \code{\link[=addObservedDataSource]{addObservedDataSource()}}.
 }
 \description{
-Returns the names of all DataSets that \code{loadObservedData(project)} would
-return, for every source of the project.
+Returns the names of the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that
+\code{\link[=loadObservedData]{loadObservedData()}} returns for the same \code{sources}, in the same order. A
+\code{DataCombined} refers to observed data by these names.
+
+The names of a data file are read once and remembered, so asking again for
+the same sources reads no file. Only the named sources are read, so a source
+you leave out cannot stop the call, for example because its file is missing.
+}
+\examples{
+\dontrun{
+project <- loadProject("path/to/Project.json")
+getObservedDataNames(project)
+# Only the data sets of one source
+getObservedDataNames(project, sources = "aciclovir_timevaluesdata")
+}
 }
 \seealso{
 Other observedData:
