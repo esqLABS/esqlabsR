@@ -560,3 +560,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:24: The unreadable-source error leaves the attached read error to speak for one source, and names the source it comes from when there are several. (#1439)
 - 2026-12-07 15:25: The help, article and NEWS say that the project check may still read every source, that stopIfNotFound = FALSE still aborts on data probably in an unreadable source, and that a file changed outside R keeps its remembered names. (#1439)
 - 2026-12-07 15:26: Tests pin the not-found and duplicate errors of createDataCombined() and a name repeated inside one source. (#1439)
+- 2026-12-07 15:26: The help pages of createDataCombined(), createPlots(), runPI() and Project are regenerated with the refined wording. (#1439)
