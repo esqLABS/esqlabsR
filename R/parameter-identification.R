@@ -828,8 +828,8 @@ print.PITask <- function(x, ...) {
 # .runScenariosFromProject uses, so PI runs against identical scenario
 # state.
 #
-# `availableDataSets` are the data-set names the error about a data set missing
-# from `observedData` lists.
+# The error about a data set missing from `observedData` lists the names of
+# `observedData`, or `availableDataSets` when given.
 
 # @keywords internal
 # @noRd
@@ -838,7 +838,7 @@ print.PITask <- function(x, ...) {
   piTask,
   observedData,
   stopIfParameterNotFound = TRUE,
-  availableDataSets = names(observedData)
+  availableDataSets = NULL
 ) {
   # Build simulations for this task's scenarios via the modern primitive.
   cache <- new.env(parent = emptyenv())
@@ -972,7 +972,7 @@ print.PITask <- function(x, ...) {
       if (is.null(ds)) {
         cli::cli_abort(messages$PIDatasetNotFound(
           m$observedDataId,
-          availableDataSets
+          availableDataSets %||% names(observedData)
         ))
       }
       runtime$addObservedDataSets(ds)
@@ -1227,6 +1227,7 @@ runPI <- function(
     }
   }
 
+  availableDataSets <- NULL
   if (is.null(observedData)) {
     observedData <- project$loadObservedDataSets(
       .piObservedDataReferences(taskMap, tasks)
@@ -1234,8 +1235,6 @@ runPI <- function(
     # Only the data sets the tasks use are loaded, so the hint of a data set
     # not found lists every name known without reading another file.
     availableDataSets <- project$knownObservedDataNames()
-  } else {
-    availableDataSets <- names(observedData)
   }
 
   # Build every runtime first so a configuration error (path typo, missing

@@ -556,3 +556,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:20: The name-based observed-data load reads every source it needs the same tolerant way, so a cached source whose file is gone gets the dedicated error, and a lost programmatic source is warned about before that error. (#1439)
 - 2026-12-07 15:21: The tolerant read of an observed-data source always checks its definition, given the source's position. (#1439)
 - 2026-12-07 15:22: The observed data-set names known without reading a file come from one helper shared by the DataSet add and the PI hint, and the two new internal Project methods sit with the other internal ones. (#1439)
+- 2026-12-07 15:22: The PI build takes the hint's data-set names only when runPI() loads the observed data itself. (#1439)
