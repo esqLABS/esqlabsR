@@ -192,6 +192,20 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
   )
 })
 
+test_that("createDataCombined names the plot whose DataCombined is not defined", {
+  project <- exampleProjectWithStandalonePlot()
+  # Removing the DataCombined leaves `p_standalone` pointing to an id the
+  # project no longer defines.
+  suppressWarnings(removeDataCombined(project, "aciclovir_iv_standalone"))
+  local_mocked_bindings(
+    loadObservedData = function(project) stop("observed data was read")
+  )
+  expect_snapshot(
+    createDataCombined(project, plots = "p_standalone"),
+    error = TRUE
+  )
+})
+
 test_that("createDataCombined(plots) builds only the DataCombined the plot draws from", {
   # The result holds the DataCombined of the plot outside every plot grid, and
   # not the one the example grid uses.

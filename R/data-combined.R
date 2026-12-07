@@ -92,6 +92,7 @@ createDataCombined <- function(
     }
     plotIds <- union(plotIds, plots)
   }
+  .abortOnUndefinedPlotDataCombined(project, plotIds)
   dataCombined <- union(
     dataCombined,
     .dataCombinedNamesForPlots(project, plotIds)
@@ -142,6 +143,39 @@ createDataCombined <- function(
   })
   names(dataCombinedList) <- names(selectedSpecs)
   dataCombinedList
+}
+
+# Stop when a selected plot draws from a DataCombined the project does not
+# define, naming the plot. Left to the check of the requested names further
+# down, the error would list the DataCombined but not the plot that refers to
+# it.
+#
+# @keywords internal
+# @noRd
+.abortOnUndefinedPlotDataCombined <- function(
+  project,
+  plotIds,
+  call = rlang::caller_env()
+) {
+  if (length(plotIds) == 0) {
+    return(invisible(NULL))
+  }
+  plotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
+  defined <- names(
+    .unwrapDefinitionList(project$definitions$dataCombined) %||% list()
+  )
+  plots <- plotConfig[intersect(names(plotConfig), plotIds)]
+  refs <- lapply(plots, function(p) as.character(unlist(p$dataCombined)))
+  plotOfRef <- rep(names(refs), lengths(refs))
+  refs <- unlist(refs, use.names = FALSE)
+  undefined <- !refs %in% defined
+  if (any(undefined)) {
+    cli::cli_abort(
+      messages$plotDataCombinedNotFound(plotOfRef[undefined], refs[undefined]),
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 # Find DataCombined names referenced by the requested plots. Shared by the

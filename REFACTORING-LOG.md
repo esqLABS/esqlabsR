@@ -404,3 +404,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 16:26: The importProjectFromExcel() summary no longer lists the folders and observed-data files it copied, which an import into another folder is expected to do; it still warns about what could not be copied.
 - 2026-11-27 16:36: The warning about folders an import could not copy reads in the singular when there is one folder.
 - 2026-12-07 18:40: A test checks that createDataCombined() stops on an unknown plot grid or plot id before it reads any observed data. (#1362)
+- 2026-12-07 17:43: createDataCombined() names the plot when a requested plot draws from a DataCombined the project does not define, and stops before it reads any observed data. (#1362)
