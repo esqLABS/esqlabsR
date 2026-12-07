@@ -406,3 +406,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 18:40: A test checks that createDataCombined() stops on an unknown plot grid or plot id before it reads any observed data. (#1362)
 - 2026-12-07 17:43: createDataCombined() names the plot when a requested plot draws from a DataCombined the project does not define, and stops before it reads any observed data. (#1362)
 - 2026-12-07 17:50: createPlots() with stopIfNotFound = FALSE builds the defined plot grids when the request also names a grid the project does not define, instead of stopping. (#1362)
+- 2026-12-07 17:50: The createPlots() help says that with stopIfNotFound = FALSE an undefined plot grid or plot id is skipped, while createDataCombined() always stops on it. (#1362)
