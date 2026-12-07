@@ -119,12 +119,12 @@ createPlots <- function(
 
   # Build DataCombined for the configs referenced by both selectors: the
   # requested grids and the explicitly requested standalone plots.
-  # `selectedPlotIds` holds only defined plot ids, so with
-  # `stopIfNotFound = FALSE` an unknown standalone plot id stays skipped here.
+  # `selectedGrids` and `selectedPlotIds` hold only defined ids, so with
+  # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here.
   if (is.null(dataCombinedList)) {
     dataCombinedList <- createDataCombined(
       project,
-      plotGrids = plotGrids,
+      plotGrids = if (length(selectedGrids) > 0) names(selectedGrids),
       plots = selectedPlotIds,
       scenarioResults = scenarioResults,
       stopIfNotFound = stopIfNotFound
