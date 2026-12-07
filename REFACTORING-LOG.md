@@ -505,3 +505,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:15: The base branch's latest v6 changes are merged in. (#1367)
 - 2026-12-07 13:50: The parent branch's parameter-identification fix for ospsuite.parameteridentification 2.3.0.9010 and its latest v6 changes are merged in. (#1368)
 - 2026-12-07 13:53: The parent branch's id-second addObservedData(), NEWS rewrite and parameter-identification fix are merged in, and the selected-sources tests call addObservedData() in the new order. (#1370)
+- 2026-12-07 19:19: The observed-data NEWS bullets carry only their issue number. (#1368)
