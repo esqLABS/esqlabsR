@@ -410,3 +410,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 17:48: The new base branch, which removes snapshotProject() and restoreProject(), is merged in; the help pages are regenerated. (#1371)
 - 2026-12-01 14:04: Merged v6 into the branch, bringing in the NEWS edit that drops script sources; the only conflict was this log, settled by keeping both sides in date order. (#1399)
 - 2026-12-07 16:50: The base branch, now carrying the v6 NEWS edit that drops the last script mentions, is merged in; the only conflict was this log. (#1371)
+- 2026-12-07 17:08: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
