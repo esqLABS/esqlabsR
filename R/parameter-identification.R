@@ -1155,13 +1155,18 @@ print.PITask <- function(x, ...) {
 #' @param observedData Optional named list of pre-loaded `DataSet`
 #'   objects, named by the data-set names the output mappings use. When `NULL`
 #'   (default), the data sets the output mappings of the tasks being run use
-#'   are loaded from the project, reading only the observed-data sources that
+#'   are loaded from the project, using only the observed-data sources that
 #'   provide them. A source whose file is missing or cannot be read, or that has
-#'   a data set of the same name as another source, then stops nothing as long
-#'   as none of its data is used. A data set used by a task and provided twice
-#'   over is an error, and so is a data set that no source provides while some
-#'   source could not be read; that error names the source and shows why it
-#'   could not be read.
+#'   a data set of the same name as another source, then does not stop the run
+#'   as long as none of its data is used. A data set used by a task and provided
+#'   twice is an error, and so is a data set that no readable source provides
+#'   while some source could not be read; that error names the source and shows
+#'   why it could not be read. A data file changed outside R keeps its
+#'   remembered data-set names until [loadObservedData()] reads it again, so a
+#'   duplicate name it introduces is not detected until then. The project check
+#'   that runs first may still read every observed-data source: a source whose
+#'   file is missing or cannot be read does not stop it, but a malformed source
+#'   definition does.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task, with an error that
 #'   names every such path. This covers the paths of the scenario's parameter

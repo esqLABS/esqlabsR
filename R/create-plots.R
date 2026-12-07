@@ -16,7 +16,12 @@
 #' Reads `plots` definitions and `plotGrids` definitions (both keyed lists, one entry
 #' per plot / grid) to build the requested plot grids and, optionally,
 #' standalone single plots. DataCombined objects are resolved via
-#' [createDataCombined()] internally unless supplied via `dataCombinedList`.
+#' [createDataCombined()] internally unless supplied via `dataCombinedList`;
+#' [createDataCombined()] describes how their observed data is loaded and which
+#' broken observed-data sources stop the build. The project check that runs
+#' first (`validate = TRUE`) may still read every observed-data source: a source
+#' whose file is missing or cannot be read does not stop it, but a malformed
+#' source definition does.
 #'
 #' With neither `plotGrids` nor `plots`, all plot grids declared in
 #' `plotGrids` definitions are built (the default). The two arguments are
@@ -39,7 +44,9 @@
 #'   objects. If `NULL`, the function builds them via [createDataCombined()].
 #' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or
 #'   simulated/observed entry cannot be resolved, or when a requested
-#'   `plotGrids` / `plots` id is not defined in the project.
+#'   `plotGrids` / `plots` id is not defined in the project. An observed data set
+#'   that is probably in an observed-data source that could not be read aborts
+#'   even with `FALSE`; see [createDataCombined()].
 #' @param validate Logical. If `TRUE` (default), runs the relevant
 #'   section validators via [validateProject()] before building the
 #'   plots and aborts with a formatted summary on critical errors. Set

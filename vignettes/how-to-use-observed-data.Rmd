@@ -202,12 +202,14 @@ names(observed)
 getObservedDataNames(project, sources = "extra_cohort")
 ```
 
-Figures and parameter identification choose the sources for you. `createDataCombined()`, `createPlots()` and `runPI()` read only the sources that provide the data sets their DataCombined or output mappings name, so a source whose file is missing or cannot be read, or whose data set has the same name as one from another source, does not stop them as long as they use none of its data. Two things still stop them:
+Figures and parameter identification choose the sources for you. `createDataCombined()`, `createPlots()` and `runPI()` use only the sources that provide the data sets their DataCombined or output mappings name, so a source whose file is missing or cannot be read, or whose data set has the same name as one from another source, does not stop them as long as they use none of its data. (The project check that `createPlots()` and `runPI()` run first may still read every source, but a source whose file is missing or cannot be read does not stop it.) Two things still stop them:
 
 - a data set they use is provided twice, by two sources or by a source and a `DataSet` added in this session;
-- a data set they use is in none of the sources that could be read, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
+- a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
 
 `runPI()` given its own `observedData` list reads no source at all.
+
+Like `getObservedDataNames()`, they remember the names inside each data file they read. A data file you change outside R keeps its remembered names until `loadObservedData()` reads it again, so a duplicate name the change introduces is not detected until then.
 
 ## Remove a source
 
