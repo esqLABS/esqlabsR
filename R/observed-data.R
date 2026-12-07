@@ -846,7 +846,9 @@ removeObservedDataSource <- function(project, id) {
   # data set, not a source, so each removed source's data-set names are learned
   # before the removal takes its DataSet out of the session, and a file source
   # is read only when some `dataCombined` refers to a data set at all.
-  references <- .dataCombinedDataSetReferences(self)
+  references <- .dataCombinedDataSetReferences(
+    .unwrapDefinitionList(self$definitions$dataCombined)
+  )
   if (length(references) > 0L) {
     for (removedId in removedIds) {
       .warnIfObservedDataReferenced(
@@ -881,7 +883,8 @@ removeObservedDataSource <- function(project, id) {
 # A `dataSet` reference names a data set, not a source, so a `dataCombined` is
 # a holder when it names one of the source's data sets (`dataSetNames`), matched
 # exactly. `NULL` (the names could not be learned) warns about nothing.
-# `references` is `.dataCombinedDataSetReferences()` of the project.
+# `references` is `.dataCombinedDataSetReferences()` of the project's
+# `dataCombined` section.
 #
 # @keywords internal
 # @noRd
@@ -897,15 +900,13 @@ removeObservedDataSource <- function(project, id) {
   invisible(NULL)
 }
 
-# The `dataSet` references of every `dataCombined` that has any, named by the
-# `dataCombined` id.
+# The `dataSet` references of every DataCombined spec in `dataCombined` (a list
+# of specs named by their id) that has any, named by the DataCombined id.
 #
 # @keywords internal
 # @noRd
-.dataCombinedDataSetReferences <- function(project) {
-  dataCombined <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
-    list()
-  references <- lapply(dataCombined, function(dc) {
+.dataCombinedDataSetReferences <- function(dataCombined) {
+  references <- lapply(dataCombined %||% list(), function(dc) {
     refs <- vapply(
       dc$observed %||% list(),
       function(e) as.character(e$dataSet %||% NA_character_),
@@ -1108,16 +1109,53 @@ removeObservedDataSource <- function(project, id) {
 # @keywords internal
 # @noRd
 .readableFileSourceNames <- function(entry, dataFolder) {
-  loader <- .observedDataFileLoader(entry$type)
-  if (is.null(loader)) {
+  read <- .readFileSourceTolerantly(entry, dataFolder)
+  if (is.null(read) || !is.null(read$error)) {
     return(NULL)
   }
-  tryCatch(
-    suppressWarnings(suppressMessages(
-      names(loader(entry, dataFolder)) %||% character(0)
-    )),
-    error = function(cnd) NULL
+  names(read$dataSets) %||% character(0)
+}
+
+# Read the file source `entry` without letting it stop or speak to the caller.
+# Returns `NULL` for a source that reads no file (a `programmatic` one), else a
+# list of `dataSets` (the DataSets read, `NULL` when the read failed), `error`
+# (the condition the read aborted with, or `NULL`) and `conditions` (the
+# warnings and messages the read signalled, held back so that the caller can
+# pass them on only when it uses the data). Given the `entryIndex` of the
+# entry, its definition is checked first, and a malformed one (an unknown type,
+# a missing field) counts as a failed read; without it, such an entry gives
+# `NULL` or a failed read.
+#
+# @keywords internal
+# @noRd
+.readFileSourceTolerantly <- function(entry, dataFolder, entryIndex = NULL) {
+  if (identical(entry$type, "programmatic")) {
+    return(NULL)
+  }
+  loader <- .observedDataFileLoader(entry$type)
+  if (is.null(loader) && is.null(entryIndex)) {
+    return(NULL)
+  }
+  conditions <- list()
+  keep <- function(cnd) {
+    conditions[[length(conditions) + 1L]] <<- cnd
+    rlang::cnd_muffle(cnd)
+  }
+  result <- tryCatch(
+    withCallingHandlers(
+      {
+        if (!is.null(entryIndex)) {
+          .validateObservedDataEntry(entry, entryIndex)
+        }
+        list(dataSets = loader(entry, dataFolder), error = NULL)
+      },
+      warning = keep,
+      message = keep
+    ),
+    error = function(cnd) list(dataSets = NULL, error = cnd)
   )
+  result$conditions <- conditions
+  result
 }
 
 # Persist every session-added programmatic DataSet to a PKML file next to the
