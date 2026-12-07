@@ -515,8 +515,8 @@ Project <- R6::R6Class(
     #' @description Add observed data. See [addObservedData()].
     #' @param id Character scalar, the id of the new source, or `NULL` to take
     #'   it from the entry or the source. See [addObservedData()].
-    addObservedData = function(entry, id = NULL, overwrite = FALSE) {
-      private$.impl(.addObservedData_impl, entry, id, overwrite)
+    addObservedData = function(id = NULL, entry, overwrite = FALSE) {
+      private$.impl(.addObservedData_impl, id, entry, overwrite)
     },
 
     #' @description Remove observed data. See [removeObservedData()].
@@ -1420,9 +1420,9 @@ Project <- R6::R6Class(
       }
 
       # Session-only observed-data state (runtime programmatic DataSets added via
-      # `addObservedData(project, <DataSet>)`, and the observed-data names cache)
-      # is not part of the on-disk tree, so a freshly loaded project starts
-      # without it.
+      # `addObservedData(project, entry = <DataSet>)`, and the observed-data
+      # names cache) is not part of the on-disk tree, so a freshly loaded project
+      # starts without it.
       private$.programmaticDataSets <- list()
       private$.observedDataNamesCache <- NULL
       # Same for a session-injected `Population`.

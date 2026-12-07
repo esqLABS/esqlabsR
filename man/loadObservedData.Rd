@@ -22,6 +22,10 @@ sources, or \code{sources} is \code{character(0)}.
 \description{
 Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
 and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of defined data sources.
+
+A \code{programmatic} source whose \code{DataSet} is not in the R session is skipped,
+with a warning naming its id; see \code{\link[=addObservedData]{addObservedData()}} and
+\code{vignette("how-to-use-observed-data")} for the source types.
 }
 \examples{
 \dontrun{

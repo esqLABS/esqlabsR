@@ -4,17 +4,18 @@
 \alias{addObservedData}
 \title{Add observed data to a Project}
 \usage{
-addObservedData(project, entry, id = NULL, overwrite = FALSE)
+addObservedData(project, id = NULL, entry, overwrite = FALSE)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{entry}{An \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}, or a list with a \code{type} and that
-type's fields (see the table above).}
-
 \item{id}{Character, the id of the new source. \code{NULL} (default) uses
 the \code{id} field of a list \code{entry}, or else takes the id from the source (see
-Description).}
+Description). When you leave it out, name the source argument:
+\code{addObservedData(project, entry = dataSet)}.}
+
+\item{entry}{An \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}, or a list with a \code{type} and that
+type's fields (see the table above).}
 
 \item{overwrite}{Logical. When \code{FALSE} (default), an id that already
 exists aborts. When \code{TRUE}, the source with that id is replaced, but only
@@ -44,6 +45,21 @@ without its extension, or the name of the \code{DataSet} object.
 A \code{DataSet} is stored as a \code{type = "programmatic"} source, and its data
 stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to \verb{<id>.pkml} in the
 data folder.
+}
+\examples{
+\dontrun{
+project <- loadProject("path/to/Project.json")
+# A PKML file in the data folder, filed under the id "laskin_iv".
+addObservedData(
+  project,
+  "laskin_iv",
+  list(type = "pkml", file = "Laskin IV.pkml")
+)
+# A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
+# from its name.
+dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
+addObservedData(project, entry = dataSet)
+}
 }
 \seealso{
 Other observedData:

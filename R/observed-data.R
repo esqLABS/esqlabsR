@@ -208,6 +208,10 @@ print.ObservedDataSource <- function(x, ...) {
 #' Reads the `observedData` declarations from a [Project][loadProject()]
 #' and returns the corresponding [`ospsuite::DataSet`] objects. See `Project$definitions$observedData` for the list of defined data sources.
 #'
+#' A `programmatic` source whose `DataSet` is not in the R session is skipped,
+#' with a warning naming its id; see [addObservedData()] and
+#' `vignette("how-to-use-observed-data")` for the source types.
+#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
 #'   load, or `NULL` (default) to load every source. `character(0)` returns an empty list.
@@ -451,22 +455,37 @@ getObservedDataNames <- function(project) {
 #' data folder.
 #'
 #' @param project A `Project` object.
-#' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
-#'   type's fields (see the table above).
 #' @param id Character, the id of the new source. `NULL` (default) uses
 #'   the `id` field of a list `entry`, or else takes the id from the source (see
-#'   Description).
+#'   Description). When you leave it out, name the source argument:
+#'   `addObservedData(project, entry = dataSet)`.
+#' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
+#'   type's fields (see the table above).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
 #'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
 #'   replace one kind with the other, remove the existing source with
 #'   [removeObservedData()] first.
 #' @returns The `project` object, invisibly.
+#' @examples
+#' \dontrun{
+#' project <- loadProject("path/to/Project.json")
+#' # A PKML file in the data folder, filed under the id "laskin_iv".
+#' addObservedData(
+#'   project,
+#'   "laskin_iv",
+#'   list(type = "pkml", file = "Laskin IV.pkml")
+#' )
+#' # A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
+#' # from its name.
+#' dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
+#' addObservedData(project, entry = dataSet)
+#' }
 #' @export
 #' @family observedData
-addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
+addObservedData <- function(project, id = NULL, entry, overwrite = FALSE) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$addObservedData(entry, id, overwrite)
+  project$addObservedData(id, entry, overwrite)
 }
 
 # Implementation behind `project$addObservedData()` / `addObservedData()`.
@@ -477,12 +496,18 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
 .addObservedData_impl <- function(
   self,
   private,
-  entry,
   id = NULL,
+  entry,
   overwrite = FALSE,
   .call
 ) {
   rlang::local_error_call(.call)
+  # A source passed right after `project` without a name lands in `id`, the
+  # second argument, and leaves `entry` missing. Name `entry` in the message
+  # rather than report a missing argument.
+  if (missing(entry) && (inherits(id, "DataSet") || is.list(id))) {
+    cli::cli_abort(messages$observedDataEntryPassedAsId(id))
+  }
   # `inherits()` rather than `ospsuite.utils::isOfType()`, which is also TRUE
   # for a list of DataSets.
   isDataSet <- inherits(entry, "DataSet")

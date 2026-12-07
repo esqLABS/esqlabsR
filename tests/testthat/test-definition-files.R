@@ -568,7 +568,7 @@ test_that("an observedData id that is not canonical cannot be saved", {
     auto_unbox = TRUE
   )
   project <- loadProject(project$info$projectFilePath)
-  addObservedData(project, list(type = "pkml", file = "laskin_po.pkml"))
+  addObservedData(project, entry = list(type = "pkml", file = "laskin_po.pkml"))
   treeFiles <- function() {
     tools::md5sum(list.files(defs, recursive = TRUE, full.names = TRUE))
   }
