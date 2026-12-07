@@ -214,7 +214,8 @@ print.ObservedDataSource <- function(x, ...) {
 #' @returns A named list of [`ospsuite::DataSet`] objects: those of the
 #'   `excel` and `pkml` sources in the order the project declares
 #'   them, followed by the `DataSet`s added in this session with
-#'   [addObservedData()]. Empty list when `observedData` definitions is empty., or `sources` is `character(0)`.
+#'   [addObservedData()]. Empty list when the project has no observed-data
+#'   sources, or `sources` is `character(0)`.
 #'
 #' @examples
 #' \dontrun{
