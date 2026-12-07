@@ -352,6 +352,10 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-25 16:24: Formatted the message catalog with Air.
 - 2026-11-25 16:24: DESCRIPTION records roxygen2 8.1.1, the version that generated the help pages.
 - 2026-11-26 13:35: NEWS no longer mentions script sources in the Excel export and output-mapping validation bullets. (#1397)
+- 2026-11-26 15:56: Tests take the Aciclovir model from the example project and copy it into each throwaway copy of a fixture. (#1405)
+- 2026-11-26 15:56: Removed the two test copies of Aciclovir.pkml. (#1405)
+- 2026-11-26 18:08: Brought the single-model branch up to date with v6. (#1405)
+- 2026-12-01 15:25: Brought the single-model branch up to date with v6 again. (#1405)
 - 2026-11-26 15:55: Removed four test data files that no test reads. (#82)
 - 2026-11-26 15:55: Removed three vignette figures and the PowerPoint they were drawn in, which no article uses. (#82)
 - 2026-11-26 15:55: The update-packages.R helper script is no longer installed with the package. (#82)
@@ -359,3 +363,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 15:55: .Rbuildignore lists only files that exist or that local tools create, with anchored and escaped patterns. (#82)
 - 2026-11-26 18:08: Brought the unused-files branch up to date with v6. (#82)
 - 2026-12-02 08:27: Brought the unused-files branch up to date with v6 again. (#82)
+- 2026-12-07 15:37: Brought the unused-files branch up to date with v6 after the single-model change landed. (#82)
