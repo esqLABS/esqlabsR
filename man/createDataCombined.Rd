@@ -56,11 +56,11 @@ source provides, while some source could not be read, is an error too, also
 with \code{stopIfNotFound = FALSE}, since its data is probably in that source; the
 error names that source and shows why it could not be read.
 
-The names inside a data file are remembered once it has been read, and a
-file whose remembered names include none of the data sets the build uses is
-not read. A duplicate that a change made outside R adds to such a file can
-therefore go unnoticed until the file is read again, for example by
-\code{\link[=loadObservedData]{loadObservedData()}}.
+The names inside a data file are remembered once it has been read. A file
+whose remembered names include none of the data sets the build uses is not
+read, as long as every data set the build uses is found in another source. A
+duplicate that a change made outside R adds to such a file can therefore go
+unnoticed until the file is read again, for example by \code{\link[=loadObservedData]{loadObservedData()}}.
 
 A simulated entry's \code{path} may be either a model quantity path or an
 output-path id (a key of the project's \code{outputPaths} definitions). An id is

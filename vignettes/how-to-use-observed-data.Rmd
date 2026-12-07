@@ -209,7 +209,7 @@ Figures and parameter identification choose the sources for you. `createDataComb
 
 `runPI()` given its own `observedData` list loads no observed data from the project; only its project check may read the sources.
 
-Like `getObservedDataNames()`, they remember the names inside each data file they read, and they do not read a file whose remembered names include none of the data sets they use. A duplicate that a change made outside R adds to such a file can therefore go unnoticed until the file is read again, for example by `loadObservedData()`.
+Like `getObservedDataNames()`, they remember the names inside each data file they read, and they do not read a file whose remembered names include none of the data sets they use, as long as they find every data set they use in another source. A duplicate that a change made outside R adds to such a file can therefore go unnoticed until the file is read again, for example by `loadObservedData()`.
 
 ## Remove a source
 
