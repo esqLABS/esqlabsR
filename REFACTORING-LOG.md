@@ -546,3 +546,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:53: The parent branch's id-second addObservedData(), NEWS rewrite and parameter-identification fix are merged in, and the selected-sources tests call addObservedData() in the new order. (#1370)
 - 2026-12-07 13:55: The parent branch's id-second addObservedDataSource(), NEWS rewrite and parameter-identification fix are merged in under the observedDataSources names. (#1369)
 - 2026-12-07 14:26: The base branch's id-second addObservedDataSource() and parameter-identification fix are merged in, and the getObservedDataNames() tests call addObservedDataSource() in the new order. (#1440)
+- 2026-12-07 15:19: The getObservedDataNames() help and the observed-data article say that adding or replacing a DataSet keeps the remembered names, and that a file changed outside R can make it differ from loadObservedData(). (#1440)
