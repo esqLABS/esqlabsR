@@ -525,3 +525,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:30: The parent branch's review fixes (add-time name check, file-collision error naming the source, loadObservedData() error attribution and help wording) are merged in under the observedDataSources names. (#1369)
 - 2026-12-07 12:48: The observed-data source selection, the warning about programmatic sources with no data, and the duplicate data-set name check are pulled out into shared helpers. (#1440)
 - 2026-12-07 12:50: The observed-data names cache keeps the data-set names of each file source under its id, filled by every load and DataSet add, so a load of some sources no longer leaves it empty. (#1440)
+- 2026-12-07 12:53: getObservedDataNames() takes a sources argument and lists only the data-set names of the named sources, as loadObservedData() loads them. (#1440)

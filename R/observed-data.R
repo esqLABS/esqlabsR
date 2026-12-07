@@ -451,18 +451,37 @@ loadObservedData <- function(project, sources = NULL) {
   invisible(dataSetNames)
 }
 
-#' Get names of all observed data in a Project
+#' Get the names of the observed data in a Project
 #'
-#' Returns the names of all DataSets that `loadObservedData(project)` would
-#' return, for every source of the project.
+#' @description
+#' Returns the names of the [`ospsuite::DataSet`] objects that
+#' [loadObservedData()] returns for the same `sources`, in the same order. A
+#' `DataCombined` refers to observed data by these names.
+#'
+#' The names of a data file are read once and remembered, so asking again for
+#' the same sources reads no file. Only the named sources are read, so a source
+#' you leave out cannot stop the call, for example because its file is missing.
 #'
 #' @param project A `Project` object (see [loadProject()]).
-#' @returns A character vector of DataSet names.
+#' @param sources Character vector of the ids of the observed-data sources to
+#'   list, or `NULL` (default) to list every source. `character(0)` returns an
+#'   empty character vector.
+#' @returns A character vector of DataSet names: those of the `excel` and `pkml`
+#'   sources in the order the project declares them, followed by those of the
+#'   `DataSet`s added in this session with [addObservedDataSource()].
+#'
+#' @examples
+#' \dontrun{
+#' project <- loadProject("path/to/Project.json")
+#' getObservedDataNames(project)
+#' # Only the data sets of one source
+#' getObservedDataNames(project, sources = "aciclovir_timevaluesdata")
+#' }
 #' @export
 #' @family observedData
-getObservedDataNames <- function(project) {
+getObservedDataNames <- function(project, sources = NULL) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$getObservedDataNames()
+  project$getObservedDataNames(sources)
 }
 
 # Implementation behind `project$getObservedDataNames()` /

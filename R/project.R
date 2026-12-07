@@ -73,8 +73,9 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedDataSource()].
-#' @param sources Character ids of the observed-data sources to load, or `NULL`
-#'   for all of them. See [loadObservedData()].
+#' @param sources Character ids of the observed-data sources to load or list,
+#'   or `NULL` for all of them. See [loadObservedData()] and
+#'   [getObservedDataNames()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].
 #' @param task Character id of the parameter-identification task a sub-item
@@ -532,8 +533,8 @@ Project <- R6::R6Class(
 
     #' @description Names of the project's observed data. See
     #'   [getObservedDataNames()].
-    getObservedDataNames = function() {
-      private$.impl(.getObservedDataNames_impl)
+    getObservedDataNames = function(sources = NULL) {
+      private$.impl(.getObservedDataNames_impl, sources)
     },
 
     #' @description Add a parameter-identification task. See [addPITask()].

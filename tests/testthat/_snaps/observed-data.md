@@ -225,6 +225,73 @@
       i Add the <DataSet>s again with `addObservedDataSource()`, then save the project with `saveProject()` to keep their data in a PKML file.
       This warning is displayed once per session.
 
+# getObservedDataNames aborts on a name two named sources provide
+
+    Code
+      getObservedDataNames(project, sources = c("digitized_plasma",
+        "digitized_plasma_session"))
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+    Code
+      getObservedDataNames(project, sources = c("laskin_iv", "digitized_plasma"))
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
+# getObservedDataNames aborts on an unknown source id, listing the ids
+
+    Code
+      getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
+        "laskin_po"))
+    Condition
+      Error in `getObservedDataNames()`:
+      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma_session", "digitized_plasma", and "cohort_b_export".
+
+# getObservedDataNames canonicalizes a source id as loadObservedData does
+
+    Code
+      dataSetNames <- getObservedDataNames(project, sources = "Laskin IV")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin IV" -> "laskin_iv"
+
+---
+
+    Code
+      getObservedDataNames(project, sources = c("Laskin_IV", "laskin_iv"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin_IV" -> "laskin_iv"
+      Error in `getObservedDataNames()`:
+      ! Ids collide after canonicalization:
+      x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# getObservedDataNames warns only about a selected programmatic source with no data
+
+    Code
+      dataSetNames <- getObservedDataNames(project, sources = "lost_cohort")
+    Condition
+      Warning:
+      ! No data found for observed-data source "lost_cohort", so it is skipped.
+      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
+      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
+      This warning is displayed once per session.
+
+# names found by separate calls still abort on a name two sources provide
+
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
 # sources whose files share a name take one id, and the second add aborts
 
     Code

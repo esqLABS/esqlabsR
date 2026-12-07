@@ -878,6 +878,167 @@ test_that("a warning about selected sources leaves the warning of a full load", 
   })
 })
 
+# Listing the data-set names of selected sources ----
+
+test_that("getObservedDataNames lists the names loadObservedData returns for the same sources", {
+  project <- .projectWithBrokenSources()
+
+  # The Excel source, the PKML source and the session DataSet are each listed
+  # alone. The duplicate name of the PKML source and the session DataSet, and
+  # the missing file of `cohort_b_export`, stop none of these calls.
+  for (selected in c(
+    "aciclovir_timevaluesdata",
+    "digitized_plasma",
+    "digitized_plasma_session"
+  )) {
+    expect_identical(
+      getObservedDataNames(project, sources = selected),
+      names(loadObservedData(project, sources = selected)),
+      info = selected
+    )
+  }
+  # File sources in the order the project declares them, then the session's
+  # DataSets, whatever order `sources` names them in.
+  expect_identical(
+    getObservedDataNames(
+      project,
+      sources = c("digitized_plasma_session", "aciclovir_timevaluesdata")
+    ),
+    c(testObservedDataId, "Digitized plasma")
+  )
+})
+
+test_that("getObservedDataNames with no sources selected returns no names", {
+  project <- .projectWithBrokenSources()
+
+  expect_identical(
+    getObservedDataNames(project, sources = character(0)),
+    character(0)
+  )
+})
+
+test_that("getObservedDataNames aborts on a named source that cannot be read", {
+  project <- .projectWithBrokenSources()
+
+  # Matched by pattern: the message holds the path of the temporary data folder.
+  expect_error(
+    getObservedDataNames(
+      project,
+      sources = c("aciclovir_timevaluesdata", "cohort_b_export")
+    ),
+    "source file not found: .*cohort_b_export\\.pkml"
+  )
+})
+
+test_that("getObservedDataNames aborts on a name two named sources provide", {
+  project <- .projectWithBrokenSources()
+  .addLaskinIvSource(project)
+
+  expect_snapshot(error = TRUE, {
+    getObservedDataNames(
+      project,
+      sources = c("digitized_plasma", "digitized_plasma_session")
+    )
+    getObservedDataNames(project, sources = c("laskin_iv", "digitized_plasma"))
+  })
+})
+
+test_that("getObservedDataNames aborts on a session DataSet renamed to a name a file source provides", {
+  project <- testProject()
+  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
+  plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, plasma)
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "Plasma cohort A")
+  )
+  plasma$name <- testObservedDataId
+
+  expect_error(
+    getObservedDataNames(project),
+    "Duplicate observed-data set name"
+  )
+})
+
+test_that("getObservedDataNames aborts on an unknown source id, listing the ids", {
+  project <- .projectWithBrokenSources()
+
+  expect_snapshot(
+    error = TRUE,
+    getObservedDataNames(
+      project,
+      sources = c("aciclovir_timevaluesdata", "laskin_po")
+    )
+  )
+})
+
+test_that("getObservedDataNames canonicalizes a source id as loadObservedData does", {
+  project <- testProject()
+  .addLaskinIvSource(project)
+
+  expect_snapshot(
+    dataSetNames <- getObservedDataNames(project, sources = "Laskin IV")
+  )
+  expect_identical(dataSetNames, "Digitized plasma")
+  expect_snapshot(
+    error = TRUE,
+    getObservedDataNames(project, sources = c("Laskin_IV", "laskin_iv"))
+  )
+})
+
+test_that("getObservedDataNames warns only about a selected programmatic source with no data", {
+  project <- .projectWithLostSources("lost_cohort")
+  addObservedDataSource(project, digitizedPlasmaDataSet())
+
+  expect_no_warning(
+    dataSetNames <- getObservedDataNames(project, sources = "digitized_plasma")
+  )
+  expect_identical(dataSetNames, "Digitized plasma")
+  expect_snapshot(
+    dataSetNames <- getObservedDataNames(project, sources = "lost_cohort")
+  )
+  expect_identical(dataSetNames, character(0))
+})
+
+test_that("the data-set names of a source are read from its file once", {
+  project <- testProject()
+  .addLaskinIvSource(project)
+  .addDigitizedPkmlSource(project)
+  readFiles <- character(0)
+  loadDataSetFromPKML <- ospsuite::loadDataSetFromPKML
+  local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      readFiles <<- c(readFiles, basename(filePath))
+      loadDataSetFromPKML(filePath, ...)
+    },
+    .package = "ospsuite"
+  )
+
+  getObservedDataNames(project, sources = "laskin_iv")
+  getObservedDataNames(project, sources = "laskin_iv")
+  # A load caches the names of the sources it reads, too.
+  loadObservedData(project, sources = "digitized_plasma")
+  getObservedDataNames(project, sources = "digitized_plasma")
+
+  expect_identical(readFiles, c("laskin_1982_iv.pkml", "digitized_plasma.pkml"))
+})
+
+test_that("names found by separate calls still abort on a name two sources provide", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  .addLaskinIvSource(project)
+
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma"
+  )
+  expect_identical(
+    getObservedDataNames(project, sources = "laskin_iv"),
+    "Digitized plasma"
+  )
+  expect_snapshot(error = TRUE, getObservedDataNames(project))
+})
+
 test_that("addObservedDataSource overwrite = TRUE replaces a config entry in place", {
   project <- testProject()
   addObservedDataSource(project, list(type = "pkml", file = "sub1/obs.pkml"))
