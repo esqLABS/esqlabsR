@@ -536,10 +536,15 @@ test_that("addObservedDataSource compares data files by where they lie", {
     list(id = "shared", type = "pkml", file = "../shared/cohort_h.pkml")
   )
 
+  # The error names the source that reads the file.
   for (name in names(sameFile)) {
     expect_error(
       addObservedDataSource(project, ospsuite::DataSet$new(name = name)),
-      "would be saved to .*, the data file of another source",
+      paste0(
+        "would be saved to .*, the data file of source \"",
+        sub("cohort ", "lab_", tolower(name)),
+        "\""
+      ),
       info = name
     )
   }
@@ -551,20 +556,58 @@ test_that("addObservedDataSource compares data files by where they lie", {
   }
 })
 
-test_that("a DataSet name inside a PKML source not loaded yet aborts the next load", {
-  # The add cannot see the name without reading the source, so it is accepted
-  # and the next load reports the duplicate.
+test_that("a DataSet name inside a source not loaded yet aborts the add", {
   project <- testProject()
+  state <- .projectSeam(project)
   .addDigitizedPkmlSource(project)
+
+  expect_error(
+    addObservedDataSource(
+      project,
+      ospsuite::DataSet$new(name = "Digitized plasma"),
+      id = "digitized_plasma_rerun"
+    ),
+    "already provides a data set named"
+  )
+  expect_false(
+    "digitized_plasma_rerun" %in% names(project$definitions$observedDataSources)
+  )
+  # An add that reads every source fills the names cache.
   addObservedDataSource(
     project,
-    ospsuite::DataSet$new(name = "Digitized plasma"),
-    id = "digitized_plasma_rerun"
+    ospsuite::DataSet$new(name = "Scratch measurement")
   )
+  expect_identical(
+    state$.observedDataNamesCache,
+    c(testObservedDataId, "Digitized plasma")
+  )
+})
 
-  expect_snapshot(
-    error = TRUE,
-    suppressWarnings(suppressMessages(loadObservedData(project)))
+test_that("a source that cannot be read does not stop a DataSet add", {
+  # The add skips the missing file, so a clash with a name inside it surfaces
+  # at the next load.
+  project <- testProject()
+  state <- .projectSeam(project)
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  unlink(pkmlPath)
+
+  expect_no_error(addObservedDataSource(
+    project,
+    ospsuite::DataSet$new(name = "Scratch measurement")
+  ))
+  expect_true(
+    "scratch_measurement" %in% names(project$definitions$observedDataSources)
+  )
+  # The missing source was not read, so the names cache stays unfilled.
+  expect_null(state$.observedDataNamesCache)
+  # A clash with a source that can be read is still caught.
+  expect_error(
+    addObservedDataSource(
+      project,
+      ospsuite::DataSet$new(name = testObservedDataId),
+      id = "excel_rerun"
+    ),
+    "already provides a data set named"
   )
 })
 
@@ -576,21 +619,23 @@ digitizedPlasmaDataSet <- function() {
   ds
 }
 
-# A project whose full load fails: next to the Excel source it declares a PKML
-# source `digitized_plasma` holding a data set named "Digitized plasma", a PKML
-# source `cohort_b_export` whose file was never exported, and a DataSet of that
-# same name added in the session as `digitized_plasma_session`.
+# A project whose full load fails: next to the Excel source it declares a
+# DataSet named "Digitized plasma" added in the session as
+# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
+# set of that same name, and a PKML source `cohort_b_export` whose file was
+# never exported. The DataSet is added before the PKML source: added after it,
+# it would abort, since adding a DataSet reads the sources it can.
 .projectWithBrokenSources <- function(envir = parent.frame()) {
   project <- testProject(envir)
-  .addDigitizedPkmlSource(project)
-  addObservedDataSource(
-    project,
-    list(type = "pkml", file = "cohort_b_export.pkml")
-  )
   addObservedDataSource(
     project,
     digitizedPlasmaDataSet(),
     id = "digitized_plasma_session"
+  )
+  .addDigitizedPkmlSource(project)
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b_export.pkml")
   )
   project
 }

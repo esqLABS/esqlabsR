@@ -20,7 +20,7 @@ them, followed by the \code{DataSet}s added in this session with
 sources, or \code{sources} is \code{character(0)}.
 }
 \description{
-Load \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects from observed-data sources from a \link[=loadProject]{Project}. See \code{Project$definitions$observedDataSources} for the list of dedfined data sources.
+Load \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects from observed-data sources from a \link[=loadProject]{Project}. See \code{Project$definitions$observedDataSources} for the list of defined data sources.
 }
 \examples{
 \dontrun{

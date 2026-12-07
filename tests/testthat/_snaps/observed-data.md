@@ -136,17 +136,8 @@
       addObservedDataSource(project, ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedDataSource()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
-
-# a DataSet name inside a PKML source not loaded yet aborts the next load
-
-    Code
-      suppressWarnings(suppressMessages(loadObservedData(project)))
-    Condition
-      Error in `loadObservedData()`:
-      x Duplicate observed-data set name across sources: "Digitized plasma".
-      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
 
 # loadObservedData aborts on an unknown source id, listing the ids
 
@@ -154,7 +145,7 @@
       loadObservedData(project, sources = c("aciclovir_timevaluesdata", "laskin_po"))
     Condition
       Error in `loadObservedData()`:
-      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma", "cohort_b_export", and "digitized_plasma_session".
+      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma_session", "digitized_plasma", and "cohort_b_export".
 
 ---
 
@@ -199,7 +190,7 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Laskin_IV" -> "laskin_iv"
-      Error in `.canonicalizeId()`:
+      Error in `loadObservedData()`:
       ! Ids collide after canonicalization:
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
@@ -510,8 +501,8 @@
       addObservedDataSource(project, lower, overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
 
 # print.ObservedDataSource renders the source
 

@@ -2192,10 +2192,10 @@ messages$observedDataPersistFileCollision <- function(files) {
   )
 }
 
-messages$observedDataAddFileCollision <- function(file) {
+messages$observedDataAddFileCollision <- function(file, sourceIds) {
   cliBullets(
-    "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of another source.",
-    "i" = "Pass another {.arg id}."
+    "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}}.",
+    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource}."
   )
 }
 
