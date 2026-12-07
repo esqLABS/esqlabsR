@@ -410,3 +410,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 16:26: The importProjectFromExcel() summary no longer lists the folders and observed-data files it copied, which an import into another folder is expected to do; it still warns about what could not be copied.
 - 2026-11-27 16:36: The warning about folders an import could not copy reads in the singular when there is one folder.
 - 2026-11-27 17:47: The new base branch, which removes snapshotProject() and restoreProject(), is merged in; the help pages are regenerated. (#1367)
+- 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
