@@ -48,20 +48,20 @@
       Error in `addObservedData()`:
       ! observedData entry must include a type field
 
-# addObservedData asks for `entry =` when the source is passed as the id
+# addObservedData asks for `id =` when the id comes before the source
 
     Code
-      addObservedData(project, scratch)
+      addObservedData(project, "scratch", scratch)
     Condition
       Error in `addObservedData()`:
-      ! `id` must be a character string, not a <DataSet>.
-      i To add a source without an id, pass it as `entry`: `addObservedData(project, entry = ...)`.
+      ! `entry` must be a <DataSet> or a list, not a string.
+      i The source comes before the id. Pass the id by name: `addObservedData(project, entry, id = ...)`.
     Code
-      addObservedData(project, list(type = "pkml", file = "laskin_iv.pkml"))
+      addObservedData(project, "laskin_iv", list(type = "pkml", file = "laskin_iv.pkml"))
     Condition
       Error in `addObservedData()`:
-      ! `id` must be a character string, not a <list>.
-      i To add a source without an id, pass it as `entry`: `addObservedData(project, entry = ...)`.
+      ! `entry` must be a <DataSet> or a list, not a string.
+      i The source comes before the id. Pass the id by name: `addObservedData(project, entry, id = ...)`.
 
 # addObservedData rejects a script entry
 
@@ -108,7 +108,7 @@
 # addObservedData checks a DataSet name against the names already loaded
 
     Code
-      addObservedData(project, "digitized_plasma_rerun", ospsuite::DataSet$new(name = "Digitized plasma"))
+      addObservedData(project, ospsuite::DataSet$new(name = "Digitized plasma"), id = "digitized_plasma_rerun")
     Condition
       Error in `addObservedData()`:
       x Another observed-data source already provides a data set named "Digitized plasma".
@@ -117,13 +117,13 @@
 # a DataSet name known under another id aborts, also with overwrite
 
     Code
-      addObservedData(project, "main", rerun)
+      addObservedData(project, rerun, id = "main")
     Condition
       Error in `addObservedData()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
       i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedData()`.
     Code
-      addObservedData(project, "main", rerun, overwrite = TRUE)
+      addObservedData(project, rerun, id = "main", overwrite = TRUE)
     Condition
       Error in `addObservedData()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
@@ -285,21 +285,20 @@
 # the id argument wins over the entry's id, which wins over the source
 
     Code
-      addObservedData(project, "laskin_argument", list(id = "laskin_entry", type = "pkml",
-        file = "Laskin IV.pkml"))
+      addObservedData(project, list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"),
+      id = "laskin_argument")
       addObservedData(project, entry = list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"))
       addObservedData(project, entry = list(type = "pkml", file = "sub/Cohort B.pkml"))
-      addObservedData(project, "group_b_argument", c(list(id = "group_b_entry"),
-      groupB))
+      addObservedData(project, c(list(id = "group_b_entry"), groupB), id = "group_b_argument")
       addObservedData(project, entry = c(list(id = "group_b_entry"), groupB))
       addObservedData(project, entry = groupB)
       addObservedData(project, entry = ospsuite::DataSet$new(name = "Scratch measurement"))
-      addObservedData(project, "pilot", ospsuite::DataSet$new(name = "Pilot measurement"))
+      addObservedData(project, ospsuite::DataSet$new(name = "Pilot measurement"), id = "pilot")
 
 # an id you give warns once when it is canonicalized
 
     Code
-      addObservedData(project, "Laskin IV", list(type = "pkml", file = "laskin_iv.pkml"))
+      addObservedData(project, list(type = "pkml", file = "laskin_iv.pkml"), id = "Laskin IV")
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
@@ -314,42 +313,42 @@
 # addObservedData rejects an id that is not a single non-empty string
 
     Code
-      addObservedData(project, "", laskin)
+      addObservedData(project, laskin, id = "")
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, NA_character_, laskin)
+      addObservedData(project, laskin, id = NA_character_)
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, 2024, laskin)
+      addObservedData(project, laskin, id = 2024)
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, c("laskin_iv", "laskin_po"), laskin)
+      addObservedData(project, laskin, id = c("laskin_iv", "laskin_po"))
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty string
     Code
-      addObservedData(project, "", scratch)
+      addObservedData(project, scratch, id = "")
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, NA_character_, scratch)
+      addObservedData(project, scratch, id = NA_character_)
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, 2024, scratch)
+      addObservedData(project, scratch, id = 2024)
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedData(project, c("laskin_iv", "laskin_po"), scratch)
+      addObservedData(project, scratch, id = c("laskin_iv", "laskin_po"))
     Condition
       Error in `addObservedData()`:
       ! `id` must be a non-empty string

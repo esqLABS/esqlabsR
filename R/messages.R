@@ -2130,10 +2130,10 @@ messages$observedDataEntryNotDataSetOrList <- function() {
   )
 }
 
-messages$observedDataEntryPassedAsId <- function(id) {
+messages$observedDataIdPassedAsEntry <- function() {
   cliBullets(
-    "{.arg id} must be a character string, not a {.cls {class(id)[[1]]}}.",
-    "i" = "To add a source without an id, pass it as {.arg entry}: {.code addObservedData(project, entry = ...)}."
+    "{.arg entry} must be a {.cls DataSet} or a list, not a string.",
+    "i" = "The source comes before the id. Pass the id by name: {.code addObservedData(project, entry, id = ...)}."
   )
 }
 

@@ -220,7 +220,7 @@ The one field is required, so nothing falls back to the model file. An empty pat
 
 ## Observed data
 
-`addObservedData(project, id = NULL, entry)`, where `entry` is either a configuration list or a `DataSet` object. Without an `id`, name the source: `addObservedData(project, entry = ...)`. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
+`addObservedData(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
 
 Required fields by `type`:
 

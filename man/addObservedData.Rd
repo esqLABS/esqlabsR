@@ -4,18 +4,17 @@
 \alias{addObservedData}
 \title{Add observed data to a Project}
 \usage{
-addObservedData(project, id = NULL, entry, overwrite = FALSE)
+addObservedData(project, entry, id = NULL, overwrite = FALSE)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character, the id of the new source. \code{NULL} (default) uses
-the \code{id} field of a list \code{entry}, or else takes the id from the source (see
-Description). When you leave it out, name the source argument:
-\code{addObservedData(project, entry = dataSet)}.}
-
 \item{entry}{An \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}, or a list with a \code{type} and that
 type's fields (see the table above).}
+
+\item{id}{Character, the id of the new source. \code{NULL} (default) uses
+the \code{id} field of a list \code{entry}, or else takes the id from the source (see
+Description).}
 
 \item{overwrite}{Logical. When \code{FALSE} (default), an id that already
 exists aborts. When \code{TRUE}, the source with that id is replaced, but only
@@ -37,9 +36,9 @@ object, or a list naming the file the data is read from:\tabular{lll}{
 
 Paths are relative to the project's data folder.
 
-Every source has an id, given with the \code{id} argument, OR as \code{id}
-field of a list \code{entry}, OR it is taken from the source: the \code{file} name
-without its extension, or the name of the \code{DataSet} object.
+Every source has an id: the \code{id} argument, or the \code{id} field of a list
+\code{entry}. Without either, the id is the \code{file} name without its extension, or
+the name of the \code{DataSet} object.
 }
 \details{
 A \code{DataSet} is stored as a \code{type = "programmatic"} source, and its data
@@ -52,13 +51,13 @@ project <- loadProject("path/to/Project.json")
 # A PKML file in the data folder, filed under the id "laskin_iv".
 addObservedData(
   project,
-  "laskin_iv",
-  list(type = "pkml", file = "Laskin IV.pkml")
+  list(type = "pkml", file = "Laskin IV.pkml"),
+  id = "laskin_iv"
 )
 # A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
 # from its name.
 dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
-addObservedData(project, entry = dataSet)
+addObservedData(project, dataSet)
 }
 }
 \seealso{
