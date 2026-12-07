@@ -930,6 +930,11 @@ Project <- R6::R6Class(
           get = function() private$.resolveWorkingFolder(name),
           set = function(value) {
             private$.filePathsData[[name]]$value <- value
+            # The cached observed-data names were read from the files of the
+            # data folder they name.
+            if (identical(name, "dataFolder")) {
+              private$.observedDataNamesCache <- list()
+            }
             private$.invalidateContainer()
           }
         )

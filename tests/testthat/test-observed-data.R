@@ -1039,6 +1039,32 @@ test_that("names found by separate calls still abort on a name two sources provi
   expect_snapshot(error = TRUE, getObservedDataNames(project))
 })
 
+test_that("changing the data folder forgets the data-set names found so far", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma"
+  )
+  # The revised data folder holds a PKML file of the same name with another
+  # data set.
+  revisedFolder <- file.path(project$info$projectDirPath, "Data_revised")
+  dir.create(revisedFolder)
+  revised <- ospsuite::DataSet$new(name = "Digitized plasma, revised")
+  revised$setValues(xValues = c(0, 1, 2), yValues = c(0, 3.9, 2.4))
+  ospsuite::saveDataSetToPKML(
+    revised,
+    file.path(revisedFolder, "digitized_plasma.pkml")
+  )
+
+  project$paths$dataFolder <- "Data_revised"
+
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma, revised"
+  )
+})
+
 test_that("addObservedDataSource overwrite = TRUE replaces a config entry in place", {
   project <- testProject()
   addObservedDataSource(project, list(type = "pkml", file = "sub1/obs.pkml"))
