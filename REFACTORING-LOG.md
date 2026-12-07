@@ -344,6 +344,11 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-12 12:17: Message catalog entries let cli list vectors instead of pre-joining them with paste().
 - 2026-11-12 12:25: The agent guide prefers snapshot tests over hand-written identical checks, and says how to mock functions from other packages.
 - 2026-11-13 09:19: The agent guide allows base stop() and warning() to re-raise a condition that a handler caught.
+- 2026-11-20 20:15: One helper lists the plot ids of plot grids, used wherever a grid's plots are read. (#1362)
+- 2026-11-20 20:16: The plotting vignette and NEWS say that createDataCombined() also takes plot ids. (#1362)
+- 2026-11-20 20:16: createDataCombined() also builds the DataCombined of the plots named in its new plots argument, with tests. (#1362)
+- 2026-11-20 20:16: createDataCombined() checks the requested plot grids before reading any file and finds their DataCombined through their plot ids. (#1362)
+- 2026-11-20 20:16: createPlots() passes its standalone plots to createDataCombined() instead of looking up their DataCombined itself. (#1362)
 - 2026-11-20 20:52: createDataCombinedFromExcel() and createPlotsFromExcel() are removed, with their help-page entries and reference-index entries. (#1361)
 - 2026-11-20 20:52: NEWS lists the removal of createDataCombinedFromExcel() and createPlotsFromExcel() as a breaking change, with the renamed arguments, and drops their soft-deprecation entry. (#1361)
 - 2026-11-20 20:56: The NEWS deprecation intro is in plain words and no longer claims removed functions abort, and the removal bullet says project is now the first argument. (#1361)
@@ -535,8 +540,16 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:50: The parent branch's parameter-identification fix for ospsuite.parameteridentification 2.3.0.9010 and its latest v6 changes are merged in. (#1368)
 - 2026-12-07 13:53: The parent branch's id-second addObservedData(), NEWS rewrite and parameter-identification fix are merged in, and the selected-sources tests call addObservedData() in the new order. (#1370)
 - 2026-12-07 13:55: The parent branch's id-second addObservedDataSource(), NEWS rewrite and parameter-identification fix are merged in under the observedDataSources names. (#1369)
+- 2026-12-07 17:40: A test checks that createDataCombined() stops on an unknown plot grid or plot id before it reads any observed data. (#1362)
+- 2026-12-07 17:43: createDataCombined() names the plot when a requested plot draws from a DataCombined the project does not define, and stops before it reads any observed data. (#1362)
+- 2026-12-07 17:50: The createPlots() help says that with stopIfNotFound = FALSE an undefined plot grid or plot id is skipped, while createDataCombined() always stops on it. (#1362)
+- 2026-12-07 17:50: createPlots() with stopIfNotFound = FALSE builds the defined plot grids when the request also names a grid the project does not define, instead of stopping. (#1362)
+- 2026-12-07 17:51: Merged 1399-remove-snapshot-project into the branch, bringing in its NEWS edit that drops script mentions; the only conflict was this log, settled by keeping both sides in date order. (#1362)
 - 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
 - 2026-12-07 19:19: The observed-data NEWS bullets carry only their issue number. (#1368)
 - 2026-12-07 19:19: addObservedData() takes the source second and the id after it, so addObservedData(project, dataSet) works, and a call that puts the id first is told to name it. (#1368)
 - 2026-12-07 19:19: A test pins that .canonicalizeId() names the function given as its call in both of its errors. (#1370)
 - 2026-12-07 19:20: The base branch's source-first addObservedData(), the trimmed NEWS issue numbers and the canonicalization test are merged in under the addObservedDataSource() name. (#1369)
+- 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
+- 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
+- 2026-12-07 19:45: The base branch's createDataCombined() selection by plot id is merged in under the observedDataSources names. (#1369)
