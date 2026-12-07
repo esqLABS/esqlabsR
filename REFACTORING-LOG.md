@@ -492,3 +492,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:01: The loadObservedData() help says it returns an empty list when the project has no observed-data sources or sources is character(0). (#1370)
 - 2026-12-07 12:04: The selected-sources tests add the session DataSet before the PKML source of the same name, since adding it afterwards now aborts. (#1370)
 - 2026-12-07 12:04: Two spellings of one source id passed to loadObservedData() abort with an error naming loadObservedData() instead of an internal helper. (#1370)
+- 2026-12-07 12:04: The definition-fields reference says that adding a DataSet reads the sources it can to check its name. (#1368)
+- 2026-12-07 12:04: The parent branch's definition-fields wording for the add-time name check is merged in. (#1370)
