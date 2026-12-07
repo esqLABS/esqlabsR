@@ -414,22 +414,37 @@ getObservedDataNames <- function(project) {
 #' data folder.
 #'
 #' @param project A `Project` object.
-#' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
-#'   type's fields (see the table above).
 #' @param id Character, the id of the new source. `NULL` (default) uses
 #'   the `id` field of a list `entry`, or else takes the id from the source (see
-#'   Description).
+#'   Description). When you leave it out, name the source argument:
+#'   `addObservedData(project, entry = dataSet)`.
+#' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
+#'   type's fields (see the table above).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
 #'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
 #'   replace one kind with the other, remove the existing source with
 #'   [removeObservedData()] first.
 #' @returns The `project` object, invisibly.
+#' @examples
+#' \dontrun{
+#' project <- loadProject("path/to/Project.json")
+#' # A PKML file in the data folder, filed under the id "laskin_iv".
+#' addObservedData(
+#'   project,
+#'   "laskin_iv",
+#'   list(type = "pkml", file = "Laskin IV.pkml")
+#' )
+#' # A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
+#' # from its name.
+#' dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
+#' addObservedData(project, entry = dataSet)
+#' }
 #' @export
 #' @family observedData
-addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
+addObservedData <- function(project, id = NULL, entry, overwrite = FALSE) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$addObservedData(entry, id, overwrite)
+  project$addObservedData(id, entry, overwrite)
 }
 
 # Implementation behind `project$addObservedData()` / `addObservedData()`.
@@ -440,8 +455,8 @@ addObservedData <- function(project, entry, id = NULL, overwrite = FALSE) {
 .addObservedData_impl <- function(
   self,
   private,
-  entry,
   id = NULL,
+  entry,
   overwrite = FALSE,
   .call
 ) {

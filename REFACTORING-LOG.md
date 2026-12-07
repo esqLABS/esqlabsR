@@ -465,3 +465,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:00: The error for a DataSet that would be saved over another source's data file names that source and how to remove it. (#1368)
 - 2026-12-07 12:01: A typo in the loadObservedData() help is fixed. (#1368)
 - 2026-12-07 12:04: The definition-fields reference says that adding a DataSet reads the sources it can to check its name. (#1368)
+- 2026-12-07 13:12: addObservedData() takes the id second, like every other add function, and the entry third. (#1368)

@@ -220,7 +220,7 @@ The one field is required, so nothing falls back to the model file. An empty pat
 
 ## Observed data
 
-`addObservedData(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
+`addObservedData(project, id = NULL, entry)`, where `entry` is either a configuration list or a `DataSet` object. Without an `id`, name the source: `addObservedData(project, entry = ...)`. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
 
 Required fields by `type`:
 
@@ -443,7 +443,7 @@ addPlotGrid(project, c("g1", "g2"), plots = c("p1", "p2"))
 addPlotGrid(project, c("g1", "g2"), plots = list("p1", "p2"))
 ```
 
-`addObservedData()` is not vectorized at all: its second argument is an entry, not an id.
+`addObservedData()` is not vectorized at all: it takes one `id` and one `entry`, and adds one source per call.
 
 ## Sensitivity plot configuration
 
