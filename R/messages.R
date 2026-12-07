@@ -1709,6 +1709,22 @@ messages$plotGridNamesNotFound <- function(plotGridNames) {
   )
 }
 
+# One bullet per plot whose `dataCombined` names no defined DataCombined, so the
+# user sees which plot definition to fix. The ids are interpolated by index, so
+# a brace in an id is printed as it is.
+messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
+  bullets <- sprintf(
+    "Plot {.val {plotIds[[%d]]}} draws from DataCombined {.val {dataCombinedIds[[%d]]}}, which is not defined in the project.",
+    seq_along(plotIds),
+    seq_along(plotIds)
+  )
+  names(bullets) <- rep("x", length(bullets))
+  cliBullets(c(
+    bullets,
+    "i" = "Correct the plot's {.field dataCombined}, or add the DataCombined with {.fn addDataCombined}."
+  ))
+}
+
 messages$plotIdsNotFound <- function(plotIds) {
   ospsuite.utils::cliFormat(
     "The following plots are not defined in the project:
