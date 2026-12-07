@@ -827,6 +827,9 @@ print.PITask <- function(x, ...) {
 # Builds simulations via the same .prepareScenario primitive
 # .runScenariosFromProject uses, so PI runs against identical scenario
 # state.
+#
+# `availableDataSets` are the data-set names the error about a data set missing
+# from `observedData` lists.
 
 # @keywords internal
 # @noRd
@@ -834,7 +837,8 @@ print.PITask <- function(x, ...) {
   project,
   piTask,
   observedData,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  availableDataSets = names(observedData)
 ) {
   # Build simulations for this task's scenarios via the modern primitive.
   cache <- new.env(parent = emptyenv())
@@ -968,7 +972,7 @@ print.PITask <- function(x, ...) {
       if (is.null(ds)) {
         cli::cli_abort(messages$PIDatasetNotFound(
           m$observedDataId,
-          names(observedData)
+          availableDataSets
         ))
       }
       runtime$addObservedDataSets(ds)
@@ -1149,8 +1153,15 @@ print.PITask <- function(x, ...) {
 #'   canonicalized the same way `addPITask()` canonicalizes a task id, so a
 #'   name typed as it was first passed to `addPITask()` still resolves.
 #' @param observedData Optional named list of pre-loaded `DataSet`
-#'   objects that overrides automatic resolution from
-#'   `observedData` definitions.
+#'   objects, named by the data-set names the output mappings use. When `NULL`
+#'   (default), the data sets the output mappings of the tasks being run use
+#'   are loaded from the project, reading only the observed-data sources that
+#'   provide them. A source whose file is missing or cannot be read, or that has
+#'   a data set of the same name as another source, then stops nothing as long
+#'   as none of its data is used. A data set used by a task and provided twice
+#'   over is an error, and so is a data set that no source provides while some
+#'   source could not be read; that error names the source and shows why it
+#'   could not be read.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task, with an error that
 #'   names every such path. This covers the paths of the scenario's parameter
@@ -1216,7 +1227,16 @@ runPI <- function(
     }
   }
 
-  observedData <- observedData %||% loadObservedData(project)
+  if (is.null(observedData)) {
+    observedData <- project$loadObservedDataSets(
+      .piObservedDataReferences(taskMap, tasks)
+    )
+    # Only the data sets the tasks use are loaded, so the hint of a data set
+    # not found lists every name known without reading another file.
+    availableDataSets <- project$knownObservedDataNames()
+  } else {
+    availableDataSets <- names(observedData)
+  }
 
   # Build every runtime first so a configuration error (path typo, missing
   # dataset, etc.) fails fast and propagates before any optimisation runs.
@@ -1230,7 +1250,8 @@ runPI <- function(
       project = project,
       piTask = taskMap[[taskName]],
       observedData = observedData,
-      stopIfParameterNotFound = stopIfParameterNotFound
+      stopIfParameterNotFound = stopIfParameterNotFound,
+      availableDataSets = availableDataSets
     )
   }
 
@@ -1266,6 +1287,21 @@ runPI <- function(
     results[[taskName]] <- entry
   }
   results
+}
+
+# The data-set names the output mappings of the PI tasks `tasks` (ids of
+# `taskMap`) use, leaving out a mapping that names none.
+#
+# @keywords internal
+# @noRd
+.piObservedDataReferences <- function(taskMap, tasks) {
+  references <- unlist(
+    lapply(tasks, function(taskName) {
+      lapply(taskMap[[taskName]]$outputMappings, \(m) m$observedDataId)
+    }),
+    use.names = FALSE
+  )
+  references[!is.na(references) & nzchar(references)]
 }
 
 # Warn for each parameter of a completed PI run whose uncertainty could not be

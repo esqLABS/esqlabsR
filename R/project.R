@@ -552,6 +552,24 @@ Project <- R6::R6Class(
       private$.impl(.loadObservedDataSets_impl, dataSetNames)
     },
 
+    #' @description Package-internal reader of the observed data set names known
+    #'   without reading a file: those of the data files read so far, and those
+    #'   of the `DataSet`s added in this session. Used for the hint of an error
+    #'   about a missing data set; not intended for end users, who list the
+    #'   names with [getObservedDataNames()].
+    #' @keywords internal
+    knownObservedDataNames = function() {
+      unique(c(
+        unlist(private$.observedDataNamesCache, use.names = FALSE),
+        vapply(
+          private$.programmaticDataSets,
+          \(ds) ds$name,
+          character(1),
+          USE.NAMES = FALSE
+        )
+      ))
+    },
+
     #' @description Add a parameter-identification task. See [addPITask()].
     addPITask = function(
       id,
