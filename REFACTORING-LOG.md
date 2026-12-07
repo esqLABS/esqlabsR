@@ -467,3 +467,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 12:04: The definition-fields reference says that adding a DataSet reads the sources it can to check its name. (#1368)
 - 2026-12-07 13:12: addObservedData() takes the id second, like every other add function, and the entry third. (#1368)
 - 2026-12-07 13:14: addObservedData() says to pass a source as `entry =` when it is given where the id goes. (#1368)
+- 2026-12-07 13:14: The loadObservedData() help says again that a programmatic source with no DataSet in the session is skipped with a warning. (#1368)

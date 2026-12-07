@@ -208,6 +208,10 @@ print.ObservedDataSource <- function(x, ...) {
 #' Reads the `observedData` declarations from a [Project][loadProject()]
 #' and returns the corresponding [`ospsuite::DataSet`] objects. See `Project$definitions$observedData` for the list of defined data sources.
 #'
+#' A `programmatic` source whose `DataSet` is not in the R session is skipped,
+#' with a warning naming its id; see [addObservedData()] and
+#' `vignette("how-to-use-observed-data")` for the source types.
+#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @returns A named list of [`ospsuite::DataSet`] objects. Empty list when
 #'   `observedData` definitions is empty or `NULL`.
