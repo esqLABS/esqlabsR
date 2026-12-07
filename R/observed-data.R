@@ -536,6 +536,22 @@ loadObservedData <- function(project, sources = NULL) {
   )
 }
 
+# The observed data-set names known without reading a file: the cached names of
+# the file sources (`namesCache`) and the current names of the session's
+# DataSets (`store`, keyed by source id) whose source is in `sectionIds`.
+#
+# @keywords internal
+# @noRd
+.knownObservedDataNames <- function(namesCache, store, sectionIds) {
+  unique(c(
+    unlist(namesCache, use.names = FALSE),
+    names(.programmaticDataSetsByName(store[intersect(
+      names(store),
+      sectionIds
+    )]))
+  ))
+}
+
 # Merge a batch of loaded DataSets into the accumulator, aborting on a name
 # collision instead of letting `c()` silently keep both (a duplicate name would
 # then shadow the earlier set when the list is indexed by name). A batch can
@@ -840,9 +856,10 @@ addObservedDataSource <- function(
     )
     otherDataSets <- private$.programmaticDataSets
     otherDataSets[[id]] <- NULL
-    knownNames <- c(
-      unlist(namesCache, use.names = FALSE),
-      vapply(otherDataSets, \(ds) ds$name, character(1), USE.NAMES = FALSE)
+    knownNames <- .knownObservedDataNames(
+      namesCache,
+      otherDataSets,
+      names(observedData)
     )
     if (name %in% knownNames) {
       cli::cli_abort(messages$observedDataSetNameExists(name))
