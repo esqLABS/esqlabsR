@@ -26,6 +26,18 @@
       Caused by error in `.resolveDataPath()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
+# createDataCombined aborts on a data set whose source is gone since its names were read
+
+    Code
+      createDataCombined(project, "digitized")
+    Condition
+      Error in `createDataCombined()`:
+      x Observed data set "Digitized plasma" not found in the observed-data sources that could be read.
+      ! Observed-data source "digitized_plasma" could not be read, and this data set may be in it.
+      i Below is why it could not be read.
+      Caused by error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/digitized_plasma.pkml'.
+
 # createDataCombined(stopIfNotFound = FALSE) warns on a data set no source provides
 
     Code

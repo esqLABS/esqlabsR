@@ -1392,7 +1392,7 @@ test_that("loadObservedDataSets reads no source when no data set is named", {
   reads <- .localObservedDataReads()
 
   expect_identical(project$loadObservedDataSets(character(0)), list())
-  expect_identical(project$loadObservedDataSets(NA_character_), list())
+  expect_identical(project$loadObservedDataSets(c(NA, "")), list())
   expect_identical(reads(), character(0))
 })
 

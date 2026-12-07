@@ -743,6 +743,28 @@ test_that("createDataCombined(stopIfNotFound = FALSE) aborts on a data set not f
   )
 })
 
+test_that("createDataCombined aborts on a data set whose source is gone since its names were read", {
+  project <- testProject()
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  addDataCombined(
+    project,
+    "digitized",
+    observed = list(list(label = "Digitized", dataSet = "Digitized plasma"))
+  )
+  getObservedDataNames(project)
+  expect_identical(
+    .projectSeam(project)$.observedDataNamesCache$digitized_plasma,
+    "Digitized plasma"
+  )
+  unlink(pkmlPath)
+
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, "digitized"),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
 test_that("createDataCombined(stopIfNotFound = FALSE) warns on a data set no source provides", {
   project <- testProject()
   .addDigitizedPkmlSource(project)

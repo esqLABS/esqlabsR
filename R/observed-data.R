@@ -288,9 +288,8 @@ loadObservedData <- function(project, sources = NULL) {
 # parameter-identification task does not use cannot stop it.
 #
 # A session DataSet is matched by its current name. A file source whose names
-# are cached is read only when one of them is referenced, and then strictly: its
-# errors propagate. A file source whose names are not cached may hold any name,
-# so it is read, tolerantly: a source that cannot be read is set aside, and its
+# are cached is skipped when none of them is referenced; every other file source
+# is read, tolerantly: a source that cannot be read is set aside, and its
 # warnings and messages reach the user only when its data is used. A name still
 # unresolved after that makes every source skipped on its cached names be read
 # again, since a file rewritten outside R keeps its cached names.
@@ -304,7 +303,8 @@ loadObservedData <- function(project, sources = NULL) {
 # @noRd
 .loadObservedDataSets_impl <- function(self, private, dataSetNames, .call) {
   rlang::local_error_call(.call)
-  referenced <- unique(as.character(dataSetNames[!is.na(dataSetNames)]))
+  referenced <- unique(as.character(dataSetNames))
+  referenced <- referenced[!is.na(referenced) & nzchar(referenced)]
   if (length(referenced) == 0L) {
     return(list())
   }
@@ -321,7 +321,7 @@ loadObservedData <- function(project, sources = NULL) {
   # section, so the result keeps the order the project declares them in.
   found <- vector("list", length(observedData))
   failed <- list()
-  readTolerantly <- function(i) {
+  readSource <- function(i) {
     read <- .readFileSourceTolerantly(observedData[[i]], dataFolder, i)
     if (!is.null(read$error)) {
       failed[[sectionIds[[i]]]] <<- read$error
@@ -347,46 +347,42 @@ loadObservedData <- function(project, sources = NULL) {
 
   skipped <- integer(0)
   for (i in seq_along(observedData)) {
-    entry <- observedData[[i]]
-    if (identical(entry$type, "programmatic")) {
+    if (identical(observedData[[i]]$type, "programmatic")) {
       next
     }
     cachedNames <- private$.observedDataNamesCache[[sectionIds[[i]]]]
-    if (is.null(cachedNames)) {
-      readTolerantly(i)
-      next
-    }
-    if (!any(cachedNames %in% referenced)) {
+    if (!is.null(cachedNames) && !any(cachedNames %in% referenced)) {
       skipped <- c(skipped, i)
       next
     }
-    .validateObservedDataEntry(entry, i)
-    dataSets <- .observedDataFileLoader(entry$type)(entry, dataFolder)
-    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(dataSets) %||%
-      character(0)
-    found[i] <- list(dataSets[names(dataSets) %in% referenced])
+    readSource(i)
   }
+  # As long as a name stays unresolved, every call reads the skipped sources
+  # again, and a source that cannot be read is never cached, so it is read on
+  # every call. Both cost only reads, and only while a reference is broken.
   if (length(unresolvedNames()) > 0L) {
     for (i in skipped) {
-      readTolerantly(i)
+      readSource(i)
     }
   }
 
   unresolved <- unresolvedNames()
-  if (length(unresolved) > 0L && length(failed) > 0L) {
-    failedIds <- intersect(sectionIds, names(failed))
-    cli::cli_abort(
-      messages$observedDataSetsInUnreadableSources(unresolved, failedIds),
-      parent = failed[[failedIds[[1]]]]
-    )
-  }
   if (length(unresolved) > 0L) {
+    # Warned before the abort below: the data may be in a lost programmatic
+    # source as well as in an unreadable file source.
     .warnUnresolvedProgrammatic(
       observedData,
       names(store),
       .projectWarningKey(self),
       keySuffix = "referenced"
     )
+    if (length(failed) > 0L) {
+      failedIds <- intersect(sectionIds, names(failed))
+      cli::cli_abort(
+        messages$observedDataSetsInUnreadableSources(unresolved, failedIds),
+        parent = failed[[failedIds[[1]]]]
+      )
+    }
   }
 
   dataSets <- list()

@@ -1290,18 +1290,17 @@ runPI <- function(
 }
 
 # The data-set names the output mappings of the PI tasks `tasks` (ids of
-# `taskMap`) use, leaving out a mapping that names none.
+# `taskMap`) use.
 #
 # @keywords internal
 # @noRd
 .piObservedDataReferences <- function(taskMap, tasks) {
-  references <- unlist(
+  unlist(
     lapply(tasks, function(taskName) {
       lapply(taskMap[[taskName]]$outputMappings, \(m) m$observedDataId)
     }),
     use.names = FALSE
   )
-  references[!is.na(references) & nzchar(references)]
 }
 
 # Warn for each parameter of a completed PI run whose uncertainty could not be
