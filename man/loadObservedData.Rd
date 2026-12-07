@@ -20,7 +20,7 @@ them, followed by the \code{DataSet}s added in this session with
 }
 \description{
 Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
-and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of dedfined data sources.
+and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of defined data sources.
 }
 \examples{
 \dontrun{

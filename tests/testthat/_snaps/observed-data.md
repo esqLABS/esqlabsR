@@ -135,17 +135,8 @@
       addObservedData(project, ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedData()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
-
-# a DataSet name inside a PKML source not loaded yet aborts the next load
-
-    Code
-      suppressWarnings(suppressMessages(loadObservedData(project)))
-    Condition
-      Error in `loadObservedData()`:
-      x Duplicate observed-data set name across sources: "Digitized plasma".
-      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedData()`.
 
 # loadObservedData aborts on an unknown source id, listing the ids
 
@@ -506,8 +497,8 @@
       addObservedData(project, lower, overwrite = TRUE)
     Condition
       Error in `addObservedData()`:
-      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of another source.
-      i Pass another `id`.
+      x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
+      i Pass another `id`, or remove that source with `removeObservedData()`.
 
 # print.ObservedDataSource renders the source declaration
 

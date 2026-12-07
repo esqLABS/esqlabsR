@@ -485,3 +485,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 18:48: The tests of loading selected observed-data sources check what their names say through public functions and a loaded project file, and cover more invalid and doubled source ids. (#1370)
 - 2026-12-01 09:31: The help pages are regenerated from the shortened observed-data documentation. (#1368)
 - 2026-12-01 09:43: The regenerated observed-data help pages and the shortened documentation of the parent branch are merged in. (#1370)
+- 2026-12-07 11:58: Adding a DataSet reads the observed-data files that can be read, so a name clash with an unread source aborts the add instead of the next load. (#1368)
+- 2026-12-07 12:00: The error for a DataSet that would be saved over another source's data file names that source and how to remove it. (#1368)
+- 2026-12-07 12:01: A typo in the loadObservedData() help is fixed. (#1368)
+- 2026-12-07 12:01: The parent branch's add-time name check against readable sources, the file-collision error naming the source and a help typo fix are merged in. (#1370)
