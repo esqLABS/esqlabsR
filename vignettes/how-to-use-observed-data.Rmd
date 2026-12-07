@@ -117,7 +117,7 @@ observed <- loadObservedData(project)
 names(observed)
 ```
 
-`getObservedDataNames()` returns the same names without reloading (it caches after the first load), which is how you discover what a project knows before referencing it in a DataCombined.
+`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It reads each data file once and remembers the names inside, so asking again reads no file.
 
 ## Source type 1: Excel
 
@@ -184,7 +184,7 @@ Because resolving observed data only reads files, you can open a project someone
 
 ## Load only some sources
 
-To load only some sources, pass their ids to `sources`. Only those sources are read, so a source you leave out cannot stop the load, for example because its file is missing or because its data set has the same name as one from another source. An id that names no source stops the load with a list of the source ids the project has. `getObservedDataNames()` still lists the data sets of every source.
+To load only some sources, pass their ids to `sources`. Only those sources are read, so a source you leave out cannot stop the load, for example because its file is missing or because its data set has the same name as one from another source. An id that names no source stops the load with a list of the source ids the project has.
 
 The project now declares three sources. This loads two of them, and the Excel source is not read:
 
@@ -194,6 +194,12 @@ observed <- loadObservedData(
   sources = c("extra_cohort", "scratch_measurement")
 )
 names(observed)
+```
+
+`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source, so it stops only where `loadObservedData()` with the same `sources` stops:
+
+```{r}
+getObservedDataNames(project, sources = "extra_cohort")
 ```
 
 ## Remove a source
