@@ -536,3 +536,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:53: The parent branch's id-second addObservedData(), NEWS rewrite and parameter-identification fix are merged in, and the selected-sources tests call addObservedData() in the new order. (#1370)
 - 2026-12-07 13:55: The parent branch's id-second addObservedDataSource(), NEWS rewrite and parameter-identification fix are merged in under the observedDataSources names. (#1369)
 - 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
+- 2026-12-07 19:19: The observed-data NEWS bullets carry only their issue number. (#1368)
+- 2026-12-07 19:19: addObservedData() takes the source second and the id after it, so addObservedData(project, dataSet) works, and a call that puts the id first is told to name it. (#1368)
+- 2026-12-07 19:19: A test pins that .canonicalizeId() names the function given as its call in both of its errors. (#1370)
+- 2026-12-07 19:20: The base branch's source-first addObservedData(), the trimmed NEWS issue numbers and the canonicalization test are merged in under the addObservedDataSource() name. (#1369)
