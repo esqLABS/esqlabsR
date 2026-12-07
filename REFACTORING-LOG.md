@@ -565,3 +565,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 15:49: The base branch's wording on when getObservedDataNames() keeps its remembered names is merged in. (#1439)
 - 2026-12-07 16:39: The help, article and NEWS say that any read of a data file refreshes its remembered names, that a build can miss a duplicate only in a file it skips, that runPI() stops on an unused source only through the project check, and that runPI() with its own observedData still runs that check. (#1439)
 - 2026-12-07 16:41: The help and article say a file skipped on its remembered names is read after all when a data set the build uses is found in no other source. (#1439)
+- 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
+- 2026-12-07 18:46: The base branch, which recorded the squashed selected-sources work, is merged in; only this log changes. (#1440)
+- 2026-12-07 18:46: The base branch, which recorded the squashed selected-sources work, is merged in; only this log changes. (#1439)
