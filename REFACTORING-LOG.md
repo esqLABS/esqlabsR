@@ -469,3 +469,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:14: addObservedData() says to pass a source as `entry =` when it is given where the id goes. (#1368)
 - 2026-12-07 13:14: The loadObservedData() help says again that a programmatic source with no DataSet in the session is skipped with a warning. (#1368)
 - 2026-12-07 13:14: The observed-data article says sources are removed, not moved, by their id. (#1368)
+- 2026-12-07 13:15: NEWS describes again how observed-data sources get and keep their ids, how a session DataSet is saved, and what loadObservedData() reports. (#1368)
