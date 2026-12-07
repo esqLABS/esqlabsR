@@ -48,20 +48,20 @@
       Error in `addObservedDataSource()`:
       ! An observed-data source must include a type field
 
-# addObservedDataSource asks for `entry =` when the source is passed as the id
+# addObservedDataSource asks for `id =` when the id comes before the source
 
     Code
-      addObservedDataSource(project, scratch)
+      addObservedDataSource(project, "scratch", scratch)
     Condition
       Error in `addObservedDataSource()`:
-      ! `id` must be a character string, not a <DataSet>.
-      i To add a source without an id, pass it as `entry`: `addObservedDataSource(project, entry = ...)`.
+      ! `entry` must be a <DataSet> or a list, not a string.
+      i The source comes before the id. Pass the id by name: `addObservedDataSource(project, entry, id = ...)`.
     Code
-      addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"))
+      addObservedDataSource(project, "laskin_iv", list(type = "pkml", file = "laskin_iv.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! `id` must be a character string, not a <list>.
-      i To add a source without an id, pass it as `entry`: `addObservedDataSource(project, entry = ...)`.
+      ! `entry` must be a <DataSet> or a list, not a string.
+      i The source comes before the id. Pass the id by name: `addObservedDataSource(project, entry, id = ...)`.
 
 # addObservedDataSource rejects a script entry
 
@@ -108,8 +108,8 @@
 # addObservedDataSource checks a DataSet name against the names already loaded
 
     Code
-      addObservedDataSource(project, "digitized_plasma_rerun", ospsuite::DataSet$new(
-        name = "Digitized plasma"))
+      addObservedDataSource(project, ospsuite::DataSet$new(name = "Digitized plasma"),
+      id = "digitized_plasma_rerun")
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Digitized plasma".
@@ -118,13 +118,13 @@
 # a DataSet name known under another id aborts, also with overwrite
 
     Code
-      addObservedDataSource(project, "main", rerun)
+      addObservedDataSource(project, rerun, id = "main")
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
       i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedDataSource()`.
     Code
-      addObservedDataSource(project, "main", rerun, overwrite = TRUE)
+      addObservedDataSource(project, rerun, id = "main", overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
       x Another observed-data source already provides a data set named "Plasma cohort A".
@@ -386,22 +386,23 @@
 # the id argument wins over the entry's id, which wins over the source
 
     Code
-      addObservedDataSource(project, "laskin_argument", list(id = "laskin_entry",
-        type = "pkml", file = "Laskin IV.pkml"))
+      addObservedDataSource(project, list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"),
+      id = "laskin_argument")
       addObservedDataSource(project, entry = list(id = "laskin_entry", type = "pkml",
         file = "Laskin IV.pkml"))
       addObservedDataSource(project, entry = list(type = "pkml", file = "sub/Cohort B.pkml"))
-      addObservedDataSource(project, "group_b_argument", c(list(id = "group_b_entry"),
-      groupB))
+      addObservedDataSource(project, c(list(id = "group_b_entry"), groupB), id = "group_b_argument")
       addObservedDataSource(project, entry = c(list(id = "group_b_entry"), groupB))
       addObservedDataSource(project, entry = groupB)
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Scratch measurement"))
-      addObservedDataSource(project, "pilot", ospsuite::DataSet$new(name = "Pilot measurement"))
+      addObservedDataSource(project, ospsuite::DataSet$new(name = "Pilot measurement"),
+      id = "pilot")
 
 # an id you give warns once when it is canonicalized
 
     Code
-      addObservedDataSource(project, "Laskin IV", list(type = "pkml", file = "laskin_iv.pkml"))
+      addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"),
+      id = "Laskin IV")
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
@@ -417,42 +418,42 @@
 # addObservedDataSource rejects an id that is not a single non-empty string
 
     Code
-      addObservedDataSource(project, "", laskin)
+      addObservedDataSource(project, laskin, id = "")
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, NA_character_, laskin)
+      addObservedDataSource(project, laskin, id = NA_character_)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, 2024, laskin)
+      addObservedDataSource(project, laskin, id = 2024)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, c("laskin_iv", "laskin_po"), laskin)
+      addObservedDataSource(project, laskin, id = c("laskin_iv", "laskin_po"))
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty string
     Code
-      addObservedDataSource(project, "", scratch)
+      addObservedDataSource(project, scratch, id = "")
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, NA_character_, scratch)
+      addObservedDataSource(project, scratch, id = NA_character_)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, 2024, scratch)
+      addObservedDataSource(project, scratch, id = 2024)
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty character vector with no NA or empty element.
     Code
-      addObservedDataSource(project, c("laskin_iv", "laskin_po"), scratch)
+      addObservedDataSource(project, scratch, id = c("laskin_iv", "laskin_po"))
     Condition
       Error in `addObservedDataSource()`:
       ! `id` must be a non-empty string

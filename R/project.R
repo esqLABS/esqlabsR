@@ -516,8 +516,8 @@ Project <- R6::R6Class(
     #' @description Add an observed-data source. See [addObservedDataSource()].
     #' @param id Character scalar, the id of the new source, or `NULL` to take
     #'   it from the entry or the source. See [addObservedDataSource()].
-    addObservedDataSource = function(id = NULL, entry, overwrite = FALSE) {
-      private$.impl(.addObservedDataSource_impl, id, entry, overwrite)
+    addObservedDataSource = function(entry, id = NULL, overwrite = FALSE) {
+      private$.impl(.addObservedDataSource_impl, entry, id, overwrite)
     },
 
     #' @description Remove observed-data sources. See
@@ -1428,7 +1428,7 @@ Project <- R6::R6Class(
       }
 
       # Session-only observed-data state (runtime programmatic DataSets added via
-      # `addObservedDataSource(project, entry = <DataSet>)`, and the observed-data
+      # `addObservedDataSource(project, <DataSet>)`, and the observed-data
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
       private$.programmaticDataSets <- list()

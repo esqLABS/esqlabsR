@@ -300,14 +300,29 @@ test_that("addObservedDataSource rejects an entry that is neither a DataSet nor 
   expect_length(project$definitions$observedDataSources, 1L)
 })
 
-test_that("addObservedDataSource asks for `entry =` when the source is passed as the id", {
+test_that("addObservedDataSource asks for `id =` when the id comes before the source", {
   project <- testProject()
   scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
   expect_snapshot(error = TRUE, {
-    addObservedDataSource(project, scratch)
-    addObservedDataSource(project, list(type = "pkml", file = "laskin_iv.pkml"))
+    addObservedDataSource(project, "scratch", scratch)
+    addObservedDataSource(
+      project,
+      "laskin_iv",
+      list(type = "pkml", file = "laskin_iv.pkml")
+    )
   })
   expect_length(project$definitions$observedDataSources, 1L)
+})
+
+test_that("addObservedDataSource takes the source without naming it", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    ospsuite::DataSet$new(name = "Scratch measurement")
+  )
+  expect_true(
+    "scratch_measurement" %in% names(project$definitions$observedDataSources)
+  )
 })
 
 test_that("addObservedDataSource rejects a script entry", {
@@ -459,8 +474,8 @@ test_that("addObservedDataSource checks a DataSet name against the names already
     error = TRUE,
     addObservedDataSource(
       project,
-      "digitized_plasma_rerun",
-      ospsuite::DataSet$new(name = "Digitized plasma")
+      ospsuite::DataSet$new(name = "Digitized plasma"),
+      id = "digitized_plasma_rerun"
     )
   )
 })
@@ -469,13 +484,13 @@ test_that("a DataSet name known under another id aborts, also with overwrite", {
   project <- testProject()
   plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
   plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  addObservedDataSource(project, "pilot", plasma)
+  addObservedDataSource(project, plasma, id = "pilot")
   rerun <- ospsuite::DataSet$new(name = "Plasma cohort A")
   rerun$setValues(xValues = c(0, 1), yValues = c(3, 4))
 
   expect_snapshot(error = TRUE, {
-    addObservedDataSource(project, "main", rerun)
-    addObservedDataSource(project, "main", rerun, overwrite = TRUE)
+    addObservedDataSource(project, rerun, id = "main")
+    addObservedDataSource(project, rerun, id = "main", overwrite = TRUE)
   })
   expect_identical(
     names(project$definitions$observedDataSources),
@@ -536,8 +551,8 @@ test_that("addObservedDataSource compares data files by where they lie", {
   for (name in names(sameFile)) {
     addObservedDataSource(
       project,
-      sub("cohort ", "lab_", tolower(name)),
-      list(type = "pkml", file = sameFile[[name]])
+      list(type = "pkml", file = sameFile[[name]]),
+      id = sub("cohort ", "lab_", tolower(name))
     )
   }
   # Different files: one in a subfolder, one unrelated, one outside the data
@@ -586,8 +601,8 @@ test_that("a DataSet name inside a source not loaded yet aborts the add", {
   expect_error(
     addObservedDataSource(
       project,
-      "digitized_plasma_rerun",
-      ospsuite::DataSet$new(name = "Digitized plasma")
+      ospsuite::DataSet$new(name = "Digitized plasma"),
+      id = "digitized_plasma_rerun"
     ),
     "already provides a data set named"
   )
@@ -632,8 +647,8 @@ test_that("a source that cannot be read does not stop a DataSet add", {
   expect_error(
     addObservedDataSource(
       project,
-      "excel_rerun",
-      ospsuite::DataSet$new(name = testObservedDataId)
+      ospsuite::DataSet$new(name = testObservedDataId),
+      id = "excel_rerun"
     ),
     "already provides a data set named"
   )
@@ -657,8 +672,8 @@ digitizedPlasmaDataSet <- function() {
   project <- testProject(envir)
   addObservedDataSource(
     project,
-    "digitized_plasma_session",
-    digitizedPlasmaDataSet()
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
   )
   .addDigitizedPkmlSource(project)
   addObservedDataSource(
@@ -763,8 +778,8 @@ test_that("loadObservedData and getObservedDataNames reject sources that are not
   )
   addObservedDataSource(
     project,
-    "laskin_iv",
-    list(type = "pkml", file = "laskin_1982_iv.pkml")
+    list(type = "pkml", file = "laskin_1982_iv.pkml"),
+    id = "laskin_iv"
   )
 }
 
@@ -966,8 +981,8 @@ test_that("overwriting a source forgets the data-set names found in its file", {
 
   addObservedDataSource(
     project,
-    "digitized_plasma",
     list(type = "pkml", file = "cohort_b.pkml"),
+    id = "digitized_plasma",
     overwrite = TRUE
   )
 
@@ -1183,8 +1198,8 @@ test_that("sources whose files share a name take one id, and the second add abor
   })
   addObservedDataSource(
     project,
-    "data_pkml",
-    list(type = "pkml", file = "data.pkml")
+    list(type = "pkml", file = "data.pkml"),
+    id = "data_pkml"
   )
   expect_identical(
     names(project$definitions$observedDataSources),
@@ -1272,8 +1287,8 @@ test_that("saveProject aborts on a programmatic-to-PKML file collision", {
   ospsuite::saveDataSetToPKML(existing, collidePath)
   addObservedDataSource(
     project,
-    "other",
-    list(type = "pkml", file = "collide.pkml")
+    list(type = "pkml", file = "collide.pkml"),
+    id = "other"
   )
 
   expect_snapshot(saveProject(project), error = TRUE)
@@ -1520,8 +1535,8 @@ test_that("the id argument wins over the entry's id, which wins over the source"
   expect_snapshot({
     addObservedDataSource(
       project,
-      "laskin_argument",
-      list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml")
+      list(id = "laskin_entry", type = "pkml", file = "Laskin IV.pkml"),
+      id = "laskin_argument"
     )
     addObservedDataSource(
       project,
@@ -1533,8 +1548,8 @@ test_that("the id argument wins over the entry's id, which wins over the source"
     )
     addObservedDataSource(
       project,
-      "group_b_argument",
-      c(list(id = "group_b_entry"), groupB)
+      c(list(id = "group_b_entry"), groupB),
+      id = "group_b_argument"
     )
     addObservedDataSource(
       project,
@@ -1547,8 +1562,8 @@ test_that("the id argument wins over the entry's id, which wins over the source"
     )
     addObservedDataSource(
       project,
-      "pilot",
-      ospsuite::DataSet$new(name = "Pilot measurement")
+      ospsuite::DataSet$new(name = "Pilot measurement"),
+      id = "pilot"
     )
   })
 
@@ -1592,8 +1607,8 @@ test_that("an id you give warns once when it is canonicalized", {
   expect_snapshot({
     addObservedDataSource(
       project,
-      "Laskin IV",
-      list(type = "pkml", file = "laskin_iv.pkml")
+      list(type = "pkml", file = "laskin_iv.pkml"),
+      id = "Laskin IV"
     )
     addObservedDataSource(
       project,
@@ -1661,14 +1676,14 @@ test_that("addObservedDataSource rejects an id that is not a single non-empty st
   laskin <- list(type = "pkml", file = "laskin_iv.pkml")
   scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
   expect_snapshot(error = TRUE, {
-    addObservedDataSource(project, "", laskin)
-    addObservedDataSource(project, NA_character_, laskin)
-    addObservedDataSource(project, 2024, laskin)
-    addObservedDataSource(project, c("laskin_iv", "laskin_po"), laskin)
-    addObservedDataSource(project, "", scratch)
-    addObservedDataSource(project, NA_character_, scratch)
-    addObservedDataSource(project, 2024, scratch)
-    addObservedDataSource(project, c("laskin_iv", "laskin_po"), scratch)
+    addObservedDataSource(project, laskin, id = "")
+    addObservedDataSource(project, laskin, id = NA_character_)
+    addObservedDataSource(project, laskin, id = 2024)
+    addObservedDataSource(project, laskin, id = c("laskin_iv", "laskin_po"))
+    addObservedDataSource(project, scratch, id = "")
+    addObservedDataSource(project, scratch, id = NA_character_)
+    addObservedDataSource(project, scratch, id = 2024)
+    addObservedDataSource(project, scratch, id = c("laskin_iv", "laskin_po"))
     addObservedDataSource(
       project,
       entry = list(id = 2024, type = "pkml", file = "a.pkml")
@@ -1714,14 +1729,14 @@ test_that("a config entry cannot overwrite a source a failed save left holding i
   state <- .projectSeam(project)
   trial <- ospsuite::DataSet$new(name = "Trial A")
   trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  addObservedDataSource(project, "trial", trial)
+  addObservedDataSource(project, trial, id = "trial")
   .saveAbortingAfterPersist(project, "trial")
 
   expect_error(
     addObservedDataSource(
       project,
-      "trial",
       list(type = "pkml", file = "trial_rerun.pkml"),
+      id = "trial",
       overwrite = TRUE
     ),
     "cannot be overwritten with a configuration entry"
@@ -1797,7 +1812,7 @@ test_that("removeObservedDataSource canonicalizes the id it is given", {
 .addPilotWithReference <- function(project, dataSet = "MyObs") {
   ds <- ospsuite::DataSet$new(name = "MyObs")
   ds$setValues(xValues = c(0, 1, 2), yValues = c(10, 20, 30))
-  addObservedDataSource(project, "pilot", ds)
+  addObservedDataSource(project, ds, id = "pilot")
   addDataCombined(
     project,
     id = "dc1",
@@ -1841,7 +1856,7 @@ test_that("only the source holding the named data set warns on removal", {
   )
   session <- ospsuite::DataSet$new(name = "Cohort B")
   session$setValues(xValues = c(0, 1), yValues = c(3, 4))
-  addObservedDataSource(project, "lab", session)
+  addObservedDataSource(project, session, id = "lab")
   addDataCombined(
     project,
     id = "cohort_b_plot",
@@ -1923,7 +1938,7 @@ test_that("removing two referenced sources in one call warns once per source", {
   .addPilotWithReference(project)
   main <- ospsuite::DataSet$new(name = "Main study")
   main$setValues(xValues = c(0, 1), yValues = c(5, 6))
-  addObservedDataSource(project, "main", main)
+  addObservedDataSource(project, main, id = "main")
   addDataCombined(
     project,
     id = "dc2",
@@ -2202,7 +2217,7 @@ test_that("a DataSet overwrite replaces the session DataSet and its name", {
   corrected <- ospsuite::DataSet$new(name = "Cohort B, corrected")
   corrected$setValues(xValues = c(0, 1), yValues = c(3, 4))
 
-  addObservedDataSource(project, "cohort_b", corrected, overwrite = TRUE)
+  addObservedDataSource(project, corrected, id = "cohort_b", overwrite = TRUE)
 
   expect_identical(state$.programmaticDataSets, list(cohort_b = corrected))
   expect_identical(
@@ -2215,7 +2230,7 @@ test_that("the data-set names follow a session DataSet renamed after the add", {
   project <- testProject()
   plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
   plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  addObservedDataSource(project, "plasma", plasma)
+  addObservedDataSource(project, plasma, id = "plasma")
   getObservedDataNames(project)
   plasma$name <- "Plasma cohort A, corrected"
 
@@ -2226,12 +2241,12 @@ test_that("the data-set names follow a session DataSet renamed after the add", {
   # The name the DataSet gave up is free again, and its new name is taken.
   rerun <- ospsuite::DataSet$new(name = "Plasma cohort A")
   rerun$setValues(xValues = c(0, 1), yValues = c(3, 4))
-  expect_no_error(addObservedDataSource(project, "plasma_rerun", rerun))
+  expect_no_error(addObservedDataSource(project, rerun, id = "plasma_rerun"))
   expect_error(
     addObservedDataSource(
       project,
-      "plasma_corrected",
-      ospsuite::DataSet$new(name = "Plasma cohort A, corrected")
+      ospsuite::DataSet$new(name = "Plasma cohort A, corrected"),
+      id = "plasma_corrected"
     ),
     "already provides a data set named"
   )
@@ -2244,15 +2259,15 @@ test_that("a DataSet overwrite is refused when another session DataSet has its n
   cohortA$setValues(xValues = c(0, 1), yValues = c(1, 2))
   cohortB <- ospsuite::DataSet$new(name = "Cohort B")
   cohortB$setValues(xValues = c(0, 1), yValues = c(3, 4))
-  addObservedDataSource(project, "cohort_a", cohortA)
-  addObservedDataSource(project, "cohort_b", cohortB)
+  addObservedDataSource(project, cohortA, id = "cohort_a")
+  addObservedDataSource(project, cohortB, id = "cohort_b")
   getObservedDataNames(project)
   cohortB$name <- "Cohort A"
   rerun <- ospsuite::DataSet$new(name = "Cohort A")
   rerun$setValues(xValues = c(0, 1), yValues = c(5, 6))
 
   expect_error(
-    addObservedDataSource(project, "cohort_a", rerun, overwrite = TRUE),
+    addObservedDataSource(project, rerun, id = "cohort_a", overwrite = TRUE),
     "already provides a data set named"
   )
   expect_identical(
