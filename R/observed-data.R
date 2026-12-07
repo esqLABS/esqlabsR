@@ -833,7 +833,8 @@ addObservedDataSource <- function(
     namesCache <- c(
       namesCache,
       .readableObservedDataNames(
-        observedData[setdiff(names(observedData), names(namesCache))],
+        observedData,
+        setdiff(names(observedData), names(namesCache)),
         self$paths$dataFolder
       )
     )
@@ -985,6 +986,7 @@ removeObservedDataSource <- function(project, id) {
         removedId,
         .observedDataSourceDataSetNames(
           observedData[[removedId]],
+          match(removedId, sectionIds),
           private$.programmaticDataSets[[removedId]],
           self$paths$dataFolder
         ),
@@ -1053,15 +1055,21 @@ removeObservedDataSource <- function(project, id) {
 # already rewritten as `pkml` still holds it. Otherwise a file source is read,
 # and one that cannot be read (a missing file, for example) gives `NULL`, as in
 # `.observedDataNamesForCrossReference()`. A `programmatic` entry without its
-# DataSet has no names to give.
+# DataSet has no names to give. `entryIndex` is the position of `entry` in the
+# section.
 #
 # @keywords internal
 # @noRd
-.observedDataSourceDataSetNames <- function(entry, dataSet, dataFolder) {
+.observedDataSourceDataSetNames <- function(
+  entry,
+  entryIndex,
+  dataSet,
+  dataFolder
+) {
   if (!is.null(dataSet)) {
     return(dataSet$name)
   }
-  .readableFileSourceNames(entry, dataFolder)
+  .readableFileSourceNames(entry, dataFolder, entryIndex)
 }
 
 # Internal helpers ----
@@ -1213,17 +1221,21 @@ removeObservedDataSource <- function(project, id) {
   stats::setNames(list(ds), ds$name)
 }
 
-# The data-set names inside the `excel` and `pkml` sources of `sources` that
-# can be read now, as a list named by source id, for the name check when a
-# DataSet is added. A source that cannot be read is left out: the add must not
-# stop on it, and the next load reports it.
+# The data-set names inside the `excel` and `pkml` sources `ids` of the section
+# `observedData` that can be read now, as a list named by source id, for the
+# name check when a DataSet is added. A source that cannot be read is left out:
+# the add must not stop on it, and the next load reports it.
 #
 # @keywords internal
 # @noRd
-.readableObservedDataNames <- function(sources, dataFolder) {
+.readableObservedDataNames <- function(observedData, ids, dataFolder) {
   readable <- list()
-  for (id in names(sources)) {
-    sourceNames <- .readableFileSourceNames(sources[[id]], dataFolder)
+  for (id in ids) {
+    sourceNames <- .readableFileSourceNames(
+      observedData[[id]],
+      dataFolder,
+      match(id, names(observedData))
+    )
     if (!is.null(sourceNames)) {
       readable[[id]] <- sourceNames
     }
@@ -1231,15 +1243,15 @@ removeObservedDataSource <- function(project, id) {
   readable
 }
 
-# The data-set names inside the file source `entry`, or `NULL` when it reads no
-# file or cannot be read (a missing file, for example). The read's warnings and
-# messages are dropped: a caller that must not stop on a broken source leaves
-# the report to the next load.
+# The data-set names inside the file source `entry`, at position `entryIndex` of
+# the section, or `NULL` when it reads no file or cannot be read (a missing
+# file, for example). The read's warnings and messages are dropped: a caller
+# that must not stop on a broken source leaves the report to the next load.
 #
 # @keywords internal
 # @noRd
-.readableFileSourceNames <- function(entry, dataFolder) {
-  read <- .readFileSourceTolerantly(entry, dataFolder)
+.readableFileSourceNames <- function(entry, dataFolder, entryIndex) {
+  read <- .readFileSourceTolerantly(entry, dataFolder, entryIndex)
   if (is.null(read) || !is.null(read$error)) {
     return(NULL)
   }
@@ -1251,19 +1263,15 @@ removeObservedDataSource <- function(project, id) {
 # list of `dataSets` (the DataSets read, `NULL` when the read failed), `error`
 # (the condition the read aborted with, or `NULL`) and `conditions` (the
 # warnings and messages the read signalled, held back so that the caller can
-# pass them on only when it uses the data). Given the `entryIndex` of the
-# entry, its definition is checked first, and a malformed one (an unknown type,
-# a missing field) counts as a failed read; without it, such an entry gives
-# `NULL` or a failed read.
+# pass them on only when it uses the data). The definition is checked first,
+# and a malformed one (an unknown type, a missing field) counts as a failed
+# read; `entryIndex`, the position of `entry` in the section, names it in that
+# error.
 #
 # @keywords internal
 # @noRd
-.readFileSourceTolerantly <- function(entry, dataFolder, entryIndex = NULL) {
+.readFileSourceTolerantly <- function(entry, dataFolder, entryIndex) {
   if (identical(entry$type, "programmatic")) {
-    return(NULL)
-  }
-  loader <- .observedDataFileLoader(entry$type)
-  if (is.null(loader) && is.null(entryIndex)) {
     return(NULL)
   }
   conditions <- list()
@@ -1274,9 +1282,8 @@ removeObservedDataSource <- function(project, id) {
   result <- tryCatch(
     withCallingHandlers(
       {
-        if (!is.null(entryIndex)) {
-          .validateObservedDataEntry(entry, entryIndex)
-        }
+        .validateObservedDataEntry(entry, entryIndex)
+        loader <- .observedDataFileLoader(entry$type)
         list(dataSets = loader(entry, dataFolder), error = NULL)
       },
       warning = keep,

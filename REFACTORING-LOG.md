@@ -554,3 +554,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 14:43: The observed-data article and NEWS say that figures and parameter identification read only the sources they use, and what stops them. (#1439)
 - 2026-12-07 14:44: The help pages of createDataCombined(), runPI() and Project are regenerated. (#1439)
 - 2026-12-07 15:20: The name-based observed-data load reads every source it needs the same tolerant way, so a cached source whose file is gone gets the dedicated error, and a lost programmatic source is warned about before that error. (#1439)
+- 2026-12-07 15:21: The tolerant read of an observed-data source always checks its definition, given the source's position. (#1439)
