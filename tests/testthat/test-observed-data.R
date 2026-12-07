@@ -1524,23 +1524,27 @@ test_that("loadObservedDataSets warns about a programmatic source with no data o
   expect_identical(result, list())
 })
 
-test_that("loadObservedDataSets passes on the read warnings of a source only when its data is used", {
+test_that("loadObservedDataSets passes on the read warnings and messages of a source only when its data is used", {
   project <- testProject()
   .addDigitizedPkmlSource(project)
   .addPkmlSource(project, "cohort_b", cohortBPlasmaDataSet())
   loadPkml <- ospsuite::loadDataSetFromPKML
   local_mocked_bindings(
     loadDataSetFromPKML = function(filePath, ...) {
+      message("Reading ", basename(filePath), ".")
       warning("Molecular weight of ", basename(filePath), " is not set.")
       loadPkml(filePath, ...)
     },
     .package = "ospsuite"
   )
 
-  warnings <- capture_warnings(
-    result <- project$loadObservedDataSets("Cohort B plasma")
+  messages <- capture_messages(
+    warnings <- capture_warnings(
+      result <- project$loadObservedDataSets("Cohort B plasma")
+    )
   )
 
+  expect_identical(messages, "Reading cohort_b.pkml.\n")
   expect_identical(warnings, "Molecular weight of cohort_b.pkml is not set.")
   expect_named(result, "Cohort B plasma")
 })

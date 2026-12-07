@@ -549,3 +549,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 14:30: The reference extraction of removeObservedDataSource() takes any list of DataCombined, and the tolerant read of an observed-data source keeps its data sets and warnings. (#1439)
 - 2026-12-07 14:34: A Project can load just the observed data sets a figure or task names, reading only the sources that can provide them. (#1439)
 - 2026-12-07 14:40: createDataCombined() and createPlots() read only the observed-data sources that provide the data sets the figures use. (#1439)
+- 2026-12-07 14:43: The test of read warnings passed on by the name-based load covers read messages too. (#1439)
