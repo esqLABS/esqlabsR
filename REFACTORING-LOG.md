@@ -547,3 +547,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:55: The parent branch's id-second addObservedDataSource(), NEWS rewrite and parameter-identification fix are merged in under the observedDataSources names. (#1369)
 - 2026-12-07 14:26: The base branch's id-second addObservedDataSource() and parameter-identification fix are merged in, and the getObservedDataNames() tests call addObservedDataSource() in the new order. (#1440)
 - 2026-12-07 15:19: The getObservedDataNames() help and the observed-data article say that adding or replacing a DataSet keeps the remembered names, and that a file changed outside R can make it differ from loadObservedData(). (#1440)
+- 2026-12-07 18:46: The base branch, which now holds the selected-sources work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
+- 2026-12-07 18:46: The base branch, which recorded the squashed selected-sources work, is merged in; only this log changes. (#1440)
