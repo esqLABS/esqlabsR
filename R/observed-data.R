@@ -446,9 +446,14 @@ loadObservedData <- function(project, sources = NULL) {
 #' [loadObservedData()] returns for the same `sources`, in the same order. A
 #' `DataCombined` refers to observed data by these names.
 #'
-#' The names of a data file are read once and remembered, so asking again for
-#' the same sources reads no file. Only the named sources are read, so a source
-#' you leave out cannot stop the call, for example because its file is missing.
+#' Only the named sources are read, so a source you leave out cannot stop the
+#' call, for example because its file is missing.
+#'
+#' The names inside a data file are remembered once it has been read, so asking
+#' again for the same sources reads no file. Adding a source that reads a file,
+#' replacing or removing a source, or changing the project's data folder makes
+#' the next call read the files again. A data file you change outside R keeps
+#' its remembered names until [loadObservedData()] reads it again.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -476,10 +481,13 @@ getObservedDataNames <- function(project, sources = NULL) {
 # `getObservedDataNames()`.
 #
 # Returns the names `.loadObservedData_impl()` would return for the same
-# `sources`, in the same order, and aborts where it does. The names of a file
-# source are read once and then taken from the names cache, which is keyed by
-# source id. The names of the session's DataSets are never cached: a DataSet can
-# be renamed at any time, so its name is read from the DataSet itself.
+# `sources`, in the same order, and aborts where it does, as long as no data
+# file changed since its names were cached. The names of a file source are taken
+# from the names cache, keyed by source id, once a lookup or a load has read
+# them. A change to the observed-data sources or the data folder empties the
+# cache; a file rewritten in place keeps its cached names until a load reads it
+# again. The names of the session's DataSets are never cached: a DataSet can be
+# renamed at any time, so its name is read from the DataSet itself.
 #
 # @keywords internal
 # @noRd

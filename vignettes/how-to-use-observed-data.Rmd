@@ -117,7 +117,7 @@ observed <- loadObservedData(project)
 names(observed)
 ```
 
-`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It reads each data file once and remembers the names inside, so asking again reads no file.
+`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It remembers the names inside each data file it has read, so asking again reads no file. Adding a source that reads a file, replacing or removing a source, or changing the data folder makes it read the files again; a data file you change outside R keeps its remembered names until `loadObservedData()` reads it again.
 
 ## Source type 1: Excel
 
