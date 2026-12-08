@@ -626,3 +626,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
 - 2026-12-08 17:48: The base branch's merge of v6, which keeps one copy of Aciclovir.pkml, is merged in; only the test fixtures and this log change. (#1440)
 - 2026-12-08 18:27: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1440)
+- 2026-12-08 20:34: The base branch's merge of v6, which removes files the package does not use, is merged in, along with its NEWS bullet. (#1440)
