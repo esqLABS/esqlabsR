@@ -73,6 +73,8 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedData()].
+#' @param sources Character ids of the observed-data sources to load, or `NULL`
+#'   for all of them. See [loadObservedData()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].
 #' @param task Character id of the parameter-identification task a sub-item
@@ -201,10 +203,7 @@ Project <- R6::R6Class(
     #'   `applications`, `observedData`, `dataCombined`, `plots`, `plotGrids`,
     #'   `parameterIdentification`. Read a section with
     #'   `project$definitions$scenarios` (returned as a printable, read-only
-    #'   named list keyed by id). `observedData` is the one section that is not
-    #'   keyed by id: it is a plain list of sources read by position
-    #'   (`project$definitions$observedData[[1]]`), and printing it shows the id
-    #'   each source is known by, which is the id [removeObservedData()] takes.
+    #'   named list keyed by id).
     #'   The group is read-only from the handle: every assignment form aborts.
     #'   The only sanctioned way to change a section is
     #'   an authoring function ([addScenario()] / [setScenario()] /
@@ -514,8 +513,10 @@ Project <- R6::R6Class(
     },
 
     #' @description Add observed data. See [addObservedData()].
-    addObservedData = function(entry, overwrite = FALSE) {
-      private$.impl(.addObservedData_impl, entry, overwrite)
+    #' @param id Character scalar, the id of the new source, or `NULL` to take
+    #'   it from the entry or the source. See [addObservedData()].
+    addObservedData = function(entry, id = NULL, overwrite = FALSE) {
+      private$.impl(.addObservedData_impl, entry, id, overwrite)
     },
 
     #' @description Remove observed data. See [removeObservedData()].
@@ -524,8 +525,8 @@ Project <- R6::R6Class(
     },
 
     #' @description Load the project's observed data. See [loadObservedData()].
-    loadObservedData = function() {
-      private$.impl(.loadObservedData_impl)
+    loadObservedData = function(sources = NULL) {
+      private$.impl(.loadObservedData_impl, sources)
     },
 
     #' @description Names of the project's observed data. See
@@ -1242,6 +1243,10 @@ Project <- R6::R6Class(
       if (identical(kind, "scenarios")) {
         value <- .storeScenarioOutputPathIds(value)
       }
+      # Observed-data declarations are stored with their id and named by it.
+      if (identical(kind, "observedData")) {
+        value <- .observedDataSectionById(value)
+      }
       private[[field]] <- value
       # Writing observed data invalidates the cached observed-data names, as the
       # active-binding setter did.
@@ -1415,9 +1420,9 @@ Project <- R6::R6Class(
       }
 
       # Session-only observed-data state (runtime programmatic DataSets added via
-      # `addObservedData(project, <DataSet>)`, and the observed-data names cache)
-      # is not part of the on-disk tree, so a freshly loaded project starts
-      # without it.
+      # `addObservedData(project, <DataSet>)`, and the observed-data
+      # names cache) is not part of the on-disk tree, so a freshly loaded project
+      # starts without it.
       private$.programmaticDataSets <- list()
       private$.observedDataNamesCache <- NULL
       # Same for a session-injected `Population`.
