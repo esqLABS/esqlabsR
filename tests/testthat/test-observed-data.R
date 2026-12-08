@@ -114,6 +114,9 @@ test_that("an excel source without sheets names itself when a sheet does not fit
   expect_snapshot(cat(rlang::cnd_message(cnd, inherit = FALSE)))
   # The ospsuite error stays attached as the cause, since it names the sheet.
   expect_match(conditionMessage(cnd$parent), "'Notes'")
+  # Reading only the names hits the same sheet, under the function called.
+  cnd <- expect_error(getObservedDataNames(project), class = "rlang_error")
+  expect_identical(rlang::call_name(cnd$call), "getObservedDataNames")
 
   # Listing the sheets, as the error suggests, leaves the notes out.
   addObservedDataSource(

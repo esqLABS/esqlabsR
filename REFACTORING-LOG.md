@@ -592,3 +592,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 10:08: The base branch's DataSet-check and source-id work is merged in: the addObservedData() help keeps the restored details in terms of source ids, the all-sheets load error names the source's stored id, and the all-sheets tests use the fixture's id. (#1371)
 - 2026-12-08 10:38: The base branch's optional Excel sheets are merged in under the observedDataSources names. (#1369)
 - 2026-12-08 10:55: The base branch's optional Excel sheets are merged in. (#1440)
+- 2026-12-08 10:58: getObservedDataNames() names itself, not an internal helper, when an Excel source without sheets has a sheet that does not fit. (#1440)

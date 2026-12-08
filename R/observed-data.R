@@ -518,7 +518,8 @@ getObservedDataNames <- function(project, sources = NULL) {
       self,
       private,
       sectionIds[[i]],
-      entry
+      entry,
+      call = .call
     )
     if (is.null(sourceNames)) {
       next
@@ -550,12 +551,20 @@ getObservedDataNames <- function(project, sources = NULL) {
 
 # The data-set names of the file source `entry`, filed under `id`: taken from
 # the names cache, or else read from its file and cached. A source that cannot
-# be read aborts with its own error. `NULL` for a source that reads no file (a
-# `programmatic` one).
+# be read aborts with its own error, attributed to `call`. `NULL` for a source
+# that reads no file (a `programmatic` one).
 #
 # @keywords internal
 # @noRd
-.observedDataFileSourceNames <- function(self, private, id, entry) {
+.observedDataFileSourceNames <- function(
+  self,
+  private,
+  id,
+  entry,
+  call = rlang::caller_env()
+) {
+  # The loaders attribute their errors to the frame that calls them.
+  rlang::local_error_call(call)
   loader <- .observedDataFileLoader(entry$type)
   if (is.null(loader)) {
     return(NULL)
