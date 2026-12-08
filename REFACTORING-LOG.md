@@ -657,3 +657,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 17:49: The base branch's merge of v6, which keeps one copy of Aciclovir.pkml, is merged in; only the test fixtures and this log change. (#1439)
 - 2026-12-08 18:27: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1440)
 - 2026-12-08 18:29: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1439)
+- 2026-12-08 20:34: The base branch's merge of v6, which removes files the package does not use, is merged in, along with its NEWS bullet. (#1440)
+- 2026-12-08 20:34: The base branch's merge of v6, which removes files the package does not use, is merged in, along with its NEWS bullet. (#1439)
