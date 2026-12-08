@@ -413,6 +413,14 @@
       x The observed-data source "cohort_b" reads its data from a file, so a <DataSet> cannot replace it.
       i Remove it first with `removeObservedDataSource()`, or add the <DataSet> under another `id`.
 
+# removeObservedDataSource warns and skips a not-found id in the batch
+
+    Code
+      removeObservedDataSource(project, c("one", "ghost"))
+    Condition
+      Warning:
+      Observed-data source "ghost" not found; no-op.
+
 # removeObservedDataSource canonicalizes the id it is given
 
     Code

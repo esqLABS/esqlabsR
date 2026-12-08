@@ -1651,10 +1651,7 @@ test_that("removeObservedDataSource warns and skips a not-found id in the batch"
   project <- testProject()
   addObservedDataSource(project, entry = list(type = "pkml", file = "one.pkml"))
   before <- length(project$definitions$observedDataSources)
-  expect_warning(
-    removeObservedDataSource(project, c("one", "ghost")),
-    "ghost"
-  )
+  expect_snapshot(removeObservedDataSource(project, c("one", "ghost")))
   expect_length(project$definitions$observedDataSources, before - 1L)
 })
 
