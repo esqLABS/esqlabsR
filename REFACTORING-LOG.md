@@ -423,3 +423,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 17:51: Merged 1399-remove-snapshot-project into the branch, bringing in its NEWS edit that drops script mentions; the only conflict was this log, settled by keeping both sides in date order. (#1362)
 - 2026-12-07 19:41: The base branch's createDataCombined() selection by plot id is merged in. (#1371)
 - 2026-12-08 09:55: An Excel source without sheets whose workbook has a sheet the importer configuration does not fit now fails with an error naming the source and suggesting to list the sheets, with the ospsuite error as its cause. (#1371)
+- 2026-12-08 09:55: The addObservedData() help again shows the subfolder path form, says where the source's definition file is written, and explains why a replacement of the other kind is refused. (#1371)

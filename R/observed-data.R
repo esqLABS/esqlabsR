@@ -381,21 +381,33 @@ getObservedDataNames <- function(project) {
 #' | `"excel"` | `file`, `importerConfiguration` | `sheets`, `id` |
 #' | `"pkml"` | `file` | `id` |
 #'
-#' Paths are relative to the project's data folder: `"observed.xlsx"`, not
-#' `"Data/observed.xlsx"`.
+#' `file` and `importerConfiguration` are paths relative to the project's data
+#' folder (`project$paths$dataFolder`). A file directly in that folder is
+#' `"observed.xlsx"`, not `"Data/observed.xlsx"`; a file in a subfolder of it is
+#' `"subfolder/observed.xlsx"`.
 #'
 #' `sheets` names the Excel sheets to import; the sheets listed in the importer
 #' configuration are not used. Left out or empty, every sheet is imported, and
 #' each one must then fit the importer configuration: a sheet that does not,
 #' such as a sheet of notes, makes loading fail, so list the sheets instead.
 #'
-#' `id` names the source: it is the name of its definition file and what
-#' [removeObservedData()] takes. It is lowercased and made a safe file name,
-#' with a message when that changes it. Left out, the `file` basename is used
-#' as it is. A `dataCombined` entry refers to the name of a data set inside the
-#' source, not to this id.
+#' `id` names the source. It is lowercased and made a safe file name, with a
+#' message when that changes it. Left out, the `file` basename is used as it is.
+#' A `dataCombined` entry refers to the name of a data set inside the source,
+#' not to this id.
 #'
 #' @details
+#' [saveProject()] writes the source to its own file in the project's
+#' definitions folder: `definitions/observed-data/<id>.json` in the default
+#' layout. This id is also what [removeObservedData()] takes.
+#'
+#' With `overwrite = TRUE`, a source can only be replaced by one of the same
+#' kind. A `DataSet` from your session cannot replace a source read from a
+#' file, and the other way round. A replacement of the other kind would either
+#' drop the `DataSet` you built in the session, or leave two sources that give
+#' the same data set name. To switch kinds, remove the existing source with
+#' [removeObservedData()] first, then add the new one.
+#'
 #' A `DataSet` is stored as a `type = "programmatic"` entry whose id is its
 #' name, and its data stays in the R session until [saveProject()] writes it to
 #' `<name>.pkml` in the data folder. Saving therefore needs a data folder. From
@@ -406,9 +418,8 @@ getObservedDataNames <- function(project) {
 #'   type's fields (see the table above).
 #' @param overwrite Logical scalar. When `FALSE` (default), an id or `DataSet`
 #'   name that already exists aborts. When `TRUE`, the existing source is
-#'   replaced, but only by one of the same kind (a `DataSet` by a `DataSet`, a
-#'   list by a list). To replace one kind with the other, remove the existing
-#'   source with [removeObservedData()] first.
+#'   replaced by one of the same kind (a `DataSet` by a `DataSet`, a list by a
+#'   list); see Details.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
