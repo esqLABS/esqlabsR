@@ -43,6 +43,27 @@
       x "a/b" and "a:b" -> "a_b"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
+# .canonicalizeId names the function passed as `call` in its errors
+
+    Code
+      caller(1L)
+    Condition
+      Error in `caller()`:
+      ! `id` must be a character vector.
+
+---
+
+    Code
+      caller(c("ID", "id"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "ID" -> "id"
+      Error in `caller()`:
+      ! Ids collide after canonicalization:
+      x "ID" and "id" -> "id"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
 # .canonicalizeId still errors when distinct ids collide via characters
 
     Code

@@ -4,7 +4,7 @@
 \alias{addObservedData}
 \title{Add observed data to a Project}
 \usage{
-addObservedData(project, entry, overwrite = FALSE)
+addObservedData(project, entry, id = NULL, overwrite = FALSE)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
@@ -12,17 +12,21 @@ addObservedData(project, entry, overwrite = FALSE)
 \item{entry}{An \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}, or a list with a \code{type} and that
 type's fields (see the table above).}
 
-\item{overwrite}{Logical scalar. When \code{FALSE} (default), an id or \code{DataSet}
-name that already exists aborts. When \code{TRUE}, the existing source is
-replaced by one of the same kind (a \code{DataSet} by a \code{DataSet}, a list by a
-list); see Details.}
+\item{id}{Character, the id of the new source. \code{NULL} (default) uses
+the \code{id} field of a list \code{entry}, or else takes the id from the source (see
+Description).}
+
+\item{overwrite}{Logical. When \code{FALSE} (default), an id that already
+exists aborts. When \code{TRUE}, the source with that id is replaced, but only
+by one of the same kind (a \code{DataSet} by a \code{DataSet}, a list by a list); see
+Details.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
 Adds one observed-data source. \code{entry} is either an \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}
-built in the session, or a list naming the file the data is read from:\tabular{lll}{
+object, or a list naming the file the data is read from:\tabular{lll}{
    \code{type} \tab required fields \tab optional fields \cr
    \code{"excel"} \tab \code{file}, \code{importerConfiguration} \tab \code{sheets}, \code{id} \cr
    \code{"pkml"} \tab \code{file} \tab \code{id} \cr
@@ -39,10 +43,10 @@ configuration are not used. Left out or empty, every sheet is imported, and
 each one must then fit the importer configuration: a sheet that does not,
 such as a sheet of notes, makes loading fail, so list the sheets instead.
 
-\code{id} names the source. It is lowercased and made a safe file name, with a
-message when that changes it. Left out, the \code{file} basename is used as it is.
-A \code{dataCombined} entry refers to the name of a data set inside the source,
-not to this id.
+Every source has an id: the \code{id} argument, or the \code{id} field of a list
+\code{entry}. Without either, the id is the \code{file} name without its extension, or
+the name of the \code{DataSet} object. A \code{dataCombined} entry refers to the name
+of a data set inside the source, not to this id.
 }
 \details{
 \code{\link[=saveProject]{saveProject()}} writes the source to its own file in the project's
@@ -51,15 +55,31 @@ layout. This id is also what \code{\link[=removeObservedData]{removeObservedData
 
 With \code{overwrite = TRUE}, a source can only be replaced by one of the same
 kind. A \code{DataSet} from your session cannot replace a source read from a
-file, and the other way round. A replacement of the other kind would either
-drop the \code{DataSet} you built in the session, or leave two sources that give
-the same data set name. To switch kinds, remove the existing source with
-\code{\link[=removeObservedData]{removeObservedData()}} first, then add the new one.
+file, and the other way round. A \code{DataSet} in place of a file source would
+leave that file in the data folder, no longer read, and a file source in
+place of a \code{DataSet} would drop the \code{DataSet} you built in the session. To
+switch kinds, remove the existing source with \code{\link[=removeObservedData]{removeObservedData()}} first,
+then add the new one.
 
-A \code{DataSet} is stored as a \code{type = "programmatic"} entry whose id is its
-name, and its data stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to
-\verb{<name>.pkml} in the data folder. Saving therefore needs a data folder. From
-then on it is a \code{pkml} source with the id \verb{<name>.pkml}.
+A \code{DataSet} is stored as a \code{type = "programmatic"} source, and its data
+stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to \verb{<id>.pkml} in the
+data folder. Saving therefore needs a data folder. From then on it is a
+\code{pkml} source with the same id.
+}
+\examples{
+\dontrun{
+project <- loadProject("path/to/Project.json")
+# A PKML file in the data folder, filed under the id "laskin_iv".
+addObservedData(
+  project,
+  list(type = "pkml", file = "Laskin IV.pkml"),
+  id = "laskin_iv"
+)
+# A DataSet built in R. Without an id, it takes the id "plasma_cohort_a"
+# from its name.
+dataSet <- ospsuite::DataSet$new(name = "Plasma cohort A")
+addObservedData(project, dataSet)
+}
 }
 \seealso{
 Other observedData:

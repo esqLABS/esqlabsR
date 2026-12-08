@@ -869,8 +869,8 @@ messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
 }
 
 messages$exportUndeclaredObservedData <- function(ids) {
-  # Unglued: an observed-data id is a user-chosen name (typically a data-file
-  # basename), so it is free text.
+  # Unglued: an observed-data id is canonical, but canonicalization keeps `{`
+  # and `}`, so it is free text.
   envir <- new.env(parent = parent.frame())
   assign("ids", ids, envir = envir)
   assign("n", length(ids), envir = envir)
@@ -2140,11 +2140,37 @@ messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
   )
 }
 
-messages$observedDataProgrammaticUnresolved <- function(names) {
+messages$observedDataProgrammaticUnresolved <- function(ids) {
   cliBullets(
-    "!" = "{length(names)} programmatic observed-data source{?s} resolved to no data: {.val {names}}.",
-    "i" = "A programmatic source holds its {.cls DataSet} only in the session that added it; it is not saved to disk.",
-    "i" = "Re-add {cli::qty(names)}{?it/them} with {.fn addObservedData} in this session, or declare {?it/them} as a {.code pkml} source to persist across a reload."
+    "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
+    "i" = "A source of type {.code programmatic} is a {.cls DataSet} added in R. Its data exists only in the R session that added it, until {.fn saveProject} saves it to a PKML file. This R session does not have it.",
+    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedData}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
+  )
+}
+
+messages$observedDataEntryNotDataSetOrList <- function() {
+  ospsuite.utils::cliFormat(
+    "observedData entry must be a {.cls DataSet} or a configuration list"
+  )
+}
+
+messages$observedDataIdPassedAsEntry <- function() {
+  cliBullets(
+    "{.arg entry} must be a {.cls DataSet} or a list, not a string.",
+    "i" = "The source comes before the id. Pass the id by name: {.code addObservedData(project, entry, id = ...)}."
+  )
+}
+
+messages$observedDataEntryMissingType <- function() {
+  ospsuite.utils::cliFormat(
+    "observedData entry must include a {.field type} field"
+  )
+}
+
+messages$observedDataNotReplaceableByEntry <- function(id) {
+  cliBullets(
+    "observedData entry with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
+    "i" = "Remove it first with {.fn removeObservedData}, then add the configuration entry."
   )
 }
 
@@ -2154,45 +2180,53 @@ messages$observedDataDataFolderNotDeclared <- function(file) {
   )
 }
 
-messages$observedDataProgrammaticAdded <- function(name, hasDataFolder = TRUE) {
-  saveNote <- if (hasDataFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(name, '.pkml')}} under the data folder, so it survives a reload."
-  } else {
-    "Declare a {.field dataFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a PKML file there so it survives a reload, and aborts if no data folder is declared."
-  }
+messages$observedDataPersistNoDataFolder <- function(id) {
   cliBullets(
-    "i" = "Added programmatic observed-data source {.val {name}}. It lives in this session until you save.",
-    "i" = saveNote
+    "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
+    "i" = "A {.cls DataSet} added with {.fn addObservedData} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
   )
 }
 
-messages$observedDataPersistNoDataFolder <- function(name) {
+messages$observedDataSetNameExists <- function(name) {
   cliBullets(
-    "x" = "Cannot save the programmatic observed-data source {.val {name}}: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "A programmatic source is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
+    "x" = "Another observed-data source already provides a data set named {.val {name}}.",
+    "i" = "Each data set needs a unique name. Rename the {.cls DataSet}, or remove the other source with {.fn removeObservedData}."
   )
 }
 
-messages$observedDataPersistIdCollision <- function(ids) {
+messages$observedDataNotReplaceableByDataSet <- function(id) {
   cliBullets(
-    "x" = "Saving a programmatic observed-data source would overwrite another source: {.file {ids}}.",
-    "i" = "A programmatic source is written to {.file <name>.pkml}; this clashes with an existing source filed under the same name.",
-    "i" = "Rename the {.cls DataSet} (its {.field name}) so the file names differ."
+    "x" = "The observed-data source {.val {id}} reads its data from a file, so a {.cls DataSet} cannot replace it.",
+    "i" = "Remove it first with {.fn removeObservedData}, or add the {.cls DataSet} under another {.arg id}."
   )
 }
 
-messages$populationProgrammaticAdded <- function(
-  id,
-  hasPopulationsFolder = TRUE
-) {
-  saveNote <- if (hasPopulationsFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(id, '.csv')}} under the populations folder, so it survives a reload."
-  } else {
-    "Declare a {.field populationsFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a CSV file there so it survives a reload, and aborts if no populations folder is declared."
-  }
+messages$observedDataNoIdSource <- function() {
   cliBullets(
-    "i" = "Added programmatic population {.val {id}}. It lives in this session until you save.",
-    "i" = saveNote
+    "x" = "Cannot take an id from this observed-data source.",
+    "i" = "Give it an {.arg id}, or a {.field file} or {.cls DataSet} name to take the id from."
+  )
+}
+
+messages$observedDataDuplicateIds <- function(ids) {
+  cliBullets(
+    "x" = "More than one observed-data source in the project file has the {cli::qty(ids)}id{?s} {.val {ids}}.",
+    "i" = "Each source needs its own {.field id}. Change the {.field id} of all but one of them."
+  )
+}
+
+messages$observedDataPersistFileCollision <- function(files) {
+  cliBullets(
+    "x" = "Saving a {.cls DataSet} added in this session would overwrite the data file of another source: {.file {files}}.",
+    "i" = "The {.cls DataSet} would be written to {.file <id>.pkml} in the data folder, a file another source already reads.",
+    "i" = "Remove the {.cls DataSet}'s source with {.fn removeObservedData} and add it again under another {.arg id}."
+  )
+}
+
+messages$observedDataAddFileCollision <- function(file, sourceIds) {
+  cliBullets(
+    "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}}.",
+    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedData}."
   )
 }
 
@@ -2247,10 +2281,29 @@ messages$duplicateSimulationsFolderKey <- function() {
   )
 }
 
+messages$observedDataUnknownSources <- function(unknown, available) {
+  if (length(available) == 0L) {
+    return(cliBullets(
+      "Unknown {.arg sources}: {.val {unknown}}. The project has no observed-data sources specified."
+    ))
+  }
+  cliBullets(
+    "Unknown {.arg sources}: {.val {unknown}}. Available: {.val {cli::cli_vec(available, list('vec-trunc' = Inf))}}."
+  )
+}
+
 messages$observedDataNameCollision <- function(duplicates) {
   cliBullets(
     "x" = "Duplicate observed-data set name{?s} across sources: {.val {duplicates}}.",
     "i" = "Each loaded {.cls DataSet} must have a unique name; rename the source or the data set."
+  )
+}
+
+messages$observedDataStillReferenced <- function(id, holders) {
+  cliBullets(
+    "Removed observedData {.val {id}} is still referenced by {length(holders)} dataCombined entr{?y/ies}:",
+    "*" = "{holders}",
+    "i" = "These dataCombined entries now have a dangling reference. Update or remove them."
   )
 }
 
