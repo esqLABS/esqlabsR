@@ -433,6 +433,14 @@
       * aciclovirsimple
       i Update the output mappings of this task.
 
+# removeObservedData says it could not check a source whose file is missing
+
+    Code
+      removeObservedData(project, "aciclovir_plasma")
+    Message
+      ! Could not read the data of removed observedData "aciclovir_plasma", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+
 # removeObservedData reports each removed source of a batch in the order given
 
     Code
@@ -446,6 +454,9 @@
       DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observedData "aciclovir_timevaluesdata" is still referenced by 1 parameter identification task:
       * aciclovirsimple
       i Update the output mappings of this task.
+    Message
+      ! Could not read the data of removed observedData "aciclovir_urine", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
 
 # the removeObservedData warnings agree in number with the DataSets they name
 
@@ -509,6 +520,14 @@
       * aciclovirsimple
       i Update the output mappings of this task.
 
+# a source that cannot be read is removed with a message that its uses were not checked
+
+    Code
+      removeObservedData(project, "cohort_b")
+    Message
+      ! Could not read the data of removed observedData "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+
 # a DataSet renamed after the add is matched by its current name
 
     Code
@@ -532,6 +551,14 @@
       DataSet "Main study" of removed observedData "main" is still referenced by 1 dataCombined entry:
       * dc2
       i Update or remove this dataCombined entry.
+
+# a programmatic source without its DataSet is removed with a message that its uses were not checked
+
+    Code
+      removeObservedData(project, "scratch_measurement")
+    Message
+      ! Could not read the data of removed observedData "scratch_measurement", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
 
 # an observed-data record without an id in a project file aborts the load
 

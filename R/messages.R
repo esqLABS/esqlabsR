@@ -2216,6 +2216,19 @@ messages$observedDataRemovedUsedByPITasks <- function(
   )
 }
 
+# A removed source whose data sets could not be learned is removed without the
+# reference check, so the message says where each kind of use shows up later.
+messages$observedDataRemovedNotChecked <- function(id) {
+  cliBullets(
+    "!" = "Could not read the data of removed observedData {.val {id}}, so it \\
+    was not checked whether a dataCombined entry or a parameter \\
+    identification task still uses it.",
+    "i" = "{.fn validateProject} reports a parameter identification task that \\
+    uses a DataSet no longer in the project, and {.fn createDataCombined} \\
+    such a dataCombined entry."
+  )
+}
+
 messages$observedDataProgrammaticUnresolved <- function(ids) {
   cliBullets(
     "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",

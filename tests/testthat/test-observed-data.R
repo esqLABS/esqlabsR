@@ -1576,23 +1576,24 @@ test_that("removeObservedData does not warn when nothing uses the removed source
   expect_false("aciclovir_plasma" %in% names(project$definitions$observedData))
 })
 
-test_that("removeObservedData removes a source whose file is missing", {
+test_that("removeObservedData says it could not check a source whose file is missing", {
   # The test project's PI task fits observed data, so the removal tries to read
-  # the file it can no longer find.
+  # the file it can no longer find, removes the source anyway and says its uses
+  # were not checked.
   project <- testProject()
   expect_true(usesObservedDataInPI(project))
   addPkmlSource(project, "Aciclovir plasma")
   expect_true(
     file.remove(file.path(project$paths$dataFolder, "Aciclovir plasma.pkml"))
   )
-  expect_no_error(removeObservedData(project, "aciclovir_plasma"))
+  expect_snapshot(removeObservedData(project, "aciclovir_plasma"))
   expect_false("aciclovir_plasma" %in% names(project$definitions$observedData))
 })
 
 test_that("removeObservedData reports each removed source of a batch in the order given", {
   # The first PKML source feeds a DataCombined, the Excel source the test
   # project's PI task, and the second PKML source has lost its file, so it is
-  # removed without a check.
+  # removed without a check and a message says so.
   project <- testProject()
   addPkmlSource(project, "Aciclovir plasma")
   addDataCombined(
@@ -1723,7 +1724,7 @@ test_that("removing an Excel source warns once about every dataCombined naming i
   expect_snapshot(removeObservedData(project, "aciclovir_timevaluesdata"))
 })
 
-test_that("a source that cannot be read is removed without a reference warning", {
+test_that("a source that cannot be read is removed with a message that its uses were not checked", {
   project <- testProject()
   addObservedData(project, entry = list(type = "pkml", file = "cohort_b.pkml"))
   addDataCombined(
@@ -1732,7 +1733,7 @@ test_that("a source that cannot be read is removed without a reference warning",
     observed = list(list(label = "Cohort B", dataSet = "Cohort B"))
   )
 
-  expect_no_warning(expect_no_error(removeObservedData(project, "cohort_b")))
+  expect_snapshot(removeObservedData(project, "cohort_b"))
   expect_identical(
     names(project$definitions$observedData),
     "aciclovir_timevaluesdata"
@@ -1778,7 +1779,7 @@ test_that("removing two referenced sources in one call warns once per source", {
   expect_snapshot(removeObservedData(project, c("pilot", "main")))
 })
 
-test_that("a programmatic source without its DataSet gives no reference warning", {
+test_that("a programmatic source without its DataSet is removed with a message that its uses were not checked", {
   project <- testProject()
   dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
   jsonlite::write_json(
@@ -1796,7 +1797,7 @@ test_that("a programmatic source without its DataSet gives no reference warning"
     )
   )
 
-  expect_no_warning(removeObservedData(project, "scratch_measurement"))
+  expect_snapshot(removeObservedData(project, "scratch_measurement"))
 })
 
 # Stored ids ----

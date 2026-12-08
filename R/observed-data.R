@@ -760,11 +760,16 @@ removeObservedData <- function(project, id) {
 # exactly against the source's `dataSetNames`, as createDataCombined() and
 # runPI() look a data set up by its name. A name that a remaining source also
 # provides is still reported: two sources providing one data-set name stop
-# every load. `NULL` names (the source could not be read) warn about nothing.
+# every load. `NULL` names (the source could not be read) check nothing, so a
+# message says the uses were not checked.
 #
 # @keywords internal
 # @noRd
 .warnIfObservedDataReferenced <- function(id, dataSetNames, dcRefs, piRefs) {
+  if (is.null(dataSetNames)) {
+    cli::cli_inform(messages$observedDataRemovedNotChecked(id))
+    return(invisible(NULL))
+  }
   dcUsed <- dcRefs %in% dataSetNames
   if (any(dcUsed)) {
     cli::cli_warn(messages$observedDataRemovedUsedByDataCombined(

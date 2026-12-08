@@ -536,3 +536,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
 - 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
 - 2026-12-08 09:38: Merged 1399-remove-snapshot-project, which now keys observed-data sources by id and warns when a removed source is used by a dataCombined; the removal keeps that structure and adds the parameter identification check and the messages naming the DataSets still in use. (#1364)
+- 2026-12-08 09:39: removeObservedData() says when it could not read a removed source and so did not check whether a dataCombined or parameter identification task still uses it, and names validateProject() and createDataCombined() as where such a use is reported. (#1364)
