@@ -652,5 +652,8 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 17:20: The base branch, which now holds the observed-data source rename as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1440)
 - 2026-12-08 17:20: The base branch's record of the squashed observed-data source rename is merged in; only this log changes. (#1439)
 - 2026-12-08 17:31: Merged v6, which keeps one copy of Aciclovir.pkml; the deleted esqlabsR 5 snapshot test file stays deleted, and the log conflict was settled by keeping both sides in date order. (#1399)
+- 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
 - 2026-12-08 17:48: The base branch's merge of v6, which keeps one copy of Aciclovir.pkml, is merged in; only the test fixtures and this log change. (#1440)
 - 2026-12-08 17:49: The base branch's merge of v6, which keeps one copy of Aciclovir.pkml, is merged in; only the test fixtures and this log change. (#1439)
+- 2026-12-08 18:27: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1440)
+- 2026-12-08 18:29: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1439)
