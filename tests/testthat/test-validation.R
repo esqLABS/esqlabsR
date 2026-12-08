@@ -1137,6 +1137,17 @@ test_that("every definition kind has a validator", {
   )
 })
 
+test_that("every validator name refers to an adapter function", {
+  # The adapters are listed by name, so a misspelled name would only fail when
+  # validation reaches that section.
+  for (adapterName in .validationAdapters) {
+    expect_true(
+      is.function(get0(adapterName, envir = asNamespace("esqlabsR"))),
+      info = adapterName
+    )
+  }
+})
+
 test_that("every definition kind has a canonical empty JSON shape", {
   # The container-only write emits one empty value per tree-owned section; a
   # kind missing from that list would write a container the loader then reads

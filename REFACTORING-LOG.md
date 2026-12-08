@@ -624,6 +624,11 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 17:20: The base branch, which now holds the observed-data source rename as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1440)
 - 2026-12-08 17:31: Merged v6, which keeps one copy of Aciclovir.pkml; the deleted esqlabsR 5 snapshot test file stays deleted, and the log conflict was settled by keeping both sides in date order. (#1399)
 - 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
+- 2026-12-07 18:29: The list of project validators names each validator instead of holding a copy of it, so test coverage counts the validators' lines; a test checks that every name is a validator.
+- 2026-12-08 09:50: Merged 1399-remove-snapshot-project, which already carries the parameter identification fix of #1441; the only conflict was this log, settled by keeping both sides in date order.
+- 2026-12-08 10:36: Merged 1399-remove-snapshot-project again, bringing in the removeObservedData() reference warnings of #1379; the only conflict was this log, settled by keeping both sides.
 - 2026-12-08 17:48: The base branch's merge of v6, which keeps one copy of Aciclovir.pkml, is merged in; only the test fixtures and this log change. (#1440)
 - 2026-12-08 18:27: The base branch's merge of v6, which passes PI data transformations named by data set, is merged in; nothing else changes. (#1440)
+- 2026-12-08 19:23: Merged 1399-remove-snapshot-project again, bringing in the observed-data sources rename of #1390; the validator list keeps naming each validator, now under the renamed observedDataSources entry, and the validator-list bullet an earlier merge dropped from this log is back.
 - 2026-12-08 20:34: The base branch's merge of v6, which removes files the package does not use, is merged in, along with its NEWS bullet. (#1440)
+- 2026-12-08 21:03: The base branch's change that lets test coverage count the project validators is merged in; nothing else changes. (#1440)

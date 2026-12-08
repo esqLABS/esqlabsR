@@ -1,6 +1,6 @@
 # Project (JSON) validation framework.
 #
-# The dispatcher is a named list of adapters in `.validationAdapters`.
+# The dispatcher is a named vector of adapter names in `.validationAdapters`.
 # Each section file (R/scenarios.R, R/individuals.R, R/populations.R,
 # ...) defines a top-level `.<section>ValidatorAdapter <- function(project)`
 # that pulls the right slice of the project and calls a section-local
@@ -349,30 +349,32 @@ validationSummary <- function(validationResults) {
 
 #' Canonical ordered registry of section validator adapters
 #'
-#' Named list mapping each section name to the adapter that validates
-#' it. Order determines the order of keys in the `validateProject()`
-#' result. `crossReferences` is not listed here; it is appended as a
-#' fixed final phase by `.runProjectValidation()` so it can see
-#' partial section results.
+#' Named character vector mapping each section name to the name of the
+#' adapter that validates it. Order determines the order of keys in the
+#' `validateProject()` result. `crossReferences` is not listed here; it
+#' is appended as a fixed final phase by `.runProjectValidation()` so it
+#' can see partial section results.
 #'
-#' Building the list at package load means a missing or misspelled
-#' adapter symbol surfaces as a build-time error, rather than at
-#' runtime when a user calls [validateProject()].
+#' The adapters are listed by name and looked up when they run. A list
+#' holding the functions themselves would keep copies made when the
+#' package is built, and test coverage, which instruments the
+#' package's functions, would report every adapter as never run. A
+#' test checks that each name is an adapter function.
 #'
 #' @keywords internal
 #' @noRd
-.validationAdapters <- list(
-  individuals = .individualsValidatorAdapter,
-  populations = .populationsValidatorAdapter,
-  scenarios = .scenariosValidatorAdapter,
-  outputPaths = .outputPathsValidatorAdapter,
-  parameterSets = .parameterSetsValidatorAdapter,
-  initialConditions = .initialConditionsValidatorAdapter,
-  applications = .applicationsValidatorAdapter,
-  plots = .plotsValidatorAdapter,
-  dataCombined = .dataCombinedValidatorAdapter,
-  observedDataSources = .observedDataSourcesValidatorAdapter,
-  parameterIdentification = .parameterIdentificationValidatorAdapter
+.validationAdapters <- c(
+  individuals = ".individualsValidatorAdapter",
+  populations = ".populationsValidatorAdapter",
+  scenarios = ".scenariosValidatorAdapter",
+  outputPaths = ".outputPathsValidatorAdapter",
+  parameterSets = ".parameterSetsValidatorAdapter",
+  initialConditions = ".initialConditionsValidatorAdapter",
+  applications = ".applicationsValidatorAdapter",
+  plots = ".plotsValidatorAdapter",
+  dataCombined = ".dataCombinedValidatorAdapter",
+  observedDataSources = ".observedDataSourcesValidatorAdapter",
+  parameterIdentification = ".parameterIdentificationValidatorAdapter"
 )
 
 #' Run a (possibly targeted) project validation
@@ -404,7 +406,8 @@ validationSummary <- function(validationResults) {
       results[[section]] <- .validateCrossReferences(project, sections)
       next
     }
-    results[[section]] <- .validationAdapters[[section]](project)
+    adapter <- get(.validationAdapters[[section]], mode = "function")
+    results[[section]] <- adapter(project)
   }
 
   class(results) <- c("ValidationResults", class(results))
