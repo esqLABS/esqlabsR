@@ -205,7 +205,9 @@ removeObservedData(project, c("extra_cohort", "scratch_measurement"))
 getObservedDataNames(project)
 ```
 
-If a removed source is still referenced by a DataCombined, the removal proceeds and leaves the reference dangling, which the next `validateProject()` (see `vignette("how-to-validate-a-project")`) reports as a problem, so prune the DataCombined too.
+If a DataCombined or a parameter identification output mapping still uses a DataSet of the removed source, the source is removed anyway and `removeObservedData()` warns you, naming those DataSets and the DataCombined and parameter identification tasks that use them. Update those definitions, or remove the DataCombined; otherwise `createPlots()` or `runPI()` stops because the DataSet is missing.
+
+If the source's file cannot be read, for example because it was deleted, `removeObservedData()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a parameter identification task that still uses one of those DataSets, and `createDataCombined()` reports such a DataCombined.
 
 ## Where to go next
 
