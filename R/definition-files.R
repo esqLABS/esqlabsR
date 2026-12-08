@@ -27,7 +27,7 @@
 #   initialConditions        -> initial-conditions/       one file per set
 #   applications             -> applications/             one file per application
 #   outputPaths              -> output-paths/             one file per path
-#   observedData             -> observed-data/            one file per declaration
+#   observedDataSources      -> observed-data-sources/    one file per source
 #   dataCombined             -> data-combined/            one file per entry
 #   plots                    -> plots/                    one file per plot
 #   plotGrids                -> plot-grids/               one file per grid
@@ -238,13 +238,13 @@
         .mapSectionToRecords(jsonData$outputPaths, .outputPathMapToRecords)
       }
     ),
-    observedData = list(
-      kind = "observed-data",
+    observedDataSources = list(
+      kind = "observed-data-sources",
       serialize = function(section, project) {
         .serializeObservedDataSet(section)
       },
       parse = function(records, project) .parseObservedDataTree(records),
-      inline = function(jsonData) jsonData$observedData
+      inline = function(jsonData) jsonData$observedDataSources
     ),
     # The plots concern is three independent top-level keyed sections, each its
     # own `definitions/<kind>/` tree: `dataCombined` (folder `data-combined`),
@@ -848,7 +848,7 @@
   })
 }
 
-# observedData: one file per declaration, keyed by its id.
+# observedDataSources: one file per source, keyed by its id.
 #
 # @keywords internal
 # @noRd
@@ -856,7 +856,7 @@
   observedData <- observedData %||% list()
   out <- list()
   for (id in names(observedData)) {
-    .validateDefinitionTreeKey(id, "observedData")
+    .validateDefinitionTreeKey(id, "observedDataSources")
     out[[id]] <- unclass(observedData[[id]])
   }
   out
@@ -870,7 +870,7 @@
     return(list())
   }
   records <- lapply(records, function(rec) {
-    .keyedTreeRecordId(rec, "id", "observedData")
+    .keyedTreeRecordId(rec, "id", "observedDataSources")
     # Drop the transient `.definitionFile` load tag the tree loader attaches; it
     # is used only for error messages, and must not leak into the in-memory
     # record (which would make a tree-loaded section differ from an
@@ -889,7 +889,7 @@
   .observedDataSectionById(records)
 }
 
-# The in-memory shape of the `observedData` section: every declaration has its
+# The in-memory shape of the `observedDataSources` section: every source has its
 # id as its first field and the list is named by those ids, like every other
 # section. Each is stamped `ObservedDataSource` so a single source dispatches
 # its print method (the serializers strip it before JSON). `.setSection()` runs

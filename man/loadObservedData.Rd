@@ -16,15 +16,17 @@ load, or \code{NULL} (default) to load every source. \code{character(0)} returns
 A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects: those of the
 \code{excel} and \code{pkml} sources in the order the project declares
 them, followed by the \code{DataSet}s added in this session with
-\code{\link[=addObservedData]{addObservedData()}}. Empty list when the project has no observed-data
+\code{\link[=addObservedDataSource]{addObservedDataSource()}}. Empty list when the project has no observed-data
 sources, or \code{sources} is \code{character(0)}.
 }
 \description{
-Reads the \code{observedData} declarations from a \link[=loadProject]{Project}
-and returns the corresponding \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects. See \code{Project$definitions$observedData} for the list of defined data sources.
+Load the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that the observed-data sources of a
+\link[=loadProject]{Project} provide. See
+\code{Project$definitions$observedDataSources} for the list of defined data
+sources.
 
 A \code{programmatic} source whose \code{DataSet} is not in the R session is skipped,
-with a warning naming its id; see \code{\link[=addObservedData]{addObservedData()}} and
+with a warning naming its id; see \code{\link[=addObservedDataSource]{addObservedDataSource()}} and
 \code{vignette("how-to-use-observed-data")} for the source types.
 }
 \examples{
