@@ -344,11 +344,17 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-12 12:17: Message catalog entries let cli list vectors instead of pre-joining them with paste().
 - 2026-11-12 12:25: The agent guide prefers snapshot tests over hand-written identical checks, and says how to mock functions from other packages.
 - 2026-11-13 09:19: The agent guide allows base stop() and warning() to re-raise a condition that a handler caught.
+- 2026-11-20 20:11: removeObservedData() reads a removed Excel or PKML source's DataSet names and warns about the DataCombined and PI tasks that still use them. (#1364)
+- 2026-11-20 20:11: The observed-data guide and removeObservedData() help say which definitions the removal warns about. (#1364)
 - 2026-11-20 20:15: One helper lists the plot ids of plot grids, used wherever a grid's plots are read. (#1362)
 - 2026-11-20 20:16: createDataCombined() checks the requested plot grids before reading any file and finds their DataCombined through their plot ids. (#1362)
 - 2026-11-20 20:16: createDataCombined() also builds the DataCombined of the plots named in its new plots argument, with tests. (#1362)
 - 2026-11-20 20:16: createPlots() passes its standalone plots to createDataCombined() instead of looking up their DataCombined itself. (#1362)
 - 2026-11-20 20:16: The plotting vignette and NEWS say that createDataCombined() also takes plot ids. (#1362)
+- 2026-11-20 20:21: removeOutputPath() and removeObservedData() raise their PI-task warning from one catalog entry, and the removal warnings list every id however many there are. (#1364)
+- 2026-11-20 20:21: The removeObservedData() reference check reads the data folder only inside its guarded file read, and its helpers are simpler. (#1364)
+- 2026-11-20 20:21: The removeObservedData() help and the observed-data guide say the warning names the DataCombined and PI tasks, and that an unreadable source is removed without the check. (#1364)
+- 2026-11-20 20:22: The removeObservedData() tests write their PKML fixtures directly and also cover a batch removal and a PI task fitting an unsaved DataSet. (#1364)
 - 2026-11-20 20:52: createDataCombinedFromExcel() and createPlotsFromExcel() are removed, with their help-page entries and reference-index entries. (#1361)
 - 2026-11-20 20:52: NEWS lists the removal of createDataCombinedFromExcel() and createPlotsFromExcel() as a breaking change, with the renamed arguments, and drops their soft-deprecation entry. (#1361)
 - 2026-11-20 20:56: The NEWS deprecation intro is in plain words and no longer claims removed functions abort, and the removal bullet says project is now the first argument. (#1361)
@@ -388,16 +394,21 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-23 18:00: A warning about selected programmatic sources with no data no longer keeps a later full load from warning about all of them. (#1370)
 - 2026-11-23 18:00: The observed-data vignette shows loading some sources once the example declares several, and the help of loadObservedData() and getObservedDataNames() reads more tightly. (#1370)
 - 2026-11-23 18:13: The help pages of loadObservedData(), getObservedDataNames() and Project are regenerated for the sources argument. (#1370)
-- 2026-11-23 19:20: Observed-data messages and the removeObservedData() help speak of a DataSet added in this session, and the save-time id collision says to remove, rename and add the DataSet again. (#1367)
-- 2026-11-23 19:21: A save that stops on a DataSet added with addObservedData() names saveProject() in its error, not an internal function. (#1367)
-- 2026-11-23 19:22: A save that stops on a Population added with addPopulation() names saveProject() in its error, not an internal function.
 - 2026-11-23 18:40: The parent branch's DataSet wording and saveProject() error attribution are merged in, with DataSet sources keeping their id across a save. (#1368)
 - 2026-11-23 18:41: The parent branch's DataSet save wording and saveProject() error attribution are merged in with loading selected observed-data sources. (#1370)
+- 2026-11-23 19:20: Observed-data messages and the removeObservedData() help speak of a DataSet added in this session, and the save-time id collision says to remove, rename and add the DataSet again. (#1367)
+- 2026-11-23 19:21: A save that stops on a DataSet added with addObservedData() names saveProject() in its error, not an internal function. (#1367)
+- 2026-11-23 19:21: The parent branch's Air formatting, roxygen 8.1.1 and shorter addObservedData() help are merged in, with the help saying that a source stores its id and keeps it across a save. (#1368)
+- 2026-11-23 19:22: A save that stops on a Population added with addPopulation() names saveProject() in its error, not an internal function.
+- 2026-11-23 19:22: The parent branch's Air formatting, roxygen 8.1.1 and shorter addObservedData() help are merged in with loading selected observed-data sources. (#1370)
 - 2026-11-23 19:35: Ten R files are formatted with Air, which wraps lines longer than 80 characters; the code itself is unchanged.
 - 2026-11-23 19:35: DESCRIPTION records roxygen2 8.1.1, the version that last regenerated the help pages.
 - 2026-11-23 19:55: The addObservedData() help is shorter: the add-time name check is described once, in Details, without the full list of checks. (#1367)
-- 2026-11-23 19:21: The parent branch's Air formatting, roxygen 8.1.1 and shorter addObservedData() help are merged in, with the help saying that a source stores its id and keeps it across a save. (#1368)
-- 2026-11-23 19:22: The parent branch's Air formatting, roxygen 8.1.1 and shorter addObservedData() help are merged in with loading selected observed-data sources. (#1370)
+- 2026-11-24 17:30: The remove*() warnings about a definition that is still in use say what to update instead of calling it a dangling reference, and only a DataCombined is offered for removal; the removeObservedData() help and the observed-data guide no longer suggest removing a PI task. (#1364)
+- 2026-11-24 17:33: The remove*() warnings that .warnIfReferenced() raises come from the messages catalog instead of inline text; what they print is unchanged. (#1364)
+- 2026-11-24 17:37: The removeObservedData() warnings name the DataSets of the removed source that a DataCombined or PI task still uses, since those reference a DataSet and not the source. (#1364)
+- 2026-11-24 17:38: The removeObservedData() tests drop three that repeated the batch test, guard the two that rely on the test project fitting observed data, and check that a source with several DataSets names only the one in use. (#1364)
+- 2026-11-24 17:38: Two long code lines in the observed-data guide are wrapped to the 80-column width air uses.
 - 2026-11-25 16:24: Removed the script observed-data source, so loading a project's observed data only reads files and never runs R code. (#1397)
 - 2026-11-25 16:24: Formatted the message catalog with Air.
 - 2026-11-25 16:24: DESCRIPTION records roxygen2 8.1.1, the version that generated the help pages.
@@ -453,10 +464,13 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-27 15:41: The importProjectFromExcel() help says any file that is not Excel stops the import before anything is written, the esqlabsR 5 snapshot JSON included, and keeps the advice for a user who has that JSON file. (#1417)
 - 2026-11-27 16:26: The importProjectFromExcel() summary no longer lists the folders and observed-data files it copied, which an import into another folder is expected to do; it still warns about what could not be copied.
 - 2026-11-27 16:36: The warning about folders an import could not copy reads in the singular when there is one folder.
+- 2026-11-26 11:51: Merged v6, which removed the script source, and dropped the removeObservedData() note that a script source was not checked, with its message and tests. (#1364)
+- 2026-11-26 15:33: The DataSet-name lookup of removeObservedData() drops its explicit NULL fallback, which only repeated what switch() returns when no type matches. (#1364)
 - 2026-11-27 17:47: The new base branch, which removes snapshotProject() and restoreProject(), is merged in; the help pages are regenerated. (#1367)
 - 2026-11-27 17:48: The new base branch, which removes snapshotProject() and restoreProject(), is merged in; the help pages are regenerated. (#1371)
 - 2026-11-27 17:50: The parent branch's new base, which removes snapshotProject() and restoreProject(), is merged in; the test that checked the array shape of observed data in a snapshot checks it in an inline project file instead. (#1368)
 - 2026-11-27 17:52: The parent branch's new base, which removes snapshotProject() and restoreProject(), is merged in; nothing in loading selected sources depended on them. (#1370)
+- 2026-11-27 19:41: A test covers removeObservedData() on a project where no DataCombined or PI task uses observed data, which removes the source without reading it. (#1364)
 - 2026-11-27 21:24: The id of an observed-data source taken from its file is worked out by one helper, which the Excel import uses. (#1368)
 - 2026-11-27 21:29: DataSets added in the session are kept under their source id and loaded under their own name, so the two no longer have to be the same string. (#1368)
 - 2026-11-27 21:41: The example and test projects file their observed-data source under the id aciclovir_timevaluesdata. (#1368)
@@ -502,6 +516,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-01 09:43: The regenerated observed-data help pages and the shortened documentation of the parent branch are merged in. (#1370)
 - 2026-12-01 14:04: Merged v6 into the branch, bringing in the NEWS edit that drops script sources; the only conflict was this log, settled by keeping both sides in date order. (#1399)
 - 2026-12-01 14:04: Merged v6 into the branch, bringing in the NEWS edit that drops script sources; the only conflict was this log, settled by keeping both sides in date order. (#1399)
+- 2026-12-02 08:35: Merged 1399-remove-snapshot-project, which drops the last script mentions from NEWS; the only conflict was this log, settled by keeping both sides in date order. (#1364)
 - 2026-12-07 11:58: Adding a DataSet reads the observed-data files that can be read, so a name clash with an unread source aborts the add instead of the next load. (#1368)
 - 2026-12-07 12:00: The error for a DataSet that would be saved over another source's data file names that source and how to remove it. (#1368)
 - 2026-12-07 12:01: A typo in the loadObservedData() help is fixed. (#1368)
@@ -533,6 +548,9 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
 - 2026-12-07 19:41: The base branch's createDataCombined() selection by plot id is merged in. (#1371)
 - 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
+- 2026-12-08 09:38: Merged 1399-remove-snapshot-project, which now keys observed-data sources by id and warns when a removed source is used by a dataCombined; the removal keeps that structure and adds the parameter identification check and the messages naming the DataSets still in use. (#1364)
+- 2026-12-08 09:39: removeObservedData() says when it could not read a removed source and so did not check whether a dataCombined or parameter identification task still uses it, and names validateProject() and createDataCombined() as where such a use is reported. (#1364)
 - 2026-12-08 09:55: An Excel source without sheets whose workbook has a sheet the importer configuration does not fit now fails with an error naming the source and suggesting to list the sheets, with the ospsuite error as its cause. (#1371)
 - 2026-12-08 09:55: The addObservedData() help again shows the subfolder path form, says where the source's definition file is written, and explains why a replacement of the other kind is refused. (#1371)
 - 2026-12-08 10:08: The base branch's DataSet-check and source-id work is merged in: the addObservedData() help keeps the restored details in terms of source ids, the all-sheets load error names the source's stored id, and the all-sheets tests use the fixture's id. (#1371)
+- 2026-12-08 09:49: Merged 1399-remove-snapshot-project again, bringing in the Excel source that loads every sheet when it lists none; the only conflicts were new messages added at the same place and this log, settled by keeping both sides. (#1364)

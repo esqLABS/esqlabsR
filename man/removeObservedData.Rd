@@ -19,6 +19,9 @@ Removes by the source's id. Accepts a
 vector of ids and removes them all at once; \code{\link[=saveProject]{saveProject()}} then deletes
 their definition files.
 }
+\details{
+\code{\link[=createPlots]{createPlots()}} or \code{\link[=runPI]{runPI()}} may fail if a referenced \code{DataSet} is removed.
+}
 \seealso{
 Other observedData:
 \code{\link[=addObservedData]{addObservedData()}},
