@@ -18,9 +18,8 @@ Description).}
 
 \item{overwrite}{Logical. When \code{FALSE} (default), an id that already
 exists aborts. When \code{TRUE}, the source with that id is replaced, but only
-by one of the same kind (a \code{DataSet} by a \code{DataSet}, a list by a list). To
-replace one kind with the other, remove the existing source with
-\code{\link[=removeObservedDataSource]{removeObservedDataSource()}} first.}
+by one of the same kind (a \code{DataSet} by a \code{DataSet}, a list by a list); see
+Details.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -29,21 +28,43 @@ The \code{project} object, invisibly.
 Adds one observed-data source. \code{entry} is either an \code{\link[ospsuite:DataSet]{ospsuite::DataSet}}
 object, or a list naming the file the data is read from:\tabular{lll}{
    \code{type} \tab required fields \tab optional fields \cr
-   \code{"excel"} \tab \code{file}, \code{importerConfiguration}, \code{sheets} \tab \code{id} \cr
+   \code{"excel"} \tab \code{file}, \code{importerConfiguration} \tab \code{sheets}, \code{id} \cr
    \code{"pkml"} \tab \code{file} \tab \code{id} \cr
 }
 
 
-Paths are relative to the project's data folder.
+\code{file} and \code{importerConfiguration} are paths relative to the project's data
+folder (\code{project$paths$dataFolder}). A file directly in that folder is
+\code{"observed.xlsx"}, not \code{"Data/observed.xlsx"}; a file in a subfolder of it is
+\code{"subfolder/observed.xlsx"}.
+
+\code{sheets} names the Excel sheets to import; the sheets listed in the importer
+configuration are not used. Left out or empty, every sheet is imported, and
+each one must then fit the importer configuration: a sheet that does not,
+such as a sheet of notes, makes loading fail, so list the sheets instead.
 
 Every source has an id: the \code{id} argument, or the \code{id} field of a list
 \code{entry}. Without either, the id is the \code{file} name without its extension, or
-the name of the \code{DataSet} object.
+the name of the \code{DataSet} object. A \code{dataCombined} entry refers to the name
+of a data set inside the source, not to this id.
 }
 \details{
+\code{\link[=saveProject]{saveProject()}} writes the source to its own file in the project's
+definitions folder: \verb{definitions/observed-data-sources/<id>.json} in the
+default layout. This id is also what \code{\link[=removeObservedDataSource]{removeObservedDataSource()}} takes.
+
+With \code{overwrite = TRUE}, a source can only be replaced by one of the same
+kind. A \code{DataSet} from your session cannot replace a source read from a
+file, and the other way round. A \code{DataSet} in place of a file source would
+leave that file in the data folder, no longer read, and a file source in
+place of a \code{DataSet} would drop the \code{DataSet} you built in the session. To
+switch kinds, remove the existing source with \code{\link[=removeObservedDataSource]{removeObservedDataSource()}}
+first, then add the new one.
+
 A \code{DataSet} is stored as a \code{type = "programmatic"} source, and its data
 stays in the R session until \code{\link[=saveProject]{saveProject()}} writes it to \verb{<id>.pkml} in the
-data folder.
+data folder. Saving therefore needs a data folder. From then on it is a
+\code{pkml} source with the same id.
 }
 \examples{
 \dontrun{

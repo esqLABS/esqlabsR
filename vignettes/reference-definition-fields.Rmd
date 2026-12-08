@@ -226,7 +226,7 @@ Required fields by `type`:
 
 | `type` | Required fields | Reads |
 | --- | --- | --- |
-| `excel` | `file`, `importerConfiguration`, `sheets` | Sheets of a workbook through an OSPS data-importer configuration. |
+| `excel` | `file`, `importerConfiguration` | Sheets of a workbook through an OSPS data-importer configuration. |
 | `pkml` | `file` | A `DataSet` saved to a PKML file. |
 | `programmatic` | none | A `DataSet` built in the session. |
 
@@ -235,7 +235,7 @@ Required fields by `type`:
 | `type` | **yes** | one of the three above | Critical error. |
 | `file` | per type | string | Critical error for `excel`, `pkml`. Relative to the project's data folder. |
 | `importerConfiguration` | `excel` only | string | Critical error for an `excel` source. |
-| `sheets` | `excel` only | character vector | Critical error for an `excel` source. An empty but present `sheets` counts as missing. |
+| `sheets` | no (`excel` only) | character vector | Left out or empty, every sheet of the workbook is loaded. Each sheet must then fit the importer configuration: a sheet that does not makes the load fail, so list the sheets to import instead. Sheets listed in the importer configuration file are not used. |
 | `id` | **yes** in the definition file | string | A definition file without it stops the load. Optional only when you add a source with `addObservedDataSource()`, which takes the first of: its `id` argument, the `id` field of the entry, the file name without its extension for a file-based source, or the `DataSet` name for a programmatic one. Stored as the definition's `id` either way. |
 
 A file that does not exist on disk is a warning rather than an error, so a project whose data lives elsewhere still loads. A path that escapes the data folder is a critical error, matching the abort the loader raises.

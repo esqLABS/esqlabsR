@@ -2132,6 +2132,14 @@ messages$observedDataFileNotFound <- function(filePath) {
   )
 }
 
+messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
+  cliBullets(
+    "Could not load observed-data source {.val {id}} from {.file {file}}.",
+    "i" = "The source lists no {.field sheets}, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.",
+    "i" = "If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's {.field sheets} field."
+  )
+}
+
 messages$observedDataProgrammaticUnresolved <- function(ids) {
   cliBullets(
     "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
