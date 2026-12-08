@@ -645,3 +645,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 12:27: The base branch's warnings for a removed observed-data source still used by a DataCombined or PI task are merged in under the observedDataSources names, and they say observed-data source. (#1369)
 - 2026-12-08 12:54: The base branch's warnings for a removed observed-data source still used by a DataCombined or PI task are merged in; the removal reads a source's data-set names through the shared helper of this branch. (#1440)
 - 2026-12-08 13:07: The base branch's warnings for a removed observed-data source still used by a DataCombined or PI task are merged in; createDataCombined() collects the data sets it loads with the shared .dataSetReferences() helper they bring. (#1439)
+- 2026-12-08 17:20: The base branch, which now holds the observed-data source rename as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1440)
+- 2026-12-08 17:20: The base branch's record of the squashed observed-data source rename is merged in; only this log changes. (#1439)
