@@ -680,6 +680,48 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
   )
 })
 
+# An Excel source that lists no sheets loads every sheet of its workbook. The
+# Property table has no column for sheets, and the import lists every sheet of
+# the data workbook, so the round trip writes them out without changing what
+# loads (#1371).
+test_that("an Excel source without sheets round-trips through Excel as every sheet of its workbook", {
+  project <- exampleProject()
+  projectDir <- project$info$projectDirPath
+  addObservedData(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    ),
+    overwrite = TRUE
+  )
+  loadedNames <- names(loadObservedData(project))
+
+  # Exported into the project's own folder, so the exported `dataFolder` still
+  # names the folder the data workbook actually sits in.
+  exportProjectToExcel(
+    project,
+    outputDir = projectDir,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+  reimported <- loadProject(importProjectFromExcel(
+    file.path(projectDir, "Project.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+
+  source <- .unwrapDefinitionList(reimported$definitions$observedData)[[1]]
+  expect_identical(
+    source$sheets,
+    as.list(readxl::excel_sheets(
+      file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+    ))
+  )
+  expect_identical(names(loadObservedData(reimported)), loadedNames)
+})
+
 # The Property table names one experimental-data workbook, so a project
 # declaring several observed-data sources cannot state them all. The first
 # `excel` source is written and the rest are named in a warning, rather than one
@@ -688,7 +730,7 @@ test_that("exporting several observed-data declarations writes one and names the
   project <- exampleProject()
   addObservedData(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "laskin_group_b",
       file = "Laskin_GroupB_TimeValuesData.xlsx",
@@ -723,7 +765,7 @@ test_that("an Excel-imported project's own workbook names survive the export", {
   # without the container-wins rule the export would write this one instead.
   addObservedData(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "later_addition",
       file = "Later_TimeValuesData.xlsx",
@@ -4122,11 +4164,8 @@ test_that("a legacy parameter-identification Units cell is carried through", {
 })
 
 # #1213 item 17: the imported observed-data declaration states its own `id`, the
-# canonicalized basename of the data file without its extension. Deriving one
-# instead named the definition file after the basename verbatim, so it came out
-# with a double extension and kept whatever spaces, commas and casing the data
-# file's name carried, and the declaration was addressable only by an id the
-# authoring API could not have produced.
+# canonicalized basename of the data file without its extension, the id the
+# authoring functions would give it. The definition file is named after that id.
 test_that("the imported observed-data declaration carries a canonicalized id", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
   entry <- imported$project$definitions$observedData[[1]]
@@ -4136,9 +4175,9 @@ test_that("the imported observed-data declaration carries a canonicalized id", {
     list.files(file.path(imported$outputDir, "definitions", "observed-data")),
     "testproject_timevaluesdata.json"
   )
-  # And the id is the handle `removeObservedData()` matches on.
+  # And the section is keyed by that id.
   expect_identical(
-    .observedDataSectionIds(imported$project$definitions$observedData),
+    names(imported$project$definitions$observedData),
     "testproject_timevaluesdata"
   )
 })

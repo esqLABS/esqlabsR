@@ -777,53 +777,21 @@ test_that(".validateObservedData warns on missing files when dataFolder set", {
 
 # The two observed-data validators, the project-validator adapter
 # (.validateObservedData) and the load/add-time guard (.validateObservedDataEntry),
-# share one required-field spec. Both must treat `sheets` on an Excel source the
-# same way: an absent `sheets` and a present-but-empty `sheets` are both a
-# missing required field.
+# share one required-field spec. An Excel source's `sheets` is optional: left
+# out or empty, every sheet of the workbook loads (#1371).
 
-test_that("both observed-data validators require a present, non-empty sheets on excel", {
-  missingSheets <- list(type = "excel", file = "x", importerConfiguration = "c")
-  emptySheets <- list(
-    type = "excel",
-    file = "x",
-    importerConfiguration = "c",
-    sheets = list()
+test_that("both observed-data validators accept an excel entry with missing, empty or listed sheets", {
+  base <- list(type = "excel", file = "x.xlsx", importerConfiguration = "c.xml")
+  entries <- list(
+    missing = base,
+    empty = c(base, list(sheets = list())),
+    listed = c(base, list(sheets = list("Sheet1")))
   )
-
-  # .validateObservedData (project validator): a critical error naming `sheets`.
-  missingResult <- .validateObservedData(list(missingSheets), NULL)
-  emptyResult <- .validateObservedData(list(emptySheets), NULL)
-  missingMsgs <- vapply(
-    missingResult$critical_errors,
-    \(e) e$message,
-    character(1)
-  )
-  emptyMsgs <- vapply(emptyResult$critical_errors, \(e) e$message, character(1))
-  expect_match(missingMsgs, "sheets", all = FALSE)
-  expect_match(emptyMsgs, "sheets", all = FALSE)
-
-  # .validateObservedDataEntry (load/add guard): aborts naming `sheets`.
-  # Before unification an empty-but-present `sheets` slipped through here.
-  expect_error(
-    .validateObservedDataEntry(missingSheets, 1L),
-    "sheets"
-  )
-  expect_error(
-    .validateObservedDataEntry(emptySheets, 1L),
-    "sheets"
-  )
-})
-
-test_that("both observed-data validators accept a well-formed excel entry", {
-  good <- list(
-    type = "excel",
-    file = "x.xlsx",
-    importerConfiguration = "c.xml",
-    sheets = list("Sheet1")
-  )
-  result <- .validateObservedData(list(good), NULL)
-  expect_length(result$critical_errors, 0)
-  expect_true(.validateObservedDataEntry(good, 1L))
+  for (case in names(entries)) {
+    result <- .validateObservedData(list(entries[[case]]), NULL)
+    expect_length(result$critical_errors, 0)
+    expect_true(.validateObservedDataEntry(entries[[case]], 1L), label = case)
+  }
 })
 
 # Section adapter: plots ----
@@ -1161,7 +1129,7 @@ test_that("every definition kind has a validator", {
   # `.definitionTreeSpecs()` is the source of truth for what a section is, and
   # `.validationAdapters` is a hand-written list beside it, so the two drift
   # apart silently: `initialConditions` sat unvalidated that way. `plotGrids`
-  # is the one deliberate absence -- `.plotsValidatorAdapter()` passes the
+  # is the one deliberate absence: `.plotsValidatorAdapter()` passes the
   # grids into `.validatePlots()` along with the plots they hold.
   validatedElsewhere <- "plotGrids"
   expect_setequal(
@@ -1364,19 +1332,6 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
     character(1)
   )
   expect_match(msgs, "aciclovir_fat_cell", all = FALSE)
-})
-
-test_that("removeObservedData warns when a dataCombined still references it", {
-  project <- .fakeProject()
-  ds <- ospsuite::DataSet$new(name = "MyObs")
-  ds$setValues(c(1, 2, 3), c(10, 20, 30))
-  suppressMessages(addObservedData(project, ds))
-  addDataCombined(
-    project,
-    id = "dc1",
-    observed = list(list(label = "obs", dataSet = "MyObs"))
-  )
-  expect_snapshot(removeObservedData(project, "MyObs"))
 })
 
 # Section adapter: plots, plotType enum ----

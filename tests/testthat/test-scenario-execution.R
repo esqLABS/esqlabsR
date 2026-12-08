@@ -1419,7 +1419,7 @@ test_that(".resolveScenarioPopulation resolves a programmatic entry from the run
   pop <- ospsuite::createPopulation(pc)$population
 
   suppressWarnings(removePopulation(project, "testpopulation"))
-  suppressMessages(addPopulation(project, "testpopulation", pop))
+  addPopulation(project, "testpopulation", pop)
 
   out <- .runScenariosFromProject(
     project,
@@ -1505,7 +1505,7 @@ test_that(".resolveScenarioPopulation gives an injected population to a readPopu
     proportionOfFemales = 50
   ))$population
   suppressWarnings(removePopulation(project, "testpopulation"))
-  suppressMessages(addPopulation(project, "testpopulation", pop))
+  addPopulation(project, "testpopulation", pop)
 
   built <- .buildScenarioSimulations(
     project,
