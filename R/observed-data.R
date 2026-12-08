@@ -25,6 +25,11 @@
 #' @exportS3Method
 #' @noRd
 print.ObservedDataSource <- function(x, ...) {
+  sheets <- unlist(x$sheets)
+  # An Excel source that lists no sheets loads every sheet of its workbook.
+  if (identical(x$type, "excel") && length(sheets) == 0L) {
+    sheets <- "all sheets"
+  }
   ospsuite.utils::ospPrintClass(x)
   ospsuite.utils::ospPrintItems(
     list(
@@ -32,7 +37,7 @@ print.ObservedDataSource <- function(x, ...) {
       "Type" = x$type %||% "",
       "File" = x$file %||% "",
       "Importer Configuration" = x$importerConfiguration %||% "",
-      "Sheets" = paste(unlist(x$sheets), collapse = ", ")
+      "Sheets" = paste(sheets, collapse = ", ")
     ),
     print_empty = TRUE
   )
@@ -55,10 +60,10 @@ print.ObservedDataSource <- function(x, ...) {
 # adapter, and `.validateObservedDataEntry`, the load/add-time guard) so they
 # can never disagree about which fields a source type requires.
 #
-# The rule an Excel source carries `sheets` (the sheet names to import), while
-# a `pkml` source is a single file and `programmatic` is a runtime
-# sentinel with no source fields at all. `sheets` is a required field for
-# `excel` in BOTH entry points.
+# An Excel source needs its workbook and importer configuration; its `sheets`
+# (the sheet names to import) are optional, since a missing or empty list loads
+# every sheet. A `pkml` source is a single file and `programmatic` is a runtime
+# sentinel with no source fields at all.
 #
 # @keywords internal
 # @noRd
@@ -67,16 +72,16 @@ print.ObservedDataSource <- function(x, ...) {
 .observedDataRequiredFields <- function(type) {
   switch(
     type,
-    "excel" = c("file", "importerConfiguration", "sheets"),
+    "excel" = c("file", "importerConfiguration"),
     "pkml" = "file",
     "programmatic" = character(0),
     character(0)
   )
 }
 
-# A field is "missing" when it is absent (`NULL`) or an empty collection
-# (`length 0`, e.g. `sheets = list()`). Both entry points use this one
-# predicate so an empty-but-present `sheets` is treated the same everywhere.
+# A field is "missing" when it is absent (`NULL`) or empty (`length 0`, e.g.
+# `file = character()`). Both entry points use this one predicate so an
+# empty-but-present required field is treated the same everywhere.
 #
 # @keywords internal
 # @noRd
@@ -134,7 +139,7 @@ print.ObservedDataSource <- function(x, ...) {
 
     # Required-field list is the single source of truth shared with the
     # load/add path (`.validateObservedDataEntry`), so the two entry points
-    # never disagree about, e.g., whether an Excel source needs `sheets`.
+    # never disagree about which fields a source type needs.
     for (field in .observedDataRequiredFields(entry$type)) {
       if (.observedDataFieldMissing(entry, field)) {
         result$addCriticalError(
@@ -440,19 +445,41 @@ getObservedDataNames <- function(project) {
 #'
 #' | `type` | required fields | optional fields |
 #' | --- | --- | --- |
-#' | `"excel"` | `file`, `importerConfiguration`, `sheets` | `id` |
+#' | `"excel"` | `file`, `importerConfiguration` | `sheets`, `id` |
 #' | `"pkml"` | `file` | `id` |
 #'
-#' Paths are relative to the project's data folder.
+#' `file` and `importerConfiguration` are paths relative to the project's data
+#' folder (`project$paths$dataFolder`). A file directly in that folder is
+#' `"observed.xlsx"`, not `"Data/observed.xlsx"`; a file in a subfolder of it is
+#' `"subfolder/observed.xlsx"`.
+#'
+#' `sheets` names the Excel sheets to import; the sheets listed in the importer
+#' configuration are not used. Left out or empty, every sheet is imported, and
+#' each one must then fit the importer configuration: a sheet that does not,
+#' such as a sheet of notes, makes loading fail, so list the sheets instead.
 #'
 #' Every source has an id: the `id` argument, or the `id` field of a list
 #' `entry`. Without either, the id is the `file` name without its extension, or
-#' the name of the `DataSet` object.
+#' the name of the `DataSet` object. A `dataCombined` entry refers to the name
+#' of a data set inside the source, not to this id.
 #'
 #' @details
+#' [saveProject()] writes the source to its own file in the project's
+#' definitions folder: `definitions/observed-data/<id>.json` in the default
+#' layout. This id is also what [removeObservedData()] takes.
+#'
+#' With `overwrite = TRUE`, a source can only be replaced by one of the same
+#' kind. A `DataSet` from your session cannot replace a source read from a
+#' file, and the other way round. A `DataSet` in place of a file source would
+#' leave that file in the data folder, no longer read, and a file source in
+#' place of a `DataSet` would drop the `DataSet` you built in the session. To
+#' switch kinds, remove the existing source with [removeObservedData()] first,
+#' then add the new one.
+#'
 #' A `DataSet` is stored as a `type = "programmatic"` source, and its data
 #' stays in the R session until [saveProject()] writes it to `<id>.pkml` in the
-#' data folder.
+#' data folder. Saving therefore needs a data folder. From then on it is a
+#' `pkml` source with the same id.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
@@ -462,9 +489,8 @@ getObservedDataNames <- function(project) {
 #'   Description).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the source with that id is replaced, but only
-#'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list). To
-#'   replace one kind with the other, remove the existing source with
-#'   [removeObservedData()] first.
+#'   by one of the same kind (a `DataSet` by a `DataSet`, a list by a list); see
+#'   Details.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' \dontrun{
@@ -931,9 +957,8 @@ removeObservedData <- function(project, id) {
     )
   }
   # Same required-field spec and same "missing" rule as the project validator
-  # (`.validateObservedData`), so a present-but-empty `sheets` on an Excel
-  # source is rejected here too rather than passing add/load and failing later
-  # under `validateProject()`.
+  # (`.validateObservedData`), so an entry rejected there is rejected here too
+  # rather than passing add/load and failing later under `validateProject()`.
   #
   # Every missing field is reported at once. Aborting on the first one made an
   # under-specified entry take one call per field to discover, although the
@@ -966,7 +991,7 @@ removeObservedData <- function(project, id) {
   filePath
 }
 
-.loadObservedExcel <- function(entry, dataFolder) {
+.loadObservedExcel <- function(entry, dataFolder, call = rlang::caller_env()) {
   filePath <- .resolveDataPath(entry$file, dataFolder, "file")
   importerPath <- .resolveDataPath(
     entry$importerConfiguration,
@@ -976,11 +1001,33 @@ removeObservedData <- function(project, id) {
   importerConfig <- ospsuite::loadDataImporterConfiguration(
     configurationFilePath = importerPath
   )
-  importerConfig$sheets <- unlist(entry$sheets)
-  ospsuite::loadDataSetsFromExcel(
-    xlsFilePath = filePath,
-    importerConfigurationOrPath = importerConfig,
-    importAllSheets = FALSE
+  # The sheets come from the declaration only, never from the importer
+  # configuration: with the configuration's own list cleared, a missing or empty
+  # `sheets` makes ospsuite load every sheet of the workbook.
+  importerConfig$sheets <- NULL
+  sheets <- unlist(entry$sheets)
+  loadSheets <- function() {
+    ospsuite::loadDataSetsFromExcel(
+      xlsFilePath = filePath,
+      importerConfigurationOrPath = importerConfig,
+      sheets = sheets
+    )
+  }
+  if (length(sheets) > 0L) {
+    return(loadSheets())
+  }
+  # Loading every sheet fails as a whole when one sheet does not fit the
+  # importer configuration, and the ospsuite error names neither the source nor
+  # the way out. Keep it as the cause: it names the sheet.
+  tryCatch(
+    loadSheets(),
+    error = function(e) {
+      cli::cli_abort(
+        messages$observedDataExcelAllSheetsNotLoaded(entry$id, entry$file),
+        parent = e,
+        call = call
+      )
+    }
   )
 }
 
