@@ -650,10 +650,6 @@ addPopulation <- function(
   populations[[id]] <- sentinel
   private$.setSection("populations", populations)
   private$.programmaticPopulations[[id]] <- population
-  cli::cli_inform(messages$populationProgrammaticAdded(
-    id,
-    hasPopulationsFolder = !is.null(self$paths$populationsFolder)
-  ))
   invisible(self)
 }
 
@@ -971,9 +967,17 @@ setPopulation <- function(project, id, ...) {
 # the tree write leaves the injected population recoverable (worst case is an
 # orphan CSV file, never lost data). Mirrors `.persistProgrammaticObservedData`.
 #
+# Its own errors are attributed to `call`, so a save that aborts here reads as
+# `Error in saveProject()`.
+#
 # @keywords internal
 # @noRd
-.persistProgrammaticPopulations <- function(self, private) {
+.persistProgrammaticPopulations <- function(
+  self,
+  private,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
   populations <- private$.getSection("populations")
   toPersist <- names(which(vapply(
     populations,

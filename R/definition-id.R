@@ -39,13 +39,15 @@
 # Warns (once per call) naming each `input -> canonical` pair that changed,
 # so the user knows the id that was actually used. Errors when two distinct
 # inputs in the same call canonicalize to the same id (real ambiguity, not a
-# fixable character issue).
+# fixable character issue). `call` names the function in those errors: a
+# public function's implementation passes its `.call`, so the error names the
+# function the user called rather than this helper.
 #
 # @keywords internal
 # @noRd
-.canonicalizeId <- function(ids) {
+.canonicalizeId <- function(ids, call = rlang::current_env()) {
   if (!is.character(ids)) {
-    cli::cli_abort("{.arg id} must be a character vector.")
+    cli::cli_abort("{.arg id} must be a character vector.", call = call)
   }
   if (length(ids) == 0L) {
     return(ids)
@@ -79,12 +81,15 @@
       },
       character(1)
     )
-    cli::cli_abort(c(
-      "Ids collide after canonicalization:",
-      stats::setNames(bullets, rep("x", length(bullets))),
-      "i" = "Two distinct ids that canonicalize to the same id are ambiguous; \\
+    cli::cli_abort(
+      c(
+        "Ids collide after canonicalization:",
+        stats::setNames(bullets, rep("x", length(bullets))),
+        "i" = "Two distinct ids that canonicalize to the same id are ambiguous; \\
       rename so they differ by more than case or forbidden characters."
-    ))
+      ),
+      call = call
+    )
   }
 
   canonical
