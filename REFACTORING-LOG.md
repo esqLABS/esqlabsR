@@ -356,11 +356,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 15:56: Removed the two test copies of Aciclovir.pkml. (#1405)
 - 2026-11-26 18:08: Brought the single-model branch up to date with v6. (#1405)
 - 2026-12-01 15:25: Brought the single-model branch up to date with v6 again. (#1405)
-- 2026-11-26 15:55: Removed four test data files that no test reads. (#82)
-- 2026-11-26 15:55: Removed three vignette figures and the PowerPoint they were drawn in, which no article uses. (#82)
-- 2026-11-26 15:55: The update-packages.R helper script is no longer installed with the package. (#82)
-- 2026-11-26 15:55: Removed the empty .gitmodules file. (#82)
-- 2026-11-26 15:55: .Rbuildignore lists only files that exist or that local tools create, with anchored and escaped patterns. (#82)
-- 2026-11-26 18:08: Brought the unused-files branch up to date with v6. (#82)
-- 2026-12-02 08:27: Brought the unused-files branch up to date with v6 again. (#82)
-- 2026-12-07 15:37: Brought the unused-files branch up to date with v6 after the single-model change landed. (#82)
+- 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
