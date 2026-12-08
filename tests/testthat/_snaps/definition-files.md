@@ -99,25 +99,35 @@
       x id is "differentname" but the file is "populationscenario".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/scenarios/populationscenario.json'.
 
-# an observedData file whose id disagrees with its filename aborts
+# an observed-data source file without a usable id aborts
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
-      Error in `.assertObservedDataTreeRecordId()`:
-      ! An observedData definition file has an id that disagrees with its filename.
-      x The declaration's id is "elsewhere" but the file is "mismatch".json.
-      i The filename stem is the declaration's id; rename the file, or the id it declares (or the file it derives one from), so they match. Check '<project>/definitions/observed-data/mismatch.json'.
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedDataSources has no usable id.
+      x id must be a single non-empty string (it names the definition and its file).
+      i Check '<project>/definitions/observed-data-sources/cohort_b.json'.
 
-# an observedData file whose id is not a string aborts
+---
 
     Code
       loadProject(project$info$projectFilePath)
     Condition
-      Error in `.assertObservedDataTreeRecordId()`:
-      ! An observedData definition file has an unusable id.
-      x id must be a single non-empty string (it names the declaration and its file).
-      i Check '<project>/definitions/observed-data/obs.pkml.json'.
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedDataSources has no usable id.
+      x id must be a single non-empty string (it names the definition and its file).
+      i Check '<project>/definitions/observed-data-sources/cohort_b.json'.
+
+# an observed-data source file whose id disagrees with its filename aborts
+
+    Code
+      loadProject(project$info$projectFilePath)
+    Condition
+      Error in `.keyedTreeRecordId()`:
+      ! A definition file for kind observedDataSources has a stored id that disagrees with its filename.
+      x id is "elsewhere" but the file is "mismatch".json.
+      i The filename stem is the definition's id; rename the file or the id so they match. Check '<project>/definitions/observed-data-sources/mismatch.json'.
 
 # a non-scalar scalar field fails load naming the scenario and field
 
@@ -139,15 +149,14 @@
       x id is "myset" but the file is "otherset".json.
       i The filename stem is the definition's id; rename the file or the id so they match. Check 'somewhere/otherset.json'.
 
-# a programmatic observedData name that escapes its directory aborts
+# an observed-data source id that is not canonical cannot be saved
 
     Code
-      .serializeObservedDataSet(entries)
+      saveProject(project)
     Condition
-      Error in `.serializeObservedDataSet()`:
-      ! observedData id "../escape" is not a single safe filename segment.
-      x It must not contain a path separator or be "." / "..", so it cannot escape the observed-data definition directory.
-      i Give the declaration an id that is a single safe filename segment, or rename what it derives one from: a file basename, or a programmatic name.
+      Error in `.validateDefinitionTreeKey()`:
+      ! observedDataSources id "Laskin" is not a canonical definition-file id.
+      i Use the add/set API, which canonicalizes it to "laskin", or store the definition under the key "laskin".
 
 # a full-tree write aborts when a stale file cannot be removed
 

@@ -1,6 +1,6 @@
 # Project (JSON) validation framework.
 #
-# The dispatcher is a named list of adapters in `.validationAdapters`.
+# The dispatcher is a named vector of adapter names in `.validationAdapters`.
 # Each section file (R/scenarios.R, R/individuals.R, R/populations.R,
 # ...) defines a top-level `.<section>ValidatorAdapter <- function(project)`
 # that pulls the right slice of the project and calls a section-local
@@ -256,7 +256,7 @@ validateProject <- function(project) {
   results <- .runProjectValidation(
     self,
     sections = NULL,
-    sessionDataSetNames = private$.getProgrammaticDataSetNames()
+    sessionSourceIds = private$.getProgrammaticSourceIds()
   )
 
   if (!isAnyCriticalErrors(results)) {
@@ -353,30 +353,32 @@ validationSummary <- function(validationResults) {
 
 #' Canonical ordered registry of section validator adapters
 #'
-#' Named list mapping each section name to the adapter that validates
-#' it. Order determines the order of keys in the `validateProject()`
-#' result. `crossReferences` is not listed here; it is appended as a
-#' fixed final phase by `.runProjectValidation()` so it can see
-#' partial section results.
+#' Named character vector mapping each section name to the name of the
+#' adapter that validates it. Order determines the order of keys in the
+#' `validateProject()` result. `crossReferences` is not listed here; it
+#' is appended as a fixed final phase by `.runProjectValidation()` so it
+#' can see partial section results.
 #'
-#' Building the list at package load means a missing or misspelled
-#' adapter symbol surfaces as a build-time error, rather than at
-#' runtime when a user calls [validateProject()].
+#' The adapters are listed by name and looked up when they run. A list
+#' holding the functions themselves would keep copies made when the
+#' package is built, and test coverage, which instruments the
+#' package's functions, would report every adapter as never run. A
+#' test checks that each name is an adapter function.
 #'
 #' @keywords internal
 #' @noRd
-.validationAdapters <- list(
-  individuals = .individualsValidatorAdapter,
-  populations = .populationsValidatorAdapter,
-  scenarios = .scenariosValidatorAdapter,
-  outputPaths = .outputPathsValidatorAdapter,
-  parameterSets = .parameterSetsValidatorAdapter,
-  initialConditions = .initialConditionsValidatorAdapter,
-  applications = .applicationsValidatorAdapter,
-  plots = .plotsValidatorAdapter,
-  dataCombined = .dataCombinedValidatorAdapter,
-  observedData = .observedDataValidatorAdapter,
-  parameterIdentification = .parameterIdentificationValidatorAdapter
+.validationAdapters <- c(
+  individuals = ".individualsValidatorAdapter",
+  populations = ".populationsValidatorAdapter",
+  scenarios = ".scenariosValidatorAdapter",
+  outputPaths = ".outputPathsValidatorAdapter",
+  parameterSets = ".parameterSetsValidatorAdapter",
+  initialConditions = ".initialConditionsValidatorAdapter",
+  applications = ".applicationsValidatorAdapter",
+  plots = ".plotsValidatorAdapter",
+  dataCombined = ".dataCombinedValidatorAdapter",
+  observedDataSources = ".observedDataSourcesValidatorAdapter",
+  parameterIdentification = ".parameterIdentificationValidatorAdapter"
 )
 
 #' Run a (possibly targeted) project validation
@@ -385,15 +387,16 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedData` also receives the names of the `DataSet`s
-#' added in this session, which only a caller with the project's private
-#' state can read.
+#' sections hold. `observedDataSources` also receives the ids of the sources
+#' whose `DataSet`s were added in this session, which only a caller with the
+#' project's private state can read.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
-#' @param sessionDataSetNames Names of the `DataSet`s added in this session
-#'   with `addObservedData()` and not yet saved.
+#' @param sessionSourceIds Ids of the observed-data sources whose `DataSet`s
+#'   were added in this session with `addObservedDataSource()` and not yet
+#'   saved.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
@@ -401,7 +404,7 @@ validationSummary <- function(validationResults) {
 .runProjectValidation <- function(
   project,
   sections = NULL,
-  sessionDataSetNames = character()
+  sessionSourceIds = character()
 ) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
@@ -416,14 +419,12 @@ validationSummary <- function(validationResults) {
       results[[section]] <- .validateCrossReferences(project, sections)
       next
     }
-    if (section == "observedData") {
-      results[[section]] <- .validationAdapters[[section]](
-        project,
-        sessionDataSetNames
-      )
+    adapter <- get(.validationAdapters[[section]], mode = "function")
+    if (section == "observedDataSources") {
+      results[[section]] <- adapter(project, sessionSourceIds)
       next
     }
-    results[[section]] <- .validationAdapters[[section]](project)
+    results[[section]] <- adapter(project)
   }
 
   class(results) <- c("ValidationResults", class(results))
@@ -518,11 +519,7 @@ validationSummary <- function(validationResults) {
       }
     }
     if (length(holders) > 0) {
-      cli::cli_warn(c(
-        "Removed parameterSet {.val {id}} is still referenced by {length(holders)} definition{?s}:",
-        "*" = "{holders}",
-        "i" = "These now have a dangling reference. Update or remove them."
-      ))
+      cli::cli_warn(messages$parameterSetRemovedStillReferenced(id, holders))
     }
     return(invisible(NULL))
   }
@@ -541,10 +538,10 @@ validationSummary <- function(validationResults) {
       }
     }
     if (length(holders) > 0) {
-      cli::cli_warn(c(
-        "Removed initialConditions {.val {id}} is still referenced by {length(holders)} scenario{?s}:",
-        "*" = "{holders}",
-        "i" = "These now have a dangling reference. Update or remove them."
+      cli::cli_warn(messages$removedStillReferencedByScenarios(
+        "initialConditions",
+        id,
+        holders
       ))
     }
     return(invisible(NULL))
@@ -563,10 +560,10 @@ validationSummary <- function(validationResults) {
     }
     piHolders <- unique(piHolders)
     if (length(piHolders) > 0) {
-      cli::cli_warn(c(
-        "Removed outputPath {.val {id}} is still referenced by {length(piHolders)} parameter identification task{?s}:",
-        "*" = "{piHolders}",
-        "i" = "These PI tasks now have a dangling reference. Update or remove them."
+      cli::cli_warn(messages$removedStillReferencedByPITasks(
+        "outputPath",
+        id,
+        piHolders
       ))
     }
   }
@@ -586,11 +583,7 @@ validationSummary <- function(validationResults) {
     }
     dcHolders <- unique(dcHolders)
     if (length(dcHolders) > 0) {
-      cli::cli_warn(c(
-        "Removed scenario {.val {id}} is still referenced by {length(dcHolders)} dataCombined definition{?s}:",
-        "*" = "{dcHolders}",
-        "i" = "These now have a dangling reference. Update or remove them."
-      ))
+      cli::cli_warn(messages$scenarioRemovedUsedByDataCombined(id, dcHolders))
     }
     return(invisible(NULL))
   }
@@ -621,10 +614,10 @@ validationSummary <- function(validationResults) {
   }
 
   if (length(refs) > 0) {
-    cli::cli_warn(c(
-      "Removed {definitionType} {.val {id}} is still referenced by {length(refs)} scenario{?s}:",
-      "*" = "{refs}",
-      "i" = "These scenarios now have a dangling reference. Update or remove them."
+    cli::cli_warn(messages$removedStillReferencedByScenarios(
+      definitionType,
+      id,
+      refs
     ))
   }
   invisible(NULL)

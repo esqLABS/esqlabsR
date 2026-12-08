@@ -869,15 +869,15 @@ messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
 }
 
 messages$exportUndeclaredObservedData <- function(ids) {
-  # Unglued: an observed-data id is a user-chosen name (typically a data-file
-  # basename), so it is free text.
+  # Unglued: an observed-data id is canonical, but canonicalization keeps `{`
+  # and `}`, so it is free text.
   envir <- new.env(parent = parent.frame())
   assign("ids", ids, envir = envir)
   assign("n", length(ids), envir = envir)
   list(
     bullets = c(
       "!" = "{cli::qty(n)}The Excel project configuration can name a single \\
-      experimental-data workbook, so {n} observed-data declaration{?s} \\
+      experimental-data workbook, so {n} observed-data source{?s} \\
       {?was/were} not written: {.val {ids}}.",
       "i" = "{cli::qty(n)}Anything that reads {?it/them} resolves only in the \\
       JSON project, not in a project re-imported from these workbooks."
@@ -1709,6 +1709,22 @@ messages$plotGridNamesNotFound <- function(plotGridNames) {
   )
 }
 
+# One bullet per plot whose `dataCombined` names no defined DataCombined, so the
+# user sees which plot definition to fix. The ids are interpolated by index, so
+# a brace in an id is printed as it is.
+messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
+  bullets <- sprintf(
+    "Plot {.val {plotIds[[%d]]}} draws from DataCombined {.val {dataCombinedIds[[%d]]}}, which is not defined in the project.",
+    seq_along(plotIds),
+    seq_along(plotIds)
+  )
+  names(bullets) <- rep("x", length(bullets))
+  cliBullets(c(
+    bullets,
+    "i" = "Correct the plot's {.field dataCombined}, or add the DataCombined with {.fn addDataCombined}."
+  ))
+}
+
 messages$plotIdsNotFound <- function(plotIds) {
   ospsuite.utils::cliFormat(
     "The following plots are not defined in the project:
@@ -2084,6 +2100,54 @@ messages$PITaskNowEmpty <- function(task) {
   )
 }
 
+# Shared by every remove*() whose definition a PI task references by its id
+# (`removeOutputPath()`), so the wording cannot drift. `removeObservedDataSource()`
+# has its own entry, `observedDataRemovedUsedByPITasks`, because a PI task
+# references a DataSet of the source, not the source itself.
+messages$removedStillReferencedByPITasks <- function(kind, id, taskIds) {
+  cliBullets(
+    "Removed {kind} {.val {id}} is still referenced by {length(taskIds)} \\
+    parameter identification task{?s}:",
+    "*" = "{cli::cli_vec(taskIds, list('vec-trunc' = Inf))}",
+    "i" = "Update the output mappings of \\
+    {cli::qty(length(taskIds))}{?this/these} task{?s}."
+  )
+}
+
+# Shared by every remove*() whose definition a scenario can reference
+# (`removeIndividual()`, `removePopulation()`, `removeApplication()`,
+# `removeOutputPath()`, `removeInitialConditions()`).
+messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
+  cliBullets(
+    "Removed {kind} {.val {id}} is still referenced by \\
+    {length(scenarioIds)} scenario{?s}:",
+    "*" = "{scenarioIds}",
+    "i" = "Update {cli::qty(length(scenarioIds))}{?this/these} scenario{?s}."
+  )
+}
+
+# `holders` are already labeled by kind (`scenario 'a'`, `individual 'b'`),
+# since a parameter set can be referenced by scenarios, individuals and
+# applications alike.
+messages$parameterSetRemovedStillReferenced <- function(id, holders) {
+  cliBullets(
+    "Removed parameterSet {.val {id}} is still referenced by \\
+    {length(holders)} definition{?s}:",
+    "*" = "{holders}",
+    "i" = "Update {cli::qty(length(holders))}{?this/these} definition{?s}."
+  )
+}
+
+messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
+  cliBullets(
+    "Removed scenario {.val {id}} is still referenced by \\
+    {length(dataCombinedIds)} dataCombined definition{?s}:",
+    "*" = "{dataCombinedIds}",
+    "i" = "Update or remove {cli::qty(length(dataCombinedIds))}{?this/these} \\
+    dataCombined definition{?s}."
+  )
+}
+
 messages$buildingPITask <- function(piTaskName) {
   ospsuite.utils::cliFormat("Building PI task: {.val {piTaskName}}")
 }
@@ -2095,7 +2159,7 @@ messages$runningPITask <- function(piTaskName) {
 # Observed data (Chapter 5) ####
 messages$observedDataInvalidEntryType <- function(badType, validTypes) {
   cliBullets(
-    "x" = "Invalid {.field type} {.val {badType}} in {.code observedData} entry.",
+    "x" = "Invalid {.field type} {.val {badType}} in an observed-data source.",
     "i" = "Must be one of: {.or {.val {validTypes}}}."
   )
 }
@@ -2105,7 +2169,7 @@ messages$observedDataInvalidEntryType <- function(badType, validTypes) {
 # to fix as it had gaps.
 messages$observedDataMissingFields <- function(entryIndex, type, fields) {
   ospsuite.utils::cliFormat(
-    "{.code observedData} entry {entryIndex} (type {.val {type}}) is missing \\
+    "Observed-data source {entryIndex} (type {.val {type}}) is missing \\
     {cli::qty(length(fields))}required field{?s} {.field {fields}}."
   )
 }
@@ -2116,51 +2180,142 @@ messages$observedDataFileNotFound <- function(filePath) {
   )
 }
 
+# A DataCombined or a PI output mapping references a DataSet by its name, not
+# the source's id, so both warnings name the DataSets of the removed source
+# that are still in use. The explicit `qty()` before `{?is/are}` is needed
+# because the `{.val {id}}` substitution before it resets the quantity to 1.
+messages$observedDataRemovedUsedByDataCombined <- function(
+  id,
+  dataSetNames,
+  dataCombinedIds
+) {
+  cliBullets(
+    "{cli::qty(length(dataSetNames))}DataSet{?s} \\
+    {.val {cli::cli_vec(dataSetNames, list('vec-trunc' = Inf))}} of removed \\
+    observed-data source {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
+    referenced by {length(dataCombinedIds)} dataCombined entr{?y/ies}:",
+    "*" = "{cli::cli_vec(dataCombinedIds, list('vec-trunc' = Inf))}",
+    "i" = "Update or remove \\
+    {cli::qty(length(dataCombinedIds))}{?this/these} dataCombined entr{?y/ies}."
+  )
+}
+
+messages$observedDataRemovedUsedByPITasks <- function(
+  id,
+  dataSetNames,
+  taskIds
+) {
+  cliBullets(
+    "{cli::qty(length(dataSetNames))}DataSet{?s} \\
+    {.val {cli::cli_vec(dataSetNames, list('vec-trunc' = Inf))}} of removed \\
+    observed-data source {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
+    referenced by {length(taskIds)} parameter identification task{?s}:",
+    "*" = "{cli::cli_vec(taskIds, list('vec-trunc' = Inf))}",
+    "i" = "Update the output mappings of \\
+    {cli::qty(length(taskIds))}{?this/these} task{?s}."
+  )
+}
+
+# A removed source whose data sets could not be learned is removed without the
+# reference check, so the message says where each kind of use shows up later.
+messages$observedDataRemovedNotChecked <- function(id) {
+  cliBullets(
+    "!" = "Could not read the data of removed observed-data source {.val {id}}, so it \\
+    was not checked whether a dataCombined entry or a parameter \\
+    identification task still uses it.",
+    "i" = "{.fn validateProject} reports a parameter identification task that \\
+    uses a DataSet no longer in the project, and {.fn createDataCombined} \\
+    such a dataCombined entry."
+  )
+}
+
+messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
+  cliBullets(
+    "Could not load observed-data source {.val {id}} from {.file {file}}.",
+    "i" = "The source lists no {.field sheets}, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.",
+    "i" = "If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's {.field sheets} field."
+  )
+}
+
+messages$observedDataEntryNotDataSetOrList <- function() {
+  ospsuite.utils::cliFormat(
+    "An observed-data source must be a {.cls DataSet} or a configuration list"
+  )
+}
+
+messages$observedDataIdPassedAsEntry <- function() {
+  cliBullets(
+    "{.arg entry} must be a {.cls DataSet} or a list, not a string.",
+    "i" = "The source comes before the id. Pass the id by name: {.code addObservedDataSource(project, entry, id = ...)}."
+  )
+}
+
+messages$observedDataEntryMissingType <- function() {
+  ospsuite.utils::cliFormat(
+    "An observed-data source must include a {.field type} field"
+  )
+}
+
+messages$observedDataNotReplaceableByEntry <- function(id) {
+  cliBullets(
+    "Observed-data source with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
+    "i" = "Remove it first with {.fn removeObservedDataSource}, then add the configuration entry."
+  )
+}
+
 messages$observedDataDataFolderNotDeclared <- function(file) {
   ospsuite.utils::cliFormat(
     "{.field dataFolder} is not declared in {.code filePaths}; cannot resolve {.path {file}}."
   )
 }
 
-messages$observedDataProgrammaticAdded <- function(name, hasDataFolder = TRUE) {
-  saveNote <- if (hasDataFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(name, '.pkml')}} under the data folder, so it survives a reload."
-  } else {
-    "Declare a {.field dataFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a PKML file there so it survives a reload, and aborts if no data folder is declared."
-  }
+messages$observedDataPersistNoDataFolder <- function(id) {
   cliBullets(
-    "i" = "Added programmatic observed-data source {.val {name}}. It lives in this session until you save.",
-    "i" = saveNote
+    "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
+    "i" = "A {.cls DataSet} added with {.fn addObservedDataSource} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
   )
 }
 
-messages$observedDataPersistNoDataFolder <- function(name) {
+messages$observedDataSetNameExists <- function(name) {
   cliBullets(
-    "x" = "Cannot save the programmatic observed-data source {.val {name}}: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "A programmatic source is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
+    "x" = "Another observed-data source already provides a data set named {.val {name}}.",
+    "i" = "Each data set needs a unique name. Rename the {.cls DataSet}, or remove the other source with {.fn removeObservedDataSource}."
   )
 }
 
-messages$observedDataPersistIdCollision <- function(ids) {
+messages$observedDataNotReplaceableByDataSet <- function(id) {
   cliBullets(
-    "x" = "Saving a programmatic observed-data source would overwrite another source: {.file {ids}}.",
-    "i" = "A programmatic source is written to {.file <name>.pkml}; this clashes with an existing source filed under the same name.",
-    "i" = "Rename the {.cls DataSet} (its {.field name}) so the file names differ."
+    "x" = "The observed-data source {.val {id}} reads its data from a file, so a {.cls DataSet} cannot replace it.",
+    "i" = "Remove it first with {.fn removeObservedDataSource}, or add the {.cls DataSet} under another {.arg id}."
   )
 }
 
-messages$populationProgrammaticAdded <- function(
-  id,
-  hasPopulationsFolder = TRUE
-) {
-  saveNote <- if (hasPopulationsFolder) {
-    "On {.fn saveProject} it is written to {.path {paste0(id, '.csv')}} under the populations folder, so it survives a reload."
-  } else {
-    "Declare a {.field populationsFolder} in {.code filePaths} before saving: {.fn saveProject} writes it to a CSV file there so it survives a reload, and aborts if no populations folder is declared."
-  }
+messages$observedDataNoIdSource <- function() {
   cliBullets(
-    "i" = "Added programmatic population {.val {id}}. It lives in this session until you save.",
-    "i" = saveNote
+    "x" = "Cannot take an id from this observed-data source.",
+    "i" = "Give it an {.arg id}, or a {.field file} or {.cls DataSet} name to take the id from."
+  )
+}
+
+messages$observedDataDuplicateIds <- function(ids) {
+  cliBullets(
+    "x" = "More than one observed-data source in the project file has the {cli::qty(ids)}id{?s} {.val {ids}}.",
+    "i" = "Each source needs its own {.field id}. Change the {.field id} of all but one of them."
+  )
+}
+
+messages$observedDataPersistFileCollision <- function(files) {
+  cliBullets(
+    "x" = "Saving a {.cls DataSet} added in this session would overwrite the data file of another source: {.file {files}}.",
+    "i" = "The {.cls DataSet} would be written to {.file <id>.pkml} in the data folder, a file another source already reads.",
+    "i" = "Remove the {.cls DataSet}'s source with {.fn removeObservedDataSource} and add it again under another {.arg id}."
+  )
+}
+
+messages$observedDataAddFileCollision <- function(file, sourceIds) {
+  cliBullets(
+    "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}}.",
+    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource}."
   )
 }
 
@@ -2212,6 +2367,17 @@ messages$duplicateSimulationsFolderKey <- function() {
     "!" = "{.code filePaths} carries both the legacy {.field modelFolder} and \\
     the current {.field simulationsFolder}; using {.field simulationsFolder}.",
     "i" = "Remove the legacy {.field modelFolder} key to silence this warning."
+  )
+}
+
+messages$observedDataUnknownSources <- function(unknown, available) {
+  if (length(available) == 0L) {
+    return(cliBullets(
+      "Unknown {.arg sources}: {.val {unknown}}. The project has no observed-data sources specified."
+    ))
+  }
+  cliBullets(
+    "Unknown {.arg sources}: {.val {unknown}}. Available: {.val {cli::cli_vec(available, list('vec-trunc' = Inf))}}."
   )
 }
 
