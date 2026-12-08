@@ -598,3 +598,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 12:07: The removeObservedDataSource() warning for an id that is not found starts with a capital letter, like the other observed-data source messages, and a snapshot records its wording. (#1369)
 - 2026-12-08 12:27: The base branch's warnings for a removed observed-data source still used by a DataCombined or PI task are merged in under the observedDataSources names, and they say observed-data source. (#1369)
 - 2026-12-08 17:31: Merged v6, which keeps one copy of Aciclovir.pkml; the deleted esqlabsR 5 snapshot test file stays deleted, and the log conflict was settled by keeping both sides in date order. (#1399)
+- 2026-12-07 13:12: Parameter identification passes an output mapping's offsets and factors named by data set, so it works with ospsuite.parameteridentification 2.3.0.9010, which dropped the labels argument.
