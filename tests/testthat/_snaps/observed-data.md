@@ -1,3 +1,12 @@
+# an excel source without sheets names itself when a sheet does not fit
+
+    Code
+      cat(rlang::cnd_message(cnd, inherit = FALSE))
+    Output
+      Could not load observed-data source "aciclovir_notes" from 'aciclovir_notes.xlsx'.
+      i The source lists no sheets, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.
+      i If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's sheets field.
+
 # loadObservedData errors when an entry has invalid type
 
     Code
@@ -33,7 +42,7 @@
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
-      ! `observedData` entry 1 (type "excel") is missing required fields importerConfiguration and sheets.
+      ! `observedData` entry 1 (type "excel") is missing required field importerConfiguration.
 
 # addObservedData rejects an entry that is neither a DataSet nor a list with a type
 
@@ -86,7 +95,7 @@
       addObservedData(project, entry = list(type = "excel", file = "x.xlsx"))
     Condition
       Error in `addObservedData()`:
-      ! `observedData` entry 2 (type "excel") is missing required fields importerConfiguration and sheets.
+      ! `observedData` entry 2 (type "excel") is missing required field importerConfiguration.
 
 ---
 
@@ -94,7 +103,7 @@
       addObservedData(project, entry = list(type = "excel"))
     Condition
       Error in `addObservedData()`:
-      ! `observedData` entry 2 (type "excel") is missing required fields file, importerConfiguration, and sheets.
+      ! `observedData` entry 2 (type "excel") is missing required fields file and importerConfiguration.
 
 # a DataSet whose id is taken aborts, and overwrite replaces it under the same name
 
@@ -527,6 +536,18 @@
         * File: Aciclovir_TimeValuesData.xlsx
         * Importer Configuration: esqlabs_dataImporter_configuration.xml
         * Sheets: Laskin 1982.Group A
+
+# print.ObservedDataSource says an excel source without sheets loads all sheets
+
+    Code
+      print(project$definitions$observedData[[1]])
+    Output
+      <ObservedDataSource>
+        * Id: aciclovir_timevaluesdata
+        * Type: excel
+        * File: Aciclovir_TimeValuesData.xlsx
+        * Importer Configuration: esqlabs_dataImporter_configuration.xml
+        * Sheets: all sheets
 
 # printing the observedData section lists the declaration ids
 
