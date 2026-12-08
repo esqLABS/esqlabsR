@@ -587,5 +587,14 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
 - 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
 - 2026-12-07 19:45: The base branch's createDataCombined() selection by plot id is merged in under the observedDataSources names. (#1369)
+<<<<<<< HEAD
 - 2026-12-07 19:54: The base branch's createDataCombined() selection by plot id is merged in. (#1440)
+<<<<<<< HEAD
 - 2026-12-07 20:01: The base branch's createDataCombined() selection by plot id is merged in: the selected DataCombined still load only the sources they use, and its two tests that check nothing is read before the id check count file reads instead of mocking loadObservedData(). (#1439)
+=======
+=======
+- 2026-12-08 09:43: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1369)
+>>>>>>> origin/1369-rename-observed-data-sources
+- 2026-12-08 09:44: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1440)
+>>>>>>> origin/1440-observed-data-names-sources
+- 2026-12-08 09:44: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1439)
