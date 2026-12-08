@@ -553,3 +553,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-07 19:37: The base branch's createDataCombined() selection by plot id is merged in. (#1367)
 - 2026-12-07 19:45: The parent branch's createDataCombined() selection by plot id is merged in. (#1368)
 - 2026-12-07 19:45: The base branch's createDataCombined() selection by plot id is merged in under the observedDataSources names. (#1369)
+- 2026-12-08 09:43: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1369)
