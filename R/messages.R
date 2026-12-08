@@ -877,7 +877,7 @@ messages$exportUndeclaredObservedData <- function(ids) {
   list(
     bullets = c(
       "!" = "{cli::qty(n)}The Excel project configuration can name a single \\
-      experimental-data workbook, so {n} observed-data declaration{?s} \\
+      experimental-data workbook, so {n} observed-data source{?s} \\
       {?was/were} not written: {.val {ids}}.",
       "i" = "{cli::qty(n)}Anything that reads {?it/them} resolves only in the \\
       JSON project, not in a project re-imported from these workbooks."
@@ -2101,7 +2101,7 @@ messages$PITaskNowEmpty <- function(task) {
 }
 
 # Shared by every remove*() whose definition a PI task references by its id
-# (`removeOutputPath()`), so the wording cannot drift. `removeObservedData()`
+# (`removeOutputPath()`), so the wording cannot drift. `removeObservedDataSource()`
 # has its own entry, `observedDataRemovedUsedByPITasks`, because a PI task
 # references a DataSet of the source, not the source itself.
 messages$removedStillReferencedByPITasks <- function(kind, id, taskIds) {
@@ -2159,7 +2159,7 @@ messages$runningPITask <- function(piTaskName) {
 # Observed data (Chapter 5) ####
 messages$observedDataInvalidEntryType <- function(badType, validTypes) {
   cliBullets(
-    "x" = "Invalid {.field type} {.val {badType}} in {.code observedData} entry.",
+    "x" = "Invalid {.field type} {.val {badType}} in an observed-data source.",
     "i" = "Must be one of: {.or {.val {validTypes}}}."
   )
 }
@@ -2169,7 +2169,7 @@ messages$observedDataInvalidEntryType <- function(badType, validTypes) {
 # to fix as it had gaps.
 messages$observedDataMissingFields <- function(entryIndex, type, fields) {
   ospsuite.utils::cliFormat(
-    "{.code observedData} entry {entryIndex} (type {.val {type}}) is missing \\
+    "Observed-data source {entryIndex} (type {.val {type}}) is missing \\
     {cli::qty(length(fields))}required field{?s} {.field {fields}}."
   )
 }
@@ -2192,7 +2192,7 @@ messages$observedDataRemovedUsedByDataCombined <- function(
   cliBullets(
     "{cli::qty(length(dataSetNames))}DataSet{?s} \\
     {.val {cli::cli_vec(dataSetNames, list('vec-trunc' = Inf))}} of removed \\
-    observedData {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
+    observed-data source {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
     referenced by {length(dataCombinedIds)} dataCombined entr{?y/ies}:",
     "*" = "{cli::cli_vec(dataCombinedIds, list('vec-trunc' = Inf))}",
     "i" = "Update or remove \\
@@ -2208,7 +2208,7 @@ messages$observedDataRemovedUsedByPITasks <- function(
   cliBullets(
     "{cli::qty(length(dataSetNames))}DataSet{?s} \\
     {.val {cli::cli_vec(dataSetNames, list('vec-trunc' = Inf))}} of removed \\
-    observedData {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
+    observed-data source {.val {id}} {cli::qty(length(dataSetNames))}{?is/are} still \\
     referenced by {length(taskIds)} parameter identification task{?s}:",
     "*" = "{cli::cli_vec(taskIds, list('vec-trunc' = Inf))}",
     "i" = "Update the output mappings of \\
@@ -2220,7 +2220,7 @@ messages$observedDataRemovedUsedByPITasks <- function(
 # reference check, so the message says where each kind of use shows up later.
 messages$observedDataRemovedNotChecked <- function(id) {
   cliBullets(
-    "!" = "Could not read the data of removed observedData {.val {id}}, so it \\
+    "!" = "Could not read the data of removed observed-data source {.val {id}}, so it \\
     was not checked whether a dataCombined entry or a parameter \\
     identification task still uses it.",
     "i" = "{.fn validateProject} reports a parameter identification task that \\
@@ -2241,33 +2241,33 @@ messages$observedDataProgrammaticUnresolved <- function(ids) {
   cliBullets(
     "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
     "i" = "A source of type {.code programmatic} is a {.cls DataSet} added in R. Its data exists only in the R session that added it, until {.fn saveProject} saves it to a PKML file. This R session does not have it.",
-    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedData}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
+    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedDataSource}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
   )
 }
 
 messages$observedDataEntryNotDataSetOrList <- function() {
   ospsuite.utils::cliFormat(
-    "observedData entry must be a {.cls DataSet} or a configuration list"
+    "An observed-data source must be a {.cls DataSet} or a configuration list"
   )
 }
 
 messages$observedDataIdPassedAsEntry <- function() {
   cliBullets(
     "{.arg entry} must be a {.cls DataSet} or a list, not a string.",
-    "i" = "The source comes before the id. Pass the id by name: {.code addObservedData(project, entry, id = ...)}."
+    "i" = "The source comes before the id. Pass the id by name: {.code addObservedDataSource(project, entry, id = ...)}."
   )
 }
 
 messages$observedDataEntryMissingType <- function() {
   ospsuite.utils::cliFormat(
-    "observedData entry must include a {.field type} field"
+    "An observed-data source must include a {.field type} field"
   )
 }
 
 messages$observedDataNotReplaceableByEntry <- function(id) {
   cliBullets(
-    "observedData entry with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
-    "i" = "Remove it first with {.fn removeObservedData}, then add the configuration entry."
+    "Observed-data source with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
+    "i" = "Remove it first with {.fn removeObservedDataSource}, then add the configuration entry."
   )
 }
 
@@ -2280,21 +2280,21 @@ messages$observedDataDataFolderNotDeclared <- function(file) {
 messages$observedDataPersistNoDataFolder <- function(id) {
   cliBullets(
     "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "A {.cls DataSet} added with {.fn addObservedData} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
+    "i" = "A {.cls DataSet} added with {.fn addObservedDataSource} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
   )
 }
 
 messages$observedDataSetNameExists <- function(name) {
   cliBullets(
     "x" = "Another observed-data source already provides a data set named {.val {name}}.",
-    "i" = "Each data set needs a unique name. Rename the {.cls DataSet}, or remove the other source with {.fn removeObservedData}."
+    "i" = "Each data set needs a unique name. Rename the {.cls DataSet}, or remove the other source with {.fn removeObservedDataSource}."
   )
 }
 
 messages$observedDataNotReplaceableByDataSet <- function(id) {
   cliBullets(
     "x" = "The observed-data source {.val {id}} reads its data from a file, so a {.cls DataSet} cannot replace it.",
-    "i" = "Remove it first with {.fn removeObservedData}, or add the {.cls DataSet} under another {.arg id}."
+    "i" = "Remove it first with {.fn removeObservedDataSource}, or add the {.cls DataSet} under another {.arg id}."
   )
 }
 
@@ -2316,14 +2316,14 @@ messages$observedDataPersistFileCollision <- function(files) {
   cliBullets(
     "x" = "Saving a {.cls DataSet} added in this session would overwrite the data file of another source: {.file {files}}.",
     "i" = "The {.cls DataSet} would be written to {.file <id>.pkml} in the data folder, a file another source already reads.",
-    "i" = "Remove the {.cls DataSet}'s source with {.fn removeObservedData} and add it again under another {.arg id}."
+    "i" = "Remove the {.cls DataSet}'s source with {.fn removeObservedDataSource} and add it again under another {.arg id}."
   )
 }
 
 messages$observedDataAddFileCollision <- function(file, sourceIds) {
   cliBullets(
     "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}}.",
-    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedData}."
+    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource}."
   )
 }
 

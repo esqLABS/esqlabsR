@@ -983,8 +983,6 @@ print.PITask <- function(x, ...) {
       ))
       if (hasNonDefaultTransform) {
         # Each value is named by the data set it applies to.
-        # ospsuite.parameteridentification 2.3.0.9010 reads transformations
-        # only in this form; earlier versions also accept it.
         named <- \(value) stats::setNames(value, m$observedDataId)
         runtime$setDataTransformations(
           xOffsets = named(m$xOffset),
@@ -1193,7 +1191,7 @@ runPI <- function(
       "parameterIdentification",
       "scenarios",
       "outputPaths",
-      "observedData",
+      "observedDataSources",
       "crossReferences"
     ),
     opName = "runPI"

@@ -391,12 +391,12 @@ test_that("a scenario file whose id disagrees with its filename aborts", {
   )
 })
 
-test_that("an observedData file without a usable id aborts", {
+test_that("an observed-data source file without a usable id aborts", {
   project <- testProject()
   f <- file.path(
     project$info$projectDirPath,
     "definitions",
-    "observed-data",
+    "observed-data-sources",
     "cohort_b.json"
   )
   # No id, and an id that is a number instead of a string.
@@ -414,12 +414,16 @@ test_that("an observedData file without a usable id aborts", {
   }
 })
 
-# observedData is keyed like every other section: the stored id must agree with
-# the filename, or the next save files the declaration elsewhere and reconciles
-# the loaded file away.
-test_that("an observedData file whose id disagrees with its filename aborts", {
+# observedDataSources is keyed like every other section: the stored id must
+# agree with the filename, or the next save files the source elsewhere and
+# reconciles the loaded file away.
+test_that("an observed-data source file whose id disagrees with its filename aborts", {
   project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
+  dir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "observed-data-sources"
+  )
   f <- file.path(dir, "mismatch.json")
   jsonlite::write_json(
     list(type = "pkml", file = "obs.pkml", id = "elsewhere"),
@@ -559,16 +563,19 @@ test_that("a tree-loaded initialConditions id must match its filename stem", {
 # The observed-data id becomes a filename, so it is checked like every other
 # definition id: it must already be canonical. A hand-edited file whose id
 # matches its own name loads, and the save refuses it before writing anything.
-test_that("an observedData id that is not canonical cannot be saved", {
+test_that("an observed-data source id that is not canonical cannot be saved", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")
   jsonlite::write_json(
     list(id = "Laskin", type = "pkml", file = "laskin.pkml"),
-    file.path(defs, "observed-data", "Laskin.json"),
+    file.path(defs, "observed-data-sources", "Laskin.json"),
     auto_unbox = TRUE
   )
   project <- loadProject(project$info$projectFilePath)
-  addObservedData(project, entry = list(type = "pkml", file = "laskin_po.pkml"))
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "laskin_po.pkml")
+  )
   treeFiles <- function() {
     tools::md5sum(list.files(defs, recursive = TRUE, full.names = TRUE))
   }
