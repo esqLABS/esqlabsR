@@ -211,7 +211,10 @@ print.ObservedDataSource <- function(x, ...) {
 #' Load observed data declared in a Project
 #'
 #' @description
-#' Load [`ospsuite::DataSet`] objects from observed-data sources from a [Project][loadProject()]. See `Project$definitions$observedDataSources` for the list of defined data sources.
+#' Load the [`ospsuite::DataSet`] objects that the observed-data sources of a
+#' [Project][loadProject()] provide. See
+#' `Project$definitions$observedDataSources` for the list of defined data
+#' sources.
 #'
 #' A `programmatic` source whose `DataSet` is not in the R session is skipped,
 #' with a warning naming its id; see [addObservedDataSource()] and
@@ -1020,7 +1023,7 @@ removeObservedDataSource <- function(project, id) {
 
   missingIds <- setdiff(id, sectionIds)
   if (length(missingIds) > 0L) {
-    cli::cli_warn("observed-data source {.val {missingIds}} not found; no-op.")
+    cli::cli_warn("Observed-data source {.val {missingIds}} not found; no-op.")
   }
   removedIds <- intersect(id, sectionIds)
   if (length(removedIds) == 0L) {

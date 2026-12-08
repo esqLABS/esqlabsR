@@ -20,7 +20,10 @@ them, followed by the \code{DataSet}s added in this session with
 sources, or \code{sources} is \code{character(0)}.
 }
 \description{
-Load \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects from observed-data sources from a \link[=loadProject]{Project}. See \code{Project$definitions$observedDataSources} for the list of defined data sources.
+Load the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that the observed-data sources of a
+\link[=loadProject]{Project} provide. See
+\code{Project$definitions$observedDataSources} for the list of defined data
+sources.
 
 A \code{programmatic} source whose \code{DataSet} is not in the R session is skipped,
 with a warning naming its id; see \code{\link[=addObservedDataSource]{addObservedDataSource()}} and
