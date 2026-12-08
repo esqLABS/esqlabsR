@@ -851,6 +851,7 @@ addObservedDataSource <- function(
 #' vector of ids and removes them all at once; [saveProject()] then deletes
 #' their definition files.
 #'
+#' [createPlots()] or [runPI()] may fail if a referenced `DataSet` is removed.
 #'
 #' @param project A `Project` object.
 #' @param id Character vector of ids of data source definitions.
@@ -881,12 +882,22 @@ removeObservedDataSource <- function(project, id) {
   if (length(removedIds) == 0L) {
     return(invisible(self))
   }
-  # Warn once per removed id that is still referenced. A `dataCombined` names a
-  # data set, not a source, so each removed source's data-set names are learned
-  # before the removal takes its DataSet out of the session, and a file source
-  # is read only when some `dataCombined` refers to a data set at all.
-  references <- .dataCombinedDataSetReferences(self)
-  if (length(references) > 0L) {
+  # Warn once per removed id that is still used. A `dataCombined` observed entry
+  # and a PI output mapping name a data set, not a source, so each removed
+  # source's data-set names are learned before the removal takes its DataSet out
+  # of the session, and a file source is read only when some `dataCombined` or
+  # PI task uses a data set at all.
+  dcRefs <- .dataSetReferences(
+    self$definitions$dataCombined,
+    "observed",
+    "dataSet"
+  )
+  piRefs <- .dataSetReferences(
+    self$definitions$parameterIdentification,
+    "outputMappings",
+    "observedDataId"
+  )
+  if (length(dcRefs) > 0L || length(piRefs) > 0L) {
     for (removedId in removedIds) {
       .warnIfObservedDataReferenced(
         removedId,
@@ -895,7 +906,8 @@ removeObservedDataSource <- function(project, id) {
           private$.programmaticDataSets[[removedId]],
           self$paths$dataFolder
         ),
-        references
+        dcRefs,
+        piRefs
       )
     }
   }
@@ -911,48 +923,61 @@ removeObservedDataSource <- function(project, id) {
   invisible(self)
 }
 
-# Warn when a removed observed-data source is still referenced as a
-# `dataSet` by any `dataCombined` observed entry. Removal proceeds
-# anyway, leaving the dangling reference for createDataCombined() to
-# report when it builds that DataCombined, matching the .warnIfReferenced()
-# convention used by the other remove*() mutators.
+# Warn when a `dataCombined` observed entry or a PI output mapping still uses a
+# data set of a removed source. Removal proceeds anyway, leaving the reference
+# for createDataCombined() or runPI() to report, matching the
+# .warnIfReferenced() convention of the other remove*() mutators.
 #
-# A `dataSet` reference names a data set, not a source, so a `dataCombined` is
-# a holder when it names one of the source's data sets (`dataSetNames`), matched
-# exactly. `NULL` (the names could not be learned) warns about nothing.
-# `references` is `.dataCombinedDataSetReferences()` of the project.
+# `dcRefs` and `piRefs` are `.dataSetReferences()` of the project, matched
+# exactly against the source's `dataSetNames`, as createDataCombined() and
+# runPI() look a data set up by its name. A name that a remaining source also
+# provides is still reported: two sources providing one data-set name stop
+# every load. `NULL` names (the source could not be read) check nothing, so a
+# message says the uses were not checked.
 #
 # @keywords internal
 # @noRd
-.warnIfObservedDataReferenced <- function(id, dataSetNames, references) {
-  holders <- names(references)[vapply(
-    references,
-    \(refs) any(refs %in% dataSetNames),
-    logical(1)
-  )]
-  if (length(holders) > 0) {
-    cli::cli_warn(messages$observedDataStillReferenced(id, holders))
+.warnIfObservedDataReferenced <- function(id, dataSetNames, dcRefs, piRefs) {
+  if (is.null(dataSetNames)) {
+    cli::cli_inform(messages$observedDataRemovedNotChecked(id))
+    return(invisible(NULL))
+  }
+  dcUsed <- dcRefs %in% dataSetNames
+  if (any(dcUsed)) {
+    cli::cli_warn(messages$observedDataRemovedUsedByDataCombined(
+      id,
+      unique(unname(dcRefs[dcUsed])),
+      unique(names(dcRefs)[dcUsed])
+    ))
+  }
+  piUsed <- piRefs %in% dataSetNames
+  if (any(piUsed)) {
+    cli::cli_warn(messages$observedDataRemovedUsedByPITasks(
+      id,
+      unique(unname(piRefs[piUsed])),
+      unique(names(piRefs)[piUsed])
+    ))
   }
   invisible(NULL)
 }
 
-# The `dataSet` references of every `dataCombined` that has any, named by the
-# `dataCombined` id.
+# The data-set names that the definitions of one section reference, each named
+# by the id of the definition holding it. `listField` is the field listing a
+# definition's entries (a `dataCombined`'s `observed`, a PI task's
+# `outputMappings`), `refField` the entry field naming the data set.
 #
 # @keywords internal
 # @noRd
-.dataCombinedDataSetReferences <- function(project) {
-  dataCombined <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
-    list()
-  references <- lapply(dataCombined, function(dc) {
-    refs <- vapply(
-      dc$observed %||% list(),
-      function(e) as.character(e$dataSet %||% NA_character_),
-      character(1)
-    )
-    refs[!is.na(refs)]
-  })
-  references[lengths(references) > 0L]
+.dataSetReferences <- function(definitions, listField, refField) {
+  definitions <- .unwrapDefinitionList(definitions) %||% list()
+  refs <- character()
+  for (defId in names(definitions)) {
+    for (item in definitions[[defId]][[listField]] %||% list()) {
+      ref <- as.character(item[[refField]])
+      refs <- c(refs, stats::setNames(ref, rep(defId, length(ref))))
+    }
+  }
+  refs
 }
 
 # The names of the data sets an observed-data source provides, or `NULL` when
@@ -960,8 +985,9 @@ removeObservedDataSource <- function(project, id) {
 # gives its current name, whatever the entry's type: a source a failed save has
 # already rewritten as `pkml` still holds it. Otherwise a file source is read,
 # and one that cannot be read (a missing file, for example) gives `NULL`, as in
-# `.observedDataNamesForCrossReference()`. A `programmatic` entry without its
-# DataSet has no names to give.
+# `.observedDataNamesForCrossReference()`, while a file holding no data set gives
+# `character(0)`. A `programmatic` entry without its DataSet has no names to
+# give.
 #
 # @keywords internal
 # @noRd
