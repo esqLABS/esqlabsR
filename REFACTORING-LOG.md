@@ -571,3 +571,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 09:43: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1369)
 - 2026-12-08 09:44: The base branch's raised minimum ospsuite.parameteridentification version is merged in. (#1440)
 - 2026-12-08 09:44: The conflict markers the previous merge left in this log are removed. (#1440)
+- 2026-12-08 10:01: The base branch, which now holds the source-id work as one squashed commit, is merged in; nothing changes, since this branch already had that work. (#1369)
+- 2026-12-08 10:01: The base branch's record of the squashed source-id work is merged in; only this log changes. (#1440)
