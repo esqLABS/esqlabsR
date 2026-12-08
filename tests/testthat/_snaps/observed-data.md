@@ -1,3 +1,12 @@
+# an excel source without sheets names itself when a sheet does not fit
+
+    Code
+      cat(rlang::cnd_message(cnd, inherit = FALSE))
+    Output
+      Could not load observed-data source "aciclovir_notes.xlsx" from 'aciclovir_notes.xlsx'.
+      i The source lists no sheets, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.
+      i If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's sheets field.
+
 # loadObservedData errors when an entry has invalid type
 
     Code

@@ -842,7 +842,7 @@ removeObservedData <- function(project, id) {
   filePath
 }
 
-.loadObservedExcel <- function(entry, dataFolder) {
+.loadObservedExcel <- function(entry, dataFolder, call = rlang::caller_env()) {
   filePath <- .resolveDataPath(entry$file, dataFolder, "file")
   importerPath <- .resolveDataPath(
     entry$importerConfiguration,
@@ -856,10 +856,32 @@ removeObservedData <- function(project, id) {
   # configuration: with the configuration's own list cleared, a missing or empty
   # `sheets` makes ospsuite load every sheet of the workbook.
   importerConfig$sheets <- NULL
-  ospsuite::loadDataSetsFromExcel(
-    xlsFilePath = filePath,
-    importerConfigurationOrPath = importerConfig,
-    sheets = unlist(entry$sheets)
+  sheets <- unlist(entry$sheets)
+  loadSheets <- function() {
+    ospsuite::loadDataSetsFromExcel(
+      xlsFilePath = filePath,
+      importerConfigurationOrPath = importerConfig,
+      sheets = sheets
+    )
+  }
+  if (length(sheets) > 0L) {
+    return(loadSheets())
+  }
+  # Loading every sheet fails as a whole when one sheet does not fit the
+  # importer configuration, and the ospsuite error names neither the source nor
+  # the way out. Keep it as the cause: it names the sheet.
+  tryCatch(
+    loadSheets(),
+    error = function(e) {
+      cli::cli_abort(
+        messages$observedDataExcelAllSheetsNotLoaded(
+          .observedDataEntryIdOrNA(entry),
+          entry$file
+        ),
+        parent = e,
+        call = call
+      )
+    }
   )
 }
 

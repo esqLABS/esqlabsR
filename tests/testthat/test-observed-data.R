@@ -86,6 +86,43 @@ test_that("an excel source added without sheets loads every sheet", {
   expect_false(isAnyCriticalErrors(validateProject(project)))
 })
 
+test_that("an excel source without sheets names itself when a sheet does not fit", {
+  projectDir <- .copyTestProjectDir()
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  dataFolder <- project$paths$dataFolder
+  # The fixture workbook plus a sheet of study notes, which has none of the
+  # columns the importer configuration maps.
+  fixture <- file.path(dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  sheetNames <- readxl::excel_sheets(fixture)
+  workbook <- lapply(sheetNames, \(sheet) readxl::read_excel(fixture, sheet))
+  names(workbook) <- sheetNames
+  workbook$Notes <- data.frame(
+    Note = "Plasma concentrations digitized from Laskin et al. 1982, Figure 2"
+  )
+  writexl::write_xlsx(workbook, file.path(dataFolder, "aciclovir_notes.xlsx"))
+  removeObservedData(project, "Aciclovir_TimeValuesData.xlsx")
+  source <- list(
+    type = "excel",
+    file = "aciclovir_notes.xlsx",
+    importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+  )
+  addObservedData(project, source)
+
+  cnd <- expect_error(loadObservedData(project), class = "rlang_error")
+  expect_identical(rlang::call_name(cnd$call), "loadObservedData")
+  expect_snapshot(cat(rlang::cnd_message(cnd, inherit = FALSE)))
+  # The ospsuite error stays attached as the cause, since it names the sheet.
+  expect_match(conditionMessage(cnd$parent), "'Notes'")
+
+  # Listing the sheets, as the error suggests, leaves the notes out.
+  addObservedData(
+    project,
+    c(source, list(sheets = sheetNames)),
+    overwrite = TRUE
+  )
+  expect_identical(names(loadObservedData(project)), allFixtureSheetNames)
+})
+
 test_that("an excel definition file with an empty sheet list loads every sheet", {
   projectDir <- .copyTestProjectDir()
   definitionFile <- file.path(
