@@ -569,6 +569,87 @@
     Condition
       Warning:
       Observed-data source "ghost" not found; no-op.
+    Message
+      ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+
+# removeObservedDataSource warns about the DataCombined and PI task using a removed Excel source
+
+    Code
+      removeObservedDataSource(project, "aciclovir_timevaluesdata")
+    Condition
+      Warning:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 1 dataCombined entry:
+      * aciclovir_individual
+      i Update or remove this dataCombined entry.
+      Warning:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 1 parameter identification task:
+      * aciclovirsimple
+      i Update the output mappings of this task.
+
+# removeObservedDataSource names only the DataSets of a removed source that are still used
+
+    Code
+      removeObservedDataSource(project, "aciclovir_timevaluesdata")
+    Condition
+      Warning:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 1 parameter identification task:
+      * aciclovirsimple
+      i Update the output mappings of this task.
+
+# removeObservedDataSource warns about a PI task fitting an unsaved programmatic DataSet
+
+    Code
+      removeObservedDataSource(project, "aciclovir_plasma")
+    Condition
+      Warning:
+      DataSet "Aciclovir plasma" of removed observed-data source "aciclovir_plasma" is still referenced by 1 parameter identification task:
+      * aciclovirsimple
+      i Update the output mappings of this task.
+
+# removeObservedDataSource says it could not check a source whose file is missing
+
+    Code
+      removeObservedDataSource(project, "aciclovir_plasma")
+    Message
+      ! Could not read the data of removed observed-data source "aciclovir_plasma", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+
+# removeObservedDataSource reports each removed source of a batch in the order given
+
+    Code
+      removeObservedDataSource(project, ids)
+    Condition
+      Warning:
+      DataSet "Aciclovir plasma" of removed observed-data source "aciclovir_plasma" is still referenced by 1 dataCombined entry:
+      * aciclovir_plasma
+      i Update or remove this dataCombined entry.
+      Warning:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 1 parameter identification task:
+      * aciclovirsimple
+      i Update the output mappings of this task.
+    Message
+      ! Could not read the data of removed observed-data source "aciclovir_urine", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+
+# the removeObservedDataSource warnings agree in number with the DataSets they name
+
+    Code
+      cli::cli_warn(messages$observedDataRemovedUsedByDataCombined("cohorts.xlsx", c(
+        "Cohort A", "Cohort B"), c("dc_a", "dc_b")))
+    Condition
+      Warning:
+      DataSets "Cohort A" and "Cohort B" of removed observed-data source "cohorts.xlsx" are still referenced by 2 dataCombined entries:
+      * dc_a and dc_b
+      i Update or remove these dataCombined entries.
+    Code
+      cli::cli_warn(messages$observedDataRemovedUsedByPITasks("cohorts.xlsx", c(
+        "Cohort A", "Cohort B"), c("fit_a", "fit_b")))
+    Condition
+      Warning:
+      DataSets "Cohort A" and "Cohort B" of removed observed-data source "cohorts.xlsx" are still referenced by 2 parameter identification tasks:
+      * fit_a and fit_b
+      i Update the output mappings of these tasks.
 
 # removeObservedDataSource canonicalizes the id it is given
 
@@ -585,9 +666,9 @@
       removeObservedDataSource(reloaded, "pilot")
     Condition
       Warning:
-      Removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
+      DataSet "MyObs" of removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
       * dc1
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove this dataCombined entry.
 
 # only the source holding the named data set warns on removal
 
@@ -595,9 +676,9 @@
       removeObservedDataSource(project, "lab")
     Condition
       Warning:
-      Removed observed-data source "lab" is still referenced by 1 dataCombined entry:
+      DataSet "Cohort B" of removed observed-data source "lab" is still referenced by 1 dataCombined entry:
       * cohort_b_plot
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove this dataCombined entry.
 
 # removing an Excel source warns once about every dataCombined naming its data sets
 
@@ -605,9 +686,21 @@
       removeObservedDataSource(project, "aciclovir_timevaluesdata")
     Condition
       Warning:
-      Removed observed-data source "aciclovir_timevaluesdata" is still referenced by 2 dataCombined entries:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 2 dataCombined entries:
       * laskin_iv and laskin_iv_log
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove these dataCombined entries.
+      Warning:
+      DataSet "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" of removed observed-data source "aciclovir_timevaluesdata" is still referenced by 1 parameter identification task:
+      * aciclovirsimple
+      i Update the output mappings of this task.
+
+# a source that cannot be read is removed with a message that its uses were not checked
+
+    Code
+      removeObservedDataSource(project, "cohort_b")
+    Message
+      ! Could not read the data of removed observed-data source "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
 
 # a DataSet renamed after the add is matched by its current name
 
@@ -615,9 +708,9 @@
       removeObservedDataSource(project, "pilot")
     Condition
       Warning:
-      Removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
+      DataSet "Renamed" of removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
       * dc1
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove this dataCombined entry.
 
 # removing two referenced sources in one call warns once per source
 
@@ -625,13 +718,21 @@
       removeObservedDataSource(project, c("pilot", "main"))
     Condition
       Warning:
-      Removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
+      DataSet "MyObs" of removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
       * dc1
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove this dataCombined entry.
       Warning:
-      Removed observed-data source "main" is still referenced by 1 dataCombined entry:
+      DataSet "Main study" of removed observed-data source "main" is still referenced by 1 dataCombined entry:
       * dc2
-      i These dataCombined entries now have a dangling reference. Update or remove them.
+      i Update or remove this dataCombined entry.
+
+# a programmatic source without its DataSet is removed with a message that its uses were not checked
+
+    Code
+      removeObservedDataSource(project, "scratch_measurement")
+    Message
+      ! Could not read the data of removed observed-data source "scratch_measurement", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
+      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
 
 # an observed-data record without an id in a project file aborts the load
 

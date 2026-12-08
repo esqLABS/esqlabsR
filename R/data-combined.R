@@ -141,7 +141,7 @@ createDataCombined <- function(
 
   selectedSpecs <- allSpecs[intersect(names(allSpecs), dataCombined)]
   observedData <- project$loadObservedDataSets(
-    unlist(.dataCombinedDataSetReferences(selectedSpecs), use.names = FALSE)
+    unname(.dataSetReferences(selectedSpecs, "observed", "dataSet"))
   )
 
   # Capture this frame before the loop so a build-time abort attributes to

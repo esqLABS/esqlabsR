@@ -2049,6 +2049,152 @@ test_that("removeObservedDataSource warns and skips a not-found id in the batch"
   expect_length(project$definitions$observedDataSources, before - 1L)
 })
 
+# Removing a source used by a PI task ----
+
+# A dataCombined or a PI output mapping names a DataSet, not the source that
+# provides it. To find who still uses a removed source, the removal learns the
+# source's DataSet names (see also the dataCombined tests below).
+
+# A small measured plasma profile, named as a DataCombined or PI mapping would
+# reference it.
+plasmaDataSet <- function(name) {
+  dataSet <- ospsuite::DataSet$new(name = name)
+  dataSet$setValues(xValues = c(0.5, 1, 2), yValues = c(8.1, 5.4, 2.3))
+  dataSet
+}
+
+# Write the DataSet `name` to `<name>.pkml` in the data folder and declare it as
+# a pkml source, whose id comes from that file name (`"Aciclovir plasma"` gives
+# `aciclovir_plasma`).
+addPkmlSource <- function(project, name) {
+  ospsuite::saveDataSetToPKML(
+    plasmaDataSet(name),
+    file.path(project$paths$dataFolder, paste0(name, ".pkml"))
+  )
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = paste0(name, ".pkml"))
+  )
+  invisible(project)
+}
+
+# Whether a PI output mapping of `project` uses observed data. Without one the
+# reference check returns before reading the removed source, so a test that
+# relies on that read would pass without exercising it.
+usesObservedDataInPI <- function(project) {
+  refs <- .dataSetReferences(
+    project$definitions$parameterIdentification,
+    "outputMappings",
+    "observedDataId"
+  )
+  length(refs) > 0L
+}
+
+test_that("removeObservedDataSource warns about the DataCombined and PI task using a removed Excel source", {
+  # The example project plots and fits the only DataSet of its Excel source.
+  project <- exampleProject()
+  expect_snapshot(removeObservedDataSource(project, "aciclovir_timevaluesdata"))
+  expect_length(project$definitions$observedDataSources, 0L)
+})
+
+test_that("removeObservedDataSource names only the DataSets of a removed source that are still used", {
+  # Listing the workbook's second sheet gives the Excel source a second DataSet,
+  # which nothing uses: the test project's PI task fits only the first.
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml",
+      sheets = list("Laskin 1982.Group A", "<Study Id 1>")
+    ),
+    overwrite = TRUE
+  )
+  expect_length(getObservedDataNames(project), 2L)
+  expect_snapshot(removeObservedDataSource(project, "aciclovir_timevaluesdata"))
+})
+
+test_that("removeObservedDataSource warns about a PI task fitting an unsaved programmatic DataSet", {
+  project <- testProject()
+  plasma <- plasmaDataSet("Aciclovir plasma")
+  suppressMessages(addObservedDataSource(project, plasma))
+  addPIOutputMapping(
+    project,
+    task = "aciclovirsimple",
+    outputPath = "aciclovir_pvb",
+    observedData = "Aciclovir plasma",
+    scenarios = "testscenario"
+  )
+  expect_snapshot(removeObservedDataSource(project, "aciclovir_plasma"))
+  expect_false("Aciclovir plasma" %in% getObservedDataNames(project))
+})
+
+test_that("removeObservedDataSource does not warn when nothing uses the removed source", {
+  # The test project's PI task fits another DataSet, so the removal reads the
+  # PKML file and finds its DataSet unused.
+  project <- testProject()
+  expect_true(usesObservedDataInPI(project))
+  addPkmlSource(project, "Aciclovir plasma")
+  expect_no_warning(removeObservedDataSource(project, "aciclovir_plasma"))
+  expect_false(
+    "aciclovir_plasma" %in% names(project$definitions$observedDataSources)
+  )
+})
+
+test_that("removeObservedDataSource says it could not check a source whose file is missing", {
+  # The test project's PI task fits observed data, so the removal tries to read
+  # the file it can no longer find, removes the source anyway and says its uses
+  # were not checked.
+  project <- testProject()
+  expect_true(usesObservedDataInPI(project))
+  addPkmlSource(project, "Aciclovir plasma")
+  expect_true(
+    file.remove(file.path(project$paths$dataFolder, "Aciclovir plasma.pkml"))
+  )
+  expect_snapshot(removeObservedDataSource(project, "aciclovir_plasma"))
+  expect_false(
+    "aciclovir_plasma" %in% names(project$definitions$observedDataSources)
+  )
+})
+
+test_that("removeObservedDataSource reports each removed source of a batch in the order given", {
+  # The first PKML source feeds a DataCombined, the Excel source the test
+  # project's PI task, and the second PKML source has lost its file, so it is
+  # removed without a check and a message says so.
+  project <- testProject()
+  addPkmlSource(project, "Aciclovir plasma")
+  addDataCombined(
+    project,
+    id = "aciclovir_plasma",
+    observed = list(list(label = "Plasma", dataSet = "Aciclovir plasma"))
+  )
+  addPkmlSource(project, "Aciclovir urine")
+  expect_true(
+    file.remove(file.path(project$paths$dataFolder, "Aciclovir urine.pkml"))
+  )
+  ids <- c("aciclovir_plasma", "aciclovir_timevaluesdata", "aciclovir_urine")
+  expect_snapshot(removeObservedDataSource(project, ids))
+  expect_length(project$definitions$observedDataSources, 0L)
+})
+
+test_that("the removeObservedDataSource warnings agree in number with the DataSets they name", {
+  # Every fixture source provides a single DataSet, so the plural wording is
+  # checked on the catalog entries directly.
+  expect_snapshot({
+    cli::cli_warn(messages$observedDataRemovedUsedByDataCombined(
+      "cohorts.xlsx",
+      c("Cohort A", "Cohort B"),
+      c("dc_a", "dc_b")
+    ))
+    cli::cli_warn(messages$observedDataRemovedUsedByPITasks(
+      "cohorts.xlsx",
+      c("Cohort A", "Cohort B"),
+      c("fit_a", "fit_b")
+    ))
+  })
+})
+
 test_that("removeObservedDataSource canonicalizes the id it is given", {
   project <- testProject()
   state <- .projectSeam(project)
@@ -2149,7 +2295,7 @@ test_that("removing an Excel source warns once about every dataCombined naming i
   expect_snapshot(removeObservedDataSource(project, "aciclovir_timevaluesdata"))
 })
 
-test_that("a source that cannot be read is removed without a reference warning", {
+test_that("a source that cannot be read is removed with a message that its uses were not checked", {
   project <- testProject()
   addObservedDataSource(
     project,
@@ -2161,18 +2307,16 @@ test_that("a source that cannot be read is removed without a reference warning",
     observed = list(list(label = "Cohort B", dataSet = "Cohort B"))
   )
 
-  expect_no_warning(expect_no_error(removeObservedDataSource(
-    project,
-    "cohort_b"
-  )))
+  expect_snapshot(removeObservedDataSource(project, "cohort_b"))
   expect_identical(
     names(project$definitions$observedDataSources),
     "aciclovir_timevaluesdata"
   )
 })
 
-test_that("a removal reads no source when no dataCombined names a data set", {
-  project <- testProject()
+test_that("a removal reads no source when no dataCombined or PI task names a data set", {
+  # A new project has no dataCombined and no PI task.
+  project <- Project$new()
   addObservedDataSource(
     project,
     entry = list(type = "pkml", file = "cohort_b.pkml")
@@ -2212,7 +2356,7 @@ test_that("removing two referenced sources in one call warns once per source", {
   expect_snapshot(removeObservedDataSource(project, c("pilot", "main")))
 })
 
-test_that("a programmatic source without its DataSet gives no reference warning", {
+test_that("a programmatic source without its DataSet is removed with a message that its uses were not checked", {
   project <- testProject()
   dir <- file.path(
     project$info$projectDirPath,
@@ -2234,7 +2378,7 @@ test_that("a programmatic source without its DataSet gives no reference warning"
     )
   )
 
-  expect_no_warning(removeObservedDataSource(project, "scratch_measurement"))
+  expect_snapshot(removeObservedDataSource(project, "scratch_measurement"))
 })
 
 # Stored ids ----
