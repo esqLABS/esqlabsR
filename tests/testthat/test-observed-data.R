@@ -50,6 +50,118 @@ test_that("loadObservedData loads excel observed data from TestProject", {
   expect_true(all(vapply(result, inherits, logical(1), "DataSet")))
 })
 
+# Excel sources without a sheet list (#1371) ----
+
+# The test project's workbook holds two sheets the importer configuration can
+# read, while its declaration lists only the Laskin 1982 one. Without a sheet
+# list, the glucose sheet loads as well, ahead of it in workbook order.
+allFixtureSheetNames <- c(
+  "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_",
+  testObservedDataId
+)
+
+test_that("an excel source added without sheets loads every sheet", {
+  project <- testProject()
+  removeObservedDataSource(project, "aciclovir_timevaluesdata")
+
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    )
+  )
+
+  # Nothing is stored for the omitted field.
+  expect_equal(
+    unclass(project$definitions$observedDataSources[[1]]),
+    list(
+      id = "aciclovir_timevaluesdata",
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    )
+  )
+  expect_identical(names(loadObservedData(project)), allFixtureSheetNames)
+  expect_false(isAnyCriticalErrors(validateProject(project)))
+})
+
+test_that("an excel source without sheets names itself when a sheet does not fit", {
+  projectDir <- .copyTestProjectDir()
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  dataFolder <- project$paths$dataFolder
+  # The fixture workbook plus a sheet of study notes, which has none of the
+  # columns the importer configuration maps.
+  fixture <- file.path(dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  sheetNames <- readxl::excel_sheets(fixture)
+  workbook <- lapply(sheetNames, \(sheet) readxl::read_excel(fixture, sheet))
+  names(workbook) <- sheetNames
+  workbook$Notes <- data.frame(
+    Note = "Plasma concentrations digitized from Laskin et al. 1982, Figure 2"
+  )
+  writexl::write_xlsx(workbook, file.path(dataFolder, "aciclovir_notes.xlsx"))
+  removeObservedDataSource(project, "aciclovir_timevaluesdata")
+  source <- list(
+    type = "excel",
+    file = "aciclovir_notes.xlsx",
+    importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+  )
+  addObservedDataSource(project, source)
+
+  cnd <- expect_error(loadObservedData(project), class = "rlang_error")
+  expect_identical(rlang::call_name(cnd$call), "loadObservedData")
+  expect_snapshot(cat(rlang::cnd_message(cnd, inherit = FALSE)))
+  # The ospsuite error stays attached as the cause, since it names the sheet.
+  expect_match(conditionMessage(cnd$parent), "'Notes'")
+  # Reading only the names hits the same sheet, under the function called.
+  cnd <- expect_error(getObservedDataNames(project), class = "rlang_error")
+  expect_identical(rlang::call_name(cnd$call), "getObservedDataNames")
+
+  # Listing the sheets, as the error suggests, leaves the notes out.
+  addObservedDataSource(
+    project,
+    c(source, list(sheets = sheetNames)),
+    overwrite = TRUE
+  )
+  expect_identical(names(loadObservedData(project)), allFixtureSheetNames)
+})
+
+test_that("an excel definition file with an empty sheet list loads every sheet", {
+  projectDir <- .copyTestProjectDir()
+  definitionFile <- file.path(
+    projectDir,
+    "definitions",
+    "observed-data-sources",
+    "aciclovir_timevaluesdata.json"
+  )
+  definition <- jsonlite::read_json(definitionFile)
+  definition$sheets <- list()
+  jsonlite::write_json(definition, definitionFile, auto_unbox = TRUE)
+
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  expect_identical(names(loadObservedData(project)), allFixtureSheetNames)
+})
+
+test_that("an excel source with a non-character sheet name fails to load", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml",
+      sheets = list(2)
+    ),
+    overwrite = TRUE
+  )
+  # The error comes from ospsuite, which names the top-level call of the
+  # session rather than `loadObservedData()`, so a snapshot would differ
+  # between test runners.
+  expect_error(loadObservedData(project), "character")
+})
+
 test_that("loadObservedData errors when an entry has invalid type", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
@@ -384,8 +496,7 @@ test_that("addObservedDataSource appends a valid config entry", {
 })
 
 test_that("addObservedDataSource rejects an under-specified config entry, naming every gap at once", {
-  # An Excel source needs three fields; reporting one per attempt made a bare
-  # `list(type = "excel")` take three calls to complete (#1213).
+  # An Excel source needs two fields; both are named in one error (#1213).
   project <- testProject()
   expect_snapshot(
     error = TRUE,
@@ -2461,6 +2572,21 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
 test_that("print.ObservedDataSource renders the source", {
   project <- testProject()
   withr::local_options(cli.unicode = FALSE)
+  local_reproducible_output()
+  expect_snapshot(print(project$definitions$observedDataSources[[1]]))
+})
+
+test_that("print.ObservedDataSource says an excel source without sheets loads all sheets", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    ),
+    overwrite = TRUE
+  )
   local_reproducible_output()
   expect_snapshot(print(project$definitions$observedDataSources[[1]]))
 })
