@@ -59,23 +59,22 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
     error = TRUE,
     transform = .redactTmpDir
   )
-  expect_snapshot(
-    convertProjectToV6(file.path(projectDir, "Data")),
-    error = TRUE,
-    transform = .redactTmpDir
+  # Not snapshots: the chained `readxl` error spells the path differently on
+  # each platform.
+  # On Windows, `readxl` warns that it cannot open a folder before it fails.
+  expect_error(
+    suppressWarnings(convertProjectToV6(file.path(projectDir, "Data"))),
+    "cannot be read as an Excel workbook"
   )
-  expect_snapshot(
+  expect_error(
     convertProjectToV6(
       file.path(projectDir, "Data", "esqlabs_dataImporter_configuration.xml")
     ),
-    error = TRUE,
-    transform = .redactTmpDir
+    "cannot be read as an Excel workbook"
   )
 
   # A file named like a workbook that is none.
   writeLines("not a workbook", file.path(projectDir, "Broken.xlsx"))
-  # Not a snapshot: the chained `readxl` error spells the path differently on
-  # each platform.
   expect_error(
     convertProjectToV6(file.path(projectDir, "Broken.xlsx")),
     "cannot be read as an Excel workbook"

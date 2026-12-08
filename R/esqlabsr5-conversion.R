@@ -19,14 +19,6 @@
   cliBullets("x" = "{.arg {argument}} must not be {.code NA}.")
 }
 
-.esqlabsR5Messages$notExcelFile <- function(path) {
-  cliBullets(
-    "x" = "{.file {path}} is not an Excel file. {.fn convertProjectToV6} \\
-    reads the {.file ProjectConfiguration.xlsx} workbook of an esqlabsR 5 \\
-    project."
-  )
-}
-
 .esqlabsR5Messages$unreadableWorkbook <- function(path) {
   cliBullets(
     "x" = "{.file {path}} cannot be read as an Excel workbook."
@@ -512,12 +504,6 @@ convertProjectToV6 <- function(
   rlang::local_error_call(.call)
   if (!file.exists(projectConfigPath)) {
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
-  }
-  if (
-    !fs::is_file(projectConfigPath) ||
-      is.na(readxl::excel_format(projectConfigPath))
-  ) {
-    cli::cli_abort(.esqlabsR5Messages$notExcelFile(projectConfigPath))
   }
   properties <- tryCatch(
     readExcel(projectConfigPath),

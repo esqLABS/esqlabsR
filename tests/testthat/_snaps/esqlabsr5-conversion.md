@@ -22,23 +22,6 @@
 ---
 
     Code
-      convertProjectToV6(file.path(projectDir, "Data"))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' is not an Excel file. `convertProjectToV6()` reads the 'ProjectConfiguration.xlsx' workbook of an esqlabsR 5 project.
-
----
-
-    Code
-      convertProjectToV6(file.path(projectDir, "Data",
-        "esqlabs_dataImporter_configuration.xml"))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' is not an Excel file. `convertProjectToV6()` reads the 'ProjectConfiguration.xlsx' workbook of an esqlabsR 5 project.
-
----
-
-    Code
       convertProjectToV6(file.path(projectDir, "Data",
         "TestProject_TimeValuesData.xlsx"))
     Condition
