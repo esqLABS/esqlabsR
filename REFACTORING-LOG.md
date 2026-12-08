@@ -593,3 +593,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 10:38: The base branch's optional Excel sheets are merged in under the observedDataSources names. (#1369)
 - 2026-12-08 10:55: The base branch's optional Excel sheets are merged in. (#1440)
 - 2026-12-08 10:58: getObservedDataNames() names itself, not an internal helper, when an Excel source without sheets has a sheet that does not fit. (#1440)
+- 2026-12-08 12:06: The loadObservedData() help says it loads the DataSets that a project's observed-data sources provide, in a plainer sentence. (#1369)
+- 2026-12-08 12:07: The removeObservedDataSource() warning for an id that is not found starts with a capital letter, like the other observed-data source messages, and a snapshot records its wording. (#1369)
+- 2026-12-08 12:08: The base branch's plainer loadObservedData() help and capitalized not-found warning are merged in. (#1440)
