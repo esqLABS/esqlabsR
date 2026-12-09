@@ -929,6 +929,11 @@ Project <- R6::R6Class(
           get = function() private$.resolveWorkingFolder(name),
           set = function(value) {
             private$.filePathsData[[name]]$value <- value
+            # Observed-data file paths resolve against the data folder, so the
+            # data-set names read from them are no longer known.
+            if (identical(name, "dataFolder")) {
+              private$.observedDataNamesCache <- NULL
+            }
             private$.invalidateContainer()
           }
         )
@@ -1449,7 +1454,6 @@ Project <- R6::R6Class(
       # with `addObservedDataSource(project, <DataSet>)`, and the observed-data
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
-      unlink(unlist(private$.pendingObservedData))
       private$.pendingObservedData <- list()
       private$.observedDataNamesCache <- NULL
       # Same for a session-injected `Population`.

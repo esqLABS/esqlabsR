@@ -326,8 +326,9 @@ saveProject <- function(project) {
   # Write the data file of each DataSet added with `addObservedDataSource()`
   # and not saved yet, next to its target. Its entry is a `pkml` source already,
   # so the section does not change. The files move into place only after the
-  # tree is written (below); a save that aborts deletes them, so no data file
-  # changes and the DataSets stay pending.
+  # tree is written (below). A save that aborts before that deletes them, so no
+  # data file changes and the DataSets stay pending; a move that fails after the
+  # tree write leaves the ids not moved yet pending, and the next save retries.
   writtenObservedData <- .writePendingObservedData(self, private)
   committed <- FALSE
   on.exit(
@@ -356,7 +357,7 @@ saveProject <- function(project) {
 
   # The tree write succeeded: move the data files into place, so the written
   # DataSets are read from their files from now on.
-  .commitPendingObservedData(private, writtenObservedData)
+  .commitPendingObservedData(private, writtenObservedData, call = .call)
   committed <- TRUE
   # Same for the frozen populations, now file-backed.
   for (id in persistedPopulations) {

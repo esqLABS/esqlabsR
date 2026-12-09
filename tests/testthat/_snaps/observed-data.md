@@ -226,6 +226,47 @@
       x Cannot add the <DataSet> as observed-data source "nofolderset": dataFolder is not declared in `filePaths`.
       i Saving the project writes the <DataSet> to 'nofolderset.pkml' in the data folder. Declare dataFolder, then add the <DataSet> again.
 
+# saveProject refuses a folder in place of a DataSet's data file
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Cannot write the data of observed-data source "trial" to '<dataFolder>/trial.pkml'.
+      i Check that the data folder can be written to, then save again. The <DataSet> stays in the project until a save succeeds.
+
+# a pending DataSet whose temporary copy is gone says so
+
+    Code
+      loadObservedData(project, "trial")
+    Condition
+      Error in `loadObservedData()`:
+      x The unsaved data of observed-data source "trial" is gone.
+      i The project kept it in a temporary file, which was deleted. Add the <DataSet> again with `addObservedDataSource()` and `overwrite = TRUE`, then save the project.
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x The unsaved data of observed-data source "trial" is gone.
+      i The project kept it in a temporary file, which was deleted. Add the <DataSet> again with `addObservedDataSource()` and `overwrite = TRUE`, then save the project.
+
+# print(project) counts the unsaved observed-data sources
+
+    Code
+      print(project$definitions)
+    Output
+      
+      -- Definitions -----------------------------------------------------------------
+        * Scenarios: 4
+        * Individuals: 1
+        * Populations: 1
+        * Parameter Sets: 4
+        * Initial Conditions: 1
+        * Applications: 1
+        * Output Paths: 2
+        * Observed Data Sources: 2 (1 unsaved)
+        * Parameter Identification: 1
+
 # addObservedDataSource rejects a duplicate declared id
 
     Code

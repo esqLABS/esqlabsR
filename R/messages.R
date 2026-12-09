@@ -2270,6 +2270,13 @@ messages$observedDataAddNoDataFolder <- function(id) {
   )
 }
 
+messages$observedDataStagedCopyMissing <- function(id) {
+  cliBullets(
+    "x" = "The unsaved data of observed-data source {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls DataSet} again with {.fn addObservedDataSource} and {.code overwrite = TRUE}, then save the project."
+  )
+}
+
 messages$observedDataPersistWriteFailed <- function(id, file) {
   cliBullets(
     "x" = "Cannot write the data of observed-data source {.val {id}} to {.file {file}}.",

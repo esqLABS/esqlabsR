@@ -1222,6 +1222,77 @@ test_that("a save that aborts mid-tree-write keeps the DataSet pending", {
   expect_length(state$.pendingObservedData, 0L)
 })
 
+test_that("saveProject refuses a folder in place of a DataSet's data file", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  dir.create(file.path(project$paths$dataFolder, "trial.pkml"))
+
+  expect_snapshot(
+    error = TRUE,
+    saveProject(project),
+    transform = \(x) sub("'.*trial.pkml'", "'<dataFolder>/trial.pkml'", x)
+  )
+  expect_named(state$.pendingObservedData, "trial")
+  expect_length(
+    list.files(file.path(project$paths$dataFolder, "trial.pkml")),
+    0L
+  )
+})
+
+test_that("a pending DataSet whose temporary copy is gone says so", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  unlink(state$.pendingObservedData[["trial"]])
+
+  expect_snapshot(error = TRUE, {
+    loadObservedData(project, "trial")
+    saveProject(project)
+  })
+})
+
+test_that("print(project) counts the unsaved observed-data sources", {
+  project <- testProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+
+  expect_snapshot(print(project$definitions))
+})
+
+test_that("a DataSet cannot replace a source whose file differs only in case", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "Trial.pkml"),
+    id = "trial"
+  )
+
+  expect_error(
+    addObservedDataSource(
+      project,
+      ospsuite::DataSet$new(name = "Trial A"),
+      id = "trial",
+      overwrite = TRUE
+    ),
+    "cannot replace it"
+  )
+})
+
+test_that("changing the data folder clears the data-set names", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  getObservedDataNames(project)
+  project$paths$dataFolder <- "OtherData"
+
+  expect_null(state$.observedDataNamesCache)
+})
+
 test_that("a failed save leaves the data file of a saved DataSet unchanged", {
   project <- testProject()
   trial <- ospsuite::DataSet$new(name = "Trial A")

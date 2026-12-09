@@ -92,6 +92,23 @@ print.ObservedDataSource <- function(x, ...) {
   path
 }
 
+# The staged copy of a pending source is a temporary file, which the operating
+# system can delete when the R session stays open for days. Say so, instead of
+# a file error from ospsuite.
+#
+# @keywords internal
+# @noRd
+.assertStagedCopyExists <- function(
+  id,
+  stagedPath,
+  call = rlang::caller_env()
+) {
+  if (!file.exists(stagedPath)) {
+    cli::cli_abort(messages$observedDataStagedCopyMissing(id), call = call)
+  }
+  invisible(TRUE)
+}
+
 # Load one source: a pending source from its staged file, any other from the
 # file its entry declares. Errors are attributed to `call`.
 #
@@ -104,6 +121,7 @@ print.ObservedDataSource <- function(x, ...) {
   call = rlang::caller_env()
 ) {
   if (!is.null(stagedPath)) {
+    .assertStagedCopyExists(entry$id, stagedPath, call = call)
     ds <- ospsuite::loadDataSetFromPKML(filePath = stagedPath)
     return(stats::setNames(list(ds), ds$name))
   }
@@ -444,12 +462,12 @@ getObservedDataNames <- function(project) {
 #' `overwrite = TRUE`. This works before and after you save. Until you save,
 #' `print(project)` counts the `DataSet` as unsaved.
 #'
-#' With `overwrite = TRUE`, a `DataSet` can replace a source that a `DataSet`
-#' was added to, saved or not: a `pkml` source that reads `<id>.pkml`. It can
-#' also replace a `programmatic` source left in the project's files by an
-#' earlier version. It cannot replace another file source, because that file
-#' would stay in the data folder, no longer read. A list can replace any source; a `DataSet` that
-#' was not saved yet is then dropped. To replace a file source with a
+#' With `overwrite = TRUE`, a `DataSet` can replace another `DataSet` you
+#' added, saved or not: a `pkml` source that reads `<id>.pkml`. It can also
+#' replace a source of the old type `programmatic`, which is not valid any
+#' more. It cannot replace another file source, because that file would stay
+#' in the data folder, no longer read. A list can replace any source; a
+#' `DataSet` that was not saved yet is then dropped. To replace a file source with a
 #' `DataSet`, remove the source with [removeObservedDataSource()] first.
 #'
 #' @param project A `Project` object.
@@ -722,11 +740,13 @@ addObservedDataSource <- function(
   if (!identical(entry$type, "pkml") || !.isNonEmptyString(entry$file)) {
     return(FALSE)
   }
-  resolved <- .observedDataResolvedFiles(
-    c(entry$file, paste0(id, ".pkml")),
-    dataFolder
+  # Compared with case, unlike the collision checks: where names differing only
+  # in case are two files, the save would leave the source's file unread.
+  absRoot <- as.character(fs::path_abs(dataFolder))
+  identical(
+    .absoluteAgainstRoot(entry$file, absRoot),
+    .absoluteAgainstRoot(paste0(id, ".pkml"), absRoot)
   )
-  identical(resolved[[1]], resolved[[2]])
 }
 
 # The id a source added with `addObservedDataSource()` is filed under. An id the
@@ -1193,6 +1213,18 @@ removeObservedDataSource <- function(project, id) {
   }
   for (i in seq_along(pendingIds)) {
     targetFile <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    .assertStagedCopyExists(
+      pendingIds[[i]],
+      private$.pendingObservedData[[pendingIds[[i]]]]
+    )
+    # A folder with the name of the data file cannot be replaced by the file.
+    if (dir.exists(targetFile)) {
+      unlink(written$temporaryFiles)
+      cli::cli_abort(messages$observedDataPersistWriteFailed(
+        pendingIds[[i]],
+        targetFile
+      ))
+    }
     temporaryFile <- tempfile(
       pattern = paste0(".", pendingIds[[i]], "-"),
       tmpdir = dirname(targetFile),
@@ -1219,24 +1251,33 @@ removeObservedDataSource <- function(project, id) {
 # Second half: move each temporary file of `.writePendingObservedData()` over
 # its target and drop the staged copy, so the source reads its file from now
 # on. Called once the tree is written. A move within one folder replaces the
-# target in one step; where it fails, the file is copied instead. Saved data
-# reads the same from the file as from the staged copy, so the names cache
-# stays valid.
+# target in one step; where it fails, the file is copied instead. The staged
+# copy is dropped only when the target is a file. Saved data reads the same
+# from the file as from the staged copy, so the names cache stays valid. Errors
+# are attributed to `call`.
 #
 # @keywords internal
 # @noRd
-.commitPendingObservedData <- function(private, written) {
+.commitPendingObservedData <- function(
+  private,
+  written,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
   for (i in seq_along(written$ids)) {
-    moved <- file.rename(written$temporaryFiles[[i]], written$targetFiles[[i]])
-    if (!isTRUE(moved)) {
-      moved <- file.copy(
+    target <- written$targetFiles[[i]]
+    moved <- !dir.exists(target) &&
+      isTRUE(suppressWarnings(file.rename(written$temporaryFiles[[i]], target)))
+    if (!moved && !dir.exists(target)) {
+      moved <- isTRUE(file.copy(
         written$temporaryFiles[[i]],
-        written$targetFiles[[i]],
+        target,
         overwrite = TRUE
-      )
-      unlink(written$temporaryFiles[[i]])
+      ))
     }
-    if (!isTRUE(moved)) {
+    unlink(written$temporaryFiles[[i]])
+    moved <- moved && file.exists(target) && !dir.exists(target)
+    if (!moved) {
       cli::cli_abort(messages$observedDataPersistWriteFailed(
         written$ids[[i]],
         written$targetFiles[[i]]
