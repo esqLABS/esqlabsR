@@ -68,6 +68,22 @@ testProject <- function(envir = parent.frame()) {
   loadProject(file.path(.copyTestProjectDir(envir), "Project.json"))
 }
 
+#' An empty project in a temporary folder.
+#'
+#' Its `Project.json` holds only the schema version, so the project has no
+#' definitions, no working folders and no Excel files. The folder is removed
+#' when the calling test ends.
+localEmptyProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  projectFile <- file.path(projectDir, "Project.json")
+  jsonlite::write_json(
+    list(schemaVersion = "2.0"),
+    projectFile,
+    auto_unbox = TRUE
+  )
+  Project$new(projectFile)
+}
+
 #' Pin the print and precision options a numeric snapshot depends on.
 #'
 #' A snapshot of tabular output formats differently under another `digits` or
@@ -696,7 +712,13 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
 # through the internal `.setSection()` seam the authoring methods use
 # (this is test setup standing in for an authoring call, not end-user code).
 .fakeProject <- function(...) {
-  project <- Project$new()
+  project <- Project$new(
+    sections = .parseProjectSections(
+      list(schemaVersion = "2.0"),
+      jsonPath = NULL,
+      projectDirPath = NULL
+    )
+  )
   # `schemaVersion` / `esqlabsRVersion` are read-only on the object surface
   # (managed by the load/save machinery, not by users), so seed the backing
   # fields through the private seam the load machinery uses, standing in for a

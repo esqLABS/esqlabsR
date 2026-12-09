@@ -1,3 +1,12 @@
+# Project$new() without a project file aborts
+
+    Code
+      Project$new()
+    Condition
+      Error in `initialize()`:
+      ! `Project$new()` needs the path to a project file or folder.
+      i Create a project folder with `initProject()` and load it with `loadProject()`.
+
 # Project$print() renders the example project through ospPrint*
 
     Code
@@ -49,6 +58,8 @@
     Message
       [unsaved changes]
     Output
+        * Schema Version: 2.0
+        * JSON File: Project.json
       
       -- Paths (relative to the project folder) --------------------------------------
         * Definitions Folder: definitions
@@ -62,6 +73,8 @@
       print(project)
     Output
       <Project>
+        * Schema Version: 2.0
+        * JSON File: Project.json
       
       -- Paths (relative to the project folder) --------------------------------------
         * Definitions Folder: definitions

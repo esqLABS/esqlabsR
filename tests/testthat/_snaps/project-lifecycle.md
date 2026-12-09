@@ -35,15 +35,6 @@
     Message
       Project is already up to date; nothing to save.
 
-# saveProject() on an unbound in-memory project aborts
-
-    Code
-      saveProject(project)
-    Condition
-      Error in `saveProject()`:
-      ! This project does not have a project folder on disk yet, so it cannot be saved.
-      i Create a project folder with `initProject()` and load it with `loadProject()`.
-
 # initProject() rejects a name that is not a single string
 
     Code

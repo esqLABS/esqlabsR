@@ -298,7 +298,7 @@
 #' without `defaultSolverSettings`.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
-#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects ccreated with v5 esqlabsR). Defaults to `"Project.xlsx"`.
+#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
 #'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
@@ -1476,15 +1476,15 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' Reports both sync axes of an explicit-save project:
 #'   - memory vs. tree: whether there are unsaved in-memory edits, driven by
-#'     the project's internal dirty bit (`NA` for an unbound in-memory project);
+#'     the project's internal dirty bit;
 #'   - memory vs. Excel: whether a configured `Project.xlsx` side-car is a stale
 #'     export of the current project, reusing the `.compareJsonToExcel()`
 #'     comparison (`NA` when there is no side-car or it cannot be read).
 #'
 #' @param project A `Project` object.
 #' @param silent Logical. If `TRUE`, suppresses the printed report.
-#' @returns Invisibly a named list with `tree_in_sync` (logical, or `NA` for an
-#'   unbound in-memory project), `excel_in_sync` (logical, or `NA` when there
+#' @returns Invisibly a named list with `tree_in_sync` (logical),
+#'   `excel_in_sync` (logical, or `NA` when there
 #'   is no Excel side-car to compare against, or when it cannot be
 #'   read/compared) and `details` (per-axis differences, empty when both axes
 #'   are in sync). When not `silent`, both axes are reported and a comparison
@@ -1494,22 +1494,15 @@ projectStatus <- function(project, silent = FALSE) {
 .projectSyncStatus <- function(project, silent = FALSE) {
   result <- list(tree_in_sync = NA, excel_in_sync = NA, details = list())
 
-  # Axis 1: memory vs. tree. The dirty bit is the divergence signal; an unbound
-  # in-memory project has no tree, reported as `NA`.
+  # Axis 1: memory vs. tree. The dirty bit is the divergence signal.
   jsonPath <- project$info$projectFilePath
-  if (is.null(jsonPath)) {
-    result$tree_in_sync <- NA
-  } else {
-    result$tree_in_sync <- !project$isModified()
-    if (!result$tree_in_sync) {
-      result$details$tree <- "unsaved in-memory edits"
-    }
+  result$tree_in_sync <- !project$isModified()
+  if (!result$tree_in_sync) {
+    result$details$tree <- "unsaved in-memory edits"
   }
 
   if (!silent) {
-    if (is.na(result$tree_in_sync)) {
-      cli::cli_alert_info(messages$syncNoTree())
-    } else if (isTRUE(result$tree_in_sync)) {
+    if (result$tree_in_sync) {
       cli::cli_alert_success(messages$syncTreeClean())
     } else {
       cli::cli_alert_warning(messages$syncTreeDirty())
@@ -1517,7 +1510,7 @@ projectStatus <- function(project, silent = FALSE) {
   }
 
   # Axis 2: memory vs. Excel side-car.
-  if (is.null(jsonPath) || !file.exists(jsonPath)) {
+  if (!file.exists(jsonPath)) {
     if (!silent) {
       cli::cli_alert_info(messages$syncNoExcel())
     }

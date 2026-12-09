@@ -289,9 +289,7 @@ loadProject <- function(path = ".") {
 #'   [projectStatus()] to check whether project files on disk, the Excel files,
 #'   and your R session are in sync.
 #'
-#' @param project A `Project` loaded from disk with [loadProject()]. A
-#'   project created directly with `Project$new()` has no folder on disk to
-#'   save to; create a project folder first with [initProject()].
+#' @param project A `Project` loaded from disk with [loadProject()].
 #'
 #' @returns Invisibly, the `project`.
 #' @export
@@ -317,9 +315,6 @@ saveProject <- function(project) {
 # @noRd
 .saveProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  if (is.null(self$info$projectFilePath)) {
-    cli::cli_abort(messages$saveProjectNoTree())
-  }
 
   # The dirty bit is the memory-vs-tree divergence signal. A clean save is a
   # reassuring, idempotent no-op, never an error.

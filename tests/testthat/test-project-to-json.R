@@ -87,7 +87,7 @@ test_that(".projectToJson() splits the container path fields into filePaths and 
 # as `null`, which reads as metadata someone emptied. An upgraded project used to
 # carry `"name": null` and `"description": null`.
 test_that(".projectToJson() omits the excel block and the unset metadata for a from-scratch project", {
-  project <- Project$new()
+  project <- localEmptyProject()
   tree <- .projectToJson(project)
 
   expect_false("excel" %in% names(tree))
@@ -285,7 +285,7 @@ test_that("round-trip preserves NULL fields", {
 
 test_that("an empty Project saves a file that loadProject can reload", {
   out <- withr::local_tempfile(fileext = ".json")
-  .saveProjectJson(Project$new(), out)
+  .saveProjectJson(localEmptyProject(), out)
 
   raw <- jsonlite::fromJSON(out, simplifyVector = FALSE)
   expect_identical(raw$schemaVersion, "2.0")

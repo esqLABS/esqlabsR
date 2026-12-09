@@ -665,3 +665,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-08 20:34: The base branch's merge of v6, which removes files the package does not use, is merged in, along with its NEWS bullet. (#1439)
 - 2026-12-08 21:03: The base branch's change that lets test coverage count the project validators is merged in; nothing else changes. (#1440)
 - 2026-12-08 21:03: The base branch's change that lets test coverage count the project validators is merged in; nothing else changes. (#1439)
+- 2026-12-09 12:35: `Project$new()` needs a project file or folder, so a project always lives on disk; the save-time check and the `NA` status for a project with no folder are gone, and a typo in the `importProjectFromExcel()` docs is fixed. (#1399)
+- 2026-12-09 14:17: Merged v6 after #1402 was squash-merged; kept this branch's side of every conflict and took only the change v6 added on top of the base branch, that `Project$new()` needs a project file or folder. (#1440)
+- 2026-12-09 14:33: The base branch's merge of v6, which holds the squash-merged #1402 and makes `Project$new()` need a project file or folder, is merged in; only that change and this log come in. (#1439)

@@ -2307,7 +2307,7 @@ test_that("a source that cannot be read is removed with a message that its uses 
 
 test_that("a removal reads no source when no dataCombined or PI task names a data set", {
   # A new project has no dataCombined and no PI task.
-  project <- Project$new()
+  project <- localEmptyProject()
   addObservedDataSource(
     project,
     entry = list(type = "pkml", file = "cohort_b.pkml")
