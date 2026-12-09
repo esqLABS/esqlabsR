@@ -1323,11 +1323,23 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(self, sections = sections)
+      results <- .runProjectValidation(
+        self,
+        sections = sections,
+        sessionSourceIds = private$.getProgrammaticSourceIds()
+      )
       if (isAnyCriticalErrors(results)) {
         .abortValidationErrors(results, opName)
       }
       invisible(NULL)
+    },
+
+    # The ids of the observed-data sources whose `DataSet`s were added in this
+    # session with `addObservedDataSource()` and not yet saved. Validation
+    # receives them from here, because the `DataSet`s are not part of the
+    # project's definitions.
+    .getProgrammaticSourceIds = function() {
+      names(private$.programmaticDataSets) %||% character()
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the
