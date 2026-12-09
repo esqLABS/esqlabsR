@@ -2231,14 +2231,6 @@ messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
   )
 }
 
-messages$observedDataProgrammaticUnresolved <- function(ids) {
-  cliBullets(
-    "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
-    "i" = "A source of type {.code programmatic} is a {.cls DataSet} added in R. Its data exists only in the R session that added it, until {.fn saveProject} saves it to a PKML file. This R session does not have it.",
-    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedDataSource}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
-  )
-}
-
 messages$observedDataEntryNotDataSetOrList <- function() {
   ospsuite.utils::cliFormat(
     "An observed-data source must be a {.cls DataSet} or a configuration list"
@@ -2258,13 +2250,6 @@ messages$observedDataEntryMissingType <- function() {
   )
 }
 
-messages$observedDataNotReplaceableByEntry <- function(id) {
-  cliBullets(
-    "Observed-data source with id {.val {id}} stands for a {.cls DataSet} added in this session, so it cannot be overwritten with a configuration entry.",
-    "i" = "Remove it first with {.fn removeObservedDataSource}, then add the configuration entry."
-  )
-}
-
 messages$observedDataDataFolderNotDeclared <- function(file) {
   ospsuite.utils::cliFormat(
     "{.field dataFolder} is not declared in {.code filePaths}; cannot resolve {.path {file}}."
@@ -2278,6 +2263,27 @@ messages$observedDataPersistNoDataFolder <- function(id) {
   )
 }
 
+messages$observedDataAddNoDataFolder <- function(id) {
+  cliBullets(
+    "x" = "Cannot add the {.cls DataSet} as observed-data source {.val {id}}: {.field dataFolder} is not declared in {.code filePaths}.",
+    "i" = "Saving the project writes the {.cls DataSet} to {.file {id}.pkml} in the data folder. Declare {.field dataFolder}, then add the {.cls DataSet} again."
+  )
+}
+
+messages$observedDataStagedCopyMissing <- function(id) {
+  cliBullets(
+    "x" = "The unsaved data of observed-data source {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls DataSet} again with {.fn addObservedDataSource} and {.code overwrite = TRUE}, then save the project."
+  )
+}
+
+messages$observedDataPersistWriteFailed <- function(id, file) {
+  cliBullets(
+    "x" = "Cannot write the data of observed-data source {.val {id}} to {.file {file}}.",
+    "i" = "Check that the data folder can be written to, then save again. The {.cls DataSet} stays in the project until a save succeeds."
+  )
+}
+
 messages$observedDataSetNameExists <- function(name) {
   cliBullets(
     "x" = "Another observed-data source already provides a data set named {.val {name}}.",
@@ -2287,7 +2293,8 @@ messages$observedDataSetNameExists <- function(name) {
 
 messages$observedDataNotReplaceableByDataSet <- function(id) {
   cliBullets(
-    "x" = "The observed-data source {.val {id}} reads its data from a file, so a {.cls DataSet} cannot replace it.",
+    "x" = "The observed-data source {.val {id}} reads its data from a file that saving a {.cls DataSet} would not replace, so a {.cls DataSet} cannot replace it.",
+    "i" = "A {.cls DataSet} can replace only a source that a {.cls DataSet} was added to.",
     "i" = "Remove it first with {.fn removeObservedDataSource}, or add the {.cls DataSet} under another {.arg id}."
   )
 }
@@ -2311,6 +2318,13 @@ messages$observedDataPersistFileCollision <- function(files) {
     "x" = "Saving a {.cls DataSet} added in this session would overwrite the data file of another source: {.file {files}}.",
     "i" = "The {.cls DataSet} would be written to {.file <id>.pkml} in the data folder, a file another source already reads.",
     "i" = "Remove the {.cls DataSet}'s source with {.fn removeObservedDataSource} and add it again under another {.arg id}."
+  )
+}
+
+messages$observedDataEntryFileCollision <- function(file, sourceIds) {
+  cliBullets(
+    "x" = "Saving the project writes the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} to {.file {file}}, the file this entry reads.",
+    "i" = "Use another file, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource}."
   )
 }
 

@@ -253,7 +253,11 @@ validateProject <- function(project) {
 # @noRd
 .validateProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  results <- .runProjectValidation(self, sections = NULL)
+  results <- .runProjectValidation(
+    self,
+    sections = NULL,
+    pendingIds = private$.getPendingObservedDataIds()
+  )
 
   if (!isAnyCriticalErrors(results)) {
     private$.markValidated()
@@ -383,16 +387,24 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold.
+#' sections hold. `observedDataSources` also receives the ids of the pending
+#' observed-data sources, which only a caller with the project's private state
+#' can read; without them, a pending source gets a "File Not Found" warning.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
+#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
+#'   added with `addObservedDataSource()` and not saved yet.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
 #' @noRd
-.runProjectValidation <- function(project, sections = NULL) {
+.runProjectValidation <- function(
+  project,
+  sections = NULL,
+  pendingIds = character()
+) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
     sections <- known
@@ -407,6 +419,10 @@ validationSummary <- function(validationResults) {
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
+    if (section == "observedDataSources") {
+      results[[section]] <- adapter(project, pendingIds)
+      next
+    }
     results[[section]] <- adapter(project)
   }
 

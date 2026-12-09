@@ -965,7 +965,7 @@ setPopulation <- function(project, id, ...) {
 # Returns the character vector of persisted ids; the caller drops these from the
 # runtime store only after the whole save commits, so an abort partway through
 # the tree write leaves the injected population recoverable (worst case is an
-# orphan CSV file, never lost data). Mirrors `.persistProgrammaticObservedData`.
+# orphan CSV file, never lost data).
 #
 # Its own errors are attributed to `call`, so a save that aborts here reads as
 # `Error in saveProject()`.
