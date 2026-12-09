@@ -26,3 +26,4 @@ _\.new\.png$
 ^\.git$
 ^CLAUDE\.md$
 ^\.gitattributes$
+^\.githooks$

@@ -29,6 +29,16 @@ esqlabsR builds on the Open Systems Pharmacology ecosystem. When unsure about an
 - Use explicit `package::function()` for functions from other packages, also for `ospsuite` and `ospsuite.utils` functions that `NAMESPACE` imports (`ospsuite.utils::validateIsOfType()`, not `validateIsOfType()`). Never use `library()` or `require()` in package code. In tests, call esqlabsR's own functions directly, without a namespace prefix.
 - Use vectorized operations for simple vector math. For complex operations, prefer explicit `for` loops over `apply()`/`purrr::map()`.
 
+## Code formatting
+
+R code is formatted with [air](https://posit-dev.github.io/air/), with the settings in `air.toml`. A pre-commit hook in `.githooks/` stops a commit whose staged `.R` files are not formatted. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+A worktree can have its own `core.hooksPath` that overrides this setting; Claude Code worktrees do. If `git config --get core.hooksPath` does not print `.githooks`, run `git config --worktree core.hooksPath .githooks` in that worktree.
+
 ## Testing
 
 - Test whole structures in one assertion: `expect_equal(result, expected)` over multiple partial checks.
