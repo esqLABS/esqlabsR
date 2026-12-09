@@ -60,7 +60,7 @@
   # carries Excel-bridge fields (an Excel side-car exists); a from-scratch JSON
   # project omits it. The `name` / `description` metadata, `definitionsFolder`,
   # and `defaultSolverSettings` are emitted only when set, so an empty
-  # `Project$new()` still serializes a minimal, round-trippable file.
+  # project still serializes a minimal, round-trippable file.
   #
   # `containerOnly` serializes none of the tree-owned sections: each is emitted
   # in its canonical empty shape (the same shape an empty project would yield),
@@ -92,7 +92,7 @@
       # project was read from: `schemaVersion` is the format this serializer
       # produces, and `esqlabsRVersion` the package version producing it. So a
       # project authored under an earlier version reports the version that last
-      # wrote it, and an empty `Project$new()` serializes a file `loadProject()`
+      # wrote it, and an empty project serializes a file `loadProject()`
       # accepts. This mirrors the Excel bridge in project-excel.R, the other
       # writer of these two fields.
       schemaVersion = "2.0",

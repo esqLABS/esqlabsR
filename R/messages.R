@@ -280,9 +280,9 @@ messages$invalidInitProjectName <- function() {
   ospsuite.utils::cliFormat("{.arg name} must be a single non-NA string.")
 }
 
-messages$saveProjectNoTree <- function() {
+messages$projectFilePathRequired <- function() {
   cliBullets(
-    "This project does not have a project folder on disk yet, so it cannot be saved.",
+    "{.code Project$new()} needs the path to a project file or folder.",
     "i" = "Create a project folder with {.fn initProject} and load it with {.fn loadProject}."
   )
 }
@@ -1130,12 +1130,6 @@ messages$syncTreeDirty <- function() {
 messages$syncTreeClean <- function() {
   cli::format_inline(
     "No unsaved changes: the project matches the files on disk."
-  )
-}
-
-messages$syncNoTree <- function() {
-  cli::format_inline(
-    "This project does not have a project folder on disk; there is nothing to compare."
   )
 }
 

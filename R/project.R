@@ -231,9 +231,8 @@ Project <- R6::R6Class(
     },
 
     #' @field status Read-only sync report as a structured list:
-    #'   `tree_in_sync` (`FALSE` when the project carries unsaved changes,
-    #'   `NA` for a project that exists only in the R session, without a
-    #'   folder on disk), `excel_in_sync` (`TRUE`/`FALSE`, or `NA` when the
+    #'   `tree_in_sync` (`FALSE` when the project carries unsaved changes),
+    #'   `excel_in_sync` (`TRUE`/`FALSE`, or `NA` when the
     #'   project has no Excel file or it cannot be read), and `details` (the
     #'   differences, empty when everything is in sync). The same information
     #'   [projectStatus()] prints. Read-only; assignment aborts.
@@ -245,8 +244,9 @@ Project <- R6::R6Class(
     }
   ),
   public = list(
-    #' @description Construct a `Project` from a JSON file path, or create an
-    #'   empty in-memory project when called with no arguments.
+    #' @description Construct a `Project` from a JSON file path. A project
+    #'   always lives in a folder on disk: to start a new one, create the folder
+    #'   with [initProject()] and open it with [loadProject()].
     #'
     #' @param projectFilePath A string representing the path to the project
     #'   JSON file, or to the folder holding it (see [loadProject()] for how a
@@ -256,7 +256,7 @@ Project <- R6::R6Class(
     #'   bridge parses a container it built in memory and needs the resulting
     #'   object without a folder on disk; `projectFilePath` is ignored when this
     #'   is given.
-    initialize = function(projectFilePath = character(), sections = NULL) {
+    initialize = function(projectFilePath, sections = NULL) {
       private$.validatedSinceMutation <- FALSE
       # Committing a parsed section list is the load path's own step, so it is
       # reached by handing the list to the constructor rather than by a caller
@@ -265,9 +265,8 @@ Project <- R6::R6Class(
         private$.applyLoadedSections(sections)
         return(invisible(self))
       }
-      if (is.character(projectFilePath) && length(projectFilePath) == 0L) {
-        private$.projectDirPath <- NULL
-        return(invisible(self))
+      if (missing(projectFilePath)) {
+        cli::cli_abort(messages$projectFilePathRequired())
       }
       # A bad `projectFilePath` is a property of this call, not of a file
       # (none has been touched yet), so it aborts here, attributed to this
