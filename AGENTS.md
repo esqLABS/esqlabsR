@@ -39,6 +39,8 @@ git config core.hooksPath .githooks
 
 A worktree can have its own `core.hooksPath` that overrides this setting; Claude Code worktrees do. If `git config --get core.hooksPath` does not print `.githooks`, run `git config --worktree core.hooksPath .githooks` in that worktree.
 
+Claude Code has no format-on-save, so `.claude/settings.json` runs `.claude/hooks/air-format.sh` after each file edit. The hook formats the edited `.R` file with air, so Claude's commits pass the pre-commit check. It needs `jq` and `air` on `PATH` and does nothing without them.
+
 ## Testing
 
 - Test whole structures in one assertion: `expect_equal(result, expected)` over multiple partial checks.
