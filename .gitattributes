@@ -13,3 +13,7 @@ vignettes/presentations/*.html linguist-generated
 
 # Third-party Quarto extension
 vignettes/presentations/_extensions/** linguist-vendored
+
+# Every PR appends to this log. Keep the lines from both sides in local merges
+# and rebases. GitHub does not use merge drivers.
+REFACTORING-LOG.md merge=union

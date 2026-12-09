@@ -53,6 +53,8 @@ revdep/data.sqlite
 tests/testthat/Rplots.pdf
 # {shinytest2}: Ignore new debug snapshots for `$expect_values()`
 *_.new.png
+# testthat: files written when a snapshot test fails
+tests/testthat/_snaps/**/*.new.*
 .vscode
 *.code-workspace
 docs
