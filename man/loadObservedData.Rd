@@ -24,10 +24,6 @@ Load the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that the obse
 \link[=loadProject]{Project} provide. See
 \code{Project$definitions$observedDataSources} for the list of defined data
 sources.
-
-A \code{programmatic} source whose \code{DataSet} is not in the R session is skipped,
-with a warning naming its id; see \code{\link[=addObservedDataSource]{addObservedDataSource()}} and
-\code{vignette("how-to-use-observed-data")} for the source types.
 }
 \examples{
 \dontrun{

@@ -2231,14 +2231,6 @@ messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
   )
 }
 
-messages$observedDataProgrammaticUnresolved <- function(ids) {
-  cliBullets(
-    "!" = "{cli::qty(ids)}No data found for observed-data source{?s} {.val {ids}}, so {?it is/they are} skipped.",
-    "i" = "A source of type {.code programmatic} is a {.cls DataSet} added in R. Its data exists only in the R session that added it, until {.fn saveProject} saves it to a PKML file. This R session does not have it.",
-    "i" = "{cli::qty(ids)}Add the {.cls DataSet}{?/s} again with {.fn addObservedDataSource}, then save the project with {.fn saveProject} to keep {?its/their} data in a PKML file."
-  )
-}
-
 messages$observedDataEntryNotDataSetOrList <- function() {
   ospsuite.utils::cliFormat(
     "An observed-data source must be a {.cls DataSet} or a configuration list"

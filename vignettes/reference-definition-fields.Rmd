@@ -228,11 +228,11 @@ Required fields by `type`:
 | --- | --- | --- |
 | `excel` | `file`, `importerConfiguration` | Sheets of a workbook through an OSPS data-importer configuration. |
 | `pkml` | `file` | A `DataSet` saved to a PKML file. |
-| `programmatic` | none | A `DataSet` built in the session. |
+| `programmatic` | none | A `DataSet` added in the R session. A definition file cannot declare it. |
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
-| `type` | **yes** | one of the three above | Critical error. |
+| `type` | **yes** | `excel` or `pkml` | Critical error. |
 | `file` | per type | string | Critical error for `excel`, `pkml`. Relative to the project's data folder. |
 | `importerConfiguration` | `excel` only | string | Critical error for an `excel` source. |
 | `sheets` | no (`excel` only) | character vector | Left out or empty, every sheet of the workbook is loaded. Each sheet must then fit the importer configuration: a sheet that does not makes the load fail, so list the sheets to import instead. Sheets listed in the importer configuration file are not used. |

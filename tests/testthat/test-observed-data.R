@@ -184,60 +184,14 @@ test_that("loadObservedData errors when an entry has invalid type", {
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-test_that("loadObservedData warns on orphan programmatic sentinels (no in-memory DataSet)", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedDataSources = list(list(id = "x", type = "programmatic"))
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-  # A reloaded project sees the sentinel entry but has no in-memory DataSet to
-  # back it (DataSets do not survive a JSON round-trip). loadObservedData warns
-  # that the source has no data and returns an empty result;
-  # addObservedDataSource is the supported path for re-attaching the runtime DataSet.
-  # The warning fires once per session, so it is caught once here and its text
-  # is recorded below; the checks before the snapshot also run on CRAN, where
-  # snapshots are skipped.
-  warning <- expect_warning(
-    result <- loadObservedData(project),
-    "No data found for observed-data source"
-  )
-  expect_length(result, 0L)
-  expect_snapshot(writeLines(conditionMessage(warning)))
-})
+test_that("a DataSet added in the session passes validation", {
+  project <- testProject()
+  scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
+  addObservedDataSource(project, entry = scratch)
 
-test_that("loadObservedData gives one plural warning for several sources with no data", {
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedDataSources = list(
-        list(id = "pilot", type = "programmatic"),
-        list(id = "trial", type = "programmatic")
-      )
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
+  expect_false(
+    validateProject(project)$observedDataSources$hasCriticalErrors()
   )
-  project <- loadProject(tmp)
-
-  # The checks before the snapshot also run on CRAN, where snapshots are skipped.
-  warnings <- capture_warnings(result <- loadObservedData(project))
-  expect_length(warnings, 1L)
-  expect_length(result, 0L)
-  expect_snapshot(writeLines(warnings))
 })
 
 test_that("loadObservedData errors when excel entry is missing required fields", {
@@ -973,56 +927,6 @@ test_that("loadObservedData of selected sources leaves the data-set names alone"
   expect_identical(getObservedDataNames(project), allNames)
 })
 
-# A project read from a project file that declares a `programmatic` source for
-# each of `ids`. The file holds no data for them, so this R session has no
-# DataSet for any of them, as after opening a project whose definition file was
-# written by hand.
-.projectWithLostSources <- function(ids, envir = parent.frame()) {
-  projectFile <- withr::local_tempfile(fileext = ".json", .local_envir = envir)
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedDataSources = lapply(ids, \(id) {
-        list(id = id, type = "programmatic")
-      })
-    ),
-    projectFile,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  loadProject(projectFile)
-}
-
-test_that("loadObservedData warns only about a selected programmatic source with no data", {
-  project <- .projectWithLostSources("lost_cohort")
-  addObservedDataSource(project, entry = digitizedPlasmaDataSet())
-
-  expect_no_warning(
-    result <- loadObservedData(project, sources = "digitized_plasma")
-  )
-  expect_equal(
-    ospsuite::dataSetToDataFrame(result),
-    ospsuite::dataSetToDataFrame(digitizedPlasmaDataSet())
-  )
-
-  expect_snapshot(result <- loadObservedData(project, sources = "lost_cohort"))
-  expect_identical(result, list())
-})
-
-test_that("a warning about selected sources leaves the warning of a full load", {
-  project <- .projectWithLostSources(c("lost_cohort_a", "lost_cohort_b"))
-
-  # The selected load names only the source it selects. The full load, as
-  # createDataCombined() runs it, still names every source with no data.
-  expect_snapshot({
-    selected <- loadObservedData(project, sources = "lost_cohort_a")
-    full <- loadObservedData(project)
-  })
-})
-
 # Listing the data-set names of selected sources ----
 
 test_that("getObservedDataNames lists the names loadObservedData returns for the same sources", {
@@ -1170,18 +1074,34 @@ test_that("getObservedDataNames canonicalizes a source id as loadObservedData do
   )
 })
 
-test_that("getObservedDataNames warns only about a selected programmatic source with no data", {
-  project <- .projectWithLostSources("lost_cohort")
+test_that("getObservedDataNames aborts on a programmatic source in the project file, as loadObservedData does", {
+  # A project file that declares a `programmatic` source, as only a file
+  # written by hand can.
+  projectFile <- withr::local_tempfile(fileext = ".json")
+  jsonlite::write_json(
+    list(
+      schemaVersion = "2.0",
+      filePaths = list(dataFolder = "."),
+      outputPaths = structure(list(), names = character(0)),
+      scenarios = list(),
+      observedDataSources = list(list(id = "lost_cohort", type = "programmatic"))
+    ),
+    projectFile,
+    auto_unbox = TRUE,
+    null = "null"
+  )
+  project <- loadProject(projectFile)
   addObservedDataSource(project, entry = digitizedPlasmaDataSet())
 
-  expect_no_warning(
-    dataSetNames <- getObservedDataNames(project, sources = "digitized_plasma")
+  # The DataSet added in this session is listed; the declaration is not read.
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma"
   )
-  expect_identical(dataSetNames, "Digitized plasma")
-  expect_snapshot(
-    dataSetNames <- getObservedDataNames(project, sources = "lost_cohort")
-  )
-  expect_identical(dataSetNames, character(0))
+  expect_snapshot(error = TRUE, {
+    getObservedDataNames(project, sources = "lost_cohort")
+    loadObservedData(project, sources = "lost_cohort")
+  })
 })
 
 test_that("the data-set names of a source are read from its file once", {
@@ -2345,7 +2265,7 @@ test_that("an inline project file stores observed data as an array of records wi
 })
 
 test_that("a DataSet replaces a programmatic source with no data only with overwrite", {
-  # A source with no data, as a project file written before saving leaves it.
+  # A programmatic source declared in a definition file, which holds no data.
   project <- testProject()
   dir <- file.path(
     project$info$projectDirPath,

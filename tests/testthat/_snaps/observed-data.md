@@ -14,27 +14,7 @@
     Condition
       Error in `loadObservedData()`:
       x Invalid type "invalid_type" in an observed-data source.
-      i Must be one of: "excel", "pkml", or "programmatic".
-
-# loadObservedData warns on orphan programmatic sentinels (no in-memory DataSet)
-
-    Code
-      writeLines(conditionMessage(warning))
-    Output
-      ! No data found for observed-data source "x", so it is skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
-      This warning is displayed once per session.
-
-# loadObservedData gives one plural warning for several sources with no data
-
-    Code
-      writeLines(warnings)
-    Output
-      ! No data found for observed-data sources "pilot" and "trial", so they are skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet>s again with `addObservedDataSource()`, then save the project with `saveProject()` to keep their data in a PKML file.
-      This warning is displayed once per session.
+      i Must be one of: "excel" or "pkml".
 
 # loadObservedData errors when excel entry is missing required fields
 
@@ -234,36 +214,6 @@
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
-# loadObservedData warns only about a selected programmatic source with no data
-
-    Code
-      result <- loadObservedData(project, sources = "lost_cohort")
-    Condition
-      Warning:
-      ! No data found for observed-data source "lost_cohort", so it is skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
-      This warning is displayed once per session.
-
-# a warning about selected sources leaves the warning of a full load
-
-    Code
-      selected <- loadObservedData(project, sources = "lost_cohort_a")
-    Condition
-      Warning:
-      ! No data found for observed-data source "lost_cohort_a", so it is skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
-      This warning is displayed once per session.
-    Code
-      full <- loadObservedData(project)
-    Condition
-      Warning:
-      ! No data found for observed-data sources "lost_cohort_a" and "lost_cohort_b", so they are skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet>s again with `addObservedDataSource()`, then save the project with `saveProject()` to keep their data in a PKML file.
-      This warning is displayed once per session.
-
 # getObservedDataNames aborts on a named source that cannot be read
 
     Code
@@ -329,16 +279,20 @@
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
-# getObservedDataNames warns only about a selected programmatic source with no data
+# getObservedDataNames aborts on a programmatic source in the project file, as loadObservedData does
 
     Code
-      dataSetNames <- getObservedDataNames(project, sources = "lost_cohort")
+      getObservedDataNames(project, sources = "lost_cohort")
     Condition
-      Warning:
-      ! No data found for observed-data source "lost_cohort", so it is skipped.
-      i A source of type `programmatic` is a <DataSet> added in R. Its data exists only in the R session that added it, until `saveProject()` saves it to a PKML file. This R session does not have it.
-      i Add the <DataSet> again with `addObservedDataSource()`, then save the project with `saveProject()` to keep its data in a PKML file.
-      This warning is displayed once per session.
+      Error in `getObservedDataNames()`:
+      x Invalid type "programmatic" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
+    Code
+      loadObservedData(project, sources = "lost_cohort")
+    Condition
+      Error in `loadObservedData()`:
+      x Invalid type "programmatic" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
 
 # names found by separate calls still abort on a name two sources provide
 
