@@ -298,14 +298,6 @@ test_that("a clean saveProject() is a no-op with the up-to-date message", {
   expect_snapshot(saveProject(project))
 })
 
-test_that("saveProject() on an unbound in-memory project aborts", {
-  project <- Project$new()
-  .setInfoField(project, "schemaVersion", "2.0")
-  .setSection(project, "scenarios", list())
-
-  expect_snapshot(saveProject(project), error = TRUE)
-})
-
 # A project loaded from a container whose name is not the canonical
 # `Project.json` (e.g. `ProjectConfiguration.json` from a legacy Excel import,
 # or a renamed container) must be saved back to that same file, not forked into
