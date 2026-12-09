@@ -11,9 +11,5 @@
 # Rendered from vignettes/presentations/_introduction-to-esqlabsR.qmd
 vignettes/presentations/*.html linguist-generated
 
-# vdiffr plot snapshots. The .md snapshots stay visible: they show changes to
-# printed output and messages that a reviewer must read.
-tests/testthat/_snaps/**/*.svg linguist-generated
-
 # Third-party Quarto extension
 vignettes/presentations/_extensions/** linguist-vendored
