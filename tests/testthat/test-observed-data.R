@@ -1174,9 +1174,9 @@ test_that("a DataSet whose name is not a safe file name is saved under a safe id
   )
 })
 
-# Make one loaded scenario serializer-hostile and save: the save writes the PKML
-# file of each pending DataSet, then aborts in the tree write. Returns the
-# scenario id and its valid record, so a test can repair it.
+# Make one loaded scenario serializer-hostile and save: the save aborts in the
+# tree write, after it has copied each pending DataSet next to its data file.
+# Returns the scenario id and its valid record, so a test can repair it.
 .saveAbortingAfterPersist <- function(project, id) {
   scenarios <- .getSection(project, "scenarios")
   hostileId <- names(scenarios)[[1]]
@@ -1187,9 +1187,12 @@ test_that("a DataSet whose name is not a safe file name is saved under a safe id
   scenarios[[hostileId]] <- hostile
   .setSection(project, "scenarios", scenarios)
 
+  before <- list.files(project$paths$dataFolder, all.files = TRUE)
   expect_error(saveProject(project), "steadyStateTimeUnit")
-  expect_true(
-    file.exists(file.path(project$paths$dataFolder, paste0(id, ".pkml")))
+  # The abort leaves the data folder as it was.
+  expect_identical(
+    list.files(project$paths$dataFolder, all.files = TRUE),
+    before
   )
   list(id = hostileId, valid = original)
 }
@@ -1217,6 +1220,31 @@ test_that("a save that aborts mid-tree-write keeps the DataSet pending", {
   .setSection(project, "scenarios", scenarios)
   saveProject(project)
   expect_length(state$.pendingObservedData, 0L)
+})
+
+test_that("a failed save leaves the data file of a saved DataSet unchanged", {
+  project <- testProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  saveProject(project)
+  trial$setValues(xValues = c(0, 1), yValues = c(5, 6))
+  addObservedDataSource(project, trial, id = "trial", overwrite = TRUE)
+
+  .saveAbortingAfterPersist(project, "trial")
+
+  expect_equal(
+    ospsuite::loadDataSetFromPKML(
+      file.path(project$paths$dataFolder, "trial.pkml")
+    )$yValues,
+    c(1, 2),
+    tolerance = 1e-6
+  )
+  expect_equal(
+    loadObservedData(project, "trial")[["Trial A"]]$yValues,
+    c(5, 6),
+    tolerance = 1e-6
+  )
 })
 
 test_that("removeObservedDataSource drops a DataSet still pending after a failed save", {

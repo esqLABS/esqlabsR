@@ -324,10 +324,16 @@ saveProject <- function(project) {
   }
 
   # Write the data file of each DataSet added with `addObservedDataSource()`
-  # and not saved yet. Its entry is a `pkml` source already, so the section does
-  # not change. The written ids keep their staged copies until the whole save
-  # commits (below), so a save that aborts leaves them pending.
+  # and not saved yet, next to its target. Its entry is a `pkml` source already,
+  # so the section does not change. The files move into place only after the
+  # tree is written (below); a save that aborts deletes them, so no data file
+  # changes and the DataSets stay pending.
   writtenObservedData <- .writePendingObservedData(self, private)
+  committed <- FALSE
+  on.exit(
+    if (!committed) unlink(writtenObservedData$temporaryFiles),
+    add = TRUE
+  )
 
   # Same for a session-injected `Population`: freeze it to `<id>.csv` under the
   # populations folder and rewrite its sentinel to a `csv` source, so it survives
@@ -348,12 +354,10 @@ saveProject <- function(project) {
     containerPath = self$info$projectFilePath
   )
 
-  # The tree write succeeded, so the written DataSets are now read from their
-  # files; drop their staged copies.
-  for (id in writtenObservedData) {
-    unlink(private$.pendingObservedData[[id]])
-    private$.pendingObservedData[[id]] <- NULL
-  }
+  # The tree write succeeded: move the data files into place, so the written
+  # DataSets are read from their files from now on.
+  .commitPendingObservedData(private, writtenObservedData)
+  committed <- TRUE
   # Same for the frozen populations, now file-backed.
   for (id in persistedPopulations) {
     private$.programmaticPopulations[[id]] <- NULL

@@ -1128,14 +1128,16 @@ removeObservedDataSource <- function(project, id) {
   )
 }
 
-# Write the data file of every pending source: copy its staged PKML file to the
-# file its entry names, `<dataFolder>/<id>.pkml`. Called from the save path
-# before the tree is written. The section does not change: a pending source is
-# a `pkml` source from the add on.
+# First half of writing the data file of every pending source: copy its staged
+# PKML file to a temporary file next to the file its entry names,
+# `<dataFolder>/<id>.pkml`. Called from the save path before the tree is
+# written. No data file changes here: a source saved earlier still reads its
+# old data if the save aborts later. `.commitPendingObservedData()` moves the
+# temporary files into place once the tree is written. The section does not
+# change: a pending source is a `pkml` source from the add on.
 #
-# Returns the ids written; the caller drops their staged copies only after the
-# whole save commits, so a save that aborts leaves them pending and a second
-# save writes them again.
+# Returns a list of the pending `ids`, their `temporaryFiles` and their
+# `targetFiles`; the caller deletes the temporary files if the save aborts.
 #
 # Its errors are attributed to `call`, so a save that aborts here reads as
 # `Error in saveProject()`.
@@ -1153,8 +1155,13 @@ removeObservedDataSource <- function(project, id) {
     names(observedData) %||% character(),
     names(private$.pendingObservedData)
   )
+  written <- list(
+    ids = character(0),
+    temporaryFiles = character(0),
+    targetFiles = character(0)
+  )
   if (length(pendingIds) == 0L) {
-    return(character(0))
+    return(written)
   }
   dataFolder <- self$paths$dataFolder
   if (is.null(dataFolder)) {
@@ -1185,20 +1192,58 @@ removeObservedDataSource <- function(project, id) {
     dir.create(dataFolder, recursive = TRUE, showWarnings = FALSE)
   }
   for (i in seq_along(pendingIds)) {
-    filePath <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    targetFile <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    temporaryFile <- tempfile(
+      pattern = paste0(".", pendingIds[[i]], "-"),
+      tmpdir = dirname(targetFile),
+      fileext = ".pkml.tmp"
+    )
     copied <- file.copy(
       private$.pendingObservedData[[pendingIds[[i]]]],
-      filePath,
-      overwrite = TRUE
+      temporaryFile
     )
     if (!isTRUE(copied)) {
+      unlink(c(written$temporaryFiles, temporaryFile))
       cli::cli_abort(messages$observedDataPersistWriteFailed(
         pendingIds[[i]],
-        filePath
+        targetFile
       ))
     }
+    written$ids <- c(written$ids, pendingIds[[i]])
+    written$temporaryFiles <- c(written$temporaryFiles, temporaryFile)
+    written$targetFiles <- c(written$targetFiles, targetFile)
   }
-  # Saved data reads the same from the file as from the staged copy, so the
-  # names cache stays valid.
-  pendingIds
+  written
+}
+
+# Second half: move each temporary file of `.writePendingObservedData()` over
+# its target and drop the staged copy, so the source reads its file from now
+# on. Called once the tree is written. A move within one folder replaces the
+# target in one step; where it fails, the file is copied instead. Saved data
+# reads the same from the file as from the staged copy, so the names cache
+# stays valid.
+#
+# @keywords internal
+# @noRd
+.commitPendingObservedData <- function(private, written) {
+  for (i in seq_along(written$ids)) {
+    moved <- file.rename(written$temporaryFiles[[i]], written$targetFiles[[i]])
+    if (!isTRUE(moved)) {
+      moved <- file.copy(
+        written$temporaryFiles[[i]],
+        written$targetFiles[[i]],
+        overwrite = TRUE
+      )
+      unlink(written$temporaryFiles[[i]])
+    }
+    if (!isTRUE(moved)) {
+      cli::cli_abort(messages$observedDataPersistWriteFailed(
+        written$ids[[i]],
+        written$targetFiles[[i]]
+      ))
+    }
+    unlink(private$.pendingObservedData[[written$ids[[i]]]])
+    private$.pendingObservedData[[written$ids[[i]]]] <- NULL
+  }
+  invisible(NULL)
 }
