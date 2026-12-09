@@ -31,15 +31,7 @@ esqlabsR builds on the Open Systems Pharmacology ecosystem. When unsure about an
 
 ## Code formatting
 
-R code is formatted with [air](https://posit-dev.github.io/air/), with the settings in `air.toml`. A pre-commit hook in `.githooks/` stops a commit whose staged `.R` files are not formatted. Enable it once per clone:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-A worktree can have its own `core.hooksPath` that overrides this setting; Claude Code worktrees do. If `git config --get core.hooksPath` does not print `.githooks`, run `git config --worktree core.hooksPath .githooks` in that worktree.
-
-Claude Code has no format-on-save, so `.claude/settings.json` runs `.claude/hooks/air-format.sh` after each file edit. The hook formats the edited `.R` file with air, so Claude's commits pass the pre-commit check. It needs `jq` and `air` on `PATH` and does nothing without them.
+R code is formatted with [air](https://posit-dev.github.io/air/), with the settings in `air.toml`. A pre-commit hook in `.githooks/` checks staged `.R` files and must be enabled once per clone; a Claude Code hook in `.claude/settings.json` formats each `.R` file that Claude edits. `.github/CONTRIBUTING.md` explains the setup.
 
 ## Testing
 
