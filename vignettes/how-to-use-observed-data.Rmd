@@ -23,7 +23,7 @@ Comparing a simulation against measured data is what turns a model run into a di
 
 It assumes you already know what a Project is and how to load one (see `vignette("how-to-set-up-a-project")`). To pair observed data with simulated curves in a figure, see `vignette("how-to-plot-results")`.
 
-A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. `vignette("about-the-plotting-model")` explains why, and `vignette("reference-definition-fields")` lists the required fields per source type.
+A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data-sources/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. `vignette("about-the-plotting-model")` explains why, and `vignette("reference-definition-fields")` lists the required fields per source type.
 
 The three types differ only in where the data comes from: `excel` reads sheets of a workbook through an OSPS data-importer configuration, `pkml` reads a saved `DataSet`, and `programmatic` takes a `DataSet` you built in the session.
 
@@ -35,31 +35,59 @@ initProject(destination = project_dir, type = "example", createExcel = FALSE)
 project <- loadProject(file.path(project_dir, "Project.json"))
 ```
 
-The example already ships with one observed-data source, an Excel source. You can see it as a definition on the project:
+The example already ships with one observed-data source, an Excel source. You can see it as a definition on the project, read by its id:
 
 ```{r}
-project$definitions$observedData[[1]]
+project$definitions$observedDataSources[["aciclovir_timevaluesdata"]]
 ```
 
 ## Choose the name a source is known by
 
-Two strings attach to every source, and they are not interchangeable. The **source id** is what `removeObservedData()` matches and what names the definition file. The **DataSet name** is what a DataCombined references and what `getObservedDataNames()` lists; it comes from the data itself, so an Excel sheet becomes a long, fully qualified name. `vignette("about-the-plotting-model")` explains why one string cannot serve both roles.
+Two strings attach to every source, and they are not interchangeable. The **source id** is what `loadObservedData()` and `removeObservedDataSource()` match and what names the definition file. The **DataSet name** is what a DataCombined references and what `getObservedDataNames()` lists; it comes from the data itself, so an Excel sheet becomes a long, fully qualified name. `vignette("about-the-plotting-model")` explains why one string cannot serve both roles.
 
-The working rule: **read the DataSet name from `getObservedDataNames()` rather than typing it**, and use the source id only to remove a source.
+The working rule: **read the DataSet name from `getObservedDataNames()` rather than typing it**, and use the source id to read, load or remove a source.
 
-Set an `id` when you want to choose that name yourself instead of inheriting it from the file. Since the id also names the definition file, the declaration below is stored as `definitions/observed-data/laskin_iv.json` rather than under the data file's name:
+Every source requires an `id`. `addObservedDataSource()` takes the first of these that is present:
 
-```{r, eval = FALSE}
-addObservedData(
+1. the `id` argument,
+2. the `id` field of the list passed as `entry`,
+3. an id derived from the source: the file name without its extension, or the `DataSet` name when you pass a `DataSet`.
+
+The `id` argument wins over the `id` field of the list when both are given. Unlike in the other `add*` functions, it comes after the source, so pass it by name: `addObservedDataSource(project, entry, id = "...")`.
+
+```{r}
+# 1. The `id` argument
+addObservedDataSource(
   project,
-  list(
-    id = "laskin_iv",
-    type = "pkml",
-    file = "laskin_1982_iv.pkml"
-  )
+  list(type = "pkml", file = "Laskin 1982 IV.pkml"),
+  id = "laskin_iv"
 )
-removeObservedData(project, "laskin_iv")
+
+# 2. The `id` field of the list
+addObservedDataSource(
+  project,
+  list(id = "laskin_po", type = "pkml", file = "Laskin 1982 PO.pkml")
+)
+
+# 3. No id: derived from the file name
+addObservedDataSource(
+  project,
+  list(type = "pkml", file = "Laskin 1982 Group B.pkml")
+)
+
+names(project$definitions$observedDataSources)
 ```
+
+Observed data sources are removed from the project with their id.
+
+```{r}
+removeObservedDataSource(
+  project,
+  c("laskin_iv", "laskin_po", "laskin_1982_group_b")
+)
+```
+
+Two files with the same name, such as `laskin.xlsx` and `laskin.pkml`, give the same id, so the second one needs an `id` of its own.
 
 ```{r}
 getObservedDataNames(project)
@@ -82,7 +110,7 @@ addDataCombined(
 
 ## Loading observed data
 
-`loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name. `createDataCombined()` (and therefore `createPlots()`) calls it internally to evaluate the observed side of a figure, so you rarely call it yourself.
+By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name (to load only some sources, see [Load only some sources](#load-only-some-sources) below). `createDataCombined()` (and therefore `createPlots()`) calls it internally to evaluate the observed side of a figure, so you rarely call it yourself.
 
 ```{r}
 observed <- loadObservedData(project)
@@ -93,12 +121,12 @@ names(observed)
 
 ## Source type 1: Excel
 
-An `excel` source names a workbook, an importer configuration, and the sheets to read. The bundled example's source is exactly this. To add another, point at a file under the project's data folder and supply the importer configuration and sheet names:
+An `excel` source names a workbook, an importer configuration, and optionally the sheets to read. The bundled example's source is exactly this. To add another, point at a file under the project's data folder and supply the importer configuration and sheet names:
 
 ```{r, eval = FALSE}
 # shown but not run: the example already declares this exact source, and a
 # duplicate file id aborts
-addObservedData(
+addObservedDataSource(
   project,
   list(
     type = "excel",
@@ -109,7 +137,7 @@ addObservedData(
 )
 ```
 
-The importer configuration is an OSPS data-importer XML that describes how the columns map to time, value, and metadata; the `sheets` field lists which sheets to import. The file paths are relative to the project's data folder (`project$paths$dataFolder`).
+The importer configuration is an OSPS data-importer XML that describes how the columns map to time, value, and metadata; the `sheets` field lists which sheets to import. With `sheets` left out or empty, every sheet of the workbook is imported. Sheets listed in the importer configuration file are not used: the `sheets` field alone decides. When every sheet is imported, each one has to fit the importer configuration: a sheet that does not, such as a sheet of notes or one with differently named columns, makes loading the observed data fail, so list the sheets to import in `sheets` instead. The file paths are relative to the project's data folder (`project$paths$dataFolder`).
 
 ## Source type 2: PKML
 
@@ -122,28 +150,31 @@ pkml_data <- ospsuite::DataSet$new(name = "Aciclovir extra cohort")
 pkml_data$setValues(xValues = c(0, 1, 2, 4, 8), yValues = c(0, 9, 6, 3, 1))
 pkml_data$xDimension <- ospsuite::ospDimensions$Time
 pkml_data$yDimension <- ospsuite::ospDimensions$`Concentration (molar)`
-ospsuite::saveDataSetToPKML(pkml_data, file.path(data_folder, "extra_cohort.pkml"))
+ospsuite::saveDataSetToPKML(
+  pkml_data,
+  file.path(data_folder, "extra_cohort.pkml")
+)
 
-addObservedData(project, list(type = "pkml", file = "extra_cohort.pkml"))
+addObservedDataSource(project, list(type = "pkml", file = "extra_cohort.pkml"))
 getObservedDataNames(project)
 ```
 
-The source definition is written to `definitions/observed-data/extra_cohort.pkml.json`; the PKML file stays under `Data/`, and the data is re-read from it whenever the project resolves observed data.
+The source id is the file name without its extension, `extra_cohort`, so the next `saveProject()` writes the source definition to `definitions/observed-data-sources/extra_cohort.json`; the PKML file stays under `Data/`, and the data is re-read from it whenever the project resolves observed data.
 
 ## Source type 3: Programmatic
 
-`addObservedData()` also accepts a `DataSet` you have already built in the session. Build it in R and pass it directly:
+`addObservedDataSource()` also accepts a `DataSet` you have already built in the session. Build it in R and pass it directly:
 
 ```{r}
 scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
 scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
 
-addObservedData(project, scratch)
+addObservedDataSource(project, scratch)
 ```
 
-Until you save, that `DataSet` lives on the in-memory project and the entry on disk is a `{type: "programmatic", name}` sentinel. On `saveProject()` the package writes the `DataSet` to a PKML file named after it (`Scratch measurement.pkml`) under the data folder and rewrites the entry to a `pkml` source. From then on it is an ordinary file-backed source: it survives a reload, and its remove id becomes the PKML file basename rather than the DataSet name.
+The source id is taken from the DataSet name, `scratch_measurement`; pass `id` to choose another. Until you save, that `DataSet` lives only in your R session and its entry is `{id: "scratch_measurement", type: "programmatic"}`. On `saveProject()` the package writes the `DataSet` to a PKML file named after the id (`scratch_measurement.pkml`) under the data folder and rewrites the entry to a `pkml` source reading that file. The `DataSet` keeps its own name inside the file, so a DataCombined still refers to `Scratch measurement`. From then on it is an ordinary file-backed source that survives a reload, and it keeps its id: you remove it by `scratch_measurement` before and after saving.
 
-Because saving turns a `programmatic` source into a `pkml` file, the data folder must be declared before you save; a project with no data folder cannot write the PKML and stops with a clear message. A `programmatic` sentinel that reaches a fresh session without its `DataSet` (a declaration written by hand, or a project opened before it was ever saved) resolves to nothing, and the load warns you by name so it never vanishes silently.
+Because saving turns a `programmatic` source into a `pkml` file, the data folder must be declared before you save; a project with no data folder cannot write the PKML and stops with a clear message. A `programmatic` source whose `DataSet` is not in your R session (for example one written into a definition file by hand) is skipped when the data is loaded, and a warning names its id, so it never disappears without notice.
 
 ## Data you compute in R
 
@@ -151,16 +182,32 @@ Sometimes the observed data is not a fixed set of numbers but the result of a ca
 
 Because resolving observed data only reads files, you can open a project someone sends you and plot its observed data without running any code from it.
 
-## Remove a source
+## Load only some sources
 
-`removeObservedData()` takes the source id and accepts a vector to remove several at once:
+To load only some sources, pass their ids to `sources`. Only those sources are read, so a source you leave out cannot stop the load, for example because its file is missing or because its data set has the same name as one from another source. An id that names no source stops the load with a list of the source ids the project has. `getObservedDataNames()` still lists the data sets of every source.
+
+The project now declares three sources. This loads two of them, and the Excel source is not read:
 
 ```{r}
-removeObservedData(project, c("extra_cohort.pkml", "Scratch measurement"))
+observed <- loadObservedData(
+  project,
+  sources = c("extra_cohort", "scratch_measurement")
+)
+names(observed)
+```
+
+## Remove a source
+
+`removeObservedDataSource()` takes the source id and accepts a vector to remove several at once:
+
+```{r}
+removeObservedDataSource(project, c("extra_cohort", "scratch_measurement"))
 getObservedDataNames(project)
 ```
 
-If a removed source is still referenced by a DataCombined, the removal proceeds and leaves the reference dangling, which the next `validateProject()` (see `vignette("how-to-validate-a-project")`) reports as a problem, so prune the DataCombined too.
+If a DataCombined or a parameter identification output mapping still uses a DataSet of the removed source, the source is removed anyway and `removeObservedDataSource()` warns you, naming those DataSets and the DataCombined and parameter identification tasks that use them. Update those definitions, or remove the DataCombined; otherwise `createPlots()` or `runPI()` stops because the DataSet is missing.
+
+If the source's file cannot be read, for example because it was deleted, `removeObservedDataSource()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a parameter identification task that still uses one of those DataSets, and `createDataCombined()` reports such a DataCombined.
 
 ## Where to go next
 

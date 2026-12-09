@@ -16,9 +16,8 @@
 # (every `add*` / `remove*` / `set*` and any write-back through
 # `project$<section>`) update memory and set the dirty bit, and `saveProject()`
 # reconciles the whole tree to memory (write-if-different plus orphan-delete).
-# `snapshotProject()` renders a derived single-file `.esqlabsR` with every
-# section inlined, for sharing or archiving; `restoreProject()` materializes
-# one back into a tree.
+# An inline project file, which carries its sections in `Project.json` with no
+# tree beside it, loads the same way (see `.loadDefinitionTree()`).
 #
 # Per-kind subfolder names and granularity (all under `definitions/`):
 #   scenarios                -> scenarios/                one file per scenario
@@ -28,15 +27,13 @@
 #   initialConditions        -> initial-conditions/       one file per set
 #   applications             -> applications/             one file per application
 #   outputPaths              -> output-paths/             one file per path
-#   observedData             -> observed-data/            one file per declaration
+#   observedDataSources      -> observed-data-sources/    one file per source
 #   dataCombined             -> data-combined/            one file per entry
 #   plots                    -> plots/                    one file per plot
 #   plotGrids                -> plot-grids/               one file per grid
 #   parameterIdentification  -> parameter-identification/ one file per task
 #
-# A section keyed by an id is one file per id (the id is the filename). The
-# unnamed `observedData` list is keyed by the id `removeObservedData()` matches
-# on (file basename, or the programmatic DataSet name).
+# A section keyed by an id is one file per id (the id is the filename).
 #
 # The plots concern is three independent top-level keyed sections, each its own
 # kind: `dataCombined` (`data-combined/<id>.json`), `plots`
@@ -45,8 +42,8 @@
 # section. The inner cross-references (a grid's `plots` -> a plot's `id`
 # -> a `dataCombined`) are validated lazily by `.validatePlots()`, not at
 # write, so a dangling inner ref stays a Critical Error surfaced at
-# `validateProject()` / `createPlots()`, never a write-time abort. The derived
-# single-file snapshot inlines all three as three top-level JSON sections.
+# `validateProject()` / `createPlots()`, never a write-time abort. An inline
+# project file carries all three as three top-level JSON sections.
 
 # Guard a `definitionsFolder` value against escaping the project directory.
 # The field names one folder joined onto `projectDirPath`, and it drives the two
@@ -129,8 +126,8 @@
 #                   (serialize-all-before-write-any).
 #   - parse       : function(records, project) -> the in-memory section, given
 #                   `records`, the list of per-file JSON records.
-#   - inline      : function(jsonData) -> the inline section as it appears in a
-#                   single-file `Project.json` snapshot, used as the fallback
+#   - inline      : function(jsonData) -> the inline section as it appears in
+#                   an inline project file, used as the fallback
 #                   when no tree directory exists. Shaped exactly like what the
 #                   keyed `parse` consumes.
 #
@@ -241,21 +238,21 @@
         .mapSectionToRecords(jsonData$outputPaths, .outputPathMapToRecords)
       }
     ),
-    observedData = list(
-      kind = "observed-data",
+    observedDataSources = list(
+      kind = "observed-data-sources",
       serialize = function(section, project) {
         .serializeObservedDataSet(section)
       },
       parse = function(records, project) .parseObservedDataTree(records),
-      inline = function(jsonData) jsonData$observedData
+      inline = function(jsonData) jsonData$observedDataSources
     ),
     # The plots concern is three independent top-level keyed sections, each its
     # own `definitions/<kind>/` tree: `dataCombined` (folder `data-combined`),
     # `plots` (folder `plots`, the plot list keyed by `id`), and `plotGrids`
     # (folder `plot-grids`). Each `serialize` turns its keyed list into an
     # `id -> json-record` map; each `parse` rebuilds the keyed list from the
-    # per-file records; each `inline` falls back to its own top-level snapshot
-    # section so a single-file snapshot reloads each self-contained.
+    # per-file records; each `inline` falls back to its own top-level section
+    # so an inline project file loads each self-contained.
     dataCombined = list(
       kind = "data-combined",
       serialize = function(section, project) {
@@ -330,8 +327,8 @@
   file.path(dir, paste0(id, ".json"))
 }
 
-# Canonical JSON write options shared by every definition file and the snapshot,
-# for byte-stable round-trips.
+# Canonical JSON write options shared by every definition file and the inline
+# project file, for byte-stable round-trips.
 #
 # Write-if-different: serialize the content to a string first and, when the
 # target file already holds byte-identical content, skip the write entirely.
@@ -369,9 +366,9 @@
 # files are globbed, parsed, and returned as the list of per-file records in
 # sorted-filename order for a stable load order. When there is no
 # `definitions/<kind>/` directory, the inline section from the `Project.json` is
-# used instead, so a derived single-file snapshot (see `snapshotProject()`)
-# reloads self-contained. A malformed file is a structural error and aborts the
-# load.
+# used instead, so a project file that carries every section inline (such as
+# the throwaway container the Excel import parses) loads self-contained. A
+# malformed file is a structural error and aborts the load.
 #
 # @keywords internal
 # @noRd
@@ -412,7 +409,7 @@
   )
   # Tag each record with the file it came from so the keyed parsers can name the
   # offending file in a load error and check the inner id against the filename
-  # stem. An inline-snapshot fallback record carries no such tag.
+  # stem. An inline project file's fallback record carries no such tag.
   lapply(files, function(f) {
     rec <- .readDefinitionJsonFile(f)
     attr(rec, ".definitionFile") <- f
@@ -465,7 +462,7 @@
 # is a stale entry (a removed definition, or an orphan a hand-edit or a prior run
 # dropped in) and is deleted. After a write the directory mirrors the in-memory
 # section exactly. This is the "make disk look like my project now" contract
-# `saveProject()` and `restoreProject()` both rely on: because they hold the
+# `saveProject()` and the Excel import both rely on: because they hold the
 # whole section in memory, they can and must reconcile the directory to it.
 # Each definition file is written write-if-different (see
 # `.writeDefinitionJson()`), so an unchanged definition's file (and mtime) is
@@ -673,8 +670,9 @@
   .mergeParameterSetSections(jsonData)
 }
 
-# Convert the inline `{id: [entries]}` parameter-set map (the snapshot shape)
-# to the per-record `[{id, parameters}, ...]` list the tree parser consumes.
+# Convert the inline `{id: [entries]}` parameter-set map (the inline project
+# file's shape) to the per-record `[{id, parameters}, ...]` list the tree
+# parser consumes.
 #
 # @keywords internal
 # @noRd
@@ -736,9 +734,9 @@
   entries
 }
 
-# Convert the inline `{id: [entries]}` initial-conditions map (the snapshot
-# shape) to the per-record `[{id, initialConditions}, ...]` list the tree parser
-# consumes.
+# Convert the inline `{id: [entries]}` initial-conditions map (the inline
+# project file's shape) to the per-record `[{id, initialConditions}, ...]` list
+# the tree parser consumes.
 #
 # @keywords internal
 # @noRd
@@ -784,9 +782,9 @@
   .parseApplications(appsObj)
 }
 
-# Convert the inline `{id: {parameterSets}}` application map (the snapshot
-# shape) to the per-record `[{id, parameterSets}, ...]` list the tree parser
-# consumes.
+# Convert the inline `{id: {parameterSets}}` application map (the inline
+# project file's shape) to the per-record `[{id, parameterSets}, ...]` list the
+# tree parser consumes.
 #
 # @keywords internal
 # @noRd
@@ -838,8 +836,8 @@
   out
 }
 
-# Convert the inline `{id: "path"}` output-path map (the snapshot shape) to the
-# per-record `[{id, path}, ...]` list the tree parser consumes.
+# Convert the inline `{id: "path"}` output-path map (the inline project file's
+# shape) to the per-record `[{id, path}, ...]` list the tree parser consumes.
 #
 # @keywords internal
 # @noRd
@@ -850,33 +848,16 @@
   })
 }
 
-# observedData: one file per declaration, keyed by the id `removeObservedData()`
-# matches on (a declared `id`, else the file basename or the programmatic
-# DataSet name).
+# observedDataSources: one file per source, keyed by its id.
 #
 # @keywords internal
 # @noRd
 .serializeObservedDataSet <- function(observedData) {
   observedData <- observedData %||% list()
   out <- list()
-  for (entry in observedData) {
-    id <- .observedDataEntryId(entry)
-    .validateObservedDataId(id)
-    # Two declarations whose `file` differs only by directory derive the same
-    # basename and would silently overwrite each other (one file on disk, the
-    # second declaration lost on reload). Fail fast naming the collision rather
-    # than dropping a declaration.
-    if (!is.null(out[[id]])) {
-      cli::cli_abort(c(
-        "Two observedData declarations map to the same definition file {.file {id}.json}.",
-        "x" = "The on-disk id is the declaration's {.field id}, or the file \\
-        basename (the programmatic name) when it declares none, so two \\
-        declarations sharing one collide.",
-        "i" = "Give them distinct {.field id}s, or rename one so the basenames \\
-        differ."
-      ))
-    }
-    out[[id]] <- unclass(entry)
+  for (id in names(observedData)) {
+    .validateDefinitionTreeKey(id, "observedDataSources")
+    out[[id]] <- unclass(observedData[[id]])
   }
   out
 }
@@ -884,65 +865,51 @@
 # @keywords internal
 # @noRd
 .parseObservedDataTree <- function(records) {
-  # The in-memory `observedData` shape is an unnamed list of declarations; an
-  # absent section (`NULL`) is a bare `list()`.
+  # An absent section (`NULL`) is a bare `list()`.
   if (is.null(records)) {
     return(list())
   }
-  # Drop the transient `.definitionFile` load tag the tree loader attaches; it is
-  # used only for error messages, and must not leak into the in-memory record
-  # (which would make a tree-loaded section differ from an inline-loaded one).
-  # Stamp each declaration with `c("ObservedDataSource", "list")` so a single
-  # source dispatches its print method (the serializers strip it before JSON).
   records <- lapply(records, function(rec) {
-    .assertObservedDataTreeRecordId(rec)
+    .keyedTreeRecordId(rec, "id", "observedDataSources")
+    # Drop the transient `.definitionFile` load tag the tree loader attaches; it
+    # is used only for error messages, and must not leak into the in-memory
+    # record (which would make a tree-loaded section differ from an
+    # inline-loaded one).
     attr(rec, ".definitionFile") <- NULL
-    .asObservedDataSource(rec)
+    rec
   })
-  unname(records)
+  # Tree files cannot share an id, since each id is its file's name, but the
+  # records of an inline project file can. The section would then hold one key
+  # twice, and every lookup would find only the first of them.
+  ids <- vapply(records, \(rec) rec[["id"]], character(1))
+  repeatedIds <- unique(ids[duplicated(ids)])
+  if (length(repeatedIds) > 0L) {
+    cli::cli_abort(messages$observedDataDuplicateIds(repeatedIds))
+  }
+  .observedDataSectionById(records)
 }
 
-# The load-side counterpart of `.keyedTreeRecordId()` for observedData, whose id
-# is only sometimes stored: a declaration either carries an `id` or derives one
-# from its source. Both must still agree with the filename, or the next
-# `saveProject()` files the declaration under a different name and reconciles
-# the loaded file away, and two files that derive one id load fine but make the
-# save abort. Checked only for a record read from a tree file; an inline
-# snapshot record has no filename to check against.
-#
-# A declaration with no derivable id at all passes here: reporting an
-# under-specified source is `validateProject()`'s job, not the loader's.
+# The in-memory shape of the `observedDataSources` section: every source has its
+# id as its first field and the list is named by those ids, like every other
+# section. Each is stamped `ObservedDataSource` so a single source dispatches
+# its print method (the serializers strip it before JSON). `.setSection()` runs
+# every write of the section through this.
 #
 # @keywords internal
 # @noRd
-.assertObservedDataTreeRecordId <- function(record) {
-  file <- attr(record, ".definitionFile")
-  if (is.null(file)) {
-    return(invisible(NULL))
-  }
-  stored <- record[["id"]]
-  if (!is.null(stored) && is.null(.usableObservedDataId(stored))) {
-    cli::cli_abort(c(
-      "An observedData definition file has an unusable {.field id}.",
-      "x" = "{.field id} must be a single non-empty string (it names the \\
-      declaration and its file).",
-      "i" = "Check {.file {file}}."
-    ))
-  }
-  id <- .observedDataEntryIdOrNA(record)
-  stem <- tools::file_path_sans_ext(basename(file))
-  if (!is.na(id) && !identical(id, stem)) {
-    cli::cli_abort(c(
-      "An observedData definition file has an id that disagrees with its \\
-      filename.",
-      "x" = "The declaration's id is {.val {id}} but the file is \\
-      {.val {stem}}.json.",
-      "i" = "The filename stem is the declaration's id; rename the file, or \\
-      the {.field id} it declares (or the {.field file} it derives one from), \\
-      so they match. Check {.file {file}}."
-    ))
-  }
-  invisible(NULL)
+.observedDataSectionById <- function(observedData) {
+  records <- lapply(observedData %||% list(), function(entry) {
+    entry <- unclass(entry)
+    first <- names(entry) == "id"
+    .asObservedDataSource(c(entry[first], entry[!first]))
+  })
+  names(records) <- vapply(
+    records,
+    \(e) if (.isNonEmptyString(e[["id"]])) e[["id"]] else NA_character_,
+    character(1),
+    USE.NAMES = FALSE
+  )
+  records
 }
 
 # Stamp an observed-data declaration with `c("ObservedDataSource", "list")`.
@@ -957,97 +924,6 @@
   entry
 }
 
-# The on-disk id of an observed-data declaration: its own `id` field when it
-# declares one, else the file basename for `excel`/`pkml` and the
-# DataSet name for `programmatic`. This is the id `removeObservedData()` matches
-# on, so the filename and that id agree.
-#
-# @keywords internal
-# @noRd
-.observedDataEntryId <- function(entry, call = rlang::caller_env()) {
-  id <- .observedDataEntryIdOrNA(entry)
-  if (is.na(id)) {
-    cli::cli_abort(
-      c(
-        "An observedData declaration has no id to name its definition file.",
-        "i" = "Give it an {.field id}, or let it derive one: a file-based entry \\
-        from its {.field file}, a programmatic entry from its {.field name}."
-      ),
-      call = call
-    )
-  }
-  id
-}
-
-# The same id, `NA` when the declaration carries nothing usable to derive one
-# from. Used where a declaration without an id is a normal case to skip past
-# (matching an id against the section) rather than a failure.
-#
-# @keywords internal
-# @noRd
-.observedDataEntryIdOrNA <- function(entry) {
-  id <- .usableObservedDataId(entry[["id"]])
-  if (is.null(id)) {
-    if (identical(entry$type, "programmatic")) {
-      # A programmatic name reaches the filename verbatim, unreduced: it is the
-      # user's `DataSet$name`, and `.validateObservedDataId()` rejects one that
-      # is not a safe segment rather than quietly reshaping it into one.
-      id <- .usableObservedDataId(entry[["name"]])
-    } else {
-      file <- .usableObservedDataId(entry[["file"]])
-      id <- if (is.null(file)) NULL else .usableObservedDataId(basename(file))
-    }
-  }
-  id %||% NA_character_
-}
-
-# A declaration field can name the declaration only as a single non-empty,
-# non-NA string. Anything else (absent, `""`, `NA`, or a number or array a
-# hand-edited definition file left behind) is no id at all: returning `NULL`
-# here lets the caller fall back to the next source, or report `NA`, rather than
-# pass a non-string on to `basename()` or a `character(1)` `vapply()`.
-#
-# @keywords internal
-# @noRd
-.usableObservedDataId <- function(value) {
-  if (
-    !is.character(value) ||
-      length(value) != 1L ||
-      is.na(value) ||
-      !nzchar(value)
-  ) {
-    return(NULL)
-  }
-  value
-}
-
-# The observed-data id becomes a filename via `.definitionFilePath(dir, id)`, so it
-# must be a single safe path segment or it could escape the kind directory. A
-# declared `id`, and a programmatic `name`, reach this verbatim (unlike the other
-# keyed kinds, whose key is validated by `.validateDefinitionTreeKey`). Reject
-# rather than rewrite: the id doubles as the match key for
-# `removeObservedData()`, so canonicalizing it would desync the on-disk filename
-# from the match key.
-#
-# @keywords internal
-# @noRd
-.validateObservedDataId <- function(id, call = rlang::caller_env()) {
-  if (grepl("[/\\]", id) || id %in% c(".", "..") || basename(id) != id) {
-    cli::cli_abort(
-      c(
-        "observedData id {.val {id}} is not a single safe filename segment.",
-        "x" = "It must not contain a path separator or be {.val .} / {.val ..}, \\
-        so it cannot escape the observed-data definition directory.",
-        "i" = "Give the declaration an {.field id} that is a single safe \\
-        filename segment, or rename what it derives one from: a {.field file} \\
-        basename, or a programmatic {.field name}."
-      ),
-      call = call
-    )
-  }
-  invisible(NULL)
-}
-
 # plots: three keyed kinds, one part of the `plots` definitions trio each.
 #
 # The serializers turn a part into an `id -> json-record` map keyed by each
@@ -1057,7 +933,7 @@
 # the authoritative key. Each part's in-memory shape (a keyed list whose entries
 # are the per-record fields) is the per-file JSON shape, so the serialize side
 # is near-identity (it only strips the entry class) and the file content is
-# byte-identical to the inlined snapshot's per-entry shape.
+# byte-identical to the inline project file's per-entry shape.
 
 # data-combined: one file per dataCombined entry, the nested JSON object with
 # its `id` re-added (the list key). The serializer canonicalizes
@@ -1258,7 +1134,8 @@
 #   - for a record loaded from a tree file (tagged with `.definitionFile`), the
 #     inner id must equal the filename stem, so the on-disk filename stays the
 #     authoritative key and two files can never collapse onto one id.
-# An inline-snapshot record (no `.definitionFile` tag) skips the filename check.
+# A record from an inline project file (no `.definitionFile` tag) skips the
+# filename check.
 #
 # @keywords internal
 # @noRd
@@ -1342,19 +1219,18 @@
 # Explode an in-memory `Project` into a full on-disk tree project at `dir`: a
 # container file plus a `definitions/<kind>/` tree (one file per definition) for
 # every section. Returns the container path. This is the full-tree reconciler
-# that `saveProject()` and `restoreProject()` both drive: it serializes every
+# that `saveProject()` and the Excel import both drive: it serializes every
 # kind and writes each definition write-if-different, and each kind's writer
 # owns its `<kind>/` directory (it deletes any `.json` not in the
 # freshly-written keep-set), so a re-run reconciles the tree to memory exactly,
-# leaving no stale entries. Shared by `saveProject()`, `restoreProject()`, and
-# the Excel import.
+# leaving no stale entries.
 #
 # `containerPath` names the container file to write. `saveProject()` passes the
 # path the project was loaded from (`project$info$projectFilePath`), so a save
 # updates that file in place rather than writing a stray `Project.json` next to
-# a legacy-named container. `restoreProject()` and the Excel import pass a fresh
-# `file.path(dir, "Project.json")` (the canonical name for a new tree project),
-# the import instead honouring its `projectFileName` when the caller sets one.
+# a legacy-named container. The Excel import passes the path it builds in
+# `outputDir` from its `projectFileName` (`Project.json` unless the caller names
+# another).
 #
 # @keywords internal
 # @noRd

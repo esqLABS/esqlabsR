@@ -307,10 +307,7 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- unique(unlist(lapply(
-      plotGrids,
-      function(g) .splitPlotIDs(g$plots)
-    )))
+    allGridIds <- .plotIdsOfGrids(plotGrids)
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(
@@ -423,9 +420,11 @@ print.DataCombined <- function(x, ...) {
 
 # Serialize ----
 #
-# The plots concern serializes as three top-level JSON sections in the inlined
-# snapshot (`dataCombined`, `plots`, `plotGrids`), each the JSON array its own
-# definition tree inlines. `.projectToJson()` emits each via one of these helpers.
+# `.projectToJson()` turns a project into one JSON-shaped list holding every
+# section, the form `projectStatus()` compares and `project$asList` returns. The
+# plots concern takes three top-level keys in it (`dataCombined`, `plots`,
+# `plotGrids`), each a JSON array of the records its definition tree holds,
+# built by one of these helpers.
 
 # JSON array of dataCombined records (the inlined `dataCombined` section);
 # `NULL` when the section is empty so the key round-trips as the absent shape.
@@ -1254,6 +1253,14 @@ print.DataCombined <- function(x, ...) {
   }
   parts <- c(parts, current)
   trimws(parts)
+}
+
+# The plot ids the given plot grids include, each id once.
+#
+# @keywords internal
+# @noRd
+.plotIdsOfGrids <- function(plotGrids) {
+  unique(unlist(lapply(plotGrids, function(g) .splitPlotIDs(g$plots))))
 }
 
 #' Add a plot configuration to a Project

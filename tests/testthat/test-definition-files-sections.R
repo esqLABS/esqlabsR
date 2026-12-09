@@ -255,26 +255,6 @@ test_that("removing a plot definition deletes only its file on save, leaving sib
   expect_true(file.exists(file.path(plotsDir, "p1.json")))
 })
 
-test_that("saveProject() writes an observed-data (config) definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-
-  addObservedData(
-    project,
-    list(type = "pkml", file = "extra.pkml")
-  )
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "extra.pkml.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  files <- vapply(
-    reloaded$definitions$observedData,
-    function(e) basename(e[["file"]] %||% ""),
-    character(1)
-  )
-  expect_true("extra.pkml" %in% files)
-})
-
 test_that("a section edit stays in memory until saveProject()", {
   source <- exampleProject()
   defs <- file.path(source$info$projectDirPath, "definitions")
@@ -287,23 +267,6 @@ test_that("a section edit stays in memory until saveProject()", {
   expect_setequal(list.files(file.path(defs, "individuals")), before)
   reloadedSource <- loadProject(source$info$projectFilePath)
   expect_false("notyetsaved" %in% names(reloadedSource$definitions$individuals))
-})
-
-test_that("saveProject() on a restored project materializes the full section tree", {
-  snap <- snapshotProject(exampleProject(), dir = withr::local_tempdir())
-  dir <- withr::local_tempdir()
-  project <- restoreProject(snap, dir)
-  before <- names(project$definitions$individuals)
-
-  addIndividual(project, "freshindiv", species = "Human", gender = "MALE")
-  saveProject(project)
-
-  reloaded <- loadProject(file.path(dir, "Project.json"))
-  expect_named(
-    reloaded$definitions$individuals,
-    c(before, "freshindiv"),
-    ignore.order = TRUE
-  )
 })
 
 # A `definitions/<kind>/` path that is a regular file (not a directory) is a
@@ -431,10 +394,9 @@ test_that("an empty-object scalar field on a non-scenario kind aborts the load",
   )
 })
 
-test_that("an inline-section snapshot loads identically to its tree source", {
+test_that("an inline-section project file loads identically to its tree source", {
   source <- exampleProject()
-  snap <- snapshotProject(source, dir = withr::local_tempdir())
-  reloaded <- restoreProject(snap, withr::local_tempdir())
+  reloaded <- .reloadThroughInlineFile(source)
 
   expect_named(
     reloaded$definitions$individuals,
@@ -463,8 +425,8 @@ test_that("an inline-section snapshot loads identically to its tree source", {
 # The plots concern is three independent top-level keyed sections
 # (`dataCombined`, `plots`, `plotGrids`), each its own `definitions/<kind>/`
 # tree. These exercise loading each section from its folder, the lazy
-# referential contract across the three files, and the snapshot fixed-point
-# over the tree.
+# referential contract across the three files, and the write-and-reload
+# fixed point over the tree.
 
 test_that("loadProject reads each plots section from its own folder", {
   project <- exampleProject()
@@ -557,18 +519,18 @@ test_that("an emptied plots part clears its folder's files on save", {
   expect_length(reloaded$definitions$plotGrids %||% list(), 0L)
 })
 
-test_that("snapshot then restore is a fixed point over the three plots folders", {
+test_that("writing and reloading the tree is a fixed point over the three plots folders", {
+  # testProject()'s fixture has no dataCombined/plots/plotGrids, so the
+  # whole-project fixed point in test-definition-files.R never exercises them;
+  # exampleProject() populates all three.
   source <- exampleProject()
-  snap <- snapshotProject(source, dir = withr::local_tempdir())
-  reloaded <- restoreProject(snap, withr::local_tempdir())
+  expect_gt(length(source$definitions$dataCombined), 0)
+  expect_gt(length(source$definitions$plots), 0)
+  expect_gt(length(source$definitions$plotGrids), 0)
+  reloaded <- .reloadThroughTree(source)
 
-  # Each plots section is identical (same ids) and the three folders
-  # materialized on the loaded snapshot.
+  # The three folders materialized in the reloaded project's folder.
   defs <- file.path(reloaded$info$projectDirPath, "definitions")
-  expect_setequal(
-    names(reloaded$definitions$dataCombined),
-    names(source$definitions$dataCombined)
-  )
   expect_true(file.exists(file.path(
     defs,
     "data-combined",
@@ -580,13 +542,16 @@ test_that("snapshot then restore is a fixed point over the three plots folders",
     "plot-grids",
     "individual_diagnostics.json"
   )))
-  # The inlined plots JSON (all three top-level sections) is a fixed point
-  # across the round-trip.
-  reloadedJson <- .projectToJson(reloaded)
+  # The whole project, the three plots sections included, is a fixed point,
+  # and the three sections are really serialized, not dropped to NULL.
   sourceJson <- .projectToJson(source)
-  expect_identical(reloadedJson$dataCombined, sourceJson$dataCombined)
-  expect_identical(reloadedJson$plots, sourceJson$plots)
-  expect_identical(reloadedJson$plotGrids, sourceJson$plotGrids)
+  expect_identical(.projectToJson(reloaded), sourceJson)
+  expect_length(
+    sourceJson$dataCombined,
+    length(source$definitions$dataCombined)
+  )
+  expect_length(sourceJson$plots, length(source$definitions$plots))
+  expect_length(sourceJson$plotGrids, length(source$definitions$plotGrids))
 })
 
 # plots / PI serialize key-alignment guards ----
