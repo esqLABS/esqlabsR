@@ -552,14 +552,6 @@
       * dc2
       i Update or remove this dataCombined entry.
 
-# a programmatic source without its DataSet is removed with a message that its uses were not checked
-
-    Code
-      removeObservedDataSource(project, "scratch_measurement")
-    Message
-      ! Could not read the data of removed observed-data source "scratch_measurement", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
-
 # an observed-data record without an id in a project file aborts the load
 
     Code
@@ -586,31 +578,6 @@
       Error in `.parseObservedDataTree()`:
       x More than one observed-data source in the project file has the id "laskin_iv".
       i Each source needs its own id. Change the id of all but one of them.
-
-# a programmatic source in the project's files is an invalid type
-
-    Code
-      loadObservedData(project)
-    Condition
-      Error in `loadObservedData()`:
-      x Invalid type "programmatic" in an observed-data source.
-      i Must be one of: "excel" or "pkml".
-
----
-
-    Code
-      validateProject(project)$observedDataSources$critical_errors[[1]]$message
-    Output
-      [1] "Observed-data source 2 has invalid type 'programmatic'. Must be one of: \"excel\" or \"pkml\""
-
-# a DataSet replaces a programmatic source with no data only with overwrite
-
-    Code
-      addObservedDataSource(project, entry = scratch)
-    Condition
-      Error in `addObservedDataSource()`:
-      ! observed-data source "scratch_measurement" already exists.
-      i Pass `overwrite = TRUE` to replace it.
 
 # a DataSet overwrite is refused when another source provides its name
 

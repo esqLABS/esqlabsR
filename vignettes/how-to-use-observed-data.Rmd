@@ -19,13 +19,13 @@ knitr::opts_chunk$set(
 library(esqlabsR)
 ```
 
-Comparing a simulation against measured data is what turns a model run into a diagnostic. In `esqlabsR`, measured data is **Observed Data**: a named series of time/value points, the package's term for what OSPS implements as a `DataSet`. This guide shows how to declare each kind of source, add a `DataSet` you built in R, load the data, and remove a source.
+Comparing a simulation against measured data is what turns a model run into a diagnostic. In `esqlabsR`, measured data is **Observed Data**: a named series of time/value points, the package's term for what OSPS implements as a `DataSet`. This guide shows how to add each of the three kinds of source, load the data, and remove a source.
 
 It assumes you already know what a Project is and how to load one (see `vignette("how-to-set-up-a-project")`). To pair observed data with simulated curves in a figure, see `vignette("how-to-plot-results")`.
 
 A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data-sources/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. `vignette("about-the-plotting-model")` explains why, and `vignette("reference-definition-fields")` lists the required fields per source type.
 
-The two types differ only in where the data comes from: `excel` reads sheets of a workbook through an OSPS data-importer configuration, and `pkml` reads a saved `DataSet`. A `DataSet` you build in R becomes a `pkml` source when you add it.
+The three kinds differ only in where the data comes from: an Excel workbook (`excel`) is read through an OSPS data-importer configuration, a PKML file (`pkml`) holds a saved `DataSet`, and a `DataSet` is one you build in R. The project stores a `DataSet` as a `pkml` source, and saving the project writes its PKML file.
 
 Throughout, work against a writable copy of the bundled example so the sources you add are written to a project you own, not the installed package:
 
@@ -161,7 +161,7 @@ getObservedDataNames(project)
 
 The source id is the file name without its extension, `extra_cohort`, so the next `saveProject()` writes the source definition to `definitions/observed-data-sources/extra_cohort.json`; the PKML file stays under `Data/`, and the data is re-read from it whenever the project resolves observed data.
 
-## A `DataSet` built in R
+## Source type 3: DataSet
 
 `addObservedDataSource()` also accepts a `DataSet` you have built in R. Build it and pass it directly:
 
@@ -220,4 +220,4 @@ If the source's file cannot be read, for example because it was deleted, `remove
 
 To pair observed data with simulated curves and turn it into report figures, see `vignette("how-to-plot-results")`. To check that every source and its references hang together, see `vignette("how-to-validate-a-project")`.
 
-For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`. For how the three types relate, and why a project never runs code to produce its data, see `vignette("about-the-plotting-model")`.
+For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`. For how the three kinds of source relate, and why a project never runs code to produce its data, see `vignette("about-the-plotting-model")`.

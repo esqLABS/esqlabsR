@@ -229,6 +229,8 @@ Required fields by `type`:
 | `excel` | `file`, `importerConfiguration` | Sheets of a workbook through an OSPS data-importer configuration. |
 | `pkml` | `file` | A `DataSet` saved to a PKML file. |
 
+A `DataSet` you build in R is the third kind of source. Pass it as `entry`; the project stores it as a `pkml` source that reads `<id>.pkml`, and `saveProject()` writes that file.
+
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
 | `type` | **yes** | `excel` or `pkml` | Critical error. |

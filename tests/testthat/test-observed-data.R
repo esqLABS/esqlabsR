@@ -1961,31 +1961,6 @@ test_that("removing two referenced sources in one call warns once per source", {
   expect_snapshot(removeObservedDataSource(project, c("pilot", "main")))
 })
 
-test_that("a programmatic source without its DataSet is removed with a message that its uses were not checked", {
-  project <- testProject()
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "observed-data-sources"
-  )
-  jsonlite::write_json(
-    list(id = "scratch_measurement", type = "programmatic"),
-    file.path(dir, "scratch_measurement.json"),
-    auto_unbox = TRUE
-  )
-  project <- loadProject(project$info$projectFilePath)
-  addDataCombined(
-    project,
-    id = "scratch_plot",
-    observed = list(
-      list(label = "Scratch", dataSet = "Scratch measurement"),
-      list(label = "Scratch id", dataSet = "scratch_measurement")
-    )
-  )
-
-  expect_snapshot(removeObservedDataSource(project, "scratch_measurement"))
-})
-
 # Stored ids ----
 
 # The records added in a session are checked in the id-precedence test above.
@@ -2009,8 +1984,6 @@ test_that("a loaded observed-data source stores its id first and the section is 
   )
 })
 
-# A DataSet saved under its id is checked in the test of a DataSet replacing a
-# programmatic source with no data, below.
 test_that("saveProject writes the id first into every observed-data definition file", {
   project <- testProject()
   dir <- file.path(
@@ -2045,7 +2018,11 @@ test_that("saveProject writes the id first into every observed-data definition f
 test_that("an observed-data record without an id in a project file aborts the load", {
   for (record in list(
     list(type = "pkml", file = "cohort_b.pkml"),
-    list(type = "programmatic", name = "Scratch measurement")
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    )
   )) {
     tmp <- withr::local_tempfile(fileext = ".json")
     jsonlite::write_json(
@@ -2114,65 +2091,6 @@ test_that("an inline project file stores observed data as an array of records wi
         type = "pkml",
         file = "scratch_measurement.pkml"
       )
-    )
-  )
-})
-
-test_that("a programmatic source in the project's files is an invalid type", {
-  project <- testProject()
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "observed-data-sources"
-  )
-  jsonlite::write_json(
-    list(id = "scratch_measurement", type = "programmatic"),
-    file.path(dir, "scratch_measurement.json"),
-    auto_unbox = TRUE
-  )
-  project <- loadProject(project$info$projectFilePath)
-
-  expect_snapshot(error = TRUE, loadObservedData(project))
-  expect_snapshot(
-    validateProject(project)$observedDataSources$critical_errors[[1]]$message
-  )
-})
-
-test_that("a DataSet replaces a programmatic source with no data only with overwrite", {
-  # A programmatic source declared in a definition file, which holds no data.
-  project <- testProject()
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "observed-data-sources"
-  )
-  jsonlite::write_json(
-    list(id = "scratch_measurement", type = "programmatic"),
-    file.path(dir, "scratch_measurement.json"),
-    auto_unbox = TRUE
-  )
-  project <- loadProject(project$info$projectFilePath)
-  scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
-  scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
-
-  expect_snapshot(error = TRUE, addObservedDataSource(project, entry = scratch))
-
-  addObservedDataSource(project, entry = scratch, overwrite = TRUE)
-  expect_identical(
-    names(project$definitions$observedDataSources),
-    c("aciclovir_timevaluesdata", "scratch_measurement")
-  )
-  saveProject(project)
-  expect_identical(
-    sort(list.files(dir)),
-    c("aciclovir_timevaluesdata.json", "scratch_measurement.json")
-  )
-  expect_identical(
-    jsonlite::read_json(file.path(dir, "scratch_measurement.json")),
-    list(
-      id = "scratch_measurement",
-      type = "pkml",
-      file = "scratch_measurement.pkml"
     )
   )
 })

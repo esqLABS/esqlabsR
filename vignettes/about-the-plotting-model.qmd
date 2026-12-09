@@ -101,9 +101,9 @@ They differ because they answer different questions. The source id identifies *t
 
 The practical rule that falls out: read the DataSet name from `getObservedDataNames()` rather than typing it, and use the source id only when removing a source.
 
-## Two kinds of source
+## Three kinds of source
 
-The two source types (`excel`, `pkml`) differ only in where the numbers come from: `excel` for a workbook read through an OSPS importer configuration, and `pkml` for a saved DataSet. A DataSet you build in R and add to the project becomes a `pkml` source, and saving the project writes its file.
+The three kinds of source (Excel, PKML, DataSet) differ only in where the numbers come from: an Excel workbook read through an OSPS importer configuration, a PKML file holding a saved DataSet, or a DataSet you build in R. The project stores a DataSet as a `pkml` source, and saving the project writes its PKML file.
 
 
 ### Derived data stays in your own code

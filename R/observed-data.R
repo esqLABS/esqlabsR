@@ -463,10 +463,9 @@ getObservedDataNames <- function(project) {
 #' `print(project)` counts the `DataSet` as unsaved.
 #'
 #' With `overwrite = TRUE`, a `DataSet` can replace another `DataSet` you
-#' added, saved or not: a `pkml` source that reads `<id>.pkml`. It can also
-#' replace a source of the old type `programmatic`, which is not valid any
-#' more. It cannot replace another file source, because that file would stay
-#' in the data folder, no longer read. A list can replace any source; a
+#' added, saved or not: a `pkml` source that reads `<id>.pkml`. It cannot
+#' replace another file source, because that file would stay in the data
+#' folder, no longer read. A list can replace any source; a
 #' `DataSet` that was not saved yet is then dropped. To replace a file source with a
 #' `DataSet`, remove the source with [removeObservedDataSource()] first.
 #'
@@ -726,15 +725,13 @@ addObservedDataSource <- function(
 # `id` (with `overwrite = TRUE`). Saving the `DataSet` writes
 # `<dataFolder>/<id>.pkml`, so it may replace:
 #   - a pending source (`isPending`), whose file is not written yet;
-#   - a `pkml` source reading `<id>.pkml`, the file a saved `DataSet` left;
-#   - a `programmatic` entry from the project's files, an invalid type that
-#     reads no file, so the replacement repairs it.
+#   - a `pkml` source reading `<id>.pkml`, the file a saved `DataSet` left.
 # Any other source reads a file that would stay in the data folder, unread.
 #
 # @keywords internal
 # @noRd
 .dataSetCanReplace <- function(entry, id, dataFolder, isPending) {
-  if (isPending || identical(entry$type, "programmatic")) {
+  if (isPending) {
     return(TRUE)
   }
   if (!identical(entry$type, "pkml") || !.isNonEmptyString(entry$file)) {
