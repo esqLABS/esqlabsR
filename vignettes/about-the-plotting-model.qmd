@@ -94,21 +94,21 @@ The cost is real and worth stating: a project is not self-contained without the 
 
 Every observed-data source carries two strings that are not always equal, and confusing them is the most common stumble in this part of the package:
 
-- **The source id** is the name the project knows the declaration by. It is the id you remove by, and it names the definition file. It is either the `id` you set, or, when you set none, it is taken from the data source: the file name without its extension for a file-based source, the `DataSet` name for a programmatic one.
+- **The source id** is the name the project knows the declaration by. It is the id you remove by, and it names the definition file. It is either the `id` you set, or, when you set none, it is taken from the data source: the file name without its extension for a file-based source, the `DataSet` name for a `DataSet` you built in R.
 - **The DataSet name** is the name a DataCombined references. It comes from the data itself. An Excel importer, for instance, expands a sheet into a long, fully qualified name that nobody would choose by hand.
 
 They differ because they answer different questions. The source id identifies *the declaration you wrote*; the DataSet name identifies *a series inside the data*, and one declaration can produce several of them (an Excel source naming three sheets yields three DataSets). No single string can serve both roles.
 
 The practical rule that falls out: read the DataSet name from `getObservedDataNames()` rather than typing it, and use the source id only when removing a source.
 
-## Three kinds of source
+## Two kinds of source
 
-The three source types (`excel`, `pkml`, `programmatic`) differ only in where the numbers come from: `excel` for a workbook read through an OSPS importer configuration, `pkml` for a saved DataSet, and `programmatic` for a DataSet you built in the session.
+The two source types (`excel`, `pkml`) differ only in where the numbers come from: `excel` for a workbook read through an OSPS importer configuration, and `pkml` for a saved DataSet. A DataSet you build in R and add to the project becomes a `pkml` source, and saving the project writes its file.
 
 
 ### Derived data stays in your own code
 
-Some observed data is not a fixed set of numbers but a recipe: digitized points that need transforming, a unit conversion applied to a raw file, a combination of several inputs. The project does not hold that recipe. You compute the DataSet in your own R code and give the project the result, either as a `programmatic` source or as a PKML file you save and declare as a `pkml` source. When the inputs change, you run your code again and save the new DataSet over the old file.
+Some observed data is not a fixed set of numbers but a recipe: digitized points that need transforming, a unit conversion applied to a raw file, a combination of several inputs. The project does not hold that recipe. You compute the DataSet in your own R code and give the project the result, by adding the DataSet with `addObservedDataSource()`, or by saving it to a PKML file yourself and declaring a `pkml` source. When the inputs change, you run your code again and add the new DataSet with `overwrite = TRUE`, or save it over the old file.
 
 This keeps a clear line between the project and the code around it. A project that ran R code to build its data would have to be trusted the way you would trust a script someone emails you, because opening it would run that code on your machine with your permissions. A project that only reads files carries no such risk, so you can open a project someone sends you and look at its observed data without running anything from it. The recipe stays reproducible, because it lives in your analysis code, where you read and run it yourself.
 

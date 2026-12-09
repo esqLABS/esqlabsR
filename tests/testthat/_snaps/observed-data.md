@@ -119,7 +119,7 @@
       x Another observed-data source already provides a data set named "Plasma cohort A".
       i Each data set needs a unique name. Rename the <DataSet>, or remove the other source with `removeObservedDataSource()`.
 
-# addObservedDataSource refuses a DataSet saved earlier under its id
+# a DataSet saved earlier is replaced with overwrite under the same name
 
     Code
       addObservedDataSource(project, entry = scratch)
@@ -127,12 +127,6 @@
       Error in `addObservedDataSource()`:
       ! observed-data source "scratch_measurement" already exists.
       i Pass `overwrite = TRUE` to replace it.
-    Code
-      addObservedDataSource(project, entry = scratch, overwrite = TRUE)
-    Condition
-      Error in `addObservedDataSource()`:
-      x The observed-data source "scratch_measurement" reads its data from a file, so a <DataSet> cannot replace it.
-      i Remove it first with `removeObservedDataSource()`, or add the <DataSet> under another `id`.
 
 # addObservedDataSource refuses a DataSet whose PKML file another source reads
 
@@ -214,24 +208,23 @@
       ! observed-data source "data" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# saveProject aborts on a programmatic-to-PKML file collision
+# a config entry that reads the file of a pending DataSet aborts the add
 
     Code
-      saveProject(project)
+      addObservedDataSource(project, list(type = "pkml", file = "collide.pkml"), id = "other")
     Condition
-      Error in `saveProject()`:
-      x Saving a <DataSet> added in this session would overwrite the data file of another source: 'collide.pkml'.
-      i The <DataSet> would be written to '<id>.pkml' in the data folder, a file another source already reads.
-      i Remove the <DataSet>'s source with `removeObservedDataSource()` and add it again under another `id`.
+      Error in `addObservedDataSource()`:
+      x Saving the project writes the <DataSet> of source "collide" to 'collide.pkml', the file this entry reads.
+      i Use another file, or remove that source with `removeObservedDataSource()`.
 
-# saveProject aborts persisting a programmatic DataSet with no dataFolder
+# addObservedDataSource refuses a DataSet when there is no dataFolder
 
     Code
-      saveProject(project)
+      addObservedDataSource(project, entry = ds)
     Condition
-      Error in `saveProject()`:
-      x Cannot save the <DataSet> of observed-data source "nofolderset" added in this session: dataFolder is not declared in `filePaths`.
-      i A <DataSet> added with `addObservedDataSource()` is written to a PKML file under dataFolder on save. Declare dataFolder, then save again.
+      Error in `addObservedDataSource()`:
+      x Cannot add the <DataSet> as observed-data source "nofolderset": dataFolder is not declared in `filePaths`.
+      i Saving the project writes the <DataSet> to 'nofolderset.pkml' in the data folder. Declare dataFolder, then add the <DataSet> again.
 
 # addObservedDataSource rejects a duplicate declared id
 
@@ -331,16 +324,6 @@
       x Cannot take an id from this observed-data source.
       i Give it an `id`, or a file or <DataSet> name to take the id from.
 
-# a config entry cannot overwrite a live programmatic source
-
-    Code
-      addObservedDataSource(project, entry = list(id = "prog_src", type = "pkml",
-        file = "x.pkml"), overwrite = TRUE)
-    Condition
-      Error in `addObservedDataSource()`:
-      ! Observed-data source with id "prog_src" stands for a <DataSet> added in this session, so it cannot be overwritten with a configuration entry.
-      i Remove it first with `removeObservedDataSource()`, then add the configuration entry.
-
 # a DataSet clashes with the id of another source
 
     Code
@@ -360,7 +343,8 @@
       overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
-      x The observed-data source "cohort_b" reads its data from a file, so a <DataSet> cannot replace it.
+      x The observed-data source "cohort_b" reads its data from a file that saving a <DataSet> would not replace, so a <DataSet> cannot replace it.
+      i A <DataSet> can replace only a source that a <DataSet> was added to.
       i Remove it first with `removeObservedDataSource()`, or add the <DataSet> under another `id`.
 
 # removeObservedDataSource warns and skips a not-found id in the batch
@@ -398,7 +382,7 @@
       * aciclovirsimple
       i Update the output mappings of this task.
 
-# removeObservedDataSource warns about a PI task fitting an unsaved programmatic DataSet
+# removeObservedDataSource warns about a PI task fitting an unsaved DataSet
 
     Code
       removeObservedDataSource(project, "aciclovir_plasma")
@@ -503,13 +487,13 @@
       ! Could not read the data of removed observed-data source "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
       i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
 
-# a DataSet renamed after the add is matched by its current name
+# a DataSet renamed after the add is matched by the name it was added with
 
     Code
       removeObservedDataSource(project, "pilot")
     Condition
       Warning:
-      DataSet "Renamed" of removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
+      DataSet "MyObs" of removed observed-data source "pilot" is still referenced by 1 dataCombined entry:
       * dc1
       i Update or remove this dataCombined entry.
 
@@ -561,6 +545,22 @@
       Error in `.parseObservedDataTree()`:
       x More than one observed-data source in the project file has the id "laskin_iv".
       i Each source needs its own id. Change the id of all but one of them.
+
+# a programmatic source in the project's files is an invalid type
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x Invalid type "programmatic" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
+
+---
+
+    Code
+      validateProject(project)$observedDataSources$critical_errors[[1]]$message
+    Output
+      [1] "Observed-data source 2 has invalid type 'programmatic'. Must be one of: \"excel\" or \"pkml\""
 
 # a DataSet replaces a programmatic source with no data only with overwrite
 
