@@ -317,35 +317,50 @@ test_that("loadObservedData aborts on a name collision across sources", {
   )
 })
 
-test_that("loadObservedData aborts on two session DataSets renamed to one name", {
-  project <- testProject()
-  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
-  plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  urine <- ospsuite::DataSet$new(name = "Urine cohort A")
-  urine$setValues(xValues = c(0, 1), yValues = c(3, 4))
-  addObservedDataSource(project, entry = plasma)
-  addObservedDataSource(project, entry = urine)
-  urine$name <- "Plasma cohort A"
-
-  expect_error(
-    suppressWarnings(loadObservedData(project)),
-    "Duplicate observed-data set name"
-  )
-})
-
-test_that("loadObservedData returns a session DataSet under its current name", {
+test_that("a change to a DataSet after the add does not change the project", {
   project <- testProject()
   plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
   plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
   addObservedDataSource(project, entry = plasma)
   plasma$name <- "Plasma cohort A, corrected"
+  plasma$setValues(xValues = c(0, 1), yValues = c(5, 6))
 
-  expect_no_warning(loaded <- loadObservedData(project))
+  loaded <- loadObservedData(project)
+  expect_identical(names(loaded), c(testObservedDataId, "Plasma cohort A"))
+  expect_equal(loaded[["Plasma cohort A"]]$yValues, c(1, 2), tolerance = 1e-6)
+  # Nor does a change to a loaded copy.
+  loaded[["Plasma cohort A"]]$name <- "Renamed copy"
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "Plasma cohort A")
+  )
+})
+
+test_that("a changed DataSet added again with overwrite replaces the project's copy", {
+  project <- testProject()
+  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
+  plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, entry = plasma)
+  plasma$name <- "Plasma cohort A, corrected"
+  plasma$setValues(xValues = c(0, 1), yValues = c(5, 6))
+
+  addObservedDataSource(
+    project,
+    entry = plasma,
+    id = "plasma_cohort_a",
+    overwrite = TRUE
+  )
+
+  loaded <- loadObservedData(project)
   expect_identical(
     names(loaded),
     c(testObservedDataId, "Plasma cohort A, corrected")
   )
-  expect_identical(loaded[["Plasma cohort A, corrected"]], plasma)
+  expect_equal(
+    loaded[["Plasma cohort A, corrected"]]$yValues,
+    c(5, 6),
+    tolerance = 1e-6
+  )
 })
 
 test_that("addObservedDataSource rejects an entry that is neither a DataSet nor a list with a type", {
@@ -465,8 +480,13 @@ test_that("a DataSet whose id is taken aborts, and overwrite replaces it under t
   expect_snapshot(error = TRUE, addObservedDataSource(project, entry = ds2))
 
   # The name of the DataSet being replaced is free for its replacement.
+  ds2$setValues(xValues = c(0, 1), yValues = c(7, 8))
   addObservedDataSource(project, entry = ds2, overwrite = TRUE)
-  expect_identical(loadObservedData(project)[["prog_ds"]], ds2)
+  expect_equal(
+    loadObservedData(project)[["prog_ds"]]$yValues,
+    c(7, 8),
+    tolerance = 1e-6
+  )
   expect_identical(
     getObservedDataNames(project),
     c(testObservedDataId, "prog_ds")
@@ -497,9 +517,6 @@ test_that("addObservedDataSource with a DataSet reads no other source's file and
     project,
     entry = list(type = "pkml", file = "cohort_b_export.pkml")
   )
-  # Without a data folder, the Excel source cannot be found either.
-  project$paths$dataFolder <- NULL
-
   expect_silent(
     addObservedDataSource(
       project,
@@ -554,10 +571,9 @@ test_that("a DataSet name known under another id aborts, also with overwrite", {
   )
 })
 
-test_that("addObservedDataSource refuses a DataSet saved earlier under its id", {
-  # Saving turns the DataSet into the `pkml` source `scratch_measurement`.
+test_that("a DataSet saved earlier is replaced with overwrite under the same name", {
   # Adding a source clears the data-set names, and this one's file does not
-  # exist, so no read can fill them again: only that id shows the clash.
+  # exist, so no read can fill them again.
   project <- testProject()
   addObservedDataSource(
     project,
@@ -567,11 +583,20 @@ test_that("addObservedDataSource refuses a DataSet saved earlier under its id", 
   scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
   addObservedDataSource(project, entry = scratch)
   suppressMessages(saveProject(project))
+  scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 7, 3))
 
-  expect_snapshot(error = TRUE, {
-    addObservedDataSource(project, entry = scratch)
-    addObservedDataSource(project, entry = scratch, overwrite = TRUE)
-  })
+  expect_snapshot(error = TRUE, addObservedDataSource(project, entry = scratch))
+  addObservedDataSource(project, entry = scratch, overwrite = TRUE)
+  suppressMessages(saveProject(project))
+
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    loadObservedData(reloaded, "scratch_measurement")[[
+      "Scratch measurement"
+    ]]$yValues,
+    c(0, 7, 3),
+    tolerance = 1e-6
+  )
 })
 
 test_that("addObservedDataSource refuses a DataSet whose PKML file another source reads", {
@@ -665,7 +690,7 @@ test_that("a DataSet name inside a source not loaded yet aborts the add", {
   expect_false(
     "digitized_plasma_rerun" %in% names(project$definitions$observedDataSources)
   )
-  # The add keeps the names of every source it read.
+  # The add keeps the names of every source it read, and its own.
   addObservedDataSource(
     project,
     entry = ospsuite::DataSet$new(name = "Scratch measurement")
@@ -674,7 +699,8 @@ test_that("a DataSet name inside a source not loaded yet aborts the add", {
     state$.observedDataNamesCache,
     list(
       aciclovir_timevaluesdata = testObservedDataId,
-      digitized_plasma = "Digitized plasma"
+      digitized_plasma = "Digitized plasma",
+      scratch_measurement = "Scratch measurement"
     )
   )
 })
@@ -697,7 +723,10 @@ test_that("a source that cannot be read does not stop a DataSet add", {
   # The names of the missing source stay unknown.
   expect_identical(
     state$.observedDataNamesCache,
-    list(aciclovir_timevaluesdata = testObservedDataId)
+    list(
+      aciclovir_timevaluesdata = testObservedDataId,
+      scratch_measurement = "Scratch measurement"
+    )
   )
   # A clash with a source that can be read is still caught.
   expect_error(
@@ -946,14 +975,32 @@ test_that("getObservedDataNames lists the names loadObservedData returns for the
       info = selected
     )
   }
-  # File sources in the order the project declares them, then the session's
-  # DataSets, whatever order `sources` names them in.
+  # In the order the project declares the sources, whatever order `sources`
+  # names them in.
   expect_identical(
     getObservedDataNames(
       project,
       sources = c("digitized_plasma_session", "aciclovir_timevaluesdata")
     ),
     c(testObservedDataId, "Digitized plasma")
+  )
+})
+
+test_that("getObservedDataNames lists a DataSet in the order the project declares its source", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    entry = ospsuite::DataSet$new(name = "Scratch measurement")
+  )
+  .addDigitizedPkmlSource(project)
+  selected <- c("digitized_plasma", "scratch_measurement")
+
+  dataSetNames <- getObservedDataNames(project, sources = selected)
+
+  expect_identical(dataSetNames, c("Scratch measurement", "Digitized plasma"))
+  expect_identical(
+    dataSetNames,
+    names(loadObservedData(project, sources = selected))
   )
 })
 
@@ -1032,20 +1079,6 @@ test_that("getObservedDataNames aborts on a name two named sources provide", {
     )
     getObservedDataNames(project, sources = c("laskin_iv", "digitized_plasma"))
   })
-})
-
-test_that("getObservedDataNames aborts on a session DataSet renamed to a name a file source provides", {
-  project <- testProject()
-  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
-  plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
-  addObservedDataSource(project, entry = plasma)
-  expect_identical(
-    getObservedDataNames(project),
-    c(testObservedDataId, "Plasma cohort A")
-  )
-  plasma$name <- testObservedDataId
-
-  expect_snapshot(error = TRUE, getObservedDataNames(project))
 })
 
 test_that("getObservedDataNames aborts on an unknown source id, listing the ids", {
@@ -1229,18 +1262,21 @@ test_that("sources whose files share a name take one id, and the second add abor
   )
 })
 
-# Under explicit-save, addObservedDataSource() only mutates memory (the runtime store
-# and the section together); nothing touches disk until saveProject().
-test_that("addObservedDataSource mutates memory only", {
+# Under explicit-save, addObservedDataSource() writes nothing into the project
+# folder: the DataSet becomes a pending `pkml` source, and its copy is staged
+# outside the project until saveProject().
+test_that("addObservedDataSource adds a pending pkml source and writes nothing", {
   project <- testProject()
   state <- .projectSeam(project)
   ds <- ospsuite::DataSet$new(name = "InMemorySet")
   ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
 
-  # The add succeeds in memory: the DataSet is registered in the runtime store
-  # under its source id.
   addObservedDataSource(project, entry = ds)
-  expect_identical(state$.programmaticDataSets, list(inmemoryset = ds))
+  expect_identical(
+    unclass(project$definitions$observedDataSources[["inmemoryset"]]),
+    list(id = "inmemoryset", type = "pkml", file = "inmemoryset.pkml")
+  )
+  expect_named(state$.pendingObservedData, "inmemoryset")
   # Neither its PKML file nor its definition file is written.
   expect_identical(
     file.exists(c(
@@ -1256,10 +1292,9 @@ test_that("addObservedDataSource mutates memory only", {
   )
 })
 
-# saveProject() persists a session-added programmatic DataSet to a PKML file
-# named <id>.pkml under the data folder and rewrites its section entry to a pkml
-# source, so the data survives a reload under the DataSet's own name.
-test_that("saveProject persists a programmatic DataSet to PKML and it round-trips", {
+# saveProject() writes a pending DataSet to <id>.pkml under the data folder, so
+# the data survives a reload under the DataSet's own name.
+test_that("saveProject writes a pending DataSet to PKML and it round-trips", {
   project <- testProject()
   state <- .projectSeam(project)
   ds <- ospsuite::DataSet$new(name = "RoundTripSet")
@@ -1269,13 +1304,12 @@ test_that("saveProject persists a programmatic DataSet to PKML and it round-trip
   addObservedDataSource(project, entry = ds)
   saveProject(project)
 
-  # The entry is now a pkml source pointing at the written file; the runtime
-  # store no longer holds it (it is file-backed).
+  # The entry is unchanged; the staged copy is gone, the file is written.
   expect_identical(
     unclass(project$definitions$observedDataSources[["roundtripset"]]),
     list(id = "roundtripset", type = "pkml", file = "roundtripset.pkml")
   )
-  expect_length(state$.programmaticDataSets, 0L)
+  expect_length(state$.pendingObservedData, 0L)
   expect_true(file.exists(file.path(
     project$paths$dataFolder,
     "roundtripset.pkml"
@@ -1290,16 +1324,12 @@ test_that("saveProject persists a programmatic DataSet to PKML and it round-trip
   expect_equal(loaded[["RoundTripSet"]]$yValues, c(5, 6, 7), tolerance = 1e-6)
 })
 
-# The PKML written for a programmatic DataSet is named <id>.pkml, so a DataSet
-# whose PKML file is the data file of a pkml source added later aborts at save,
-# before any file is written. The abort must come before the write, so the
-# existing file is left intact (no data loss).
-test_that("saveProject aborts on a programmatic-to-PKML file collision", {
+# A pending DataSet is saved to <id>.pkml, so a config entry added later that
+# reads that file aborts the add, and the file is left intact.
+test_that("a config entry that reads the file of a pending DataSet aborts the add", {
   project <- testProject()
-  # The DataSet "Collide" would persist to "collide.pkml", the file of a pkml
-  # source producing a differently-named DataSet ("Other"). The pkml source is
-  # added after the DataSet, so the add of the DataSet cannot see its file; the
-  # save is the last place to catch the collision.
+  # The DataSet "Collide" is saved to "collide.pkml", the file of a pkml source
+  # providing another DataSet ("Other").
   ds <- ospsuite::DataSet$new(name = "Collide")
   ds$setValues(xValues = c(1, 2), yValues = c(333, 444))
   addObservedDataSource(project, entry = ds)
@@ -1307,26 +1337,20 @@ test_that("saveProject aborts on a programmatic-to-PKML file collision", {
   existing$setValues(xValues = c(0, 1), yValues = c(111, 222))
   collidePath <- file.path(project$paths$dataFolder, "collide.pkml")
   ospsuite::saveDataSetToPKML(existing, collidePath)
-  addObservedDataSource(
-    project,
-    list(type = "pkml", file = "collide.pkml"),
-    id = "other"
-  )
-
-  expect_snapshot(saveProject(project), error = TRUE)
-
-  # The abort left the existing "collide.pkml" untouched: its data is still
-  # "Other"'s, not the programmatic DataSet's.
-  expect_equal(
-    ospsuite::loadDataSetFromPKML(collidePath)$yValues,
-    c(111, 222),
-    tolerance = 1e-6
-  )
+  expect_snapshot(error = TRUE, {
+    addObservedDataSource(
+      project,
+      list(type = "pkml", file = "collide.pkml"),
+      id = "other"
+    )
+  })
+  expect_false("other" %in% names(project$definitions$observedDataSources))
 })
 
 test_that("saveProject compares data files by where they lie", {
   # Each source reads `<id>.pkml` from the data folder under another spelling.
-  # The DataSet is added first, so only the save can catch it.
+  # It is put in the section directly, as a change after the add would, so only
+  # the save can catch it.
   spellings <- c(
     "./cohort_b.pkml",
     "sub/../cohort_b.pkml",
@@ -1345,9 +1369,13 @@ test_that("saveProject compares data files by where they lie", {
     replacement <- ospsuite::DataSet$new(name = "Cohort B")
     replacement$setValues(xValues = c(0, 1), yValues = c(999, 999))
     addObservedDataSource(project, entry = replacement)
-    addObservedDataSource(
+    .setSection(
       project,
-      entry = list(id = "cohort_b_lab", type = "pkml", file = file)
+      "observedDataSources",
+      c(
+        .getSection(project, "observedDataSources"),
+        list(list(id = "cohort_b_lab", type = "pkml", file = file))
+      )
     )
 
     expect_error(
@@ -1359,9 +1387,9 @@ test_that("saveProject compares data files by where they lie", {
   }
 })
 
-# Persisting a programmatic DataSet needs a data folder to write the PKML into;
-# a project with no dataFolder aborts at save with a clear message.
-test_that("saveProject aborts persisting a programmatic DataSet with no dataFolder", {
+# A DataSet is saved to a PKML file in the data folder, so a project with no
+# dataFolder refuses the add.
+test_that("addObservedDataSource refuses a DataSet when there is no dataFolder", {
   tmp <- withr::local_tempdir()
   jsonPath <- file.path(tmp, "Project.json")
   jsonlite::write_json(
@@ -1379,9 +1407,9 @@ test_that("saveProject aborts persisting a programmatic DataSet with no dataFold
   project <- loadProject(jsonPath)
   ds <- ospsuite::DataSet$new(name = "NoFolderSet")
   ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
-  addObservedDataSource(project, entry = ds)
 
-  expect_snapshot(saveProject(project), error = TRUE)
+  expect_snapshot(error = TRUE, addObservedDataSource(project, entry = ds))
+  expect_length(project$definitions$observedDataSources, 0L)
 })
 
 # The id of a DataSet is made a safe file name like every other id, so a unit in
@@ -1408,29 +1436,32 @@ test_that("a DataSet whose name is not a safe file name is saved under a safe id
   )
 })
 
-# Make one loaded scenario serializer-hostile and save: the save writes the PKML
-# file of each DataSet added in this session and rewrites its source as `pkml`,
-# then aborts in the tree write. Checks both for the source `id`.
+# Make one loaded scenario serializer-hostile and save: the save aborts in the
+# tree write, after it has copied each pending DataSet next to its data file.
+# Returns the scenario id and its valid record, so a test can repair it.
 .saveAbortingAfterPersist <- function(project, id) {
   scenarios <- .getSection(project, "scenarios")
   hostileId <- names(scenarios)[[1]]
   hostile <- scenarios[[hostileId]]
+  original <- hostile
   hostile$steadyState <- TRUE
   hostile$steadyStateTimeUnit <- NULL
   scenarios[[hostileId]] <- hostile
   .setSection(project, "scenarios", scenarios)
 
+  before <- list.files(project$paths$dataFolder, all.files = TRUE)
   expect_error(saveProject(project), "steadyStateTimeUnit")
-  expect_true(
-    file.exists(file.path(project$paths$dataFolder, paste0(id, ".pkml")))
+  # The abort leaves the data folder as it was.
+  expect_identical(
+    list.files(project$paths$dataFolder, all.files = TRUE),
+    before
   )
-  expect_identical(project$definitions$observedDataSources[[id]]$type, "pkml")
+  list(id = hostileId, valid = original)
 }
 
-# A save that aborts partway through the tree write must not lose a session-added
-# DataSet: the persist step writes the PKML but keeps the DataSet in the runtime
-# store until the whole save commits, so the data is recoverable after the abort.
-test_that("a save that aborts mid-tree-write keeps the programmatic DataSet recoverable", {
+# A save that aborts partway through the tree write leaves the DataSet pending:
+# the project still loads it once, and a second save succeeds.
+test_that("a save that aborts mid-tree-write keeps the DataSet pending", {
   project <- testProject()
   saveProject(project)
   state <- .projectSeam(project)
@@ -1439,14 +1470,109 @@ test_that("a save that aborts mid-tree-write keeps the programmatic DataSet reco
   ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
   addObservedDataSource(project, entry = ds)
 
-  .saveAbortingAfterPersist(project, "recoverableset")
-  # The DataSet is still in the runtime store, so it is not lost.
-  expect_identical(state$.programmaticDataSets, list(recoverableset = ds))
+  aborted <- .saveAbortingAfterPersist(project, "recoverableset")
+  expect_named(state$.pendingObservedData, "recoverableset")
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "RecoverableSet")
+  )
+
+  scenarios <- .getSection(project, "scenarios")
+  scenarios[[aborted$id]] <- aborted$valid
+  .setSection(project, "scenarios", scenarios)
+  saveProject(project)
+  expect_length(state$.pendingObservedData, 0L)
 })
 
-test_that("removeObservedDataSource drops the DataSet of a source a failed save already rewrote", {
-  # The save wrote the PKML and rewrote the entry as a `pkml` source, then
-  # aborted, so the DataSet is still held in the session.
+test_that("saveProject refuses a folder in place of a DataSet's data file", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  dir.create(file.path(project$paths$dataFolder, "trial.pkml"))
+
+  expect_snapshot(
+    error = TRUE,
+    saveProject(project),
+    transform = \(x) sub("'.*trial.pkml'", "'<dataFolder>/trial.pkml'", x)
+  )
+  expect_named(state$.pendingObservedData, "trial")
+  expect_length(
+    list.files(file.path(project$paths$dataFolder, "trial.pkml")),
+    0L
+  )
+})
+
+test_that("a pending DataSet whose temporary copy is gone says so", {
+  project <- testProject()
+  state <- .projectSeam(project)
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  unlink(state$.pendingObservedData[["trial"]])
+
+  expect_snapshot(error = TRUE, {
+    loadObservedData(project, "trial")
+    saveProject(project)
+  })
+})
+
+test_that("print(project) counts the unsaved observed-data sources", {
+  project <- testProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+
+  expect_snapshot(print(project$definitions))
+})
+
+test_that("a DataSet cannot replace a source whose file differs only in case", {
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "Trial.pkml"),
+    id = "trial"
+  )
+
+  expect_error(
+    addObservedDataSource(
+      project,
+      ospsuite::DataSet$new(name = "Trial A"),
+      id = "trial",
+      overwrite = TRUE
+    ),
+    "cannot replace it"
+  )
+})
+
+test_that("a failed save leaves the data file of a saved DataSet unchanged", {
+  project <- testProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  saveProject(project)
+  trial$setValues(xValues = c(0, 1), yValues = c(5, 6))
+  addObservedDataSource(project, trial, id = "trial", overwrite = TRUE)
+
+  .saveAbortingAfterPersist(project, "trial")
+
+  expect_equal(
+    ospsuite::loadDataSetFromPKML(
+      file.path(project$paths$dataFolder, "trial.pkml")
+    )$yValues,
+    c(1, 2),
+    tolerance = 1e-6
+  )
+  expect_equal(
+    loadObservedData(project, "trial")[["Trial A"]]$yValues,
+    c(5, 6),
+    tolerance = 1e-6
+  )
+})
+
+test_that("removeObservedDataSource drops a DataSet still pending after a failed save", {
+  # The save wrote the PKML, then aborted, so the DataSet is still pending.
   project <- testProject()
   state <- .projectSeam(project)
   ds <- ospsuite::DataSet$new(name = "RecoverableSet")
@@ -1456,7 +1582,7 @@ test_that("removeObservedDataSource drops the DataSet of a source a failed save 
 
   removeObservedDataSource(project, "recoverableset")
 
-  expect_length(state$.programmaticDataSets, 0L)
+  expect_length(state$.pendingObservedData, 0L)
   expect_false(
     "RecoverableSet" %in%
       suppressWarnings(suppressMessages(getObservedDataNames(project)))
@@ -1615,9 +1741,10 @@ test_that("the id argument wins over the entry's id, which wins over the source"
       laskin_1982 = c(list(id = "laskin_1982"), groupB),
       scratch_measurement = list(
         id = "scratch_measurement",
-        type = "programmatic"
+        type = "pkml",
+        file = "scratch_measurement.pkml"
       ),
-      pilot = list(id = "pilot", type = "programmatic")
+      pilot = list(id = "pilot", type = "pkml", file = "pilot.pkml")
     )
   )
 })
@@ -1679,7 +1806,8 @@ test_that("a source read from the project and passed back replaces itself", {
       ),
       scratch_measurement = list(
         id = "scratch_measurement",
-        type = "programmatic"
+        type = "pkml",
+        file = "scratch_measurement.pkml"
       ),
       laskin_iv = list(
         id = "laskin_iv",
@@ -1723,52 +1851,27 @@ test_that("addObservedDataSource aborts when a source has nothing to take an id 
   expect_length(project$definitions$observedDataSources, 1L)
 })
 
-test_that("a config entry cannot overwrite a live programmatic source", {
-  # Replacing the sentinel in place would strand its DataSet in the runtime
-  # store: nothing writes it at save, and the usual unresolved-sentinel warning
-  # cannot fire because the sentinel is gone.
-  project <- testProject()
-  ds <- ospsuite::DataSet$new(name = "prog_src")
-  ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
-  addObservedDataSource(project, entry = ds)
-
-  expect_snapshot(
-    error = TRUE,
-    addObservedDataSource(
-      project,
-      entry = list(id = "prog_src", type = "pkml", file = "x.pkml"),
-      overwrite = TRUE
-    )
-  )
-  # The DataSet is untouched, so it still resolves and still saves.
-  expect_true("prog_src" %in% getObservedDataNames(project))
-})
-
-test_that("a config entry cannot overwrite a source a failed save left holding its DataSet", {
-  # The save wrote the PKML and rewrote the entry as a `pkml` source, then
-  # aborted, so the DataSet is still held under the source id.
+test_that("a config entry with overwrite replaces a pending DataSet", {
   project <- testProject()
   state <- .projectSeam(project)
   trial <- ospsuite::DataSet$new(name = "Trial A")
   trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
   addObservedDataSource(project, trial, id = "trial")
-  .saveAbortingAfterPersist(project, "trial")
 
-  expect_error(
-    addObservedDataSource(
-      project,
-      list(type = "pkml", file = "trial_rerun.pkml"),
-      id = "trial",
-      overwrite = TRUE
-    ),
-    "cannot be overwritten with a configuration entry"
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "trial_rerun.pkml"),
+    id = "trial",
+    overwrite = TRUE
   )
+
   expect_identical(
-    project$definitions$observedDataSources[["trial"]]$file,
-    "trial.pkml"
+    unclass(project$definitions$observedDataSources[["trial"]]),
+    list(id = "trial", type = "pkml", file = "trial_rerun.pkml")
   )
-  expect_identical(state$.programmaticDataSets, list(trial = trial))
+  expect_length(state$.pendingObservedData, 0L)
 })
+
 
 # Neither PKML file exists: the clash is found without reading.
 test_that("a DataSet clashes with the id of another source", {
@@ -1870,7 +1973,7 @@ test_that("removeObservedDataSource names only the DataSets of a removed source 
   expect_snapshot(removeObservedDataSource(project, "aciclovir_timevaluesdata"))
 })
 
-test_that("removeObservedDataSource warns about a PI task fitting an unsaved programmatic DataSet", {
+test_that("removeObservedDataSource warns about a PI task fitting an unsaved DataSet", {
   project <- testProject()
   plasma <- plasmaDataSet("Aciclovir plasma")
   suppressMessages(addObservedDataSource(project, plasma))
@@ -1963,7 +2066,7 @@ test_that("removeObservedDataSource canonicalizes the id it is given", {
     names(project$definitions$observedDataSources),
     "aciclovir_timevaluesdata"
   )
-  expect_length(state$.programmaticDataSets, 0L)
+  expect_length(state$.pendingObservedData, 0L)
 })
 
 # Removing a source referenced by a dataCombined ----
@@ -2088,9 +2191,9 @@ test_that("a removal reads no source when no dataCombined or PI task names a dat
   expect_identical(reads, 0L)
 })
 
-test_that("a DataSet renamed after the add is matched by its current name", {
+test_that("a DataSet renamed after the add is matched by the name it was added with", {
   project <- testProject()
-  ds <- .addPilotWithReference(project, dataSet = "Renamed")
+  ds <- .addPilotWithReference(project)
   ds$name <- "Renamed"
 
   expect_snapshot(removeObservedDataSource(project, "pilot"))
@@ -2109,31 +2212,6 @@ test_that("removing two referenced sources in one call warns once per source", {
   )
 
   expect_snapshot(removeObservedDataSource(project, c("pilot", "main")))
-})
-
-test_that("a programmatic source without its DataSet is removed with a message that its uses were not checked", {
-  project <- testProject()
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "observed-data-sources"
-  )
-  jsonlite::write_json(
-    list(id = "scratch_measurement", type = "programmatic"),
-    file.path(dir, "scratch_measurement.json"),
-    auto_unbox = TRUE
-  )
-  project <- loadProject(project$info$projectFilePath)
-  addDataCombined(
-    project,
-    id = "scratch_plot",
-    observed = list(
-      list(label = "Scratch", dataSet = "Scratch measurement"),
-      list(label = "Scratch id", dataSet = "scratch_measurement")
-    )
-  )
-
-  expect_snapshot(removeObservedDataSource(project, "scratch_measurement"))
 })
 
 # Stored ids ----
@@ -2159,8 +2237,6 @@ test_that("a loaded observed-data source stores its id first and the section is 
   )
 })
 
-# A DataSet saved under its id is checked in the test of a DataSet replacing a
-# programmatic source with no data, below.
 test_that("saveProject writes the id first into every observed-data definition file", {
   project <- testProject()
   dir <- file.path(
@@ -2195,7 +2271,11 @@ test_that("saveProject writes the id first into every observed-data definition f
 test_that("an observed-data record without an id in a project file aborts the load", {
   for (record in list(
     list(type = "pkml", file = "cohort_b.pkml"),
-    list(type = "programmatic", name = "Scratch measurement")
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    )
   )) {
     tmp <- withr::local_tempfile(fileext = ".json")
     jsonlite::write_json(
@@ -2259,46 +2339,11 @@ test_that("an inline project file stores observed data as an array of records wi
         importerConfiguration = "esqlabs_dataImporter_configuration.xml",
         sheets = list("Laskin 1982.Group A")
       ),
-      list(id = "scratch_measurement", type = "programmatic")
-    )
-  )
-})
-
-test_that("a DataSet replaces a programmatic source with no data only with overwrite", {
-  # A programmatic source declared in a definition file, which holds no data.
-  project <- testProject()
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "observed-data-sources"
-  )
-  jsonlite::write_json(
-    list(id = "scratch_measurement", type = "programmatic"),
-    file.path(dir, "scratch_measurement.json"),
-    auto_unbox = TRUE
-  )
-  project <- loadProject(project$info$projectFilePath)
-  scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
-  scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
-
-  expect_snapshot(error = TRUE, addObservedDataSource(project, entry = scratch))
-
-  addObservedDataSource(project, entry = scratch, overwrite = TRUE)
-  expect_identical(
-    names(project$definitions$observedDataSources),
-    c("aciclovir_timevaluesdata", "scratch_measurement")
-  )
-  saveProject(project)
-  expect_identical(
-    sort(list.files(dir)),
-    c("aciclovir_timevaluesdata.json", "scratch_measurement.json")
-  )
-  expect_identical(
-    jsonlite::read_json(file.path(dir, "scratch_measurement.json")),
-    list(
-      id = "scratch_measurement",
-      type = "pkml",
-      file = "scratch_measurement.pkml"
+      list(
+        id = "scratch_measurement",
+        type = "pkml",
+        file = "scratch_measurement.pkml"
+      )
     )
   )
 })
@@ -2367,7 +2412,7 @@ test_that("a DataSet overwrite is refused when another source provides its name"
     names(project$definitions$observedDataSources),
     c("aciclovir_timevaluesdata", "cohort_b", "cohort_b_export")
   )
-  expect_identical(state$.programmaticDataSets, list(cohort_b = upper))
+  expect_named(state$.pendingObservedData, "cohort_b")
 })
 
 test_that("a DataSet overwrite replaces the session DataSet and its name", {
@@ -2382,40 +2427,40 @@ test_that("a DataSet overwrite replaces the session DataSet and its name", {
 
   addObservedDataSource(project, corrected, id = "cohort_b", overwrite = TRUE)
 
-  expect_identical(state$.programmaticDataSets, list(cohort_b = corrected))
+  expect_named(state$.pendingObservedData, "cohort_b")
   expect_identical(
     getObservedDataNames(project),
     c(testObservedDataId, "Cohort B, corrected")
   )
 })
 
-test_that("the data-set names follow a session DataSet renamed after the add", {
+test_that("a DataSet renamed after the add keeps the name it was added with", {
   project <- testProject()
   plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
   plasma$setValues(xValues = c(0, 1), yValues = c(1, 2))
   addObservedDataSource(project, plasma, id = "plasma")
-  getObservedDataNames(project)
   plasma$name <- "Plasma cohort A, corrected"
 
   expect_identical(
     getObservedDataNames(project),
-    c(testObservedDataId, "Plasma cohort A, corrected")
+    c(testObservedDataId, "Plasma cohort A")
   )
-  # The name the DataSet gave up is free again, and its new name is taken.
-  rerun <- ospsuite::DataSet$new(name = "Plasma cohort A")
-  rerun$setValues(xValues = c(0, 1), yValues = c(3, 4))
-  expect_no_error(addObservedDataSource(project, rerun, id = "plasma_rerun"))
   expect_error(
     addObservedDataSource(
       project,
-      ospsuite::DataSet$new(name = "Plasma cohort A, corrected"),
-      id = "plasma_corrected"
+      ospsuite::DataSet$new(name = "Plasma cohort A"),
+      id = "plasma_rerun"
     ),
     "already provides a data set named"
   )
+  expect_no_error(addObservedDataSource(
+    project,
+    plasma,
+    id = "plasma_corrected"
+  ))
 })
 
-test_that("a DataSet overwrite is refused when another session DataSet has its name", {
+test_that("a DataSet overwrite is refused when another pending DataSet has its name", {
   project <- testProject()
   state <- .projectSeam(project)
   cohortA <- ospsuite::DataSet$new(name = "Cohort A")
@@ -2425,8 +2470,7 @@ test_that("a DataSet overwrite is refused when another session DataSet has its n
   addObservedDataSource(project, cohortA, id = "cohort_a")
   addObservedDataSource(project, cohortB, id = "cohort_b")
   getObservedDataNames(project)
-  cohortB$name <- "Cohort A"
-  rerun <- ospsuite::DataSet$new(name = "Cohort A")
+  rerun <- ospsuite::DataSet$new(name = "Cohort B")
   rerun$setValues(xValues = c(0, 1), yValues = c(5, 6))
 
   expect_error(
@@ -2434,8 +2478,8 @@ test_that("a DataSet overwrite is refused when another session DataSet has its n
     "already provides a data set named"
   )
   expect_identical(
-    state$.programmaticDataSets,
-    list(cohort_a = cohortA, cohort_b = cohortB)
+    getObservedDataNames(project),
+    c(testObservedDataId, "Cohort A", "Cohort B")
   )
 })
 
@@ -2445,6 +2489,8 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
   upper <- ospsuite::DataSet$new(name = "Cohort B")
   upper$setValues(xValues = c(0, 1), yValues = c(1, 2))
   addObservedDataSource(project, entry = upper)
+  # Once saved, the DataSet's file can be declared by another source too.
+  suppressMessages(saveProject(project))
   addObservedDataSource(
     project,
     entry = list(id = "cohort_b_lab", type = "pkml", file = "Cohort_B.pkml")
@@ -2460,7 +2506,7 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
     names(project$definitions$observedDataSources),
     c("aciclovir_timevaluesdata", "cohort_b", "cohort_b_lab")
   )
-  expect_identical(state$.programmaticDataSets, list(cohort_b = upper))
+  expect_length(state$.pendingObservedData, 0L)
 })
 
 # Print method ----

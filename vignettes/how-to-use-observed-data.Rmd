@@ -19,13 +19,13 @@ knitr::opts_chunk$set(
 library(esqlabsR)
 ```
 
-Comparing a simulation against measured data is what turns a model run into a diagnostic. In `esqlabsR`, measured data is **Observed Data**: a named series of time/value points, the package's term for what OSPS implements as a `DataSet`. This guide shows how to declare each of the three kinds of source, load the data, and remove a source.
+Comparing a simulation against measured data is what turns a model run into a diagnostic. In `esqlabsR`, measured data is **Observed Data**: a named series of time/value points, the package's term for what OSPS implements as a `DataSet`. This guide shows how to add each of the three kinds of source, load the data, and remove a source.
 
 It assumes you already know what a Project is and how to load one (see `vignette("how-to-set-up-a-project")`). To pair observed data with simulated curves in a figure, see `vignette("how-to-plot-results")`.
 
 A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data-sources/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. `vignette("about-the-plotting-model")` explains why, and `vignette("reference-definition-fields")` lists the required fields per source type.
 
-The three types differ only in where the data comes from: `excel` reads sheets of a workbook through an OSPS data-importer configuration, `pkml` reads a saved `DataSet`, and `programmatic` takes a `DataSet` you built in the session.
+The three kinds differ only in where the data comes from: an Excel workbook (`excel`) is read through an OSPS data-importer configuration, a PKML file (`pkml`) holds a saved `DataSet`, and a `DataSet` is one you build in R. The project stores a `DataSet` as a `pkml` source, and saving the project writes its PKML file.
 
 Throughout, work against a writable copy of the bundled example so the sources you add are written to a project you own, not the installed package:
 
@@ -161,9 +161,9 @@ getObservedDataNames(project)
 
 The source id is the file name without its extension, `extra_cohort`, so the next `saveProject()` writes the source definition to `definitions/observed-data-sources/extra_cohort.json`; the PKML file stays under `Data/`, and the data is re-read from it whenever the project resolves observed data.
 
-## Source type 3: Programmatic
+## Source type 3: DataSet
 
-`addObservedDataSource()` also accepts a `DataSet` you have already built in the session. Build it in R and pass it directly:
+`addObservedDataSource()` also accepts a `DataSet` you have built in R. Build it and pass it directly:
 
 ```{r}
 scratch <- ospsuite::DataSet$new(name = "Scratch measurement")
@@ -172,9 +172,16 @@ scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 6, 2))
 addObservedDataSource(project, scratch)
 ```
 
-The source id is taken from the DataSet name, `scratch_measurement`; pass `id` to choose another. Until you save, that `DataSet` lives only in your R session and its entry is `{id: "scratch_measurement", type: "programmatic"}`. On `saveProject()` the package writes the `DataSet` to a PKML file named after the id (`scratch_measurement.pkml`) under the data folder and rewrites the entry to a `pkml` source reading that file. The `DataSet` keeps its own name inside the file, so a DataCombined still refers to `Scratch measurement`. From then on it is an ordinary file-backed source that survives a reload, and it keeps its id: you remove it by `scratch_measurement` before and after saving.
+The source id is taken from the DataSet name, `scratch_measurement`; pass `id` to choose another. The source is a `pkml` source at once, `{id: "scratch_measurement", type: "pkml", file: "scratch_measurement.pkml"}`, and you can use it in plots and parameter identification right away. The file does not exist yet: `saveProject()` writes it to the data folder. Until then, `print(project)` counts the source as unsaved. The `DataSet` keeps its own name inside the file, so a DataCombined still refers to `Scratch measurement`. Because the `DataSet` is saved to the data folder, the project needs a data folder to add it.
 
-Because saving turns a `programmatic` source into a `pkml` file, the data folder must be declared before you save; a project with no data folder cannot write the PKML and stops with a clear message. The project's files can declare only `excel` and `pkml` sources. A `programmatic` source exists only in the R session that added it, so `loadObservedData()` and `validateProject()` report a declaration of one in the files as an invalid type. To keep a `DataSet` you built in R with the project, add it with `addObservedDataSource()` and save the project.
+The project keeps a copy of your `DataSet`. If you change `scratch` after you add it, the project does not change. To use the changed data, add the `DataSet` again under the same id:
+
+```{r}
+scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 7, 3))
+addObservedDataSource(project, scratch, id = "scratch_measurement", overwrite = TRUE)
+```
+
+This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. If you remove the source, the file a save already wrote stays in the data folder.
 
 ## Data you compute in R
 
@@ -219,4 +226,4 @@ If the source's file cannot be read, for example because it was deleted, `remove
 
 To pair observed data with simulated curves and turn it into report figures, see `vignette("how-to-plot-results")`. To check that every source and its references hang together, see `vignette("how-to-validate-a-project")`.
 
-For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`. For how the three types relate, and why a project never runs code to produce its data, see `vignette("about-the-plotting-model")`.
+For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`. For how the three kinds of source relate, and why a project never runs code to produce its data, see `vignette("about-the-plotting-model")`.

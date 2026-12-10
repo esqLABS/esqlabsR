@@ -1126,7 +1126,7 @@ exportProjectToExcel <- function(
   }
 
   # Every declaration the single `dataFile` row cannot carry: the remaining
-  # `excel` sources, and every `pkml` / `programmatic` one.
+  # `excel` sources, and every `pkml` one.
   declaredFile <- pathProps$dataFile$value
   unrepresented <- if (.isBlankCell(declaredFile)) {
     observed
