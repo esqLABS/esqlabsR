@@ -103,14 +103,7 @@ The practical rule that falls out: read the DataSet name from `getObservedDataNa
 
 ## Three kinds of source
 
-The three kinds of source (Excel, PKML, DataSet) differ only in where the numbers come from: an Excel workbook read through an OSPS importer configuration, a PKML file holding a saved DataSet, or a DataSet you build in R. The project stores a DataSet as a `pkml` source, and saving the project writes its PKML file.
-
-
-### Derived data stays in your own code
-
-Some observed data is not a fixed set of numbers but a recipe: digitized points that need transforming, a unit conversion applied to a raw file, a combination of several inputs. The project does not hold that recipe. You compute the DataSet in your own R code and give the project the result, by adding the DataSet with `addObservedDataSource()`, or by saving it to a PKML file yourself and declaring a `pkml` source. When the inputs change, you run your code again and add the new DataSet with `overwrite = TRUE`, or save it over the old file.
-
-This keeps a clear line between the project and the code around it. A project that ran R code to build its data would have to be trusted the way you would trust a script someone emails you, because opening it would run that code on your machine with your permissions. A project that only reads files carries no such risk, so you can open a project someone sends you and look at its observed data without running anything from it. The recipe stays reproducible, because it lives in your analysis code, where you read and run it yourself.
+The three kinds of source (Excel, PKML, DataSet) differ only in where the numbers come from: an Excel workbook read through an OSPS importer configuration, a PKML file holding a saved `DataSet`, or a `DataSet` object. The project stores a `DataSet` as a `pkml` source, and saving the project writes its PKML file.
 
 ## Where to go next
 
