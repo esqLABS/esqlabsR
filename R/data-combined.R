@@ -1,47 +1,17 @@
 #' Generate DataCombined objects from a Project
 #'
 #' @description
-#' Builds [`ospsuite::DataCombined`] objects from a JSON-driven
-#' [Project][loadProject()]. The project's `dataCombined` section declares the
-#' simulated/observed entries. Any of `dataCombined`, `plotGrids` and `plots`
-#' selects which DataCombined to build; given together, they are combined, and
-#' a DataCombined selected more than once is built once.
+#' #' Creates [`ospsuite::DataCombined`] defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 #'
-#' The observed data is loaded from the project, using only the observed-data
-#' sources that provide the data sets the requested DataCombined use: a source
-#' whose file is missing or cannot be read, or that has a data set of the same
-#' name as another source, does not stop the build as long as none of its data
-#' is used. A data set provided by two sources is an error. A data set that no
-#' readable source provides, while some source could not be read, is an error
-#' too, also with `stopIfNotFound = FALSE`, since its data is probably in that
-#' source; the error names that source and shows why it could not be read.
-#'
-#' A simulated entry's `path` may be either a model quantity path or an
-#' output-path id (a key of the project's `outputPaths` definitions). An id is
-#' resolved to its model path before the entry is built, and is matched the way
-#' the project's other references are matched, so its spelling need not be the
-#' canonical one (`Aciclovir_PVB` finds `aciclovir_pvb`). Any value that names
-#' no output path is used as a model path.
-#'
-#' `label` is optional on a simulated entry: when it is left out, the curve is
-#' named by whatever is written in `path`, that is the output-path id in the
-#' spelling the definition uses, or the model path. `label` is still required on
-#' an observed entry. The labels of the curves in one DataCombined must be
-#' distinct, counting written and default labels, and simulated and observed
-#' curves together; a repeated label aborts.
+#' The observed data is loaded from the project.
 #'
 #' @param project A `Project` (see [loadProject()]).
-#' @param dataCombined Names of the DataCombined entries to build. If
-#'   any name is not declared in `dataCombined` definitions, an error is
-#'   thrown.
-#' @param plotGrids Names of plot grids whose DataCombined dependencies
-#'   should be built. Combined with `dataCombined` and `plots` if several are
+#' @param dataCombined Names of the DataCombined entries to build.
+#' @param plotGrids Character vector of plot grid ids whose DataCombined
+#'   dependencies should be built. Combined with `dataCombined` and `plots` if several are
 #'   given.
-#' @param plots Character vector of plot ids, default `NULL`. The DataCombined
-#'   each plot draws from is built, so you can get the data behind a plot that
-#'   is not part of any plot grid, such as one you draw on its own with the
-#'   `plots` argument of [createPlots()]. Each id is looked up in the project's
-#'   `plots` definitions. Combined with `dataCombined` and `plotGrids` if
+#' @param plots Character vector of plot ids whose DataCombined dependencies
+#'   should be built. Combined with `dataCombined` and `plotGrids` if
 #'   several are given.
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.

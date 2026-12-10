@@ -1187,7 +1187,7 @@ messages$plotGridsNamesMustBeUnique <- function(
   duplicated_plotGridsNames = ""
 ) {
   ospsuite.utils::cliFormat(
-    "PlotGrids names must be unique in PlotGridConfiguration, but the following names are duplicated:
+    "Plot grid ids must be unique, but the following ids are used more than once:
     {.val {cli::cli_vec(duplicated_plotGridsNames, list('vec-trunc' = Inf))}}"
   )
 }
