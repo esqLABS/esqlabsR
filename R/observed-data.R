@@ -364,8 +364,7 @@ loadObservedData <- function(project, sources = NULL) {
 # when none of them is referenced; every other source is read, tolerantly: a
 # source that cannot be read is set aside, and its warnings and messages reach
 # the user only when its data is used. A pending source is read from its staged
-# copy, as in a load. A name still unresolved after that makes every skipped
-# source be read again.
+# copy, as in a load.
 #
 # A name that stays unresolved aborts when some source could not be read (it is
 # probably in that source); otherwise it is left out of the result, for the
@@ -402,31 +401,6 @@ loadObservedData <- function(project, sources = NULL) {
       stagedPaths[[i]]
     )
   })
-  readSource <- function(i) {
-    read <- .readFileSourceTolerantly(
-      observedData[[i]],
-      dataFolder,
-      stagedPaths[[i]],
-      i
-    )
-    if (!is.null(read$error)) {
-      failed[[sectionIds[[i]]]] <<- read$error
-      return(invisible(NULL))
-    }
-    private$.observedDataNamesCache[[sectionIds[[i]]]] <-
-      .observedDataNamesRecord(names(read$dataSets), checksums[[i]])
-    used <- names(read$dataSets) %in% referenced
-    if (any(used)) {
-      .resignalConditions(read$conditions)
-    }
-    found[i] <<- list(read$dataSets[used])
-    invisible(NULL)
-  }
-  unresolvedNames <- function() {
-    setdiff(referenced, unlist(lapply(found, names)))
-  }
-
-  skipped <- integer(0)
   for (i in seq_along(observedData)) {
     cachedNames <- .rememberedObservedDataNames(
       private$.observedDataNamesCache,
@@ -434,21 +408,29 @@ loadObservedData <- function(project, sources = NULL) {
       checksums[[i]]
     )
     if (!is.null(cachedNames) && !any(cachedNames %in% referenced)) {
-      skipped <- c(skipped, i)
       next
     }
-    readSource(i)
-  }
-  # As long as a name stays unresolved, every call reads the skipped sources
-  # again, and a source that cannot be read is never cached, so it is read on
-  # every call. Both cost only reads, and only while a reference is broken.
-  if (length(unresolvedNames()) > 0L) {
-    for (i in skipped) {
-      readSource(i)
+    read <- .readFileSourceTolerantly(
+      observedData[[i]],
+      dataFolder,
+      stagedPaths[[i]],
+      i
+    )
+    # A source that cannot be read is not cached, so it is read on every call.
+    if (!is.null(read$error)) {
+      failed[[sectionIds[[i]]]] <- read$error
+      next
     }
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <-
+      .observedDataNamesRecord(names(read$dataSets), checksums[[i]])
+    used <- names(read$dataSets) %in% referenced
+    if (any(used)) {
+      .resignalConditions(read$conditions)
+    }
+    found[i] <- list(read$dataSets[used])
   }
 
-  unresolved <- unresolvedNames()
+  unresolved <- setdiff(referenced, unlist(lapply(found, names)))
   if (length(unresolved) > 0L && length(failed) > 0L) {
     failedIds <- intersect(sectionIds, names(failed))
     cli::cli_abort(

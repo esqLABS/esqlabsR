@@ -1548,6 +1548,18 @@ test_that("loadObservedDataSets leaves out a named data set no source provides",
   expect_named(result, "Digitized plasma")
 })
 
+test_that("loadObservedDataSets reads no unchanged source for a data set no source provides", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  getObservedDataNames(project)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets("Cohort B plasma")
+
+  expect_identical(result, list())
+  expect_identical(reads(), character(0))
+})
+
 test_that("loadObservedDataSets aborts on a named data set two sources provide", {
   # A PKML source and a session DataSet, then two PKML sources.
   project <- .projectWithBrokenSources()
