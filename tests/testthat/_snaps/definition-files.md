@@ -158,3 +158,16 @@
       ! observedDataSources id "Laskin" is not a canonical definition-file id.
       i Use the add/set API, which canonicalizes it to "laskin", or store the definition under the key "laskin".
 
+# a full-tree write aborts when a stale file cannot be removed
+
+    Code
+      .writeDefinitionTree(project$definitions$scenarios, "scenarios", project,
+      project$info$projectDirPath)
+    Condition
+      Warning in `file.remove()`:
+      cannot remove file '<project>/definitions/scenarios/orphandefinition.json', reason 'Permission denied'
+      Error in `.writeDefinitionTree()`:
+      ! Failed to delete 1 outdated definition file from the 'definitions' folder.
+      x '<project>/definitions/scenarios/orphandefinition.json'
+      i A file that cannot be deleted comes back as a definition the next time you `loadProject()`; check the file permissions and delete it manually.
+
