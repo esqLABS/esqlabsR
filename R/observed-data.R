@@ -531,7 +531,7 @@ loadObservedData <- function(project, sources = NULL) {
 #'
 #' @description
 #' Returns the names of the [`ospsuite::DataSet`] objects that
-#' [loadObservedData()] returns.
+#' [loadObservedData()] would return.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -647,7 +647,7 @@ getObservedDataNames <- function(project, sources = NULL) {
 #'
 #' A `DataSet` becomes a `pkml` source: its entry is
 #' `list(id = <id>, type = "pkml", file = "<id>.pkml")`, and [saveProject()]
-#' saves the `DataSet` as a `pkml`.
+#' saves the `DataSet` as a `pkml` in the data folder.
 #'
 #'
 #' @param project A `Project` object.
