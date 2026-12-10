@@ -1194,12 +1194,18 @@ print.DataCombined <- function(x, ...) {
   }
 }
 
-.checkDataCombinedEntry <- function(entry, dataType) {
+.checkDataCombinedEntry <- function(
+  entry,
+  dataType,
+  id,
+  call = rlang::caller_env()
+) {
   required <- .requiredDataCombinedFields(dataType)
   for (field in required) {
     if (.isMissingField(entry[[field]])) {
       cli::cli_abort(
-        "DataCombined {dataType} entry is missing required field {.field {field}}."
+        messages$dataCombinedEntryMissingField(id, dataType, field),
+        call = call
       )
     }
   }
@@ -1699,10 +1705,10 @@ addDataCombined <- function(
       )
     }
     for (e in perIdSimulated[[i]]) {
-      .checkDataCombinedEntry(e, "simulated")
+      .checkDataCombinedEntry(e, "simulated", id[[i]])
     }
     for (e in perIdObserved[[i]]) {
-      .checkDataCombinedEntry(e, "observed")
+      .checkDataCombinedEntry(e, "observed", id[[i]])
     }
     duplicated <- .duplicateDataCombinedLabels(
       perIdSimulated[[i]],

@@ -31,3 +31,20 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
+# addDataCombined accepts a simulated entry without a label but not an observed one
+
+    Code
+      addDataCombined(project, "dc_obs_no_label", observed = list(list(dataSet = "Aciclovir_iv_250mg")))
+    Condition
+      Error in `addDataCombined()`:
+      ! The DataCombined "dc_obs_no_label" has an entry in `observed` without label. Give every entry in `observed` a label.
+
+# addDataCombined names the DataCombined of an entry without its path
+
+    Code
+      addDataCombined(project, c("dc_complete", "dc_no_path"), simulated = list(list(
+        list(scenario = "testscenario", path = "aciclovir_pvb")), list(list(scenario = "testscenario"))))
+    Condition
+      Error in `addDataCombined()`:
+      ! The DataCombined "dc_no_path" has an entry in `simulated` without path. Give every entry in `simulated` a path.
+
