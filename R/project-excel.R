@@ -3061,6 +3061,7 @@ projectStatus <- function(project, silent = FALSE) {
       weight = .naToNull(as.numeric(row[["Weight [kg]"]])),
       height = .naToNull(as.numeric(row[["Height [cm]"]])),
       age = .naToNull(as.numeric(row[["Age [year(s)]"]])),
+      seed = .naToNull(as.numeric(row[["Seed"]])),
       proteinOntogenies = .excelProteinOntogenies(
         row,
         "individual",
@@ -3114,6 +3115,7 @@ projectStatus <- function(project, silent = FALSE) {
       BMIMin = .naToNull(as.numeric(row[["BMIMin"]])),
       BMIMax = .naToNull(as.numeric(row[["BMIMax"]])),
       BMIUnit = .naToNull(as.character(row[["BMIUnit"]])),
+      seed = .naToNull(as.numeric(row[["seed"]])),
       proteinOntogenies = .excelProteinOntogenies(
         row,
         "population",
@@ -4500,6 +4502,7 @@ projectStatus <- function(project, silent = FALSE) {
       `Weight [kg]` = as.double(ic$weight %||% NA),
       `Height [cm]` = as.double(ic$height %||% NA),
       `Age [year(s)]` = as.double(ic$age %||% NA),
+      Seed = as.double(ic$seed %||% NA),
       `Protein Ontogenies` = ontoStr,
       ParameterSets = pSetsStr,
       check.names = FALSE,
@@ -4557,6 +4560,7 @@ projectStatus <- function(project, silent = FALSE) {
       BMIMin = as.double(popData$BMIMin %||% NA),
       BMIMax = as.double(popData$BMIMax %||% NA),
       BMIUnit = as.character(popData$BMIUnit %||% NA),
+      seed = as.double(popData$seed %||% NA),
       `Protein Ontogenies` = ontoStr,
       check.names = FALSE,
       stringsAsFactors = FALSE

@@ -125,6 +125,7 @@
         * Weight: 73
         * Height: 176
         * Age: 30
+        * Seed: <empty string>
         * Parameter Sets: indiv1_default
 
 # print.Individual renders a minimal individual
@@ -139,6 +140,7 @@
         * Weight: <empty string>
         * Height: <empty string>
         * Age: <empty string>
+        * Seed: <empty string>
         * Parameter Sets: <empty string>
 
 # addIndividual aborts on a NaN numeric field
@@ -149,4 +151,22 @@
       Error in `addIndividual()`:
       ! Cannot add individual "nanweight":
       x weight must be a single finite number
+
+# addIndividual and setIndividual refuse a seed that is not a whole number
+
+    Code
+      addIndividual(project, "seeded_adult", species = "Human", gender = "MALE",
+        seed = 1.5)
+    Condition
+      Error in `addIndividual()`:
+      ! Cannot add individual "seeded_adult":
+      x seed must be a whole number
+
+---
+
+    Code
+      setIndividual(project, "indiv1", seed = 1e+10)
+    Condition
+      Error in `setIndividual()`:
+      ! `seed` must be a whole number
 

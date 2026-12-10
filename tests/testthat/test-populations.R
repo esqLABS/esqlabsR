@@ -989,3 +989,70 @@ test_that("a population's record and file use the addPopulation() argument names
   )
   expect_setequal(names(jsonlite::read_json(file)), c("id", fields))
 })
+
+# Seed ----
+
+test_that("addPopulation and setPopulation store a seed, and NULL removes it", {
+  project <- testProject()
+  addPopulation(
+    project,
+    "seeded_adults",
+    species = "Human",
+    population = "European_ICRP_2002",
+    numberOfIndividuals = 20,
+    seed = 2024
+  )
+  expect_identical(
+    project$definitions$populations[["seeded_adults"]]$seed,
+    2024
+  )
+
+  setPopulation(project, "seeded_adults", seed = 7)
+  expect_identical(project$definitions$populations[["seeded_adults"]]$seed, 7)
+
+  setPopulation(project, "seeded_adults", seed = NULL)
+  expect_false(
+    "seed" %in% names(project$definitions$populations[["seeded_adults"]])
+  )
+})
+
+test_that("addPopulation and setPopulation refuse a seed that is not a whole number", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(error = TRUE, {
+    addPopulation(
+      project,
+      "seeded_adults",
+      species = "Human",
+      numberOfIndividuals = 20,
+      seed = 1.5
+    )
+  })
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "testpopulation", seed = 1e10)
+  )
+  expect_null(project$definitions$populations[["seeded_adults"]])
+  expect_equal(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that(".validatePopulations flags a seed that is not a whole number", {
+  populations <- .parsePopulations(list(
+    list(id = "adults", species = "Human", numberOfIndividuals = 20, seed = 0.5)
+  ))
+  result <- .validatePopulations(populations)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in population 'adults' must be a whole number"
+  )
+})
+
+test_that("a population seed survives a save and reload", {
+  project <- testProject()
+  setPopulation(project, "testpopulation", seed = 2024)
+  reloaded <- .reloadThroughTree(project)
+  expect_identical(
+    reloaded$definitions$populations[["testpopulation"]]$seed,
+    2024
+  )
+})

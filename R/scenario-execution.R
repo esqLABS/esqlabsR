@@ -535,6 +535,12 @@
       popArgs[[field]] <- as.double(popArgs[[field]])
     }
   }
+  # PK-Sim draws the individuals from its own random generator, which R's
+  # `set.seed()` does not reach. Without a seed every run samples a new
+  # population; with one, the same individuals come back on every run.
+  if (!is.null(popArgs$seed)) {
+    popArgs$seed <- as.integer(popArgs$seed)
+  }
   popResult <- do.call(ospsuite::createPopulationCharacteristics, popArgs)
   ospsuite::createPopulation(populationCharacteristics = popResult)$population
 }
@@ -641,7 +647,14 @@
           weight = indivData$weight,
           height = indivData$height,
           age = indivData$age,
-          moleculeOntogenies = moleculeOntogenies
+          moleculeOntogenies = moleculeOntogenies,
+          # PK-Sim varies some organ parameters of an individual at random;
+          # a seed makes them the same on every run.
+          seed = if (is.null(indivData$seed)) {
+            NULL
+          } else {
+            as.integer(indivData$seed)
+          }
         )
         cache$individuals[[scenario$individual]] <- individualCharacteristics
       }
