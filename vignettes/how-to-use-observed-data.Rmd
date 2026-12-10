@@ -117,7 +117,7 @@ observed <- loadObservedData(project)
 names(observed)
 ```
 
-`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined. It remembers the names inside each data file it has read, so asking again reads no file. Adding or replacing a source that reads a file, removing a source, or changing the data folder makes it read the files again; adding or replacing a `DataSet` keeps the remembered names. A data file you change outside R keeps its remembered names until `loadObservedData()` reads it again.
+`getObservedDataNames()` returns the same names, which is how you discover what a project knows before referencing it in a DataCombined.
 
 ## Source type 1: Excel
 
@@ -178,7 +178,12 @@ The project keeps a copy of your `DataSet`. If you change `scratch` after you ad
 
 ```{r}
 scratch$setValues(xValues = c(0, 1, 3), yValues = c(0, 7, 3))
-addObservedDataSource(project, scratch, id = "scratch_measurement", overwrite = TRUE)
+addObservedDataSource(
+  project,
+  scratch,
+  id = "scratch_measurement",
+  overwrite = TRUE
+)
 ```
 
 This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. If you remove the source, the file a save already wrote stays in the data folder.
