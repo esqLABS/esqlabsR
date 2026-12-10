@@ -276,7 +276,7 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
   individualId <- names(project$definitions$individuals)[[1]]
   populationId <- names(project$definitions$populations)[[1]]
   setIndividual(project, individualId, seed = 11)
-  setPopulation(project, populationId, seed = 2024)
+  setPopulation(project, populationId, seed = 7)
 
   reimported <- excelRoundTrip(project)
 
@@ -285,7 +285,7 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
       individual = reimported$definitions$individuals[[individualId]]$seed,
       population = reimported$definitions$populations[[populationId]]$seed
     ),
-    list(individual = 11, population = 2024)
+    list(individual = 11, population = 7)
   )
 })
 
