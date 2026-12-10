@@ -323,13 +323,18 @@ saveProject <- function(project) {
     return(invisible(self))
   }
 
-  # Persist any session-added programmatic DataSet to a PKML file next to the
-  # project and rewrite its entry to a `pkml` source, so it survives a reload.
-  # This mutates the in-memory `observedDataSources` section before the tree writer
-  # serializes it below, and returns the source ids it persisted; those stay in
-  # the runtime store until the whole save commits (below), so a tree write that
-  # aborts leaves the DataSet recoverable rather than lost.
-  persistedProgrammatic <- .persistProgrammaticObservedData(self, private)
+  # Write the data file of each DataSet added with `addObservedDataSource()`
+  # and not saved yet, next to its target. Its entry is a `pkml` source already,
+  # so the section does not change. The files move into place only after the
+  # tree is written (below). A save that aborts before that deletes them, so no
+  # data file changes and the DataSets stay pending; a move that fails after the
+  # tree write leaves the ids not moved yet pending, and the next save retries.
+  writtenObservedData <- .writePendingObservedData(self, private)
+  committed <- FALSE
+  on.exit(
+    if (!committed) unlink(writtenObservedData$temporaryFiles),
+    add = TRUE
+  )
 
   # Same for a session-injected `Population`: freeze it to `<id>.csv` under the
   # populations folder and rewrite its sentinel to a `csv` source, so it survives
@@ -350,11 +355,10 @@ saveProject <- function(project) {
     containerPath = self$info$projectFilePath
   )
 
-  # The tree write succeeded, so the persisted DataSets are now file-backed;
-  # drop them from the session-only runtime store.
-  for (id in persistedProgrammatic) {
-    private$.programmaticDataSets[[id]] <- NULL
-  }
+  # The tree write succeeded: move the data files into place, so the written
+  # DataSets are read from their files from now on.
+  .commitPendingObservedData(private, writtenObservedData, call = .call)
+  committed <- TRUE
   # Same for the frozen populations, now file-backed.
   for (id in persistedPopulations) {
     private$.programmaticPopulations[[id]] <- NULL

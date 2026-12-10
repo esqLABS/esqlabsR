@@ -702,26 +702,21 @@ Project <- R6::R6Class(
     #'   load observed data with [loadObservedData()].
     #' @param dataSetNames Character vector of observed data set names. `NA`
     #'   values are ignored.
-    #' @returns A named list of the `DataSet` objects found, file sources in the
-    #'   order the project declares them, then the `DataSet`s added in this
-    #'   session. A name no source provides is left out.
+    #' @returns A named list of the `DataSet` objects found, in the order the
+    #'   project declares their sources. A name no source provides is left out.
     #' @keywords internal
     loadObservedDataSets = function(dataSetNames) {
       private$.impl(.loadObservedDataSets_impl, dataSetNames)
     },
 
     #' @description Package-internal reader of the observed data set names known
-    #'   without reading a file: those of the data files read so far, and those
-    #'   of the `DataSet`s added in this session. Used for the hint of an error
+    #'   without reading a file: those of the sources read so far, and those of
+    #'   the `DataSet`s added in this session. Used for the hint of an error
     #'   about a missing data set; not intended for end users, who list the
     #'   names with [getObservedDataNames()].
     #' @keywords internal
     knownObservedDataNames = function() {
-      .knownObservedDataNames(
-        private$.observedDataNamesCache,
-        private$.programmaticDataSets,
-        names(private$.getSection("observedDataSources"))
-      )
+      unique(unlist(private$.observedDataNamesCache, use.names = FALSE))
     },
 
     #' @description Print a summary of the Project. Each section is rendered by
@@ -770,14 +765,17 @@ Project <- R6::R6Class(
     # JSON project with no Excel side-car, in which case no `excel` block is
     # written to `Project.json`.
     .excelData = list(),
-    .programmaticDataSets = list(),
-    # Data-set names of the `excel` and `pkml` sources read so far, named by
-    # source id.
+    # Pending observed-data sources: the staged PKML copy of each `DataSet`
+    # added with `addObservedDataSource()` and not saved yet, keyed by source id
+    # (see the header of R/observed-data.R).
+    .pendingObservedData = list(),
+    # Data-set names of the observed-data sources read so far, named by source
+    # id.
     .observedDataNamesCache = list(),
     # Session-only store for `Population` objects injected via
     # `addPopulation(project, id, <Population>)`. Keyed by population id; the
     # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
-    # save, exactly like `.programmaticDataSets`.
+    # save.
     .programmaticPopulations = list(),
 
     # Backing stores for the container metadata + the section-data active
@@ -958,8 +956,8 @@ Project <- R6::R6Class(
           get = function() private$.resolveWorkingFolder(name),
           set = function(value) {
             private$.filePathsData[[name]]$value <- value
-            # The cached observed-data names were read from the files of the
-            # data folder they name.
+            # Observed-data file paths resolve against the data folder, so the
+            # data-set names read from them are no longer known.
             if (identical(name, "dataFolder")) {
               private$.observedDataNamesCache <- list()
             }
@@ -1173,6 +1171,17 @@ Project <- R6::R6Class(
         "Parameter Identification" = length(private$.parameterIdentification)
       )
       counts <- Filter(function(n) n > 0L, counts)
+      # A DataSet added with `addObservedDataSource()` and not saved yet is
+      # counted as unsaved, so the user sees that only the session has it.
+      unsaved <- length(private$.pendingObservedData)
+      if (unsaved > 0L) {
+        counts[["Observed Data Sources"]] <- paste0(
+          counts[["Observed Data Sources"]],
+          " (",
+          unsaved,
+          " unsaved)"
+        )
+      }
       ospsuite.utils::ospPrintHeader("Definitions")
       if (length(counts) > 0L) {
         ospsuite.utils::ospPrintItems(counts)
@@ -1326,7 +1335,7 @@ Project <- R6::R6Class(
       results <- .runProjectValidation(
         self,
         sections = sections,
-        sessionSourceIds = private$.getProgrammaticSourceIds()
+        pendingIds = private$.getPendingObservedDataIds()
       )
       if (isAnyCriticalErrors(results)) {
         .abortValidationErrors(results, opName)
@@ -1334,12 +1343,12 @@ Project <- R6::R6Class(
       invisible(NULL)
     },
 
-    # The ids of the observed-data sources whose `DataSet`s were added in this
-    # session with `addObservedDataSource()` and not yet saved. Validation
-    # receives them from here, because the `DataSet`s are not part of the
+    # The ids of the pending observed-data sources: `DataSet`s added with
+    # `addObservedDataSource()` whose files are not saved yet. Validation
+    # receives them from here, because the staged copies are not part of the
     # project's definitions.
-    .getProgrammaticSourceIds = function() {
-      names(private$.programmaticDataSets) %||% character()
+    .getPendingObservedDataIds = function() {
+      names(private$.pendingObservedData) %||% character()
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the
@@ -1467,11 +1476,11 @@ Project <- R6::R6Class(
         private[[private$.sectionField(kind)]] <- sections[[kind]]
       }
 
-      # Session-only observed-data state (runtime programmatic DataSets added via
-      # `addObservedDataSource(project, <DataSet>)`, and the observed-data
+      # Session-only observed-data state (the staged copies of DataSets added
+      # with `addObservedDataSource(project, <DataSet>)`, and the observed-data
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
-      private$.programmaticDataSets <- list()
+      private$.pendingObservedData <- list()
       private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()

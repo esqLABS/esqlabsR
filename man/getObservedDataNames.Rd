@@ -14,9 +14,8 @@ list, or \code{NULL} (default) to list every source. \code{character(0)} returns
 empty character vector.}
 }
 \value{
-A character vector of DataSet names: those of the \code{excel} and \code{pkml}
-sources in the order the project declares them, followed by those of the
-\code{DataSet}s added in this session with \code{\link[=addObservedDataSource]{addObservedDataSource()}}.
+A character vector of DataSet names, in the order the project
+declares their sources.
 }
 \description{
 Returns the names of the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that

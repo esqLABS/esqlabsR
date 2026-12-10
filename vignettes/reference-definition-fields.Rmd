@@ -228,7 +228,8 @@ Required fields by `type`:
 | --- | --- | --- |
 | `excel` | `file`, `importerConfiguration` | Sheets of a workbook through an OSPS data-importer configuration. |
 | `pkml` | `file` | A `DataSet` saved to a PKML file. |
-| `programmatic` | none | A `DataSet` added in the R session. A definition file cannot declare it. |
+
+A `DataSet` you build in R is the third kind of source. Pass it as `entry`; the project stores it as a `pkml` source that reads `<id>.pkml`, and `saveProject()` writes that file.
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
@@ -236,11 +237,11 @@ Required fields by `type`:
 | `file` | per type | string | Critical error for `excel`, `pkml`. Relative to the project's data folder. |
 | `importerConfiguration` | `excel` only | string | Critical error for an `excel` source. |
 | `sheets` | no (`excel` only) | character vector | Left out or empty, every sheet of the workbook is loaded. Each sheet must then fit the importer configuration: a sheet that does not makes the load fail, so list the sheets to import instead. Sheets listed in the importer configuration file are not used. |
-| `id` | **yes** in the definition file | string | A definition file without it stops the load. Optional only when you add a source with `addObservedDataSource()`, which takes the first of: its `id` argument, the `id` field of the entry, the file name without its extension for a file-based source, or the `DataSet` name for a programmatic one. Stored as the definition's `id` either way. |
+| `id` | **yes** in the definition file | string | A definition file without it stops the load. Optional only when you add a source with `addObservedDataSource()`, which takes the first of: its `id` argument, the `id` field of the entry, the file name without its extension for a file-based source, or the `DataSet` name for a `DataSet`. Stored as the definition's `id` either way. |
 
 A file that does not exist on disk is a warning rather than an error, so a project whose data lives elsewhere still loads. A path that escapes the data folder is a critical error, matching the abort the loader raises.
 
-An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. To replace a `DataSet` added in the session, pass the new `DataSet` itself with the same `id` and `overwrite = TRUE`. A programmatic source keeps its id when `saveProject()` writes the `DataSet` to `<id>.pkml` and turns the entry into a `pkml` source; the `DataSet` keeps its own name inside that file.
+An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. A `DataSet` is added as the `pkml` source `{id: <id>, type: "pkml", file: "<id>.pkml"}`, and `saveProject()` writes the file; the `DataSet` keeps its own name inside it. To replace it, pass the new `DataSet` with the same `id` and `overwrite = TRUE`, before or after you save.
 
 The source id and the DataSet name are different names; `vignette("about-the-plotting-model")` explains why. Read the DataSet name from `getObservedDataNames()`.
 

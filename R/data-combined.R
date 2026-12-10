@@ -11,11 +11,10 @@
 #' sources that provide the data sets the requested DataCombined use: a source
 #' whose file is missing or cannot be read, or that has a data set of the same
 #' name as another source, does not stop the build as long as none of its data
-#' is used. A data set provided twice, by two sources or by a source and a
-#' `DataSet` added in this session, is an error. A data set that no readable
-#' source provides, while some source could not be read, is an error too, also
-#' with `stopIfNotFound = FALSE`, since its data is probably in that source; the
-#' error names that source and shows why it could not be read.
+#' is used. A data set provided by two sources is an error. A data set that no
+#' readable source provides, while some source could not be read, is an error
+#' too, also with `stopIfNotFound = FALSE`, since its data is probably in that
+#' source; the error names that source and shows why it could not be read.
 #'
 #' The names inside a data file are remembered once it has been read. A file
 #' whose remembered names include none of the data sets the build uses is not
