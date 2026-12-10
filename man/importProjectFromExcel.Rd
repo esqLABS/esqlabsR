@@ -15,7 +15,7 @@ importProjectFromExcel(
 }
 \arguments{
 \item{projectConfigPath}{Path to the project's top-level Excel file,
-\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects ccreated with v5 esqlabsR). Defaults to \code{"Project.xlsx"}.}
+\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects created with v5 esqlabsR). Defaults to \code{"Project.xlsx"}.}
 
 \item{outputDir}{Directory where the JSON project is created. If \code{NULL}
 (default), it is created in the same directory as the Excel file.}

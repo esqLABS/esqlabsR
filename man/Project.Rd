@@ -123,9 +123,8 @@ reconciles it to memory.}
 schema. Reflects any in-memory modifications. Read-only.}
 
     \item{\code{status}}{Read-only sync report as a structured list:
-\code{tree_in_sync} (\code{FALSE} when the project carries unsaved changes,
-\code{NA} for a project that exists only in the R session, without a
-folder on disk), \code{excel_in_sync} (\code{TRUE}/\code{FALSE}, or \code{NA} when the
+\code{tree_in_sync} (\code{FALSE} when the project carries unsaved changes),
+\code{excel_in_sync} (\code{TRUE}/\code{FALSE}, or \code{NA} when the
 project has no Excel file or it cannot be read), and \code{details} (the
 differences, empty when everything is in sync). The same information
 \code{\link[=projectStatus]{projectStatus()}} prints. Read-only; assignment aborts.}
@@ -195,11 +194,12 @@ differences, empty when everything is in sync). The same information
 \if{html}{\out{<a id="method-Project-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-initialize}{}}}
 \subsection{\code{Project$new()}}{
-  Construct a \code{Project} from a JSON file path, or create an
-empty in-memory project when called with no arguments.
+  Construct a \code{Project} from a JSON file path. A project
+always lives in a folder on disk: to start a new one, create the folder
+with \code{\link[=initProject]{initProject()}} and open it with \code{\link[=loadProject]{loadProject()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$new(projectFilePath = character(), sections = NULL)}
+    \preformatted{Project$new(projectFilePath, sections = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

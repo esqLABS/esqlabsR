@@ -304,10 +304,7 @@ print.ObservedDataSource <- function(x, ...) {
 #'   load, or `NULL` (default) to load every source. `character(0)` returns an empty list.
 #' @returns A named list of [`ospsuite::DataSet`] objects, in the order the
 #'   project declares their sources. Empty list when the project has no
-#'   observed-data sources, or `sources` is `character(0)`. A `DataSet` added
-#'   with [addObservedDataSource()] and not saved yet is returned as the copy
-#'   the project keeps: a change to the returned object does not change the
-#'   project.
+#'   observed-data sources, or `sources` is `character(0)`.
 #'
 #' @examples
 #' \dontrun{
@@ -534,19 +531,7 @@ loadObservedData <- function(project, sources = NULL) {
 #'
 #' @description
 #' Returns the names of the [`ospsuite::DataSet`] objects that
-#' [loadObservedData()] returns for the same `sources`, in the same order. A
-#' `DataCombined` refers to observed data by these names.
-#'
-#' Only the named sources are read, so a source you leave out cannot stop the
-#' call, for example because its file is missing.
-#'
-#' The names inside a data file are remembered once it has been read, so asking
-#' again for the same sources reads no file. Adding or replacing a source that
-#' reads a file, removing a source, or changing the project's data folder makes
-#' the next call read the files again; adding or replacing a `DataSet` keeps the
-#' remembered names. A data file you change outside R keeps its remembered
-#' names until it is read again, for example by [loadObservedData()], so until
-#' then the two functions can differ for that file.
+#' [loadObservedData()] returns.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param sources Character vector of the ids of the observed-data sources to
@@ -646,40 +631,24 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' | `"pkml"` | `file` | `id` |
 #'
 #' `file` and `importerConfiguration` are paths relative to the project's data
-#' folder (`project$paths$dataFolder`). A file directly in that folder is
-#' `"observed.xlsx"`, not `"Data/observed.xlsx"`; a file in a subfolder of it is
-#' `"subfolder/observed.xlsx"`.
+#' folder (`project$paths$dataFolder`).
 #'
 #' `sheets` names the Excel sheets to import; the sheets listed in the importer
-#' configuration are not used. Left out or empty, every sheet is imported, and
-#' each one must then fit the importer configuration: a sheet that does not,
-#' such as a sheet of notes, makes loading fail, so list the sheets instead.
+#' configuration are not used. Left out or empty, every sheet is imported.
 #'
 #' Every source has an id: the `id` argument, or the `id` field of a list
 #' `entry`. Without either, the id is the `file` name without its extension, or
-#' the name of the `DataSet` object. A `dataCombined` entry refers to the name
-#' of a data set inside the source, not to this id.
+#' the name of the `DataSet` object.
 #'
 #' @details
 #' [saveProject()] writes the source to its own file in the project's
 #' definitions folder: `definitions/observed-data-sources/<id>.json` in the
-#' default layout. This id is also what [removeObservedDataSource()] takes.
+#' default layout.
 #'
-#' A `DataSet` becomes a `pkml` source at once: its entry is
+#' A `DataSet` becomes a `pkml` source: its entry is
 #' `list(id = <id>, type = "pkml", file = "<id>.pkml")`, and [saveProject()]
-#' writes the data to that file in the data folder. The project needs a data
-#' folder to add a `DataSet`. The project keeps a copy of the `DataSet`: if you
-#' change your `DataSet` after you add it, the project does not change. To use
-#' the changed data, add the `DataSet` again with the same `id` and
-#' `overwrite = TRUE`. This works before and after you save. Until you save,
-#' `print(project)` counts the `DataSet` as unsaved.
+#' saves the `DataSet` as a `pkml`.
 #'
-#' With `overwrite = TRUE`, a `DataSet` can replace another `DataSet` you
-#' added, saved or not: a `pkml` source that reads `<id>.pkml`. It cannot
-#' replace another file source, because that file would stay in the data
-#' folder, no longer read. A list can replace any source; a
-#' `DataSet` that was not saved yet is then dropped. To replace a file source with a
-#' `DataSet`, remove the source with [removeObservedDataSource()] first.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
@@ -688,8 +657,7 @@ getObservedDataNames <- function(project, sources = NULL) {
 #'   the `id` field of a list `entry`, or else takes the id from the source (see
 #'   Description).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the source with that id is replaced; see
-#'   Details for which sources a `DataSet` can replace.
+#'   exists aborts. When `TRUE`, the source with that id is replaced.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' \dontrun{
