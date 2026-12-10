@@ -134,14 +134,19 @@ test_that("saveProject() rewrites only the changed definition's file (write-if-d
 test_that("adding parameter sets one at a time serializes nothing until saveProject()", {
   project <- exampleProject()
 
-  calls <- c(section = 0L, tree = 0L, project = 0L)
+  calls <- c(section = 0L, sectionJson = 0L, tree = 0L, project = 0L)
   serializeParameterSetSet <- .serializeParameterSetSet
+  parameterSetsToJson <- .parameterSetsToJson
   writeDefinitionTree <- .writeDefinitionTree
   projectToJson <- .projectToJson
   local_mocked_bindings(
     .serializeParameterSetSet = function(...) {
       calls[["section"]] <<- calls[["section"]] + 1L
       serializeParameterSetSet(...)
+    },
+    .parameterSetsToJson = function(...) {
+      calls[["sectionJson"]] <<- calls[["sectionJson"]] + 1L
+      parameterSetsToJson(...)
     },
     .writeDefinitionTree = function(...) {
       calls[["tree"]] <<- calls[["tree"]] + 1L
@@ -156,7 +161,10 @@ test_that("adding parameter sets one at a time serializes nothing until saveProj
   for (i in seq_len(50L)) {
     addParameterSet(project, paste0("set", i))
   }
-  expect_identical(calls, c(section = 0L, tree = 0L, project = 0L))
+  expect_identical(
+    calls,
+    c(section = 0L, sectionJson = 0L, tree = 0L, project = 0L)
+  )
 
   # The counters do see serialization: saving writes the parameter-set section
   # once, through the same functions.

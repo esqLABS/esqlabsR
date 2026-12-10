@@ -656,3 +656,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-10 11:14: Merged v6, where #1420 makes a DataSet added to a project a pending pkml source; getObservedDataNames() now lists such a source in declaration order and remembers its names like a file's, and adding a DataSet keeps the remembered names of the other sources. (#1440)
 - 2026-12-10 15:16: Removed tests of getObservedDataNames() that repeated others, now that a DataSet is a pending pkml source, and brought the titles and comments of two observed-data tests up to date. (#1440)
 - 2026-12-10 15:42: getObservedDataNames() and the DataSet name check of addObservedDataSource() read a data file again once it changed, was replaced or was deleted, so getObservedDataNames() always lists the names loadObservedData() returns. (#1440)
+- 2026-12-10 15:25: The parameter-set scaling test also counts the second whole-section writer, so a slow path through it is caught too. (#1437)
