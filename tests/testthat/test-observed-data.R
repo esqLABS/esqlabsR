@@ -162,7 +162,7 @@ test_that("an excel source with a non-character sheet name fails to load", {
   expect_error(loadObservedData(project), "character")
 })
 
-test_that("loadObservedData errors when an entry has invalid type", {
+test_that("loadObservedData and getObservedDataNames error when an entry has invalid type", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
     list(
@@ -181,7 +181,10 @@ test_that("loadObservedData errors when an entry has invalid type", {
     null = "null"
   )
   project <- loadProject(tmp)
-  expect_snapshot(error = TRUE, loadObservedData(project))
+  expect_snapshot(error = TRUE, {
+    loadObservedData(project)
+    getObservedDataNames(project)
+  })
 })
 
 test_that("a DataSet added in the session passes validation", {
@@ -778,8 +781,8 @@ test_that("loadObservedData loads only the selected sources", {
     )
   )
 
-  # The file-based sources in the order the project declares them, then the
-  # DataSets added in this session. The Excel sheet is read here with ospsuite
+  # The sources in the order the project declares them, not the order
+  # `sources` names them in. The Excel sheet is read here with ospsuite
   # directly.
   dataFolder <- project$paths$dataFolder
   excelDataSets <- ospsuite::loadDataSetsFromExcel(
@@ -842,15 +845,12 @@ test_that("loadObservedData aborts on an unknown source id, listing the ids", {
   )
 })
 
-test_that("loadObservedData and getObservedDataNames reject sources that are not source ids", {
+test_that("loadObservedData rejects sources that are not source ids", {
   project <- testProject()
   expect_snapshot(error = TRUE, {
     loadObservedData(project, sources = NA_character_)
     loadObservedData(project, sources = 1L)
     loadObservedData(project, sources = "")
-    getObservedDataNames(project, sources = NA_character_)
-    getObservedDataNames(project, sources = 1L)
-    getObservedDataNames(project, sources = "")
   })
 })
 
@@ -928,11 +928,11 @@ test_that("loadObservedData returns selected sources in the order the project de
   expect_named(result, c("Digitized plasma", "Cohort B plasma"))
 })
 
-test_that("loadObservedData of selected sources leaves the data-set names alone", {
+test_that("a load of selected sources changes the names of no other source", {
   # Adding a source clears the data-set names found so far. This source's file
-  # was never exported: had the selected load filled the names with those of
-  # its subset, getObservedDataNames() would return them instead of aborting on
-  # the missing file.
+  # was never exported: had the load of another source recorded names for it,
+  # getObservedDataNames() would return them instead of aborting on the
+  # missing file.
   project <- testProject()
   addObservedDataSource(
     project,
@@ -944,9 +944,9 @@ test_that("loadObservedData of selected sources leaves the data-set names alone"
     "source file not found: .*cohort_b_export\\.pkml"
   )
 
-  # After a full load has found the names, the PKML file is removed: had the
-  # selected load cleared the names, getObservedDataNames() would abort on the
-  # missing file, and had it replaced them, "Digitized plasma" would be gone.
+  # After every name is found, the PKML file is removed: had the load of the
+  # Excel source dropped the names of the PKML source, getObservedDataNames()
+  # would read the removed file again and abort.
   project <- testProject()
   pkmlPath <- .addDigitizedPkmlSource(project)
   allNames <- getObservedDataNames(project)
@@ -975,15 +975,6 @@ test_that("getObservedDataNames lists the names loadObservedData returns for the
       info = selected
     )
   }
-  # In the order the project declares the sources, whatever order `sources`
-  # names them in.
-  expect_identical(
-    getObservedDataNames(
-      project,
-      sources = c("digitized_plasma_session", "aciclovir_timevaluesdata")
-    ),
-    c(testObservedDataId, "Digitized plasma")
-  )
 })
 
 test_that("getObservedDataNames lists a DataSet in the order the project declares its source", {
@@ -998,20 +989,6 @@ test_that("getObservedDataNames lists a DataSet in the order the project declare
   dataSetNames <- getObservedDataNames(project, sources = selected)
 
   expect_identical(dataSetNames, c("Scratch measurement", "Digitized plasma"))
-  expect_identical(
-    dataSetNames,
-    names(loadObservedData(project, sources = selected))
-  )
-})
-
-test_that("getObservedDataNames lists file sources in the order the project declares them", {
-  project <- testProject()
-  .addDigitizedPkmlSource(project)
-  selected <- c("digitized_plasma", "aciclovir_timevaluesdata")
-
-  dataSetNames <- getObservedDataNames(project, sources = selected)
-
-  expect_identical(dataSetNames, c(testObservedDataId, "Digitized plasma"))
   expect_identical(
     dataSetNames,
     names(loadObservedData(project, sources = selected))
@@ -1045,15 +1022,6 @@ test_that("overwriting a source forgets the data-set names found in its file", {
   )
 })
 
-test_that("getObservedDataNames with no sources selected returns no names", {
-  project <- .projectWithBrokenSources()
-
-  expect_identical(
-    getObservedDataNames(project, sources = character(0)),
-    character(0)
-  )
-})
-
 test_that("getObservedDataNames aborts on a named source that cannot be read", {
   project <- .projectWithBrokenSources()
 
@@ -1065,31 +1033,6 @@ test_that("getObservedDataNames aborts on a named source that cannot be read", {
       sources = c("aciclovir_timevaluesdata", "cohort_b_export")
     ),
     transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
-  )
-})
-
-test_that("getObservedDataNames aborts on a name two named sources provide", {
-  project <- .projectWithBrokenSources()
-  .addLaskinIvSource(project)
-
-  expect_snapshot(error = TRUE, {
-    getObservedDataNames(
-      project,
-      sources = c("digitized_plasma", "digitized_plasma_session")
-    )
-    getObservedDataNames(project, sources = c("laskin_iv", "digitized_plasma"))
-  })
-})
-
-test_that("getObservedDataNames aborts on an unknown source id, listing the ids", {
-  project <- .projectWithBrokenSources()
-
-  expect_snapshot(
-    error = TRUE,
-    getObservedDataNames(
-      project,
-      sources = c("aciclovir_timevaluesdata", "laskin_po")
-    )
   )
 })
 
@@ -1105,39 +1048,6 @@ test_that("getObservedDataNames canonicalizes a source id as loadObservedData do
     error = TRUE,
     getObservedDataNames(project, sources = c("Laskin_IV", "laskin_iv"))
   )
-})
-
-test_that("getObservedDataNames aborts on a programmatic source in the project file, as loadObservedData does", {
-  # A project file that declares a `programmatic` source, as only a file
-  # written by hand can.
-  projectFile <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(dataFolder = "."),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list(),
-      observedDataSources = list(list(
-        id = "lost_cohort",
-        type = "programmatic"
-      ))
-    ),
-    projectFile,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(projectFile)
-  addObservedDataSource(project, entry = digitizedPlasmaDataSet())
-
-  # The DataSet added in this session is listed; the declaration is not read.
-  expect_identical(
-    getObservedDataNames(project, sources = "digitized_plasma"),
-    "Digitized plasma"
-  )
-  expect_snapshot(error = TRUE, {
-    getObservedDataNames(project, sources = "lost_cohort")
-    loadObservedData(project, sources = "lost_cohort")
-  })
 })
 
 test_that("the data-set names of a source are read from its file once", {

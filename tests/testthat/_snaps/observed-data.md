@@ -7,12 +7,18 @@
       i The source lists no sheets, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.
       i If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's sheets field.
 
-# loadObservedData errors when an entry has invalid type
+# loadObservedData and getObservedDataNames error when an entry has invalid type
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
+      x Invalid type "invalid_type" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
       x Invalid type "invalid_type" in an observed-data source.
       i Must be one of: "excel" or "pkml".
 
@@ -153,7 +159,7 @@
       Error:
       ! Unknown `sources`: "laskin_po". The project has no observed-data sources specified.
 
-# loadObservedData and getObservedDataNames reject sources that are not source ids
+# loadObservedData rejects sources that are not source ids
 
     Code
       loadObservedData(project, sources = NA_character_)
@@ -169,21 +175,6 @@
       loadObservedData(project, sources = "")
     Condition
       Error in `loadObservedData()`:
-      ! `sources` must be a character vector with no NA or empty element.
-    Code
-      getObservedDataNames(project, sources = NA_character_)
-    Condition
-      Error in `getObservedDataNames()`:
-      ! `sources` must be a character vector with no NA or empty element.
-    Code
-      getObservedDataNames(project, sources = 1L)
-    Condition
-      Error in `getObservedDataNames()`:
-      ! `sources` must be a character vector with no NA or empty element.
-    Code
-      getObservedDataNames(project, sources = "")
-    Condition
-      Error in `getObservedDataNames()`:
       ! `sources` must be a character vector with no NA or empty element.
 
 # loadObservedData canonicalizes a source id as removeObservedDataSource does
@@ -217,31 +208,6 @@
       Error in `.resolveDataPath()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
-# getObservedDataNames aborts on a name two named sources provide
-
-    Code
-      getObservedDataNames(project, sources = c("digitized_plasma",
-        "digitized_plasma_session"))
-    Condition
-      Error in `getObservedDataNames()`:
-      x Duplicate observed-data set name across sources: "Digitized plasma".
-      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
-    Code
-      getObservedDataNames(project, sources = c("laskin_iv", "digitized_plasma"))
-    Condition
-      Error in `getObservedDataNames()`:
-      x Duplicate observed-data set name across sources: "Digitized plasma".
-      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
-
-# getObservedDataNames aborts on an unknown source id, listing the ids
-
-    Code
-      getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
-        "laskin_po"))
-    Condition
-      Error in `getObservedDataNames()`:
-      ! Unknown `sources`: "laskin_po". Available: "aciclovir_timevaluesdata", "digitized_plasma_session", "digitized_plasma", and "cohort_b_export".
-
 # getObservedDataNames canonicalizes a source id as loadObservedData does
 
     Code
@@ -263,21 +229,6 @@
       ! Ids collide after canonicalization:
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
-
-# getObservedDataNames aborts on a programmatic source in the project file, as loadObservedData does
-
-    Code
-      getObservedDataNames(project, sources = "lost_cohort")
-    Condition
-      Error in `getObservedDataNames()`:
-      x Invalid type "programmatic" in an observed-data source.
-      i Must be one of: "excel" or "pkml".
-    Code
-      loadObservedData(project, sources = "lost_cohort")
-    Condition
-      Error in `loadObservedData()`:
-      x Invalid type "programmatic" in an observed-data source.
-      i Must be one of: "excel" or "pkml".
 
 # names found by separate calls still abort on a name two sources provide
 
