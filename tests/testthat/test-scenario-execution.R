@@ -625,7 +625,7 @@ test_that("a build failure under stopIfFails = TRUE names the scenario", {
       list(simulation = NULL, population = NULL)
     }
   )
-  err <- expect_error(runScenarios(project, validate = FALSE))
+  err <- expect_error(runScenarios(project))
   expect_match(conditionMessage(err), "second")
   expect_match(conditionMessage(err), "a backend message naming nothing")
 })
@@ -657,7 +657,7 @@ test_that("a parameter-set and an initial-condition path the model lacks are nam
     initialConditions = "typoic"
   )
   expect_snapshot(
-    runScenarios(project, scenarios = "testscenario", validate = FALSE),
+    runScenarios(project, scenarios = "testscenario"),
     error = TRUE
   )
 })
@@ -669,8 +669,7 @@ test_that("a single customParams value and unit are used for every path", {
   built <- buildSimulations(
     project,
     scenarios = "testscenario",
-    customParams = list(paths = paths, values = 0.5, units = "l"),
-    validate = FALSE
+    customParams = list(paths = paths, values = 0.5, units = "l")
   )
   expect_equal(
     ospsuite::getQuantityValuesByPath(
@@ -699,8 +698,7 @@ test_that("customParams values of another length stop with the field named", {
         ),
         values = c(0.5, 0.6),
         units = "l"
-      ),
-      validate = FALSE
+      )
     ),
     error = TRUE
   )
@@ -726,8 +724,7 @@ test_that("a modelFile that is still a Git LFS pointer is named as one", {
   err <- expect_error(
     .runScenariosFromProject(
       project,
-      scenarioNames = "testscenario",
-      validate = FALSE
+      scenarioNames = "testscenario"
     )
   )
   expect_match(conditionMessage(err), "Git LFS pointer")
@@ -1560,8 +1557,7 @@ test_that("a scenario with an absolute modelFile runs when simulationsFolder is 
 
   out <- .runScenariosFromProject(
     project,
-    scenarioNames = "testscenario",
-    validate = FALSE
+    scenarioNames = "testscenario"
   )
   expect_false(is.null(out$testscenario$outputValues))
 })
@@ -1574,8 +1570,7 @@ test_that("a relative modelFile with NULL simulationsFolder aborts with a clear 
     error = TRUE,
     .runScenariosFromProject(
       project,
-      scenarioNames = "testscenario",
-      validate = FALSE
+      scenarioNames = "testscenario"
     )
   )
 })
@@ -1587,8 +1582,7 @@ test_that("a relative modelFile that escapes the simulations folder is rejected"
   expect_error(
     .runScenariosFromProject(
       project,
-      scenarioNames = "testscenario",
-      validate = FALSE
+      scenarioNames = "testscenario"
     ),
     "resolves outside the project folder"
   )
@@ -1608,8 +1602,7 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
   expect_error(
     .runScenariosFromProject(
       project,
-      scenarioNames = "populationscenariofromcsv",
-      validate = FALSE
+      scenarioNames = "populationscenariofromcsv"
     ),
     "testpopulation\\.csv"
   )
@@ -1628,8 +1621,7 @@ test_that("a CSV population resolves under the case its file is spelled with", {
   expect_no_error(
     .runScenariosFromProject(
       project,
-      scenarioNames = "populationscenariofromcsv",
-      validate = FALSE
+      scenarioNames = "populationscenariofromcsv"
     )
   )
 })
@@ -1642,8 +1634,7 @@ test_that("a CSV-population scenario with NULL populationsFolder aborts with a c
     error = TRUE,
     .runScenariosFromProject(
       project,
-      scenarioNames = "populationscenariofromcsv",
-      validate = FALSE
+      scenarioNames = "populationscenariofromcsv"
     )
   )
 })

@@ -161,15 +161,7 @@ if (isAnyCriticalErrors(results)) {
 }
 ```
 
-`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` have an argument `validate`. With `validate = FALSE` they skip their own check. `runPI()` always checks.
-
-Skipping the check does not make the problem go away. With the misspelled individual id from above, `runScenarios(project, validate = FALSE)` still runs the scenario. It then uses the individual stored in the model file instead of `adult_male`, and tells you only in a warning:
-
-```
-Scenario "aciclovir_iv": No individual characteristics for individual id "adlt_male" found.
-```
-
-Use `validate = FALSE` only when you know why the check fails and are sure the results are still correct.
+`runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` always run their own check before they start. They check every definition of the kinds they use, not only the ones you ask for. For example, `runScenarios(project, scenarios = "aciclovir_iv")` stops if another scenario uses an individual that does not exist. Fix or remove that scenario first, then run again.
 
 ## Where to go next
 

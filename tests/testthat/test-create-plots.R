@@ -118,8 +118,7 @@ test_that("createPlots succeeds when a plot belongs to no grid", {
 
   result <- suppressWarnings(createPlots(
     project,
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   expect_named(result, "individual_diagnostics")
@@ -148,8 +147,7 @@ test_that("createPlots grid subset ignores plots in other grids", {
   result <- suppressWarnings(createPlots(
     project,
     plotGrids = "individual_diagnostics",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   expect_named(result, "individual_diagnostics")
@@ -165,7 +163,6 @@ test_that("createPlots aborts on unknown plotGrids when stopIfNotFound", {
       project,
       plotGrids = "DoesNotExist",
       scenarioResults = simulated,
-      validate = FALSE,
       stopIfNotFound = TRUE
     )
   )
@@ -179,7 +176,6 @@ test_that("createPlots silently drops unknown plotGrids when not stopIfNotFound"
     project,
     plotGrids = "DoesNotExist",
     scenarioResults = simulated,
-    validate = FALSE,
     stopIfNotFound = FALSE
   ))
   expect_identical(result, list())
@@ -193,7 +189,6 @@ test_that("createPlots builds the known grid next to an unknown one when not sto
     project,
     plotGrids = c("individual_diagnostics", "DoesNotExist"),
     scenarioResults = simulated,
-    validate = FALSE,
     stopIfNotFound = FALSE
   ))
   expect_named(result, "individual_diagnostics")
@@ -243,8 +238,7 @@ test_that("createPlots builds every plot type end to end", {
   result <- suppressWarnings(createPlots(
     project,
     plotGrids = "grid_all",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   expect_named(result, "grid_all")
@@ -286,8 +280,7 @@ test_that("createPlots survives a save/load round trip that drops the title colu
 
   result <- suppressWarnings(createPlots(
     reloaded,
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
   expect_named(result, "grid_nt")
 })
@@ -330,8 +323,7 @@ test_that("createPlots observedVsSimulated survives a dropped foldDistance colum
 
   result <- suppressWarnings(createPlots(
     reloaded,
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
   expect_named(result, "grid_ovs")
 })
@@ -345,8 +337,7 @@ test_that("createPlots(plots) returns a single plot keyed by its id", {
   result <- suppressWarnings(createPlots(
     project,
     plots = "p1",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   # One entry, keyed by the plot id, holding the rendered single plot (not a
@@ -364,8 +355,7 @@ test_that("createPlots unions plotGrids and plots, keyed by id", {
     project,
     plotGrids = "individual_diagnostics",
     plots = "p1",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   # The grid (keyed by id) and the standalone plot (keyed by id)
@@ -386,7 +376,6 @@ test_that("createPlots(plots) aborts on an unknown plot id when stopIfNotFound",
       project,
       plots = "ghost_plot",
       scenarioResults = simulated,
-      validate = FALSE,
       stopIfNotFound = TRUE
     )
   )
@@ -400,7 +389,6 @@ test_that("createPlots(plots) drops an unknown plot id when not stopIfNotFound",
     project,
     plots = "ghost_plot",
     scenarioResults = simulated,
-    validate = FALSE,
     stopIfNotFound = FALSE
   ))
   expect_identical(result, list())
@@ -412,8 +400,7 @@ test_that("createPlots with neither argument still returns all grids", {
 
   result <- suppressWarnings(createPlots(
     project,
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   # Default (neither plotGrids nor plots): every grid, no standalone plot.
@@ -444,8 +431,7 @@ test_that("createPlots NULL/NULL default returns every grid keyed by gridId", {
   # grid in the project, keyed by gridId, and nothing else.
   result <- suppressWarnings(createPlots(
     project,
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   expect_length(result, length(project$definitions$plotGrids))
@@ -479,8 +465,7 @@ test_that("createPlots(plots) builds the DataCombined the standalone plot needs"
   result <- suppressWarnings(createPlots(
     project,
     plots = "p_solo",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
   expect_named(result, "p_solo")
   expect_s3_class(result$p_solo, "ggplot")
@@ -517,8 +502,7 @@ test_that("createPlots carries xLabel/yLabel onto the built plot", {
   result <- suppressWarnings(createPlots(
     project,
     plots = "p_lab",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   expect_identical(result$p_lab$labels$x, "Time [h]")
@@ -553,8 +537,7 @@ test_that("createPlots keeps a comma-bearing grid subtitle intact", {
   result <- suppressWarnings(createPlots(
     project,
     plotGrids = "grid_sub",
-    scenarioResults = simulated,
-    validate = FALSE
+    scenarioResults = simulated
   ))
 
   subtitle <- patchwork:::get_patches(result$grid_sub)$annotation$subtitle
@@ -588,8 +571,7 @@ test_that("createPlots aborts on an unknown plotType even when validate = FALSE"
     suppressWarnings(createPlots(
       project,
       plots = "p_bad",
-      scenarioResults = simulated,
-      validate = FALSE
+      scenarioResults = simulated
     ))
   )
 })
@@ -814,7 +796,7 @@ test_that("createPlots applies axis limits, labels, and the title to a time prof
   expect_identical(plot$labels$title, "Aciclovir, IV")
 })
 
-test_that("the build guard rejects field problems even when validate = FALSE", {
+test_that("the build guard rejects field problems", {
   expect_snapshot(
     error = TRUE,
     .assertPlotConfigurationsBuildable(

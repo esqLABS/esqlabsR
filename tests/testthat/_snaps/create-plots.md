@@ -43,7 +43,7 @@
       ! Invalid plotType "timeprofile" for plot "p_bad".
       i Must be one of: "individual", "population", "observedVsSimulated", "residualsVsSimulated", and "residualsVsTime".
 
-# the build guard rejects field problems even when validate = FALSE
+# the build guard rejects field problems
 
     Code
       .assertPlotConfigurationsBuildable(list(p1 = list(id = "p1", dataCombined = "dc",

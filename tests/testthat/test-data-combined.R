@@ -712,8 +712,7 @@ test_that("duplicate labels abort the build before any curve is added", {
     createDataCombined(
       project,
       dataCombined = "dc_dupe",
-      scenarioResults = simulated,
-      validate = FALSE
+      scenarioResults = simulated
     ),
     "curves with the label"
   )
@@ -723,8 +722,7 @@ test_that("duplicate labels abort the build before any curve is added", {
       project,
       dataCombined = "dc_dupe",
       scenarioResults = list(),
-      stopIfNotFound = FALSE,
-      validate = FALSE
+      stopIfNotFound = FALSE
     ),
     "curves with the label"
   )
