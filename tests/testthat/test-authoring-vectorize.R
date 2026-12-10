@@ -171,3 +171,151 @@ test_that(".isInvalidNumericField rejects NaN and anything not coercing to a num
   expect_false(.isInvalidNumericField(45))
   expect_false(.isInvalidNumericField("45"))
 })
+
+test_that("every add*() function rejects an overwrite that is not a single TRUE or FALSE", {
+  # Each call targets a definition the test project already holds (or, for the
+  # kinds it holds none of, a valid new one), so the value of `overwrite` is
+  # what decides whether the call goes through.
+  addCalls <- list(
+    addApplication = function(project, overwrite) {
+      addApplication(
+        project,
+        "aciclovir_iv_250mg",
+        parameterSets = "aciclovir_iv_250mg_default",
+        overwrite = overwrite
+      )
+    },
+    addDataCombined = function(project, overwrite) {
+      addDataCombined(
+        project,
+        "aciclovir_pvb_profile",
+        simulated = list(list(
+          label = "Simulated",
+          scenario = "testscenario",
+          path = "aciclovir_pvb"
+        )),
+        overwrite = overwrite
+      )
+    },
+    addInitialConditionEntry = function(project, overwrite) {
+      addInitialConditionEntry(
+        project,
+        "testinitialset",
+        path = "Organism|VenousBlood|Plasma|Aciclovir",
+        value = 0.5,
+        unit = "µmol",
+        overwrite = overwrite
+      )
+    },
+    addInitialConditions = function(project, overwrite) {
+      addInitialConditions(project, "testinitialset", overwrite = overwrite)
+    },
+    addObservedDataSource = function(project, overwrite) {
+      addObservedDataSource(
+        project,
+        list(
+          type = "excel",
+          file = "Aciclovir_TimeValuesData.xlsx",
+          importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+        ),
+        id = "aciclovir_timevaluesdata",
+        overwrite = overwrite
+      )
+    },
+    addOutputPath = function(project, overwrite) {
+      addOutputPath(
+        project,
+        "aciclovir_pvb",
+        "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)",
+        overwrite = overwrite
+      )
+    },
+    addParameterEntry = function(project, overwrite) {
+      addParameterEntry(
+        project,
+        "aciclovir",
+        containerPath = "Aciclovir",
+        parameterName = "Lipophilicity",
+        value = -0.1,
+        units = "Log Units",
+        overwrite = overwrite
+      )
+    },
+    addParameterSet = function(project, overwrite) {
+      addParameterSet(project, "aciclovir", overwrite = overwrite)
+    },
+    addPIOutputMapping = function(project, overwrite) {
+      addPIOutputMapping(
+        project,
+        "aciclovirsimple",
+        outputPath = "aciclovir_pvb",
+        observedData = testObservedDataId,
+        scenarios = "testscenario",
+        overwrite = overwrite
+      )
+    },
+    addPIParameter = function(project, overwrite) {
+      addPIParameter(
+        project,
+        "aciclovirsimple",
+        path = "Organism|Liver|EHC continuous fraction",
+        scenarios = "testscenario",
+        minValue = 0.5,
+        maxValue = 1.0,
+        startValue = 0.8,
+        overwrite = overwrite
+      )
+    },
+    addPITask = function(project, overwrite) {
+      addPITask(
+        project,
+        "aciclovirsimple",
+        scenarios = "testscenario",
+        overwrite = overwrite
+      )
+    },
+    addScenario = function(project, overwrite) {
+      addScenario(
+        project,
+        "testscenario",
+        modelFile = "Aciclovir.pkml",
+        overwrite = overwrite
+      )
+    }
+  )
+  invalidValues <- list(
+    missing = NA,
+    text = "yes",
+    twoValues = c(TRUE, FALSE)
+  )
+  expectedMessage <- "`overwrite` must be a single `TRUE` or `FALSE`."
+
+  project <- testProject()
+  definitionsBefore <- project$definitions
+  observed <- list()
+  expected <- list()
+  for (fn in names(addCalls)) {
+    for (value in names(invalidValues)) {
+      case <- paste(fn, value)
+      observed[[case]] <- tryCatch(
+        {
+          addCalls[[fn]](project, invalidValues[[value]])
+          "no error"
+        },
+        error = function(e) cli::ansi_strip(conditionMessage(e))
+      )
+      expected[[case]] <- expectedMessage
+    }
+  }
+  expect_equal(observed, expected)
+  # A rejected call leaves the project as it was.
+  expect_equal(project$definitions, definitionsBefore)
+})
+
+test_that("an invalid overwrite names the add*() function in the error", {
+  project <- testProject()
+  expect_snapshot(
+    error = TRUE,
+    addParameterSet(project, "aciclovir", overwrite = NA)
+  )
+})

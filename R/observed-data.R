@@ -519,6 +519,7 @@ addObservedDataSource <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   # Every other `add*` function takes the id second, so a call written that way
   # puts the id in `entry` and the source in `id`. Say to name `id` rather than
   # report a wrong-typed entry.
