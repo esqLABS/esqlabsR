@@ -14,8 +14,9 @@ canonicalized the same way \code{\link[=addIndividual]{addIndividual()}} canonic
 already exist in \code{individuals} definitions.}
 
 \item{...}{Named fields to change. Accepted: \code{species}, \code{population},
-\code{gender}, \code{weight}, \code{height}, \code{age}, \code{proteinOntogenies},
-\code{parameterSets}. Scalar-per-definition fields recycle/align across \code{id};
+\code{gender}, \code{weight}, \code{height}, \code{age}, \code{seed}, \code{proteinOntogenies},
+\code{parameterSets}. \code{seed} must be a whole number; pass \code{seed = NULL} to
+remove it. Scalar-per-definition fields recycle/align across \code{id};
 \code{parameterSets} and \code{proteinOntogenies} are applied whole (or one vector per
 individual via a length-\code{id} list). \code{proteinOntogenies} takes the same
 \code{"Protein:Ontogeny"} entries as \code{\link[=addIndividual]{addIndividual()}}. Unknown fields trigger an
