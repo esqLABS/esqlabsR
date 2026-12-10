@@ -19,7 +19,7 @@ declares their sources.
 }
 \description{
 Returns the names of the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that
-\code{\link[=loadObservedData]{loadObservedData()}} returns.
+\code{\link[=loadObservedData]{loadObservedData()}} would return.
 }
 \examples{
 \dontrun{
