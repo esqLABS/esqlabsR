@@ -251,6 +251,34 @@ test_that("createPlots builds every plot type end to end", {
   expect_s3_class(result[["grid_all"]], "patchwork")
 })
 
+test_that("createPlots builds a figure while another observed-data source cannot be read", {
+  # The file of `cohort_b_export` is missing, and two sources provide a data set
+  # named "Digitized plasma". The figure uses the data of neither.
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "dc_laskin",
+    simulated = list(list(
+      label = "Simulated",
+      scenario = "testscenario",
+      path = "aciclovir_pvb"
+    )),
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
+  )
+  addPlot(project, "p_laskin", "dc_laskin", "individual")
+  addPlotGrid(project, "grid_laskin", plots = "p_laskin")
+  simulated <- runScenarios(project, scenarios = "testscenario")
+
+  result <- createPlots(
+    project,
+    plotGrids = "grid_laskin",
+    scenarioResults = simulated
+  )
+
+  expect_named(result, "grid_laskin")
+  expect_s3_class(result[["grid_laskin"]], "patchwork")
+})
+
 test_that("createPlots survives a save/load round trip that drops the title column", {
   dir <- withr::local_tempdir()
   initProject(

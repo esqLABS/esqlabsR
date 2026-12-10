@@ -498,20 +498,6 @@ test_that("a DataSet whose id is taken aborts, and overwrite replaces it under t
 
 # Adding a DataSet without reading the other sources ----
 
-# Declare a `pkml` source in the project's data folder holding one DataSet
-# named "Digitized plasma". Returns the path of its PKML file.
-.addDigitizedPkmlSource <- function(project) {
-  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
-  ds$setValues(xValues = c(0, 1, 2), yValues = c(0, 4.1, 2.3))
-  filePath <- file.path(project$paths$dataFolder, "digitized_plasma.pkml")
-  ospsuite::saveDataSetToPKML(ds, filePath)
-  addObservedDataSource(
-    project,
-    entry = list(type = "pkml", file = "digitized_plasma.pkml")
-  )
-  filePath
-}
-
 test_that("addObservedDataSource with a DataSet reads no other source's file and prints nothing", {
   project <- testProject()
   # A source whose PKML file is not exported yet. Adding it also clears the
@@ -745,33 +731,6 @@ test_that("a source that cannot be read does not stop a DataSet add", {
 })
 
 # Loading selected sources ----
-
-digitizedPlasmaDataSet <- function() {
-  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
-  ds$setValues(xValues = c(0, 0.5, 1, 2), yValues = c(0, 3.8, 4.1, 2.3))
-  ds
-}
-
-# A project whose full load fails: next to the Excel source it declares a
-# DataSet named "Digitized plasma" added in the session as
-# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
-# set of that same name, and a PKML source `cohort_b_export` whose file was
-# never exported. The DataSet is added before the PKML source: added after it,
-# it would abort, since adding a DataSet reads the sources it can.
-.projectWithBrokenSources <- function(envir = parent.frame()) {
-  project <- testProject(envir)
-  addObservedDataSource(
-    project,
-    digitizedPlasmaDataSet(),
-    id = "digitized_plasma_session"
-  )
-  .addDigitizedPkmlSource(project)
-  addObservedDataSource(
-    project,
-    entry = list(type = "pkml", file = "cohort_b_export.pkml")
-  )
-  project
-}
 
 test_that("loadObservedData loads only the selected sources", {
   project <- .projectWithBrokenSources()
@@ -1524,6 +1483,206 @@ test_that("removeObservedDataSource drops a DataSet still pending after a failed
     "RecoverableSet" %in%
       suppressWarnings(suppressMessages(getObservedDataNames(project)))
   )
+})
+
+# Loading the data sets a figure or a task names ----
+
+test_that("loadObservedDataSets reads no source when no data set is named", {
+  project <- .projectWithBrokenSources()
+  reads <- .localObservedDataReads()
+
+  expect_identical(project$loadObservedDataSets(character(0)), list())
+  expect_identical(project$loadObservedDataSets(c(NA, "")), list())
+  expect_identical(reads(), character(0))
+})
+
+test_that("loadObservedDataSets reads a source with known names only when it provides a named data set", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  .addPkmlSource(project, "cohort_b", cohortBPlasmaDataSet())
+  getObservedDataNames(project)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets(
+    c("Cohort B plasma", testObservedDataId)
+  )
+
+  expect_identical(
+    reads(),
+    c("Aciclovir_TimeValuesData.xlsx", "cohort_b.pkml")
+  )
+  # File sources in the order the project declares them.
+  expect_named(result, c(testObservedDataId, "Cohort B plasma"))
+  expect_equal(
+    ospsuite::dataSetToDataFrame(result[["Cohort B plasma"]]),
+    ospsuite::dataSetToDataFrame(cohortBPlasmaDataSet())
+  )
+})
+
+test_that("loadObservedDataSets is not stopped by a source whose data is not named", {
+  # The PKML source and the session DataSet both provide "Digitized plasma",
+  # the file of `cohort_b_export` is missing, and `cohort_c` names no file, as
+  # in a definition file edited by hand.
+  project <- .projectWithBrokenSources()
+  observedData <- .getSection(project, "observedDataSources")
+  observedData$cohort_c <- list(id = "cohort_c", type = "pkml")
+  .setSection(project, "observedDataSources", observedData)
+
+  expect_no_warning(
+    result <- project$loadObservedDataSets(testObservedDataId)
+  )
+
+  expect_named(result, testObservedDataId)
+})
+
+test_that("loadObservedDataSets leaves out a named data set no source provides", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+
+  expect_no_warning(
+    result <- project$loadObservedDataSets(
+      c("Digitized plasma", "Cohort B plasma")
+    )
+  )
+
+  expect_named(result, "Digitized plasma")
+})
+
+test_that("loadObservedDataSets reads no unchanged source for a data set no source provides", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  getObservedDataNames(project)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets("Cohort B plasma")
+
+  expect_identical(result, list())
+  expect_identical(reads(), character(0))
+})
+
+test_that("loadObservedDataSets aborts on a named data set two sources provide", {
+  # A PKML source and a session DataSet, then two PKML sources.
+  project <- .projectWithBrokenSources()
+  twoFiles <- testProject()
+  .addDigitizedPkmlSource(twoFiles)
+  .addLaskinIvSource(twoFiles)
+
+  expect_snapshot(error = TRUE, {
+    project$loadObservedDataSets("Digitized plasma")
+    twoFiles$loadObservedDataSets("Digitized plasma")
+  })
+})
+
+test_that("loadObservedDataSets aborts on a name repeated inside one source only when it is named", {
+  # The workbook holds two sheets whose data sets carry one name.
+  project <- testProject()
+  laskin <- digitizedPlasmaDataSet()
+  laskin$name <- testObservedDataId
+  repeated <- cohortBPlasmaDataSet()
+  local_mocked_bindings(
+    loadDataSetsFromExcel = function(...) {
+      stats::setNames(
+        list(laskin, repeated, repeated),
+        c(testObservedDataId, "Cohort B plasma", "Cohort B plasma")
+      )
+    },
+    .package = "ospsuite"
+  )
+
+  expect_named(
+    project$loadObservedDataSets(testObservedDataId),
+    testObservedDataId
+  )
+  expect_error(
+    project$loadObservedDataSets("Cohort B plasma"),
+    "Duplicate observed-data set name"
+  )
+})
+
+test_that("loadObservedDataSets aborts on a data set not found while a source cannot be read", {
+  project <- .projectWithBrokenSources()
+
+  # The read error names the file under the temporary project folder.
+  redactDataFolder <- \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma")),
+    transform = redactDataFolder
+  )
+  # With a second source that cannot be read, the message says which source
+  # the attached error is from.
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_c_export.pkml")
+  )
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma")),
+    transform = redactDataFolder
+  )
+})
+
+test_that("loadObservedDataSets reads a source again when its file changed since its names were read", {
+  project <- testProject()
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  getObservedDataNames(project)
+  # The PKML file is replaced outside R by the export of another cohort. The
+  # Excel file is unchanged and its known names miss "Cohort B plasma", so it
+  # is not read.
+  ospsuite::saveDataSetToPKML(cohortBPlasmaDataSet(), pkmlPath)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets("Cohort B plasma")
+
+  expect_identical(reads(), "digitized_plasma.pkml")
+  expect_named(result, "Cohort B plasma")
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "Cohort B plasma")
+  )
+})
+
+test_that("loadObservedDataSets reads a DataSet added in the session from the project's copy and no data file", {
+  project <- testProject()
+  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
+  plasma$setValues(xValues = c(0, 1, 3), yValues = c(0, 5.2, 2.6))
+  addObservedDataSource(project, entry = plasma)
+  # The project keeps a copy, so renaming the DataSet afterwards changes only
+  # the caller's object.
+  plasma$name <- "Plasma cohort A, corrected"
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets("Plasma cohort A")
+
+  expect_named(result, "Plasma cohort A")
+  expect_equal(result[[1]]$yValues, c(0, 5.2, 2.6))
+  expect_length(reads(), 1L)
+  expect_false(reads() %in% list.files(project$paths$dataFolder))
+})
+
+test_that("loadObservedDataSets passes on the read warnings and messages of a source only when its data is used", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  .addPkmlSource(project, "cohort_b", cohortBPlasmaDataSet())
+  loadPkml <- ospsuite::loadDataSetFromPKML
+  local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      message("Reading ", basename(filePath), ".")
+      warning("Molecular weight of ", basename(filePath), " is not set.")
+      loadPkml(filePath, ...)
+    },
+    .package = "ospsuite"
+  )
+
+  messages <- capture_messages(
+    warnings <- capture_warnings(
+      result <- project$loadObservedDataSets("Cohort B plasma")
+    )
+  )
+
+  expect_identical(messages, "Reading cohort_b.pkml.\n")
+  expect_identical(warnings, "Molecular weight of cohort_b.pkml is not set.")
+  expect_named(result, "Cohort B plasma")
 })
 
 # Removing a source ----

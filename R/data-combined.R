@@ -3,10 +3,18 @@
 #' @description
 #' Builds [`ospsuite::DataCombined`] objects from a JSON-driven
 #' [Project][loadProject()]. The project's `dataCombined` section declares the
-#' simulated/observed entries; `loadObservedData(project)` resolves observed
-#' sources internally. Any of `dataCombined`, `plotGrids` and `plots`
+#' simulated/observed entries. Any of `dataCombined`, `plotGrids` and `plots`
 #' selects which DataCombined to build; given together, they are combined, and
 #' a DataCombined selected more than once is built once.
+#'
+#' The observed data is loaded from the project, using only the observed-data
+#' sources that provide the data sets the requested DataCombined use: a source
+#' whose file is missing or cannot be read, or that has a data set of the same
+#' name as another source, does not stop the build as long as none of its data
+#' is used. A data set provided by two sources is an error. A data set that no
+#' readable source provides, while some source could not be read, is an error
+#' too, also with `stopIfNotFound = FALSE`, since its data is probably in that
+#' source; the error names that source and shows why it could not be read.
 #'
 #' A simulated entry's `path` may be either a model quantity path or an
 #' output-path id (a key of the project's `outputPaths` definitions). An id is
@@ -39,9 +47,10 @@
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
 #' @param stopIfNotFound If `TRUE` (default), the function errors when a
 #'   referenced simulated path or observed dataSet cannot be resolved. If
-#'   `FALSE`, a warning is emitted and the entry is skipped. An id in
-#'   `plotGrids` or `plots` that is not defined in the project always stops
-#'   with an error.
+#'   `FALSE`, a warning is emitted and the entry is skipped, except for an
+#'   observed data set that is probably in an observed-data source that could
+#'   not be read, which still aborts (see Description). An id in `plotGrids` or
+#'   `plots` that is not defined in the project always stops with an error.
 #' @param validate If `TRUE` (default), the `dataCombined` section is validated
 #'   before any DataCombined is built, so a definition missing a required field
 #'   aborts with a clear message instead of failing mid-build.
@@ -108,8 +117,6 @@ createDataCombined <- function(
     )
   }
 
-  observedData <- loadObservedData(project)
-
   allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
     list()
   missingNames <- setdiff(
@@ -126,6 +133,9 @@ createDataCombined <- function(
     list()
 
   selectedSpecs <- allSpecs[intersect(names(allSpecs), dataCombined)]
+  observedData <- project$loadObservedDataSets(
+    unname(.dataSetReferences(selectedSpecs, "observed", "dataSet"))
+  )
 
   # Capture this frame before the loop so a build-time abort attributes to
   # `createDataCombined()`, not the anonymous `lapply()` closure.

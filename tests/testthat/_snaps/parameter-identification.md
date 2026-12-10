@@ -388,3 +388,23 @@
       Error in `PIParameter()`:
       ! argument "minValue" is missing, with no default
 
+# runPI aborts on a mapped data set not found while a source cannot be read
+
+    Code
+      runPI(project, tasks = "cohort_b_fit")
+    Condition
+      Error in `runPI()`:
+      x Observed data set "Cohort B plasma" not found in the observed-data sources that could be read.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      Caused by error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# runPI lists the known data sets when a mapped data set is not found
+
+    Code
+      suppressMessages(runPI(project, tasks = "cohort_b_fit"))
+    Condition
+      Error in `.createSinglePITask()`:
+      x Dataset "Cohort B plasma" not found
+      i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
+

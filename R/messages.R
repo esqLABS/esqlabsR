@@ -2404,6 +2404,24 @@ messages$observedDataNameCollision <- function(duplicates) {
   )
 }
 
+# The read error of the first unreadable source is attached as the parent
+# condition, which rlang prints below the message; with several such sources,
+# the message says which one it is from.
+messages$observedDataSetsInUnreadableSources <- function(
+  dataSetNames,
+  sourceIds
+) {
+  bullets <- c(
+    "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found in the observed-data sources that could be read.",
+    "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}."
+  )
+  if (length(sourceIds) > 1L) {
+    firstId <- sourceIds[[1]]
+    bullets <- c(bullets, "i" = "The error below is from {.val {firstId}}.")
+  }
+  cliBullets(bullets)
+}
+
 # Observed-data messages surfaced by the project validator (`validateProject()`)
 # rather than by the load/add path. These are stored verbatim as the `message`
 # of a `validationResult` entry (a plain string, not a `cli`-tagged vector), so

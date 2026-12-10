@@ -37,9 +37,10 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function errors when a
 referenced simulated path or observed dataSet cannot be resolved. If
-\code{FALSE}, a warning is emitted and the entry is skipped. An id in
-\code{plotGrids} or \code{plots} that is not defined in the project always stops
-with an error.}
+\code{FALSE}, a warning is emitted and the entry is skipped, except for an
+observed data set that is probably in an observed-data source that could
+not be read, which still aborts (see Description). An id in \code{plotGrids} or
+\code{plots} that is not defined in the project always stops with an error.}
 
 \item{validate}{If \code{TRUE} (default), the \code{dataCombined} section is validated
 before any DataCombined is built, so a definition missing a required field
@@ -53,10 +54,25 @@ DataCombined, named by its id. An empty list when none of \code{dataCombined},
 \description{
 Builds \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} objects from a JSON-driven
 \link[=loadProject]{Project}. The project's \code{dataCombined} section declares the
-simulated/observed entries; \code{loadObservedData(project)} resolves observed
-sources internally. Any of \code{dataCombined}, \code{plotGrids} and \code{plots}
+simulated/observed entries. Any of \code{dataCombined}, \code{plotGrids} and \code{plots}
 selects which DataCombined to build; given together, they are combined, and
 a DataCombined selected more than once is built once.
+
+The observed data is loaded from the project, using only the observed-data
+sources that provide the data sets the requested DataCombined use: a source
+whose file is missing or cannot be read, or that has a data set of the same
+name as another source, does not stop the build as long as none of its data
+is used. A data set provided twice, by two sources or by a source and a
+\code{DataSet} added in this session, is an error. A data set that no readable
+source provides, while some source could not be read, is an error too, also
+with \code{stopIfNotFound = FALSE}, since its data is probably in that source; the
+error names that source and shows why it could not be read.
+
+The names inside a data file are remembered once it has been read. A file
+whose remembered names include none of the data sets the build uses is not
+read, as long as every data set the build uses is found in another source. A
+duplicate that a change made outside R adds to such a file can therefore go
+unnoticed until the file is read again, for example by \code{\link[=loadObservedData]{loadObservedData()}}.
 
 A simulated entry's \code{path} may be either a model quantity path or an
 output-path id (a key of the project's \code{outputPaths} definitions). An id is

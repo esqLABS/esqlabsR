@@ -110,7 +110,7 @@ addDataCombined(
 
 ## Loading observed data
 
-By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name (to load only some sources, see [Load only some sources](#load-only-some-sources) below). `createDataCombined()` (and therefore `createPlots()`) calls it internally to evaluate the observed side of a figure, so you rarely call it yourself.
+By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name (to load only some sources, see [Load only some sources](#load-only-some-sources) below). `createDataCombined()` (and therefore `createPlots()`) and `runPI()` load the observed data of a figure or a parameter identification task themselves, reading only the sources they need (see [Load only some sources](#load-only-some-sources)), so you rarely call it yourself.
 
 ```{r}
 observed <- loadObservedData(project)
@@ -213,6 +213,13 @@ names(observed)
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")
 ```
+
+Figures and parameter identification choose the sources for you. `createDataCombined()`, `createPlots()` and `runPI()` use only the sources that provide the data sets their DataCombined or output mappings name, so a source whose file is missing or cannot be read, or whose data set has the same name as one from another source, does not stop them as long as they use none of its data. (The project check that `createPlots()` and `runPI()` run first may still read every source, but a source whose file is missing or cannot be read does not stop it.) Two things still stop them:
+
+- a data set they use is provided by two sources;
+- a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
+
+`runPI()` given its own `observedData` list loads no observed data from the project; only its project check may read the sources.
 
 ## Remove a source
 

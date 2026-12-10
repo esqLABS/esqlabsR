@@ -20,8 +20,23 @@ canonicalized the same way \code{addPITask()} canonicalizes a task id, so a
 name typed as it was first passed to \code{addPITask()} still resolves.}
 
 \item{observedData}{Optional named list of pre-loaded \code{DataSet}
-objects that overrides automatic resolution from
-\code{observedData} definitions.}
+objects, named by the data-set names the output mappings use. When \code{NULL}
+(default), the data sets the output mappings of the tasks being run use
+are loaded from the project, using only the observed-data sources that
+provide them. A source whose file is missing or cannot be read, or that has
+a data set of the same name as another source, then does not stop the run
+as long as none of its data is used. A data set used by a task and provided
+twice is an error, and so is a data set that no readable source provides
+while some source could not be read; that error names the source and shows
+why it could not be read. The names inside a data file are remembered
+once it has been read. A file whose remembered names include none of the
+data sets the tasks use is not read, as long as every data set the tasks
+use is found in another source, so a duplicate that a change made outside
+R adds to such a file can go unnoticed until the file is read again, for
+example by \code{\link[=loadObservedData]{loadObservedData()}}. The project check
+that runs first may still read every observed-data source: a source whose
+file is missing or cannot be read does not stop it, but a malformed source
+definition does.}
 
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
 the model of a scenario does not have stops the task, with an error that

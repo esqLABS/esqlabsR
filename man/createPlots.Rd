@@ -37,7 +37,9 @@ simulated/observed entry cannot be resolved, or when a requested
 \code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, a
 requested \code{plotGrids} / \code{plots} id that is not defined is skipped. This
 differs from \code{\link[=createDataCombined]{createDataCombined()}}, which always stops on such an id
-because it returns exactly the DataCombined asked for.}
+because it returns exactly the DataCombined asked for. An observed data set
+that is probably in an observed-data source that could not be read aborts
+even with \code{FALSE}; see \code{\link[=createDataCombined]{createDataCombined()}}.}
 
 \item{validate}{Logical. If \code{TRUE} (default), runs the relevant
 section validators via \code{\link[=validateProject]{validateProject()}} before building the
@@ -62,7 +64,12 @@ plots, and hands back a \strong{named list of plot grids keyed by Plot Grid name
 Reads \code{plots} definitions and \code{plotGrids} definitions (both keyed lists, one entry
 per plot / grid) to build the requested plot grids and, optionally,
 standalone single plots. DataCombined objects are resolved via
-\code{\link[=createDataCombined]{createDataCombined()}} internally unless supplied via \code{dataCombinedList}.
+\code{\link[=createDataCombined]{createDataCombined()}} internally unless supplied via \code{dataCombinedList};
+\code{\link[=createDataCombined]{createDataCombined()}} describes how their observed data is loaded and which
+broken observed-data sources stop the build. The project check that runs
+first (\code{validate = TRUE}) may still read every observed-data source: a source
+whose file is missing or cannot be read does not stop it, but a malformed
+source definition does.
 
 With neither \code{plotGrids} nor \code{plots}, all plot grids declared in
 \code{plotGrids} definitions are built (the default). The two arguments are
