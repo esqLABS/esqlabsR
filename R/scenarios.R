@@ -1173,6 +1173,7 @@ addScenario <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   n <- length(id)

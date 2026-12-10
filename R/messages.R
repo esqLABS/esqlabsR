@@ -2452,6 +2452,14 @@ messages$observedDataPathEscapes <- function(entryLabel, path) {
   )
 }
 
+# Abort shared by every `add*` authoring function when `overwrite` is not a
+# single `TRUE` or `FALSE`.
+messages$invalidOverwriteFlag <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg overwrite} must be a single {.code TRUE} or {.code FALSE}."
+  )
+}
+
 # Duplicate-collision abort shared by every `add*` authoring function: adding a
 # definition whose id already exists aborts with this two-line message unless
 # the caller passes `overwrite = TRUE`. `label` is the already-quoted subject
