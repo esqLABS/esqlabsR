@@ -1159,13 +1159,7 @@ print.PITask <- function(x, ...) {
 #'   as long as none of its data is used. A data set used by a task and provided
 #'   twice is an error, and so is a data set that no readable source provides
 #'   while some source could not be read; that error names the source and shows
-#'   why it could not be read. The names inside a data file are remembered
-#'   once it has been read. A file whose remembered names include none of the
-#'   data sets the tasks use is not read, as long as every data set the tasks
-#'   use is found in another source, so a duplicate that a change made outside
-#'   R adds to such a file can go unnoticed until the file is read again, for
-#'   example by [loadObservedData()]. The project check
-#'   that runs first may still read every observed-data source: a source whose
+#'   why it could not be read. The project check that runs first may still read every observed-data source: a source whose
 #'   file is missing or cannot be read does not stop it, but a malformed source
 #'   definition does.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that

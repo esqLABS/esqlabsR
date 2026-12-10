@@ -334,20 +334,22 @@ loadObservedData <- function(project, sources = NULL) {
     return(list())
   }
   allDataSets <- list()
+  dataFolder <- self$paths$dataFolder
   for (i in selected) {
     entry <- observedData[[i]]
     .validateObservedDataEntry(entry, i)
-    dataSets <- .loadObservedSource(
-      entry,
-      self$paths$dataFolder,
-      .pendingObservedDataPath(sectionIds[[i]], private$.pendingObservedData)
+    stagedPath <- .pendingObservedDataPath(
+      sectionIds[[i]],
+      private$.pendingObservedData
     )
+    # Taken before the read, so a file that changes during the read fails the
+    # next check instead of passing it with the names of its older content.
+    checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
+    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath)
     # What a source provides does not depend on the other sources, so its names
-    # are kept even when they clash with another source's below. A pending
-    # source is read from its staged copy, which nothing but the project
-    # changes, so its names are cached like those of a file.
-    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(dataSets) %||%
-      character(0)
+    # are kept even when they clash with another source's below.
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <-
+      .observedDataNamesRecord(names(dataSets), checksums)
     allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
   allDataSets
@@ -358,12 +360,12 @@ loadObservedData <- function(project, sources = NULL) {
 # by `createDataCombined()` and `runPI()`, so a source whose data a figure or a
 # parameter-identification task does not use cannot stop it.
 #
-# A source whose names are cached is skipped when none of them is referenced;
-# every other source is read, tolerantly: a source that cannot be read is set
-# aside, and its warnings and messages reach the user only when its data is
-# used. A pending source is read from its staged copy, as in a load. A name
-# still unresolved after that makes every source skipped on its cached names be
-# read again, since a file rewritten outside R keeps its cached names.
+# A source whose names are cached, with its files unchanged since, is skipped
+# when none of them is referenced; every other source is read, tolerantly: a
+# source that cannot be read is set aside, and its warnings and messages reach
+# the user only when its data is used. A pending source is read from its staged
+# copy, as in a load. A name still unresolved after that makes every skipped
+# source be read again.
 #
 # A name that stays unresolved aborts when some source could not be read (it is
 # probably in that source); otherwise it is left out of the result, for the
@@ -387,21 +389,32 @@ loadObservedData <- function(project, sources = NULL) {
   # the result keeps the order the project declares them in.
   found <- vector("list", length(observedData))
   failed <- list()
+  stagedPaths <- lapply(
+    sectionIds,
+    .pendingObservedDataPath,
+    pending = private$.pendingObservedData
+  )
+  # Taken before any read, as in a load.
+  checksums <- lapply(seq_along(observedData), function(i) {
+    .observedDataSourceChecksums(
+      observedData[[i]],
+      dataFolder,
+      stagedPaths[[i]]
+    )
+  })
   readSource <- function(i) {
     read <- .readFileSourceTolerantly(
       observedData[[i]],
       dataFolder,
-      .pendingObservedDataPath(sectionIds[[i]], private$.pendingObservedData),
+      stagedPaths[[i]],
       i
     )
     if (!is.null(read$error)) {
       failed[[sectionIds[[i]]]] <<- read$error
       return(invisible(NULL))
     }
-    private$.observedDataNamesCache[[sectionIds[[i]]]] <- names(
-      read$dataSets
-    ) %||%
-      character(0)
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <-
+      .observedDataNamesRecord(names(read$dataSets), checksums[[i]])
     used <- names(read$dataSets) %in% referenced
     if (any(used)) {
       .resignalConditions(read$conditions)
@@ -415,7 +428,11 @@ loadObservedData <- function(project, sources = NULL) {
 
   skipped <- integer(0)
   for (i in seq_along(observedData)) {
-    cachedNames <- private$.observedDataNamesCache[[sectionIds[[i]]]]
+    cachedNames <- .rememberedObservedDataNames(
+      private$.observedDataNamesCache,
+      sectionIds[[i]],
+      checksums[[i]]
+    )
     if (!is.null(cachedNames) && !any(cachedNames %in% referenced)) {
       skipped <- c(skipped, i)
       next
@@ -558,12 +575,13 @@ getObservedDataNames <- function(project, sources = NULL) {
 # `getObservedDataNames()`.
 #
 # Returns the names `.loadObservedData_impl()` would return for the same
-# `sources`, in the same order, and aborts where it does, as long as no data
-# file changed since its names were cached. The names of a source are taken
-# from the names cache, keyed by source id, once a lookup or a load has read
-# them. A change to the observed-data sources or the data folder empties the
-# cache, except that adding a `DataSet` keeps the names of the other sources; a
-# file rewritten in place keeps its cached names until a load reads it again.
+# `sources`, in the same order, and aborts where it does. Once a lookup or a
+# load has read a source, its names are kept in the names cache, keyed by source
+# id, with an MD5 checksum of every file they were read from. They are used
+# only while each of those files still has its checksum, so a file changed,
+# replaced or deleted outside R is read again. A change to the observed-data
+# sources or the data folder empties the cache, except that adding a `DataSet`
+# keeps the names of the other sources.
 #
 # @keywords internal
 # @noRd
@@ -588,9 +606,9 @@ getObservedDataNames <- function(project, sources = NULL) {
 }
 
 # The data-set names of the source `entry`, filed under `id`: taken from the
-# names cache, or else read from the source and cached. A pending source is
-# read from its staged copy. A source that cannot be read aborts with its own
-# error, attributed to `call`.
+# names cache while its files are unchanged, or else read from the source and
+# cached. A pending source is read from its staged copy. A source that cannot be
+# read aborts with its own error, attributed to `call`.
 #
 # @keywords internal
 # @noRd
@@ -603,18 +621,81 @@ getObservedDataNames <- function(project, sources = NULL) {
 ) {
   # The loaders attribute their errors to the frame that calls them.
   rlang::local_error_call(call)
-  sourceNames <- private$.observedDataNamesCache[[id]]
+  dataFolder <- self$paths$dataFolder
+  stagedPath <- .pendingObservedDataPath(id, private$.pendingObservedData)
+  checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
+  sourceNames <- .rememberedObservedDataNames(
+    private$.observedDataNamesCache,
+    id,
+    checksums
+  )
   if (is.null(sourceNames)) {
-    dataSets <- .loadObservedSource(
-      entry,
-      self$paths$dataFolder,
-      .pendingObservedDataPath(id, private$.pendingObservedData),
-      call = call
-    )
+    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath, call = call)
     sourceNames <- names(dataSets) %||% character(0)
-    private$.observedDataNamesCache[[id]] <- sourceNames
+    private$.observedDataNamesCache[[id]] <- .observedDataNamesRecord(
+      sourceNames,
+      checksums
+    )
   }
   sourceNames
+}
+
+# An entry of the names cache: the data-set names of one source and the
+# checksums of the files they were read from (`.observedDataSourceChecksums()`,
+# taken before the read).
+#
+# @keywords internal
+# @noRd
+.observedDataNamesRecord <- function(dataSetNames, checksums) {
+  list(names = as.character(dataSetNames), checksums = checksums)
+}
+
+# The data-set names the names cache `namesCache` holds for the source `id`, or
+# `NULL` when it holds none or a file they were read from has changed since:
+# `checksums` are those of the source's files now. Checksums that could not be
+# taken (`NULL`) match nothing, so the source is read and reports its files.
+#
+# @keywords internal
+# @noRd
+.rememberedObservedDataNames <- function(namesCache, id, checksums) {
+  record <- namesCache[[id]]
+  if (
+    is.null(record) ||
+      is.null(checksums) ||
+      !identical(record$checksums, checksums)
+  ) {
+    return(NULL)
+  }
+  record$names
+}
+
+# The MD5 checksum of every file the source `entry` is read from, named by the
+# file's absolute path: the staged copy of a pending source (`stagedPath`),
+# else the source's file and, for an Excel source, its importer configuration.
+# The paths make a source read from another data folder differ too. `NULL` when
+# a file cannot be named or read, which leaves reporting it to the read.
+#
+# @keywords internal
+# @noRd
+.observedDataSourceChecksums <- function(entry, dataFolder, stagedPath = NULL) {
+  if (!is.null(stagedPath)) {
+    paths <- stagedPath
+  } else {
+    files <- list(entry$file)
+    if (identical(entry$type, "excel")) {
+      files <- c(files, list(entry$importerConfiguration))
+    }
+    if (is.null(dataFolder) || !all(vapply(files, .isNonEmptyString, TRUE))) {
+      return(NULL)
+    }
+    absRoot <- as.character(fs::path_abs(dataFolder))
+    paths <- vapply(files, .absoluteAgainstRoot, "", absRoot = absRoot)
+  }
+  checksums <- tools::md5sum(paths)
+  if (anyNA(checksums)) {
+    return(NULL)
+  }
+  checksums
 }
 
 # Public CRUD: observedDataSources ----
@@ -832,21 +913,18 @@ addObservedDataSource <- function(
   }
 
   # The name must be free among the data sets of the sources this add leaves in
-  # place. Their names are taken from the names cache, and a source not in it
-  # is read now. A source that cannot be read is skipped rather than stopping
-  # the add, so a clash with a name inside it aborts the next load instead
-  # (`.mergeObservedDataSets()`).
-  namesCache <- private$.observedDataNamesCache
-  namesCache <- namesCache[intersect(names(namesCache), names(otherSources))]
-  namesCache <- c(
-    namesCache,
-    .readableObservedDataNames(
-      otherSources[setdiff(names(otherSources), names(namesCache))],
-      dataFolder,
-      pending
-    )
+  # place. Their names are taken from the names cache while their files are
+  # unchanged, and any other source is read now. A source that cannot be read
+  # is skipped rather than stopping the add, so a clash with a name inside it
+  # aborts the next load instead (`.mergeObservedDataSets()`).
+  namesCache <- .readableObservedDataNames(
+    otherSources,
+    dataFolder,
+    pending,
+    private$.observedDataNamesCache
   )
-  if (dataSet$name %in% unlist(namesCache, use.names = FALSE)) {
+  otherNames <- unlist(lapply(namesCache, `[[`, "names"), use.names = FALSE)
+  if (dataSet$name %in% otherNames) {
     cli::cli_abort(
       messages$observedDataSetNameExists(dataSet$name),
       call = call
@@ -885,7 +963,10 @@ addObservedDataSource <- function(
   # The observedDataSources setter empties the names cache, so restore it: the
   # sources left in place still provide the same data sets, and the staged copy
   # holds this DataSet under its name.
-  namesCache[[id]] <- dataSet$name
+  namesCache[[id]] <- .observedDataNamesRecord(
+    dataSet$name,
+    .observedDataSourceChecksums(record, dataFolder, stagedPath)
+  )
   private$.observedDataNamesCache <- namesCache
   invisible(self)
 }
@@ -1273,24 +1354,34 @@ removeObservedDataSource <- function(project, id) {
   stats::setNames(list(ds), ds$name)
 }
 
-# The data-set names inside the sources of `sources` that can be read now, as a
-# list named by source id, for the name check when a DataSet is added. A pending
-# source is read from its staged copy (`pending` is the Project's
+# The data-set names inside the sources of `sources` that can be read now, for
+# the name check when a DataSet is added: a list named by source id of names
+# cache entries (`.observedDataNamesRecord()`). The names `namesCache` holds
+# for a source are used while its files are unchanged; any other source is
+# read, a pending one from its staged copy (`pending` is the Project's
 # `.pendingObservedData`). A source that cannot be read is left out: the add
 # must not stop on it, and the next load reports it.
 #
 # @keywords internal
 # @noRd
-.readableObservedDataNames <- function(sources, dataFolder, pending = list()) {
+.readableObservedDataNames <- function(
+  sources,
+  dataFolder,
+  pending = list(),
+  namesCache = list()
+) {
   readable <- list()
   for (id in names(sources)) {
-    sourceNames <- .observedDataSourceDataSetNames(
+    stagedPath <- .pendingObservedDataPath(id, pending)
+    checksums <- .observedDataSourceChecksums(
       sources[[id]],
-      .pendingObservedDataPath(id, pending),
-      dataFolder
+      dataFolder,
+      stagedPath
     )
+    sourceNames <- .rememberedObservedDataNames(namesCache, id, checksums) %||%
+      .observedDataSourceDataSetNames(sources[[id]], stagedPath, dataFolder)
     if (!is.null(sourceNames)) {
-      readable[[id]] <- sourceNames
+      readable[[id]] <- .observedDataNamesRecord(sourceNames, checksums)
     }
   }
   readable

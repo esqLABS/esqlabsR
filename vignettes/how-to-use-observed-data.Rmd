@@ -208,7 +208,7 @@ observed <- loadObservedData(
 names(observed)
 ```
 
-`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source, so it stops where `loadObservedData()` with the same `sources` stops, with one difference: it uses the names it remembers from an earlier read, so after a data file changes outside R the two can differ until that file is read again:
+`getObservedDataNames()` returns the names of the data sets of the `sources` you name.
 
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")
@@ -220,8 +220,6 @@ Figures and parameter identification choose the sources for you. `createDataComb
 - a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
 
 `runPI()` given its own `observedData` list loads no observed data from the project; only its project check may read the sources.
-
-Like `getObservedDataNames()`, they remember the names inside each data file they read, and they do not read a file whose remembered names include none of the data sets they use, as long as they find every data set they use in another source. A duplicate that a change made outside R adds to such a file can therefore go unnoticed until the file is read again, for example by `loadObservedData()`.
 
 ## Remove a source
 

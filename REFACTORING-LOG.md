@@ -692,3 +692,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-10 14:40: The base branch's shorter help pages for observed data are merged in, including the shorter description of getObservedDataNames(). (#1439)
 - 2026-12-10 15:16: Removed tests of getObservedDataNames() that repeated others, now that a DataSet is a pending pkml source, and brought the titles and comments of two observed-data tests up to date. (#1440)
 - 2026-12-10 15:26: The base branch's trimmed observed-data tests and shorter observed-data article are merged in. (#1439)
+- 2026-12-10 15:42: getObservedDataNames() and the DataSet name check of addObservedDataSource() read a data file again once it changed, was replaced or was deleted, so getObservedDataNames() always lists the names loadObservedData() returns. (#1440)
+- 2026-12-10 16:02: The base branch's checksummed observed-data names are merged in: loading the data sets a DataCombined or PI task uses skips a source on its remembered names only while its files are unchanged, so a file changed outside R is read again, and the help pages and article no longer say such a change can go unnoticed. (#1439)

@@ -48,7 +48,7 @@ default layout.
 
 A \code{DataSet} becomes a \code{pkml} source: its entry is
 \verb{list(id = <id>, type = "pkml", file = "<id>.pkml")}, and \code{\link[=saveProject]{saveProject()}}
-saves the \code{DataSet} as a \code{pkml}.
+saves the \code{DataSet} as a \code{pkml} in the data folder.
 }
 \examples{
 \dontrun{

@@ -870,7 +870,7 @@ test_that("createDataCombined aborts on a data set whose source is gone since it
   )
   getObservedDataNames(project)
   expect_identical(
-    .projectSeam(project)$.observedDataNamesCache$digitized_plasma,
+    .projectSeam(project)$.observedDataNamesCache$digitized_plasma$names,
     "Digitized plasma"
   )
   unlink(pkmlPath)
