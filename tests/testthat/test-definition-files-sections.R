@@ -127,31 +127,41 @@ test_that("saveProject() rewrites only the changed definition's file (write-if-d
   expect_identical(changed, "setb.json")
 })
 
-# Adding N definitions one at a time must be ~linear in the number of
-# mutations, not quadratic. Each in-memory add touches only the one definition,
-# so the cost of adding the Nth definition is independent of how many already
-# exist. (A prior whole-section-serialize-on-every-add path was O(section size)
-# per add, i.e. O(N^2) for N adds.)
-test_that("adding many parameter sets one at a time scales linearly", {
-  skip_on_cran()
+# Adding a definition must change only that definition in memory, never
+# serialize the whole section: a serialize-on-every-add path costs
+# O(section size) per add, i.e. O(N^2) for N adds. Counting serializer calls
+# catches that without timing anything, so the check is immune to CI load.
+test_that("adding parameter sets one at a time serializes nothing until saveProject()", {
+  project <- exampleProject()
 
-  timeFor <- function(n) {
-    p <- exampleProject()
-    system.time(
-      for (i in seq_len(n)) {
-        addParameterSet(p, paste0("set", i))
-      }
-    )[["elapsed"]]
+  calls <- c(section = 0L, tree = 0L, project = 0L)
+  serializeParameterSetSet <- .serializeParameterSetSet
+  writeDefinitionTree <- .writeDefinitionTree
+  projectToJson <- .projectToJson
+  local_mocked_bindings(
+    .serializeParameterSetSet = function(...) {
+      calls[["section"]] <<- calls[["section"]] + 1L
+      serializeParameterSetSet(...)
+    },
+    .writeDefinitionTree = function(...) {
+      calls[["tree"]] <<- calls[["tree"]] + 1L
+      writeDefinitionTree(...)
+    },
+    .projectToJson = function(...) {
+      calls[["project"]] <<- calls[["project"]] + 1L
+      projectToJson(...)
+    }
+  )
+
+  for (i in seq_len(50L)) {
+    addParameterSet(project, paste0("set", i))
   }
+  expect_identical(calls, c(section = 0L, tree = 0L, project = 0L))
 
-  t100 <- timeFor(100L)
-  t1000 <- timeFor(1000L)
-
-  # 10x the work in O(N) is ~10x the time; the old O(N^2) path was ~100x. A
-  # generous ceiling keeps the test robust to machine noise while still failing
-  # loudly on a quadratic regression.
-  ratio <- t1000 / max(t100, 1e-3)
-  expect_lt(ratio, 40)
+  # The counters do see serialization: saving writes the parameter-set section
+  # once, through the same functions.
+  saveProject(project)
+  expect_identical(calls[["section"]], 1L)
 })
 
 test_that("addPITask writes a per-task definition file; removePITask deletes it", {
