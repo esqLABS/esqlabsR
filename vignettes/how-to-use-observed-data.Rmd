@@ -208,7 +208,7 @@ observed <- loadObservedData(
 names(observed)
 ```
 
-`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source, so it stops where `loadObservedData()` with the same `sources` stops, with one difference: it uses the names it remembers from an earlier read, so after a data file changes outside R the two can differ until `loadObservedData()` reads that file again:
+`getObservedDataNames()` takes the same `sources` argument and lists only the names of the data sets of the sources you name. It reads no other source. It lists the names `loadObservedData()` returns for the same `sources`, and stops where `loadObservedData()` stops, also when you have changed a data file since the last call:
 
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")

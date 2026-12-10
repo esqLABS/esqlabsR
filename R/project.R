@@ -746,7 +746,8 @@ Project <- R6::R6Class(
     # (see the header of R/observed-data.R).
     .pendingObservedData = list(),
     # Data-set names of the observed-data sources read so far, named by source
-    # id.
+    # id, each with the checksums of the files they were read from (see
+    # `.observedDataNamesRecord()` in R/observed-data.R).
     .observedDataNamesCache = list(),
     # Session-only store for `Population` objects injected via
     # `addPopulation(project, id, <Population>)`. Keyed by population id; the

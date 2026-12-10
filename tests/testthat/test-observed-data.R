@@ -533,19 +533,18 @@ test_that("addObservedDataSource with a DataSet reads no other source's file and
 
 test_that("addObservedDataSource checks a DataSet name against the names already loaded", {
   project <- testProject()
-  pkmlPath <- .addDigitizedPkmlSource(project)
+  .addDigitizedPkmlSource(project)
   suppressWarnings(suppressMessages(getObservedDataNames(project)))
-  # Reading the source again would now fail.
-  unlink(pkmlPath)
+  readFiles <- character(0)
+  loadDataSetFromPKML <- ospsuite::loadDataSetFromPKML
+  local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      readFiles <<- c(readFiles, basename(filePath))
+      loadDataSetFromPKML(filePath, ...)
+    },
+    .package = "ospsuite"
+  )
 
-  addObservedDataSource(
-    project,
-    entry = ospsuite::DataSet$new(name = "Scratch measurement")
-  )
-  expect_identical(
-    getObservedDataNames(project),
-    c(testObservedDataId, "Digitized plasma", "Scratch measurement")
-  )
   expect_snapshot(
     error = TRUE,
     addObservedDataSource(
@@ -554,6 +553,9 @@ test_that("addObservedDataSource checks a DataSet name against the names already
       id = "digitized_plasma_rerun"
     )
   )
+  # The PKML file is unchanged since its names were read, so the add did not
+  # read it again.
+  expect_identical(readFiles, character(0))
 })
 
 test_that("a DataSet name known under another id aborts, also with overwrite", {
@@ -699,7 +701,7 @@ test_that("a DataSet name inside a source not loaded yet aborts the add", {
     entry = ospsuite::DataSet$new(name = "Scratch measurement")
   )
   expect_identical(
-    state$.observedDataNamesCache,
+    lapply(state$.observedDataNamesCache, `[[`, "names"),
     list(
       aciclovir_timevaluesdata = testObservedDataId,
       digitized_plasma = "Digitized plasma",
@@ -725,7 +727,7 @@ test_that("a source that cannot be read does not stop a DataSet add", {
   )
   # The names of the missing source stay unknown.
   expect_identical(
-    state$.observedDataNamesCache,
+    lapply(state$.observedDataNamesCache, `[[`, "names"),
     list(
       aciclovir_timevaluesdata = testObservedDataId,
       scratch_measurement = "Scratch measurement"
@@ -928,34 +930,6 @@ test_that("loadObservedData returns selected sources in the order the project de
   expect_named(result, c("Digitized plasma", "Cohort B plasma"))
 })
 
-test_that("a load of selected sources changes the names of no other source", {
-  # Adding a source clears the data-set names found so far. This source's file
-  # was never exported: had the load of another source recorded names for it,
-  # getObservedDataNames() would return them instead of aborting on the
-  # missing file.
-  project <- testProject()
-  addObservedDataSource(
-    project,
-    entry = list(type = "pkml", file = "cohort_b_export.pkml")
-  )
-  loadObservedData(project, sources = "aciclovir_timevaluesdata")
-  expect_error(
-    getObservedDataNames(project),
-    "source file not found: .*cohort_b_export\\.pkml"
-  )
-
-  # After every name is found, the PKML file is removed: had the load of the
-  # Excel source dropped the names of the PKML source, getObservedDataNames()
-  # would read the removed file again and abort.
-  project <- testProject()
-  pkmlPath <- .addDigitizedPkmlSource(project)
-  allNames <- getObservedDataNames(project)
-  expect_identical(allNames, c(testObservedDataId, "Digitized plasma"))
-  unlink(pkmlPath)
-  loadObservedData(project, sources = "aciclovir_timevaluesdata")
-  expect_identical(getObservedDataNames(project), allNames)
-})
-
 # Listing the data-set names of selected sources ----
 
 test_that("getObservedDataNames lists the names loadObservedData returns for the same sources", {
@@ -1066,11 +1040,61 @@ test_that("the data-set names of a source are read from its file once", {
 
   getObservedDataNames(project, sources = "laskin_iv")
   getObservedDataNames(project, sources = "laskin_iv")
-  # A load caches the names of the sources it reads, too.
+  # A load caches the names of the sources it reads, too, and keeps those of
+  # the others.
   loadObservedData(project, sources = "digitized_plasma")
   getObservedDataNames(project, sources = "digitized_plasma")
+  getObservedDataNames(project, sources = "laskin_iv")
 
   expect_identical(readFiles, c("laskin_1982_iv.pkml", "digitized_plasma.pkml"))
+})
+
+test_that("getObservedDataNames reads a data file again once it changes", {
+  project <- testProject()
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma"
+  )
+
+  # The file is exported again, holding a corrected data set under a new name.
+  corrected <- ospsuite::DataSet$new(name = "Digitized plasma, corrected")
+  corrected$setValues(xValues = c(0, 1, 2), yValues = c(0, 4.3, 2.2))
+  ospsuite::saveDataSetToPKML(corrected, pkmlPath)
+  expect_identical(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "Digitized plasma, corrected"
+  )
+
+  # Once the file is deleted, both functions stop with the same error.
+  unlink(pkmlPath)
+  namesError <- expect_error(
+    getObservedDataNames(project, sources = "digitized_plasma"),
+    "source file not found"
+  )
+  loadError <- expect_error(
+    loadObservedData(project, sources = "digitized_plasma"),
+    "source file not found"
+  )
+  expect_identical(conditionMessage(namesError), conditionMessage(loadError))
+})
+
+test_that("a DataSet name is checked against a data file changed since it was read", {
+  project <- testProject()
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  getObservedDataNames(project, sources = "digitized_plasma")
+  cohortB <- ospsuite::DataSet$new(name = "Cohort B plasma")
+  cohortB$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
+  ospsuite::saveDataSetToPKML(cohortB, pkmlPath)
+
+  expect_error(
+    addObservedDataSource(
+      project,
+      ospsuite::DataSet$new(name = "Cohort B plasma"),
+      id = "cohort_b_rerun"
+    ),
+    "already provides a data set named .Cohort B plasma"
+  )
 })
 
 test_that("names found by separate calls still abort on a name two sources provide", {
