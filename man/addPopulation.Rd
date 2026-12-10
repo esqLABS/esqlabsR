@@ -24,7 +24,13 @@ length as \code{id}. Omit when injecting a \code{Population} object.}
 \code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax}, \code{ageMin},
 \code{ageMax}, \code{BMIMin}, \code{BMIMax}, \code{gender}, \code{weightUnit}, \code{heightUnit},
 \code{ageUnit}, \code{BMIUnit}, \code{population}, \code{diseaseState}, \code{proteinOntogenies},
-and \code{overwrite}. Numeric range fields are coerced via \code{as.double()}.
+\code{seed}, and \code{overwrite}. Numeric range fields are coerced via
+\code{as.double()}.
+\code{seed} is a whole number that fixes the random draw of the individuals:
+a population with a seed has the same individuals every time the
+scenario runs. Without a seed, each run draws a new population, so
+results differ slightly from run to run. \code{set.seed()} has no effect on
+this draw, because PK-Sim samples the population, not R.
 \code{proteinOntogenies} is a character vector of \code{"Protein:Ontogeny"} entries,
 one per ontogeny (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
 pairs as one comma-joined string as the Excel sheets spell it; the ontogeny

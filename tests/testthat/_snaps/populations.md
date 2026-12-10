@@ -434,6 +434,7 @@
         * Age Range: 18 - 65
         * Weight Range: <empty string>
         * Height Range: <empty string>
+        * Seed: <empty string>
 
 # print.Population renders a minimal population
 
@@ -447,6 +448,7 @@
         * Age Range: <empty string>
         * Weight Range: <empty string>
         * Height Range: <empty string>
+        * Seed: <empty string>
 
 # saveProject aborts freezing an injected Population without a populations folder
 
@@ -491,4 +493,22 @@
       Error in `addPopulation()`:
       ! Cannot add population "nanweight":
       x weightMin must be a single finite number
+
+# addPopulation and setPopulation refuse a seed that is not a whole number
+
+    Code
+      addPopulation(project, "seeded_adults", species = "Human", numberOfIndividuals = 20,
+        seed = 1.5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "seeded_adults":
+      x seed must be a whole number
+
+---
+
+    Code
+      setPopulation(project, "testpopulation", seed = 1e+10)
+    Condition
+      Error in `setPopulation()`:
+      ! `seed` must be a whole number
 

@@ -1,4 +1,4 @@
-.individualNumericFields <- c("weight", "height", "age")
+.individualNumericFields <- c("weight", "height", "age", "seed")
 
 # Every field an individual definition may carry. The order is the order the
 # "Allowed: ..." part of an unknown-field error lists them in.
@@ -124,6 +124,22 @@
       )
     }
 
+    # A seed the parser could not read as a number is stored as `NA`; it is a
+    # mistake in the file, not an unset field.
+    if (
+      !is.null(indiv$seed) &&
+        (anyNA(indiv$seed) || .isInvalidSeedField(indiv$seed))
+    ) {
+      result$addCriticalError(
+        "Data",
+        paste0(
+          "Field 'seed' in individual '",
+          id,
+          "' must be a whole number"
+        )
+      )
+    }
+
     for (numField in .individualNumericFields) {
       val <- indiv[[numField]]
       if (!is.null(val) && !is.na(val) && !is.numeric(val)) {
@@ -158,6 +174,7 @@ print.Individual <- function(x, ...) {
       "Weight" = x$weight %||% "",
       "Height" = x$height %||% "",
       "Age" = x$age %||% "",
+      "Seed" = x$seed %||% "",
       "Parameter Sets" = paste(x$parameterSets, collapse = ", ")
     ),
     print_empty = TRUE
@@ -171,7 +188,8 @@ print.Individual <- function(x, ...) {
 #'
 #' Add individuals to `individuals` definitions, vectorizing over a vector of ids
 #' (see the recycling rule under Details). Scalar-per-definition fields (`species`
-#' and the `...` fields `population`, `gender`, `weight`, `height`, `age`) follow
+#' and the `...` fields `population`, `gender`, `weight`, `height`, `age`,
+#' `seed`) follow
 #' the recycle/align rule; `parameterSets` and `proteinOntogenies` are
 #' vector-valued-per-definition (applied whole to every individual, or one vector
 #' per individual via a length-`id` list).
@@ -185,10 +203,15 @@ print.Individual <- function(x, ...) {
 #' @param species Character scalar (recycled) or the same length as `id`,
 #'   species name.
 #' @param ... Optional named fields: `population`, `gender`, `weight`,
-#'   `height`, `age`, `proteinOntogenies`, `parameterSets`, and `overwrite`.
+#'   `height`, `age`, `seed`, `proteinOntogenies`, `parameterSets`, and
+#'   `overwrite`.
 #'   `gender` defaults to `UNKNOWN` when omitted (the only valid PK-Sim gender
 #'   for some animal species); when supplied it must be a valid `GenderInt`
-#'   token. Numeric fields are coerced via `as.double()`. `parameterSets` is a
+#'   token. Numeric fields are coerced via `as.double()`. `seed` is a whole
+#'   number that fixes the small random variation PK-Sim applies to some organ
+#'   parameters (for example organ volumes) when it creates the individual:
+#'   with a seed, the individual is identical on every run; without one, these
+#'   values differ very slightly from run to run. `parameterSets` is a
 #'   character vector of ids referencing `parameterSets` definitions.
 #'   `proteinOntogenies` is a character vector of `"Protein:Ontogeny"` entries,
 #'   one per ontogeny (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
@@ -316,6 +339,11 @@ addIndividual <- function(project, id, species, ...) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
   }
+  if (
+    !.isInvalidNumericField(fields$seed) && .isInvalidSeedField(fields$seed)
+  ) {
+    errors <- c(errors, "seed must be a whole number")
+  }
 
   if (length(errors) > 0L) {
     cli::cli_abort(
@@ -428,8 +456,9 @@ removeIndividual <- function(project, id) {
 #'   canonicalized the same way [addIndividual()] canonicalizes it, and must
 #'   already exist in `individuals` definitions.
 #' @param ... Named fields to change. Accepted: `species`, `population`,
-#'   `gender`, `weight`, `height`, `age`, `proteinOntogenies`,
-#'   `parameterSets`. Scalar-per-definition fields recycle/align across `id`;
+#'   `gender`, `weight`, `height`, `age`, `seed`, `proteinOntogenies`,
+#'   `parameterSets`. `seed` must be a whole number; pass `seed = NULL` to
+#'   remove it. Scalar-per-definition fields recycle/align across `id`;
 #'   `parameterSets` and `proteinOntogenies` are applied whole (or one vector per
 #'   individual via a length-`id` list). `proteinOntogenies` takes the same
 #'   `"Protein:Ontogeny"` entries as [addIndividual()]. Unknown fields trigger an
@@ -539,6 +568,9 @@ setIndividual <- function(project, id, ...) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
+  }
+  if (.isInvalidSeedField(fields$seed)) {
+    cli::cli_abort("{.arg seed} must be a whole number", call = call)
   }
   if ("proteinOntogenies" %in% names(fields)) {
     .assertProteinOntogenies(fields$proteinOntogenies, call = call)

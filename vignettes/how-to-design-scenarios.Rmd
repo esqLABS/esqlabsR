@@ -197,12 +197,17 @@ addPopulation(
   numberOfIndividuals = 25,
   ageMin = 2,
   ageMax = 12,
-  proportionOfFemales = 50
+  proportionOfFemales = 50,
+  seed = 1
 )
 project$definitions$populations[["pediatric"]]
 ```
 
 Like an individual, a population takes `proteinOntogenies`; each virtual individual then gets the ontogeny factor for its own age.
+
+The `seed` makes the population reproducible. PK-Sim draws the virtual individuals at random each time the scenario runs, so without a seed two runs of the same project give slightly different results. With a seed, every run draws the same individuals. Any whole number works; changing it gives another, equally valid sample. `set.seed()` in R has no effect here, because PK-Sim draws the population, not R.
+
+An individual takes a `seed` as well. When PK-Sim creates an individual, it varies some organ parameters (for example organ volumes) very slightly at random. The differences are tiny, but a seed makes the individual identical on every run.
 
 ### Applications
 

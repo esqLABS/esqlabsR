@@ -100,3 +100,21 @@
       x Cannot resolve the population csv for scenario "populationscenariofromcsv".
       i population "testpopulation" is read from a csv but the project has no populationsFolder to resolve it against.
 
+# a population or individual seed that is not a whole number stops the run
+
+    Code
+      .resolveSpecPopulation(scenario, popData)
+    Condition
+      Error:
+      x Cannot run scenario "populationscenario": the seed of population "testpopulation" is not a whole number.
+      i Set a whole number as its seed, or remove the field to draw a new population on every run.
+
+---
+
+    Code
+      .seedForPKSim(NA_real_, "individual", "indiv1", "testscenario")
+    Condition
+      Error:
+      x Cannot run scenario "testscenario": the seed of individual "indiv1" is not a whole number.
+      i Set a whole number as its seed, or remove the field to draw a new individual on every run.
+

@@ -20,7 +20,8 @@
     "ageMin",
     "ageMax",
     "BMIMin",
-    "BMIMax"
+    "BMIMax",
+    "seed"
   )
   result <- list()
   for (entry in populationsData) {
@@ -186,6 +187,21 @@
       result
     )
 
+    # A seed the parser could not read as a number is stored as `NA`; it is a
+    # mistake in the file, not an unset field.
+    if (
+      !is.null(pop$seed) && (anyNA(pop$seed) || .isInvalidSeedField(pop$seed))
+    ) {
+      result$addCriticalError(
+        "Data",
+        paste0(
+          "Field 'seed' in population '",
+          id,
+          "' must be a whole number"
+        )
+      )
+    }
+
     if (!is.null(pop$proportionOfFemales)) {
       pof <- as.numeric(pop$proportionOfFemales)
       if (!is.na(pof) && (pof < 0 || pof > 100)) {
@@ -240,7 +256,8 @@ print.Population <- function(x, ...) {
       "Proportion of Females" = x$proportionOfFemales %||% "",
       "Age Range" = .formatRange(x$ageMin, x$ageMax),
       "Weight Range" = .formatRange(x$weightMin, x$weightMax),
-      "Height Range" = .formatRange(x$heightMin, x$heightMax)
+      "Height Range" = .formatRange(x$heightMin, x$heightMax),
+      "Seed" = x$seed %||% ""
     ),
     print_empty = TRUE
   )
@@ -497,7 +514,13 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   `weightMin`, `weightMax`, `heightMin`, `heightMax`, `ageMin`,
 #'   `ageMax`, `BMIMin`, `BMIMax`, `gender`, `weightUnit`, `heightUnit`,
 #'   `ageUnit`, `BMIUnit`, `population`, `diseaseState`, `proteinOntogenies`,
-#'   and `overwrite`. Numeric range fields are coerced via `as.double()`.
+#'   `seed`, and `overwrite`. Numeric range fields are coerced via
+#'   `as.double()`.
+#'   `seed` is a whole number that fixes the random draw of the individuals:
+#'   a population with a seed has the same individuals every time the
+#'   scenario runs. Without a seed, each run draws a new population, so
+#'   results differ slightly from run to run. `set.seed()` has no effect on
+#'   this draw, because PK-Sim samples the population, not R.
 #'   `proteinOntogenies` is a character vector of `"Protein:Ontogeny"` entries,
 #'   one per ontogeny (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'   pairs as one comma-joined string as the Excel sheets spell it; the ontogeny
@@ -662,7 +685,8 @@ addPopulation <- function(
   "ageMin",
   "ageMax",
   "BMIMin",
-  "BMIMax"
+  "BMIMax",
+  "seed"
 )
 
 .populationStringFields <- c(
@@ -729,6 +753,11 @@ addPopulation <- function(
     if (.isInvalidNumericField(fields[[field]])) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
+  }
+  if (
+    !.isInvalidNumericField(fields$seed) && .isInvalidSeedField(fields$seed)
+  ) {
+    errors <- c(errors, "seed must be a whole number")
   }
 
   if (length(errors) > 0L) {
@@ -830,11 +859,14 @@ removePopulation <- function(project, id) {
 #'   `numberOfIndividuals`, `proportionOfFemales`, `weightMin`,
 #'   `weightMax`, `heightMin`, `heightMax`, `ageMin`, `ageMax`, `BMIMin`,
 #'   `BMIMax`, `gender`, `weightUnit`, `heightUnit`, `ageUnit`, `BMIUnit`,
-#'   `population`, `diseaseState`, `proteinOntogenies`. Scalar-per-definition
+#'   `population`, `diseaseState`, `proteinOntogenies`, `seed`.
+#'   Scalar-per-definition
 #'   fields recycle/align across `id`; `proteinOntogenies` is applied whole (or
 #'   one vector per population via a length-`id` list) and takes the same
 #'   `"Protein:Ontogeny"` entries as [addPopulation()]. Numeric fields are
-#'   coerced via `as.double()`. Unknown fields trigger an error.
+#'   coerced via `as.double()`. `seed` must be a whole number; pass
+#'   `seed = NULL` to remove it, so that each run draws a new population.
+#'   Unknown fields trigger an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -937,6 +969,9 @@ setPopulation <- function(project, id, ...) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
+  }
+  if (.isInvalidSeedField(fields$seed)) {
+    cli::cli_abort("{.arg seed} must be a whole number", call = call)
   }
 
   if ("proteinOntogenies" %in% names(fields)) {

@@ -1691,3 +1691,55 @@ test_that("the derived population CSV filename resolves to the mixed-case file o
     "CsvPop.csv"
   )
 })
+
+# Seeds ----
+
+test_that("a population with a seed draws the same individuals on every run", {
+  project <- .testProject()
+  scenario <- project$definitions$scenarios[["populationscenario"]]
+  drawWeights <- function() {
+    popData <- project$definitions$populations[["testpopulation"]]
+    population <- .resolveSpecPopulation(scenario, popData)
+    population$getParameterValues("Organism|Weight")
+  }
+
+  first <- drawWeights()
+  expect_false(identical(first, drawWeights()))
+
+  setPopulation(project, "testpopulation", seed = 2024)
+  seeded <- drawWeights()
+  expect_identical(drawWeights(), seeded)
+})
+
+test_that("an individual with a seed has the same organ volumes on every build", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  liverVolume <- function() {
+    built <- buildSimulations(project, scenarios = "testscenario")
+    ospsuite::getParameter(
+      "Organism|Liver|Volume",
+      built$testscenario$simulation
+    )$value
+  }
+
+  expect_false(identical(liverVolume(), liverVolume()))
+
+  setIndividual(project, "indiv1", seed = 2024)
+  seeded <- liverVolume()
+  expect_identical(liverVolume(), seeded)
+})
+
+test_that("a population or individual seed that is not a whole number stops the run", {
+  # `runPI()` builds scenarios without validating the individuals and
+  # populations sections, so the run itself must refuse a seed that PK-Sim
+  # would otherwise receive truncated (1.5 -> 1) or as a missing value.
+  project <- .testProject()
+  scenario <- project$definitions$scenarios[["populationscenario"]]
+  popData <- project$definitions$populations[["testpopulation"]]
+  popData$seed <- 1.5
+  expect_snapshot(error = TRUE, .resolveSpecPopulation(scenario, popData))
+  expect_snapshot(
+    error = TRUE,
+    .seedForPKSim(NA_real_, "individual", "indiv1", "testscenario")
+  )
+})

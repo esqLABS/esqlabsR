@@ -535,8 +535,35 @@
       popArgs[[field]] <- as.double(popArgs[[field]])
     }
   }
+  # PK-Sim draws the individuals from its own random generator, which R's
+  # `set.seed()` does not reach. Without a seed every run samples a new
+  # population; with one, the same individuals come back on every run.
+  popArgs$seed <- .seedForPKSim(
+    popArgs$seed,
+    "population",
+    scenario$population,
+    scenario$id
+  )
   popResult <- do.call(ospsuite::createPopulationCharacteristics, popArgs)
   ospsuite::createPopulation(populationCharacteristics = popResult)$population
+}
+
+# The seed a definition passes to PK-Sim: `NULL` when the definition has none,
+# otherwise the stored number as an integer. The project validator flags a bad
+# seed, but not every caller validates the individuals and populations sections
+# first (`runPI()` does not), and `as.integer()` would silently truncate `1.5`
+# and turn an out-of-range value or a value the parser could not read (stored as
+# `NA`) into `NA_integer_`. So the value is checked again here.
+# @keywords internal
+# @noRd
+.seedForPKSim <- function(seed, kind, id, scenarioName) {
+  if (is.null(seed)) {
+    return(NULL)
+  }
+  if (anyNA(seed) || .isInvalidSeedField(seed)) {
+    cli::cli_abort(messages$invalidSeed(kind, id, scenarioName), call = NULL)
+  }
+  as.integer(seed)
 }
 
 # .prepareScenario ----
@@ -641,7 +668,15 @@
           weight = indivData$weight,
           height = indivData$height,
           age = indivData$age,
-          moleculeOntogenies = moleculeOntogenies
+          moleculeOntogenies = moleculeOntogenies,
+          # PK-Sim varies some organ parameters of an individual at random;
+          # a seed makes them the same on every run.
+          seed = .seedForPKSim(
+            indivData$seed,
+            "individual",
+            scenario$individual,
+            scenario$id
+          )
         )
         cache$individuals[[scenario$individual]] <- individualCharacteristics
       }

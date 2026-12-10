@@ -412,3 +412,21 @@ NULL
   coerced <- suppressWarnings(as.double(value))
   length(value) != 1L || is.na(coerced) || !is.finite(coerced)
 }
+
+# Is a `seed` authoring field set to something PK-Sim cannot take as a random
+# seed? PK-Sim stores the seed as a 32-bit integer, so on top of the
+# `.isInvalidNumericField()` rule the value must be a whole number within that
+# range. An absent or unset field is not invalid: it means "draw a new seed".
+#
+# @keywords internal
+# @noRd
+.isInvalidSeedField <- function(value) {
+  if (.isInvalidNumericField(value)) {
+    return(TRUE)
+  }
+  if (is.null(value) || .isUnsetNumericField(value)) {
+    return(FALSE)
+  }
+  coerced <- as.double(value)
+  coerced != round(coerced) || abs(coerced) > .Machine$integer.max
+}

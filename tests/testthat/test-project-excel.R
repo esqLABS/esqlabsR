@@ -271,6 +271,24 @@ test_that("Excel round-trip preserves individuals, populations, and applications
   )
 })
 
+test_that("Excel round-trip keeps the seed of an individual and a population", {
+  project <- exampleProject()
+  individualId <- names(project$definitions$individuals)[[1]]
+  populationId <- names(project$definitions$populations)[[1]]
+  setIndividual(project, individualId, seed = 11)
+  setPopulation(project, populationId, seed = 7)
+
+  reimported <- excelRoundTrip(project)
+
+  expect_identical(
+    list(
+      individual = reimported$definitions$individuals[[individualId]]$seed,
+      population = reimported$definitions$populations[[populationId]]$seed
+    ),
+    list(individual = 11, population = 7)
+  )
+})
+
 test_that("Excel round-trip preserves a grid whose plot id had a comma canonicalized out", {
   project <- exampleProject()
 
