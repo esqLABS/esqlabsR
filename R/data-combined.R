@@ -6,7 +6,7 @@
 #' The observed data is loaded from the project.
 #'
 #' @param project A `Project` (see [loadProject()]).
-#' @param dataCombined Names of the DataCombined entries to build.
+#' @param dataCombined Character vector of DataCombined ids to build.
 #' @param plotGrids Character vector of plot grid ids whose DataCombined
 #'   dependencies should be built. Combined with `dataCombined` and `plots` if several are
 #'   given.

@@ -146,12 +146,12 @@ test_that("createDataCombined returns empty list when no names given", {
   expect_identical(createDataCombined(project), list())
 })
 
-test_that("createDataCombined errors when requested name not in project", {
+test_that("createDataCombined errors when requested id not in project", {
   project <- testProject()
-  # TestProject has plots = NULL, so any requested name is missing
+  # TestProject has plots = NULL, so any requested id is missing
   expect_error(
     createDataCombined(project, dataCombined = "Nonexistent"),
-    "The following DataCombined names are not defined"
+    "The following DataCombined ids are not defined"
   )
 })
 

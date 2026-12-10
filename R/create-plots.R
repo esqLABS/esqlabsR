@@ -378,8 +378,9 @@ createPlots <- function(
     msg <- messages$missingPlotId()
     cli::cli_abort("{msg}")
   }
-  if (any(vapply(dataCombinedIds, is.null, logical(1)))) {
-    msg <- messages$missingDataCombinedName()
+  withoutDataCombined <- vapply(dataCombinedIds, is.null, logical(1))
+  if (any(withoutDataCombined)) {
+    msg <- messages$missingDataCombinedName(ids[withoutDataCombined])
     cli::cli_abort("{msg}")
   }
   duplicatedPlotIds <- ids[duplicated(ids)]
@@ -387,8 +388,9 @@ createPlots <- function(
     msg <- messages$plotIDsMustBeUnique(duplicatedPlotIds)
     cli::cli_abort("{msg}")
   }
-  if (any(vapply(plotTypes, is.null, logical(1)))) {
-    msg <- messages$missingPlotType()
+  withoutPlotType <- vapply(plotTypes, is.null, logical(1))
+  if (any(withoutPlotType)) {
+    msg <- messages$missingPlotType(ids[withoutPlotType])
     cli::cli_abort("{msg}")
   }
   # Reject any plotType that is not one of the supported kinds. The build

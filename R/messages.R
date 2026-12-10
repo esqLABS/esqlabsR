@@ -1179,7 +1179,7 @@ messages$nrOfColorsShouldBePositive <- function(nrOfColors) {
 
 messages$plotIDsMustBeUnique <- function(duplicated_plotIDs = "") {
   ospsuite.utils::cliFormat(
-    "Plot {.field id} must be unique in plotConfiguration, but the following ids are duplicated: {.val {cli::cli_vec(duplicated_plotIDs, list('vec-trunc' = Inf))}}"
+    "Plot ids must be unique, but the following ids are used more than once: {.val {cli::cli_vec(duplicated_plotIDs, list('vec-trunc' = Inf))}}"
   )
 }
 
@@ -1608,28 +1608,29 @@ messages$missingPlotId <- function() {
   ospsuite.utils::cliFormat("Every plot must declare an {.field id}.")
 }
 
-messages$missingPlotType <- function() {
+messages$missingPlotType <- function(plotIds) {
   ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val plotType} of sheet {.var plotConfiguration}. Fill in values to proceed."
+    "Every plot must set its {.field plotType}. Plots without one:
+    {.val {cli::cli_vec(plotIds, list('vec-trunc' = Inf))}}"
   )
 }
 
-messages$missingDataCombinedName <- function() {
+messages$missingDataCombinedName <- function(plotIds) {
   ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val dataCombined} of sheet {.var plotConfiguration}. Fill in values to proceed."
+    "Every plot must name the DataCombined it draws from in its {.field dataCombined} field. Plots without one:
+    {.val {cli::cli_vec(plotIds, list('vec-trunc' = Inf))}}"
   )
 }
 
 messages$invalidDataCombinedName <- function(dataCombinedNames) {
   ospsuite.utils::cliFormat(
-    "The following DataCombined are used in {.var plotConfiguration} sheet but are not present in {.var DataCombined} sheet:
-    {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}"
+    "The requested plots draw from DataCombined {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}, but {?it is/they are} not in {.arg dataCombinedList}. Include every DataCombined these plots use, or leave {.arg dataCombinedList} as {.code NULL} to build them from the project."
   )
 }
 
 messages$dataCombinedNamesNotFound <- function(dataCombinedNames) {
   ospsuite.utils::cliFormat(
-    "The following DataCombined names are not defined in the project:
+    "The following DataCombined ids are not defined in the project:
     {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}"
   )
 }
