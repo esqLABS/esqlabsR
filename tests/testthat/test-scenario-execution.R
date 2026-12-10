@@ -1728,3 +1728,18 @@ test_that("an individual with a seed has the same organ volumes on every build",
   seeded <- liverVolume()
   expect_identical(liverVolume(), seeded)
 })
+
+test_that("a population or individual seed that is not a whole number stops the run", {
+  # `runPI()` builds scenarios without validating the individuals and
+  # populations sections, so the run itself must refuse a seed that PK-Sim
+  # would otherwise receive truncated (1.5 -> 1) or as a missing value.
+  project <- .testProject()
+  scenario <- project$definitions$scenarios[["populationscenario"]]
+  popData <- project$definitions$populations[["testpopulation"]]
+  popData$seed <- 1.5
+  expect_snapshot(error = TRUE, .resolveSpecPopulation(scenario, popData))
+  expect_snapshot(
+    error = TRUE,
+    .seedForPKSim(NA_real_, "individual", "indiv1", "testscenario")
+  )
+})

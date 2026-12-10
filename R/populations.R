@@ -187,7 +187,11 @@
       result
     )
 
-    if (.isInvalidSeedField(pop$seed)) {
+    # A seed the parser could not read as a number is stored as `NA`; it is a
+    # mistake in the file, not an unset field.
+    if (
+      !is.null(pop$seed) && (anyNA(pop$seed) || .isInvalidSeedField(pop$seed))
+    ) {
       result$addCriticalError(
         "Data",
         paste0(

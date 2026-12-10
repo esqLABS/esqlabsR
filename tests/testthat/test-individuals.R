@@ -661,3 +661,14 @@ test_that(".validateIndividuals flags a seed that is not a whole number", {
     "Field 'seed' in individual 'adult' must be a whole number"
   )
 })
+
+test_that(".validateIndividuals flags a seed the file stores as text", {
+  individuals <- suppressWarnings(.parseIndividuals(list(
+    list(id = "adult", species = "Human", gender = "MALE", seed = "2024a")
+  )))
+  result <- .validateIndividuals(individuals)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in individual 'adult' must be a whole number"
+  )
+})

@@ -1056,3 +1056,19 @@ test_that("a population seed survives a save and reload", {
     2024
   )
 })
+
+test_that(".validatePopulations flags a seed the file stores as text", {
+  populations <- suppressWarnings(.parsePopulations(list(
+    list(
+      id = "adults",
+      species = "Human",
+      numberOfIndividuals = 20,
+      seed = "2024a"
+    )
+  )))
+  result <- .validatePopulations(populations)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in population 'adults' must be a whole number"
+  )
+})

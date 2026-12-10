@@ -1059,6 +1059,15 @@ messages$noPopulationsFolderForCSVPopulation <- function(
   )
 }
 
+messages$invalidSeed <- function(kind, id, scenarioName) {
+  cliBullets(
+    "x" = "Cannot run scenario {.val {scenarioName}}: the {.field seed} of \\
+    {kind} {.val {id}} is not a whole number.",
+    "i" = "Set a whole number as its {.field seed}, or remove the field to draw \\
+    a new {kind} on every run."
+  )
+}
+
 messages$populationCsvNotFound <- function(
   scenarioName,
   populationId,
