@@ -7,12 +7,18 @@
       i The source lists no sheets, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.
       i If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's sheets field.
 
-# loadObservedData errors when an entry has invalid type
+# loadObservedData and getObservedDataNames error when an entry has invalid type
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
+      x Invalid type "invalid_type" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
       x Invalid type "invalid_type" in an observed-data source.
       i Must be one of: "excel" or "pkml".
 
@@ -192,6 +198,46 @@
       ! Ids collide after canonicalization:
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# getObservedDataNames aborts on a named source that cannot be read
+
+    Code
+      getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
+        "cohort_b_export"))
+    Condition
+      Error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# getObservedDataNames canonicalizes a source id as loadObservedData does
+
+    Code
+      dataSetNames <- getObservedDataNames(project, sources = "Laskin IV")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin IV" -> "laskin_iv"
+
+---
+
+    Code
+      getObservedDataNames(project, sources = c("Laskin_IV", "laskin_iv"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin_IV" -> "laskin_iv"
+      Error in `getObservedDataNames()`:
+      ! Ids collide after canonicalization:
+      x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# names found by separate calls still abort on a name two sources provide
+
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
 
 # sources whose files share a name take one id, and the second add aborts
 
