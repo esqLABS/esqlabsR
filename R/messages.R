@@ -1642,6 +1642,18 @@ messages$ambiguousOutputPathRef <- function(path, ids) {
   )
 }
 
+messages$dataCombinedEntryMissingField <- function(
+  dataCombinedName,
+  dataType,
+  field
+) {
+  ospsuite.utils::cliFormat(
+    "The DataCombined {.val {dataCombinedName}} has an entry in {.arg {dataType}}
+    without {.field {field}}. Give every entry in {.arg {dataType}} a
+    {.field {field}}."
+  )
+}
+
 messages$duplicateDataCombinedLabels <- function(dataCombinedName, labels) {
   ospsuite.utils::cliFormat(
     "The DataCombined {.val {dataCombinedName}} has several curves with the label

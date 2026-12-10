@@ -660,14 +660,28 @@ test_that("addDataCombined accepts a simulated entry without a label but not an 
     "dc_no_label",
     simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
   ))
-  expect_error(
+  expect_snapshot(error = TRUE, {
     addDataCombined(
       project,
       "dc_obs_no_label",
-      observed = list(list(dataSet = "d"))
-    ),
-    "observed entry is missing required field"
-  )
+      observed = list(list(dataSet = "Aciclovir_iv_250mg"))
+    )
+  })
+})
+
+test_that("addDataCombined names the DataCombined of an entry without its path", {
+  project <- testProject()
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      c("dc_complete", "dc_no_path"),
+      simulated = list(
+        list(list(scenario = "testscenario", path = "aciclovir_pvb")),
+        list(list(scenario = "testscenario"))
+      )
+    )
+  })
+  expect_false("dc_complete" %in% names(project$definitions$dataCombined))
 })
 
 test_that("an entry naming its output by id names both id and path when not simulated", {
