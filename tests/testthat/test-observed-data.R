@@ -1117,7 +1117,10 @@ test_that("getObservedDataNames aborts on a programmatic source in the project f
       filePaths = list(dataFolder = "."),
       outputPaths = structure(list(), names = character(0)),
       scenarios = list(),
-      observedDataSources = list(list(id = "lost_cohort", type = "programmatic"))
+      observedDataSources = list(list(
+        id = "lost_cohort",
+        type = "programmatic"
+      ))
     ),
     projectFile,
     auto_unbox = TRUE,
