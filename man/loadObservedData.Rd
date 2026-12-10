@@ -13,11 +13,9 @@ loadObservedData(project, sources = NULL)
 load, or \code{NULL} (default) to load every source. \code{character(0)} returns an empty list.}
 }
 \value{
-A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects: those of the
-\code{excel} and \code{pkml} sources in the order the project declares
-them, followed by the \code{DataSet}s added in this session with
-\code{\link[=addObservedDataSource]{addObservedDataSource()}}. Empty list when the project has no observed-data
-sources, or \code{sources} is \code{character(0)}.
+A named list of \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects, in the order the
+project declares their sources. Empty list when the project has no
+observed-data sources, or \code{sources} is \code{character(0)}.
 }
 \description{
 Load the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that the observed-data sources of a

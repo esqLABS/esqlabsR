@@ -76,6 +76,7 @@
 - `loadObservedData(project, sources = )` loads only the observed-data sources whose ids you pass. `sources = NULL` (the default) loads every source. (#1370)
 - A population can carry a `seed`, so a population scenario gives the same results on every run. Set it with `addPopulation(seed = )` or `setPopulation(seed = )`, or in the `seed` column of the `Demographics` sheet. Without a seed, `runScenarios()` draws a new population each time, as before; `set.seed()` has no effect on this draw, because PK-Sim samples the population. (#1330)
 - An individual can carry a `seed`, so the organ parameters that PK-Sim varies slightly at random when it creates the individual (for example organ volumes) are the same on every run. Set it with `addIndividual(seed = )` or `setIndividual(seed = )`, or in the `Seed` column of the `IndividualBiometrics` sheet. (#1330)
+- `getObservedDataNames(project, sources = NULL)` lists the names of a project's observed data sets: the names `loadObservedData()` returns for the same `sources`, which are the names a DataCombined takes in its `dataSet` field. Pass source ids to `sources` to list only the data sets of those sources; a source you leave out is not read, so its missing file cannot stop the call. (#1440)
 
 ## Deprecations
 

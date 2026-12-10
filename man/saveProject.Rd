@@ -7,9 +7,7 @@
 saveProject(project)
 }
 \arguments{
-\item{project}{A \code{Project} loaded from disk with \code{\link[=loadProject]{loadProject()}}. A
-project created directly with \code{Project$new()} has no folder on disk to
-save to; create a project folder first with \code{\link[=initProject]{initProject()}}.}
+\item{project}{A \code{Project} loaded from disk with \code{\link[=loadProject]{loadProject()}}.}
 }
 \value{
 Invisibly, the \code{project}.
