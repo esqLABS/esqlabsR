@@ -757,3 +757,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 18:24: Five run and DataCombined error tests snapshot the whole message through runScenarios(), buildSimulations() or createDataCombined() instead of matching a word, with the temporary project folder left out of the snapshot. (#1451)
 - 2026-12-14 18:24: The plot validation tests cover a plot without an id and use real output paths, and the createPlots() test for a grid without plots no longer repeats the validator snapshot. (#1451)
 - 2026-12-15 10:32: Merged v6, which removes the validate argument of the run functions, into the seed branch. (#1330)
+- 2026-12-11 16:05: runPI() given an observedData list loads from the project the data sets its tasks use that the list does not hold, a listed data set replacing the project's of that name, and refuses a value that is not a named list of DataSet objects. (#1452)

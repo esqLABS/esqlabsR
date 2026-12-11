@@ -828,8 +828,10 @@ print.PITask <- function(x, ...) {
 # .runScenariosFromProject uses, so PI runs against identical scenario
 # state.
 #
-# The error about a data set missing from `observedData` lists the names of
-# `observedData`, or `availableDataSets` when given.
+# The error about a data set missing from `observedData` lists
+# `availableDataSets`: runPI() passes the names of the data sets the caller
+# listed and every name the project knows. Without it, the error lists the
+# names of `observedData`.
 
 # @keywords internal
 # @noRd
@@ -1142,9 +1144,12 @@ print.PITask <- function(x, ...) {
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
 #' @param observedData Optional named list of `DataSet`
-#'   objects, named by the data-set names the output mappings use. When `NULL`
-#'   (default), the data sets the output mappings of the tasks use
-#'   are loaded from the project.
+#'   objects, named by the data-set names the output mappings use. The data
+#'   sets the output mappings of the tasks use are loaded from the project,
+#'   except those in the list: a data set in the list replaces the project's
+#'   data set of the same name, which is then not loaded, so the list may hold
+#'   only the data sets you changed. With `NULL` (default), every data set
+#'   comes from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
@@ -1178,6 +1183,8 @@ runPI <- function(
     )
   }
 
+  .assertNamedListOf(observedData, "DataSet", "observedData")
+
   project$ensureValid(
     sections = c(
       "parameterIdentification",
@@ -1208,15 +1215,17 @@ runPI <- function(
     }
   }
 
-  availableDataSets <- NULL
-  if (is.null(observedData)) {
-    observedData <- project$loadObservedDataSets(
-      .piObservedDataReferences(taskMap, tasks)
-    )
-    # Only the data sets the tasks use are loaded, so the hint of a data set
-    # not found lists every name known without reading another file.
-    availableDataSets <- project$knownObservedDataNames()
-  }
+  # A listed data set replaces the project's data set of that name, which is
+  # then not loaded. Only the data sets the tasks use are loaded, so the hint of
+  # a data set not found lists the listed names and every name known without
+  # reading another file.
+  suppliedNames <- names(observedData)
+  referenced <- .piObservedDataReferences(taskMap, tasks)
+  observedData <- c(
+    observedData,
+    project$loadObservedDataSets(setdiff(referenced, suppliedNames))
+  )
+  availableDataSets <- union(suppliedNames, project$knownObservedDataNames())
 
   # Build every runtime first so a configuration error (path typo, missing
   # dataset, etc.) fails fast and propagates before any optimisation runs.
