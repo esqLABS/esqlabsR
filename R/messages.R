@@ -268,6 +268,43 @@ messages$unsupportedSchemaVersion <- function(version) {
   )
 }
 
+# Raised from `.assertNamedListOf()`, for `runPI(observedData = )` and
+# `createPlots(dataCombinedList = )`. Give one of `valueClass` (the value is not
+# a list), `unnamedEntries` (positions of the entries with no name) and
+# `wrongEntries` (names of the entries of another class).
+messages$notNamedListOf <- function(
+  argName,
+  className,
+  valueClass = NULL,
+  unnamedEntries = integer(0),
+  wrongEntries = character(0)
+) {
+  nameHint <- c(
+    "i" = "Name each entry by the name the project uses for it, as in \\
+    {.code list(\"<name>\" = <object>)}."
+  )
+  problem <- if (!is.null(valueClass)) {
+    c("x" = "It is of class {.cls {valueClass}}.", nameHint)
+  } else if (length(unnamedEntries) > 0L) {
+    n <- length(unnamedEntries)
+    c(
+      "x" = "{cli::qty(n)}Entr{?y/ies} {unnamedEntries} {cli::qty(n)}ha{?s/ve} \\
+      no name.",
+      nameHint
+    )
+  } else {
+    c(
+      "x" = "{cli::qty(length(wrongEntries))}Entr{?y/ies} \\
+      {.val {wrongEntries}} {?is/are} not of class {.cls {className}}."
+    )
+  }
+  cliBullets(
+    "{.arg {argName}} must be {.code NULL} or a named list of \\
+    {.cls {className}} objects.",
+    problem
+  )
+}
+
 messages$invalidPathArgument <- function() {
   ospsuite.utils::cliFormat(
     "{.arg path} must be a single non-empty, non-NA string."

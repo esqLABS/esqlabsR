@@ -129,6 +129,62 @@ compareWithNA <- function(v1, v2) {
   value
 }
 
+# Abort unless `value` is `NULL` or a list whose every entry has a name and is
+# one object of class `className`, naming the argument. The entries are looked
+# up by name, so an unnamed entry would never be used. An entry that is itself
+# a list is refused even if it holds only `className` objects, which
+# `ospsuite.utils::isOfType()` alone would accept. Returns the value unchanged.
+# `call` attributes the abort to the public caller.
+#
+# @keywords internal
+# @noRd
+.assertNamedListOf <- function(
+  value,
+  className,
+  argName,
+  call = rlang::caller_env()
+) {
+  if (is.null(value)) {
+    return(value)
+  }
+  # Not `ospsuite.utils::isOfType(value, "list")`, which accepts an empty
+  # vector of any type and a data frame of list columns.
+  if (!is.list(value) || is.data.frame(value)) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        valueClass = class(value)[[1]]
+      ),
+      call = call
+    )
+  }
+  entryNames <- names(value) %||% rep("", length(value))
+  unnamed <- which(is.na(entryNames) | !nzchar(entryNames))
+  if (length(unnamed) > 0L) {
+    cli::cli_abort(
+      messages$notNamedListOf(argName, className, unnamedEntries = unnamed),
+      call = call
+    )
+  }
+  isClass <- vapply(
+    value,
+    \(entry) !is.list(entry) && ospsuite.utils::isOfType(entry, className),
+    logical(1)
+  )
+  if (!all(isClass)) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        wrongEntries = entryNames[!isClass]
+      ),
+      call = call
+    )
+  }
+  value
+}
+
 # Parse simulation time intervals from a string of form "start,end,res" or
 # "start1,end1,res1;start2,end2,res2". Returns a list of numeric vectors, or
 # NULL if input is NULL.

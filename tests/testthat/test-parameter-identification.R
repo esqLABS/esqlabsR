@@ -3544,8 +3544,8 @@ test_that("a PI task record and file use the addPITask() argument names", {
 
 # Observed data of the tasks run only ----
 
-# Replace the build of a PI task with one that records the names of the
-# observed data it is given, then builds the task for real. The
+# Replace the build of a PI task with one that records the observed data it is
+# given, by name and as the list itself, then builds the task for real. The
 # returned runtime's run does nothing, so no optimisation runs. Returns a
 # function giving the records, one per task built.
 .localRecordedPIBuilds <- function(envir = parent.frame()) {
@@ -3556,6 +3556,7 @@ test_that("a PI task record and file use the addPITask() argument names", {
       runtime <- build(project, piTask, observedData, ...)
       builds[[piTask$id]] <<- list(
         observedData = names(observedData),
+        dataSets = observedData,
         runtime = runtime
       )
       structure(list(run = function() NULL), class = "ParameterIdentification")
@@ -3668,4 +3669,149 @@ test_that("runPI lists the known data sets when a mapped data set is not found",
     error = TRUE,
     suppressMessages(runPI(project, tasks = "cohort_b_fit"))
   )
+})
+
+# A complete or partial `observedData` list ----
+
+test_that("runPI(observedData = ) loads from the project only the data sets the list lacks", {
+  # The list holds "Cohort B plasma", whose source file was never exported; the
+  # Laskin data set of the other task comes from the project's Excel workbook.
+  project <- .projectWithUnexportedCohortB()
+  observedData <- list("Cohort B plasma" = cohortBPlasmaDataSet())
+  .markValidated(project)
+  reads <- .localObservedDataReads()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, observedData = observedData))
+
+  expect_identical(reads(), "Aciclovir_TimeValuesData.xlsx")
+  expect_identical(
+    lapply(builds(), \(b) b$observedData),
+    list(
+      aciclovirsimple = c("Cohort B plasma", testObservedDataId),
+      cohort_b_fit = c("Cohort B plasma", testObservedDataId)
+    )
+  )
+})
+
+test_that("runPI(observedData = ) uses a listed data set instead of the project's of that name", {
+  # Once the Cohort B file is exported, the project provides the Laskin data
+  # set from its Excel workbook and "Cohort B plasma" from a PKML file. The
+  # list replaces the Laskin data set, so only the PKML file is read.
+  project <- .projectWithUnexportedCohortB()
+  ospsuite::saveDataSetToPKML(
+    cohortBPlasmaDataSet(),
+    file.path(project$paths$dataFolder, "cohort_b_export.pkml")
+  )
+  corrected <- correctedLaskinDataSet()
+  observedData <- stats::setNames(list(corrected), testObservedDataId)
+  # Once the names of every source are known, a load reads only the sources
+  # that provide the data sets it needs.
+  getObservedDataNames(project)
+  .markValidated(project)
+  reads <- .localObservedDataReads()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, observedData = observedData))
+
+  expect_identical(reads(), "cohort_b_export.pkml")
+  expect_identical(
+    lapply(builds(), \(b) b$observedData),
+    list(
+      aciclovirsimple = c(testObservedDataId, "Cohort B plasma"),
+      cohort_b_fit = c(testObservedDataId, "Cohort B plasma")
+    )
+  )
+  expect_identical(
+    lapply(builds(), \(b) b$dataSets[[testObservedDataId]]),
+    list(aciclovirsimple = corrected, cohort_b_fit = corrected)
+  )
+})
+
+test_that("runPI(observedData = ) runs a task fitted to listed and project data sets", {
+  # One task fits the Laskin data set and "Cohort B plasma". The list holds a
+  # corrected Laskin data set; "Cohort B plasma" comes from the project. The
+  # project check runs as usual.
+  project <- testProject()
+  .addPkmlSource(project, "cohort_b_export", cohortBPlasmaDataSet())
+  addPITask(
+    project,
+    id = "laskin_and_cohort_b",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(
+      testPIOutputMapping(id = "laskin"),
+      testPIOutputMapping(id = "cohort_b", observedData = "Cohort B plasma")
+    ),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  observedData <- stats::setNames(
+    list(correctedLaskinDataSet()),
+    testObservedDataId
+  )
+
+  invisible(capture.output(suppressMessages(suppressWarnings(
+    results <- runPI(
+      project,
+      tasks = "laskin_and_cohort_b",
+      observedData = observedData
+    )
+  ))))
+
+  expect_named(results, "laskin_and_cohort_b")
+  expect_s3_class(results[["laskin_and_cohort_b"]]$result, "PIResult")
+  expect_null(results[["laskin_and_cohort_b"]]$error)
+})
+
+test_that("runPI(observedData = ) lists the listed and the known data sets when a data set is in neither", {
+  # The list names the Cohort B data set with a capital "P", so the task's
+  # "Cohort B plasma" is neither in the list nor in a source of the project.
+  project <- testProject()
+  addPITask(
+    project,
+    id = "cohort_b_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      observedData = "Cohort B plasma"
+    )),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  .markValidated(project)
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(runPI(
+      project,
+      tasks = "cohort_b_fit",
+      observedData = list("Cohort B Plasma" = cohortBPlasmaDataSet())
+    ))
+  )
+})
+
+test_that("runPI(observedData = ) aborts on a value that is not a named list of DataSet objects", {
+  project <- testProject()
+  reads <- .localObservedDataReads()
+  cohortB <- cohortBPlasmaDataSet()
+
+  expect_snapshot(error = TRUE, runPI(project, observedData = cohortB))
+  expect_snapshot(error = TRUE, runPI(project, observedData = list(cohortB)))
+  expect_snapshot(
+    error = TRUE,
+    runPI(
+      project,
+      observedData = list("Cohort B plasma" = cohortB, cohortB)
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    runPI(
+      project,
+      observedData = list(
+        "Cohort B plasma" = cohortB,
+        "Cohort C plasma" = ospsuite::dataSetToDataFrame(cohortB)
+      )
+    )
+  )
+  expect_identical(reads(), character(0))
 })

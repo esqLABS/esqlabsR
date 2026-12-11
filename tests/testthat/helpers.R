@@ -832,3 +832,11 @@ cohortBPlasmaDataSet <- function() {
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
 }
+
+# The Laskin 1982 data set of the test project, as a modeler would correct it
+# after spotting a transcription error: same name, other values.
+correctedLaskinDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = testObservedDataId)
+  ds$setValues(xValues = c(0.25, 1, 4), yValues = c(9.1, 4.4, 0.6))
+  ds
+}

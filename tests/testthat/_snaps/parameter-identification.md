@@ -408,3 +408,53 @@
       x Dataset "Cohort B plasma" not found
       i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
 
+# runPI(observedData = ) lists the listed and the known data sets when a data set is in neither
+
+    Code
+      suppressMessages(runPI(project, tasks = "cohort_b_fit", observedData = list(
+        `Cohort B Plasma` = cohortBPlasmaDataSet())))
+    Condition
+      Error in `.createSinglePITask()`:
+      x Dataset "Cohort B plasma" not found
+      i Available datasets: "Cohort B Plasma" and "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_"
+
+# runPI(observedData = ) aborts on a value that is not a named list of DataSet objects
+
+    Code
+      runPI(project, observedData = cohortB)
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x It is of class <DataSet>.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      runPI(project, observedData = list(cohortB))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry 1 has no name.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort B plasma` = cohortB, cohortB))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry 2 has no name.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort B plasma` = cohortB,
+        `Cohort C plasma` = ospsuite::dataSetToDataFrame(cohortB)))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry "Cohort C plasma" is not of class <DataSet>.
+
