@@ -10,8 +10,7 @@ createDataCombined(
   plotGrids = NULL,
   plots = NULL,
   scenarioResults = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 )
 }
 \arguments{
@@ -40,10 +39,6 @@ referenced simulated path or observed dataSet cannot be resolved. If
 \code{FALSE}, a warning is emitted and the entry is skipped. An id in
 \code{plotGrids} or \code{plots} that is not defined in the project always stops
 with an error.}
-
-\item{validate}{If \code{TRUE} (default), the \code{dataCombined} section is validated
-before any DataCombined is built, so a definition missing a required field
-aborts with a clear message instead of failing mid-build.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
@@ -71,4 +66,9 @@ spelling the definition uses, or the model path. \code{label} is still required 
 an observed entry. The labels of the curves in one DataCombined must be
 distinct, counting written and default labels, and simulated and observed
 curves together; a repeated label aborts.
+}
+\details{
+Before building anything, \code{createDataCombined()} checks the parts of
+the project it uses and stops with a list of every critical error it finds.
+Use \code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
 }

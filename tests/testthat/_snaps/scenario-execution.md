@@ -33,7 +33,7 @@
 # a parameter-set and an initial-condition path the model lacks are named
 
     Code
-      runScenarios(project, scenarios = "testscenario", validate = FALSE)
+      runScenarios(project, scenarios = "testscenario")
     Condition
       Error in `runScenarios()`:
       ! Could not build scenario "testscenario".
@@ -47,7 +47,7 @@
     Code
       buildSimulations(project, scenarios = "testscenario", customParams = list(
         paths = c("Organism|Liver|Volume", "Organism|Kidney|Volume",
-          "Organism|Brain|Volume"), values = c(0.5, 0.6), units = "l"), validate = FALSE)
+          "Organism|Brain|Volume"), values = c(0.5, 0.6), units = "l"))
     Condition
       Error in `buildSimulations()`:
       ! `customParams$values` has length 2, but it must have length 1 or 3, one element per path.
@@ -78,9 +78,9 @@
 # a relative modelFile with NULL simulationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "testscenario", validate = FALSE)
+      runScenarios(project, scenarios = "testscenario")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "testscenario".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.prepareScenario()`:
@@ -90,10 +90,9 @@
 # a CSV-population scenario with NULL populationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "populationscenariofromcsv",
-        validate = FALSE)
+      runScenarios(project, scenarios = "populationscenariofromcsv")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "populationscenariofromcsv".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.resolveCsvPopulation()`:

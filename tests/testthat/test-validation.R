@@ -1209,7 +1209,6 @@ test_that("the run gate validates the initial conditions a scenario build applie
       project = project,
       customParams = NULL,
       simulationRunOptions = NULL,
-      validate = TRUE,
       opName = "runScenarios"
     ),
     "without a unit"
@@ -1282,12 +1281,7 @@ test_that("a plotting-only dangling reference does not block the run gate", {
   )
 })
 
-test_that("createPlots(validate = FALSE) skips the validation guard", {
-  project <- .fakeProject()
-  expect_equal(createPlots(project, validate = FALSE), list())
-})
-
-test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
+test_that("createPlots() aborts on a clearly broken project", {
   project <- .fakeProject(
     dataCombined = list(),
     plots = list(
@@ -1302,6 +1296,14 @@ test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
     )
   )
   expect_snapshot(error = TRUE, createPlots(project))
+})
+
+test_that("buildSimulations() aborts on a critical error in the parts it uses", {
+  sc <- Scenario(id = "s1")
+  sc$modelFile <- "m.pkml"
+  sc$individual <- "ghost_individual"
+  project <- .fakeProject(scenarios = list(s1 = sc))
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })
 
 # .abortValidationErrors: glue metacharacters in messages ----

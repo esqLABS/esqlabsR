@@ -10,7 +10,6 @@ runScenarios(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE,
   stopIfFails = TRUE
 )
@@ -47,12 +46,6 @@ over each scenario's own \code{solverSettings}. A setting you leave out keeps
 whichever of those applies, or the value stored in the model file where
 neither gives one. \code{NULL} (default) leaves every setting to those two.}
 
-\item{validate}{Logical. If \code{TRUE} (default), runs the relevant
-section validators via \code{\link[=validateProject]{validateProject()}} before simulating and
-aborts with a formatted summary on critical errors. Set to
-\code{FALSE} to skip the pre-flight check (e.g. when the caller has
-already validated the project).}
-
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
 the model of a scenario does not have stops the run, with an error that
 names every such path. This covers the paths of the scenario's parameter
@@ -87,6 +80,10 @@ defined on a parsed \link{Project}. The project must already have been
 loaded with \code{\link[=loadProject]{loadProject()}}.
 }
 \details{
+Before building anything, \code{runScenarios()} checks the parts of the
+project it uses and stops with a list of every critical error it finds. Use
+\code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
+
 If a scenario fails, either at build time or because its
 simulation produced no results, \code{runScenarios()} aborts by default
 (\code{stopIfFails = TRUE}), naming the scenario. Set \code{stopIfFails = FALSE} to

@@ -10,7 +10,6 @@ buildSimulations(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE
 )
 }
@@ -44,11 +43,6 @@ over each scenario's own \code{solverSettings}. A setting you leave out keeps
 whichever of those applies, or the value stored in the model file where
 neither gives one. \code{NULL} (default) leaves every setting to those two.}
 
-\item{validate}{Logical. If \code{TRUE} (default), runs the relevant
-section validators via \code{\link[=validateProject]{validateProject()}} before building and
-aborts with a formatted summary on critical errors. Set to
-\code{FALSE} to skip the pre-flight check.}
-
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
 the model of a scenario does not have stops the build, with an error that
 names every such path. This covers the paths of the scenario's parameter
@@ -73,6 +67,11 @@ Loads and fully parameterizes (but does not run) the
 it yourself, to save the configured simulation to PKML, or to hand it
 to another OSP-suite routine. To simulate and collect results in one
 step, use \code{\link[=runScenarios]{runScenarios()}}.
+}
+\details{
+Before building anything, \code{buildSimulations()} checks the parts of
+the project it uses and stops with a list of every critical error it finds.
+Use \code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
 }
 \seealso{
 \code{\link[=runScenarios]{runScenarios()}} to build and run in one step.

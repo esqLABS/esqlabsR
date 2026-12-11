@@ -10,8 +10,7 @@ createPlots(
   plots = NULL,
   scenarioResults = NULL,
   dataCombinedList = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 )
 }
 \arguments{
@@ -38,12 +37,6 @@ simulated/observed entry cannot be resolved, or when a requested
 requested \code{plotGrids} / \code{plots} id that is not defined is skipped. This
 differs from \code{\link[=createDataCombined]{createDataCombined()}}, which always stops on such an id
 because it returns exactly the DataCombined asked for.}
-
-\item{validate}{Logical. If \code{TRUE} (default), runs the relevant
-section validators via \code{\link[=validateProject]{validateProject()}} before building the
-plots and aborts with a formatted summary on critical errors. Set
-to \code{FALSE} to skip the pre-flight check (e.g. when the caller has
-already validated the project).}
 }
 \value{
 A named list of \strong{plot grids} keyed by Plot Grid name: one entry
@@ -70,4 +63,9 @@ independent selectors: \code{plotGrids} selects plot grids (keyed by their
 \code{id} in the result), \code{plots} selects standalone single plots (keyed by
 their \code{id}). A plot that is also part of a requested grid still gets its
 own standalone entry.
+}
+\details{
+Before building anything, \code{createPlots()} checks the parts of the
+project it uses and stops with a list of every critical error it finds. Use
+\code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
 }
