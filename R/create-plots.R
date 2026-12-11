@@ -398,11 +398,9 @@ createPlots <- function(
     msg <- messages$missingPlotType()
     cli::cli_abort("{msg}")
   }
-  # Reject any plotType that is not one of the supported kinds. The build
-  # `switch()` has no default arm, so an unknown type would otherwise return
-  # NULL invisibly (silently dropped from a grid). Aborting here runs before
-  # the build even when the section check was skipped (the project is already
-  # marked validated), naming the offending plot and type.
+  # Defensive: the build `switch()` has no default arm, so an unknown plotType
+  # would build to NULL and silently drop from its grid. Abort instead, naming
+  # the offending plot and type.
   invalidTypeIdx <- which(!(unlist(plotTypes) %in% .validPlotTypes))
   if (length(invalidTypeIdx) > 0) {
     badId <- ids[[invalidTypeIdx[[1]]]]

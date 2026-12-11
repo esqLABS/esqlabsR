@@ -228,6 +228,10 @@ createDataCombined <- function(
   )
   observedEntriesRaw <- spec$observed %||% list()
 
+  # Defensive: `createDataCombined()` checks the `dataCombined` section first,
+  # and that check reports the same repeated labels with the same rule, so this
+  # does not fire through the public API. It keeps the build from adding a
+  # curve under a label another curve already holds.
   duplicated <- .duplicateDataCombinedLabels(
     simulatedEntries,
     observedEntriesRaw
