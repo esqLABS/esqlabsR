@@ -1209,7 +1209,6 @@ test_that("the run gate validates the initial conditions a scenario build applie
       project = project,
       customParams = NULL,
       simulationRunOptions = NULL,
-      validate = TRUE,
       opName = "runScenarios"
     ),
     "without a unit"
@@ -1282,12 +1281,7 @@ test_that("a plotting-only dangling reference does not block the run gate", {
   )
 })
 
-test_that("createPlots(validate = FALSE) skips the validation guard", {
-  project <- .fakeProject()
-  expect_equal(createPlots(project, validate = FALSE), list())
-})
-
-test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
+test_that("createPlots() aborts on a clearly broken project", {
   project <- .fakeProject(
     dataCombined = list(),
     plots = list(
@@ -1301,6 +1295,16 @@ test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
       g1 = list(id = "g1", plots = "p1")
     )
   )
+  expect_snapshot(error = TRUE, createPlots(project))
+})
+
+test_that("createPlots() aborts on an unknown plotType before building", {
+  project <- exampleProject()
+  # A hand-edited plot definition with a plotType that is not one of the
+  # supported kinds.
+  plots <- .getSection(project, "plots")
+  plots[["p1"]]$plotType <- "timeprofile"
+  .setSection(project, "plots", plots)
   expect_snapshot(error = TRUE, createPlots(project))
 })
 

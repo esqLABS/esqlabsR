@@ -43,11 +43,6 @@
 #'   requested `plotGrids` / `plots` id that is not defined is skipped. This
 #'   differs from [createDataCombined()], which always stops on such an id
 #'   because it returns exactly the DataCombined asked for.
-#' @param validate Logical. If `TRUE` (default), runs the relevant
-#'   section validators via [validateProject()] before building the
-#'   plots and aborts with a formatted summary on critical errors. Set
-#'   to `FALSE` to skip the pre-flight check (e.g. when the caller has
-#'   already validated the project).
 #'
 #' @returns A named list of **plot grids** keyed by Plot Grid name: one entry
 #'   per requested plot grid (keyed by its `id`), unioned with one entry
@@ -65,22 +60,19 @@ createPlots <- function(
   plots = NULL,
   scenarioResults = NULL,
   dataCombinedList = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  if (isTRUE(validate)) {
-    project$ensureValid(
-      sections = c(
-        "plots",
-        "dataCombined",
-        "scenarios",
-        "observedDataSources",
-        "crossReferences"
-      ),
-      opName = "createPlots"
-    )
-  }
+  project$ensureValid(
+    sections = c(
+      "plots",
+      "dataCombined",
+      "scenarios",
+      "observedDataSources",
+      "crossReferences"
+    ),
+    opName = "createPlots"
+  )
   allPlotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
   allPlotGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
     list()
@@ -358,8 +350,8 @@ createPlots <- function(
 #' Validate the keyed-list plot configurations before building.
 #'
 #' Mirrors the checks the lazy `.validatePlots()` runs (and so is redundant
-#' when `createPlots(validate = TRUE)`), but guards the build path itself:
-#' every plot must declare `dataCombined` and `plotType`, `id` must be
+#' with the check `createPlots()` runs first), but guards the build path
+#' itself: every plot must declare `dataCombined` and `plotType`, `id` must be
 #' unique, and every referenced `dataCombined` must be in the built list.
 #'
 #' @param plotConfigurations Keyed list (one entry per plot).
@@ -405,7 +397,8 @@ createPlots <- function(
   # Reject any plotType that is not one of the supported kinds. The build
   # `switch()` has no default arm, so an unknown type would otherwise return
   # NULL invisibly (silently dropped from a grid). Aborting here runs before
-  # the build regardless of `validate`, naming the offending plot and type.
+  # the build even when the section check was skipped (the project is already
+  # marked validated), naming the offending plot and type.
   invalidTypeIdx <- which(!(unlist(plotTypes) %in% .validPlotTypes))
   if (length(invalidTypeIdx) > 0) {
     badId <- ids[[invalidTypeIdx[[1]]]]

@@ -48,7 +48,7 @@
       x [scenarios] Scenario 's1' has no modelFile
       i Run `validateProject(project)` for a full report.
 
-# createPlots(validate = TRUE) aborts on a clearly broken project
+# createPlots() aborts on a clearly broken project
 
     Code
       createPlots(project)
@@ -56,6 +56,16 @@
       Error in `.abortValidationErrors()`:
       ! Cannot createPlots: project has 1 critical validation error.
       x [plots] plotConfiguration references unknown dataCombined: Ghost
+      i Run `validateProject(project)` for a full report.
+
+# createPlots() aborts on an unknown plotType before building
+
+    Code
+      createPlots(project)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [plots] plotConfiguration has unknown plotType(s): timeprofile. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime
       i Run `validateProject(project)` for a full report.
 
 # .abortValidationErrors escapes glue metacharacters in messages
