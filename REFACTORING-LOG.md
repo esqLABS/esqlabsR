@@ -661,3 +661,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-11 16:52: The help pages of runScenarios(), buildSimulations(), createPlots() and createDataCombined() say that each checks the parts of the project it uses before building anything, and point to validateProject() for the full report. (#1451)
 - 2026-12-11 16:52: Marked the plotType check of the plot build and the repeated-label check of the DataCombined build as defensive in their comments, since the section check stops both problems first. (#1451)
 - 2026-12-11 16:52: Tests of the run path call runScenarios() instead of the internal layer, a new test covers the check buildSimulations() runs first, the modelFile escape test matches the section check's own wording, and two tests that repeated others are gone. (#1451)
+- 2026-12-11 16:52: The function table of the validation guide no longer repeats the paragraph below it. (#1451)

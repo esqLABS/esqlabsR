@@ -31,7 +31,7 @@ The article uses these functions:
 | `isAnyCriticalErrors()` | Returns `TRUE` when a report has at least one critical error. |
 | `validationSummary()` | Counts the critical errors and warnings in a report and names the sections that have them. |
 | `loadProject()` | Warns about most references to a definition that does not exist, for example a misspelled individual id in a scenario. |
-| `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` | Each checks the parts of the project it uses before it runs, and stops on a critical error. |
+| `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` | Check the parts of the project they use before they run (see below). |
 
 You should run a validation after you finish editing the project and before running. `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` each check the parts of the project they use before any simulation starts, and stop with a list of every critical error they find there. They do not show warnings, and they do not look at the other parts of the project. An explicit `validateProject()` gives you the whole picture: every section, warnings included. `vignette("about-the-project-model")` covers more details.
 
