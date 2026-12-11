@@ -68,6 +68,11 @@ it yourself, to save the configured simulation to PKML, or to hand it
 to another OSP-suite routine. To simulate and collect results in one
 step, use \code{\link[=runScenarios]{runScenarios()}}.
 }
+\details{
+Before building anything, \code{buildSimulations()} checks the parts of
+the project it uses and stops with a list of every critical error it finds.
+Use \code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
+}
 \seealso{
 \code{\link[=runScenarios]{runScenarios()}} to build and run in one step.
 }

@@ -67,3 +67,8 @@ an observed entry. The labels of the curves in one DataCombined must be
 distinct, counting written and default labels, and simulated and observed
 curves together; a repeated label aborts.
 }
+\details{
+Before building anything, \code{createDataCombined()} checks the parts of
+the project it uses and stops with a list of every critical error it finds.
+Use \code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
+}

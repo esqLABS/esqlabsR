@@ -64,3 +64,8 @@ independent selectors: \code{plotGrids} selects plot grids (keyed by their
 their \code{id}). A plot that is also part of a requested grid still gets its
 own standalone entry.
 }
+\details{
+Before building anything, \code{createPlots()} checks the parts of the
+project it uses and stops with a list of every critical error it finds. Use
+\code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
+}

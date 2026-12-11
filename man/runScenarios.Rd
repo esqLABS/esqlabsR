@@ -80,6 +80,10 @@ defined on a parsed \link{Project}. The project must already have been
 loaded with \code{\link[=loadProject]{loadProject()}}.
 }
 \details{
+Before building anything, \code{runScenarios()} checks the parts of the
+project it uses and stops with a list of every critical error it finds. Use
+\code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
+
 If a scenario fails, either at build time or because its
 simulation produced no results, \code{runScenarios()} aborts by default
 (\code{stopIfFails = TRUE}), naming the scenario. Set \code{stopIfFails = FALSE} to
