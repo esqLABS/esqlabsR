@@ -15,8 +15,8 @@
 #'
 #' Reads `plots` definitions and `plotGrids` definitions (both keyed lists, one entry
 #' per plot / grid) to build the requested plot grids and, optionally,
-#' standalone single plots. DataCombined objects are resolved via
-#' [createDataCombined()] internally unless supplied via `dataCombinedList`;
+#' standalone single plots. The DataCombined the plots draw from are built with
+#' [createDataCombined()], except those you give in `dataCombinedList`;
 #' [createDataCombined()] describes how their observed data is loaded and which
 #' broken observed-data sources stop the build. The project check that runs
 #' first (`validate = TRUE`) may still read every observed-data source: a source
@@ -39,9 +39,15 @@
 #'   renders no standalone plots; standalone plots are opt-in.
 #' @param scenarioResults Named list of Scenario Results from
 #'   [runScenarios()] (each entry has `simulation`, `results`,
-#'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
-#' @param dataCombinedList Optional pre-built named list of `DataCombined`
-#'   objects. If `NULL`, the function builds them via [createDataCombined()].
+#'   `outputValues`, `population`). Not the OSPS `SimulationResults`. Only the
+#'   DataCombined the function builds use them, not those given in
+#'   `dataCombinedList`.
+#' @param dataCombinedList Optional named list of `DataCombined` objects, named
+#'   by their DataCombined names in the project. A DataCombined in the list is
+#'   drawn instead of the project's DataCombined of the same name, which is then
+#'   not built, so the list may hold only the DataCombined you changed. The
+#'   others the plots draw from are built with [createDataCombined()], as with
+#'   `NULL` (default).
 #' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or
 #'   simulated/observed entry cannot be resolved, or when a requested
 #'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
@@ -76,6 +82,7 @@ createPlots <- function(
   validate = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
+  .assertNamedListOf(dataCombinedList, "DataCombined", "dataCombinedList")
   if (isTRUE(validate)) {
     project$ensureValid(
       sections = c(
@@ -127,17 +134,29 @@ createPlots <- function(
     return(list())
   }
 
-  # Build DataCombined for the configs referenced by both selectors: the
-  # requested grids and the explicitly requested standalone plots.
-  # `selectedGrids` and `selectedPlotIds` hold only defined ids, so with
-  # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here.
-  if (is.null(dataCombinedList)) {
-    dataCombinedList <- createDataCombined(
+  # Build the DataCombined of the plots to draw that `dataCombinedList` lacks.
+  # A listed DataCombined replaces the project's of that name, which is then
+  # not built. `plotConfig` holds only defined plot ids, so with
+  # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here. A
+  # plot naming no DataCombined goes to `createDataCombined()` too, as with no
+  # list, and is reported by `.assertPlotConfigurationsBuildable()`.
+  suppliedNames <- names(dataCombinedList)
+  isSupplied <- vapply(
+    plotConfig,
+    \(p) length(p$dataCombined) > 0 && all(p$dataCombined %in% suppliedNames),
+    logical(1)
+  )
+  plotsToBuild <- names(plotConfig)[!isSupplied]
+  if (length(plotsToBuild) > 0) {
+    built <- createDataCombined(
       project,
-      plotGrids = if (length(selectedGrids) > 0) names(selectedGrids),
-      plots = selectedPlotIds,
+      plots = plotsToBuild,
       scenarioResults = scenarioResults,
       stopIfNotFound = stopIfNotFound
+    )
+    dataCombinedList <- c(
+      dataCombinedList,
+      built[setdiff(names(built), suppliedNames)]
     )
   }
 
@@ -423,6 +442,8 @@ createPlots <- function(
     ))
   }
   .abortOnPlotEntryFieldErrors(plotConfigurations)
+  # A backstop: `createPlots()` builds every DataCombined its list lacks, and
+  # `createDataCombined()` reports one the project does not define.
   missingDataCombined <- setdiff(
     unlist(dataCombinedIds),
     dataCombinedNames
@@ -479,9 +500,10 @@ createPlots <- function(
 #' @param plotConfigurations keyed list (one entry per plot), each entry a
 #'   named list with `id`, `dataCombined`, `plotType`, plus the fields of
 #'   `.plotFields`. Callers must pass only plots whose
-#'   `dataCombined` is built in `dataCombinedList`;
-#'   `.assertPlotConfigurationsBuildable()` aborts on any `dataCombined`
-#'   missing from the list.
+#'   `dataCombined` is in `dataCombinedList`. `createPlots()` builds every
+#'   DataCombined its list lacks, so the check of
+#'   `.assertPlotConfigurationsBuildable()` for a `dataCombined` missing from
+#'   the list is a backstop for other callers.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
 #'   with `id`, `plots` (comma-separated string), `title`.
 #' @param standalonePlotIds Character vector of plot ids to additionally

@@ -1164,3 +1164,214 @@ test_that("every plot field changes the plot of the plot types that apply it", {
   }
   expect_identical(withEffect, character())
 })
+
+# A complete or partial `dataCombinedList` ----
+
+# The test project with two figures of the Aciclovir scenario in the plot grid
+# `grid_aciclovir`: `p_laskin` draws the DataCombined `dc_laskin`, the
+# simulation with the Laskin 1982 data of the Excel workbook, and `p_digitized`
+# draws `dc_digitized`, the simulation with the digitized plasma data of a PKML
+# file.
+.projectWithTwoAciclovirFigures <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  .addDigitizedPkmlSource(project)
+  simulated <- list(list(
+    label = "Simulated",
+    scenario = "testscenario",
+    path = "aciclovir_pvb"
+  ))
+  addDataCombined(
+    project,
+    "dc_laskin",
+    simulated = simulated,
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
+  )
+  addDataCombined(
+    project,
+    "dc_digitized",
+    simulated = simulated,
+    observed = list(list(
+      label = "Digitized plasma",
+      dataSet = "Digitized plasma"
+    ))
+  )
+  addPlot(project, "p_laskin", "dc_laskin", "individual")
+  addPlot(project, "p_digitized", "dc_digitized", "individual")
+  addPlotGrid(project, "grid_aciclovir", plots = c("p_laskin", "p_digitized"))
+  project
+}
+
+# A DataCombined holding only `dataSet`, as a modeler builds one by hand.
+.dataCombinedOf <- function(dataSet) {
+  dataCombined <- ospsuite::DataCombined$new()
+  dataCombined$addDataSets(dataSet)
+  dataCombined
+}
+
+# Record, while the calling test runs, the `plots` each call of
+# `createDataCombined()` is given with what it returns, and the DataCombined
+# each plot is drawn from. Both are still done for real. Returns a function
+# giving the records.
+.localRecordedPlotBuilds <- function(envir = parent.frame()) {
+  record <- list(createDataCombined = list(), drawnFrom = list())
+  create <- createDataCombined
+  buildPlot <- .buildPlot
+  local_mocked_bindings(
+    createDataCombined = function(project, ..., plots = NULL) {
+      result <- create(project, ..., plots = plots)
+      call <- list(plots = plots, result = result)
+      record$createDataCombined <<- c(record$createDataCombined, list(call))
+      result
+    },
+    .buildPlot = function(entry, dataCombined) {
+      record$drawnFrom[[entry$id]] <<- dataCombined
+      buildPlot(entry, dataCombined)
+    },
+    .env = envir
+  )
+  \() record
+}
+
+test_that("createPlots(dataCombinedList = ) builds only the DataCombined the list lacks", {
+  # The list holds `dc_laskin`, built from a corrected Laskin data set. Only
+  # `dc_digitized` is built from the project, so only its PKML file is read.
+  project <- .projectWithTwoAciclovirFigures()
+  simulated <- runScenarios(project, scenarios = "testscenario")
+  dataCombinedList <- list(
+    dc_laskin = .dataCombinedOf(correctedLaskinDataSet())
+  )
+  # Once the names of every source are known, a load reads only the sources
+  # that provide the data sets it needs.
+  getObservedDataNames(project)
+  .markValidated(project)
+  reads <- .localObservedDataReads()
+  record <- .localRecordedPlotBuilds()
+
+  result <- createPlots(
+    project,
+    scenarioResults = simulated,
+    dataCombinedList = dataCombinedList
+  )
+
+  expect_named(result, "grid_aciclovir")
+  expect_s3_class(result[["grid_aciclovir"]], "patchwork")
+  expect_identical(reads(), "digitized_plasma.pkml")
+  calls <- record()$createDataCombined
+  expect_identical(lapply(calls, \(call) call$plots), list("p_digitized"))
+  expect_named(calls[[1]]$result, "dc_digitized")
+  expect_identical(
+    record()$drawnFrom,
+    list(
+      p_laskin = dataCombinedList$dc_laskin,
+      p_digitized = calls[[1]]$result$dc_digitized
+    )
+  )
+})
+
+test_that("createPlots(dataCombinedList = ) with every DataCombined reads no observed data", {
+  # No simulation results are given: they are needed only for a DataCombined
+  # the function builds.
+  project <- .projectWithTwoAciclovirFigures()
+  simulated <- runScenarios(project, scenarios = "testscenario")
+  dataCombinedList <- createDataCombined(
+    project,
+    plotGrids = "grid_aciclovir",
+    scenarioResults = simulated
+  )
+  .markValidated(project)
+  reads <- .localObservedDataReads()
+  record <- .localRecordedPlotBuilds()
+
+  result <- createPlots(project, dataCombinedList = dataCombinedList)
+
+  expect_named(result, "grid_aciclovir")
+  expect_s3_class(result[["grid_aciclovir"]], "patchwork")
+  expect_identical(reads(), character(0))
+  expect_identical(record()$createDataCombined, list())
+  expect_identical(
+    record()$drawnFrom,
+    list(
+      p_laskin = dataCombinedList$dc_laskin,
+      p_digitized = dataCombinedList$dc_digitized
+    )
+  )
+})
+
+test_that("createPlots(validate = FALSE) draws a plot from a listed DataCombined the project does not define", {
+  project <- .projectWithTwoAciclovirFigures()
+  # Removing the DataCombined leaves `p_laskin` drawing from an id the project
+  # no longer defines.
+  suppressWarnings(removeDataCombined(project, "dc_laskin"))
+  dataCombinedList <- list(
+    dc_laskin = .dataCombinedOf(correctedLaskinDataSet())
+  )
+  record <- .localRecordedPlotBuilds()
+
+  result <- createPlots(
+    project,
+    plots = "p_laskin",
+    dataCombinedList = dataCombinedList,
+    validate = FALSE
+  )
+
+  expect_named(result, "p_laskin")
+  expect_identical(record()$createDataCombined, list())
+  expect_identical(
+    record()$drawnFrom,
+    list(p_laskin = dataCombinedList$dc_laskin)
+  )
+})
+
+test_that("createPlots(dataCombinedList = ) names the plot whose DataCombined is in neither the list nor the project", {
+  project <- .projectWithTwoAciclovirFigures()
+  suppressWarnings(removeDataCombined(project, "dc_laskin"))
+
+  expect_snapshot(
+    error = TRUE,
+    createPlots(
+      project,
+      dataCombinedList = list(
+        dc_digitized = .dataCombinedOf(digitizedPlasmaDataSet())
+      ),
+      validate = FALSE
+    )
+  )
+})
+
+test_that("createPlots(stopIfNotFound = FALSE) skips what it cannot resolve in a DataCombined it builds", {
+  # Without simulation results, the simulated curve of `dc_digitized` cannot be
+  # resolved: it is skipped with a warning, and the figure shows the digitized
+  # data next to the listed `dc_laskin`.
+  project <- .projectWithTwoAciclovirFigures()
+  dataCombinedList <- list(
+    dc_laskin = .dataCombinedOf(correctedLaskinDataSet())
+  )
+
+  expect_snapshot(
+    result <- createPlots(
+      project,
+      dataCombinedList = dataCombinedList,
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "grid_aciclovir")
+  expect_s3_class(result[["grid_aciclovir"]], "patchwork")
+})
+
+test_that("createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects", {
+  project <- .projectWithTwoAciclovirFigures()
+  laskin <- .dataCombinedOf(correctedLaskinDataSet())
+
+  expect_snapshot(error = TRUE, createPlots(project, dataCombinedList = laskin))
+  expect_snapshot(
+    error = TRUE,
+    createPlots(project, dataCombinedList = list(laskin))
+  )
+  expect_snapshot(
+    error = TRUE,
+    createPlots(
+      project,
+      dataCombinedList = list(dc_laskin = correctedLaskinDataSet())
+    )
+  )
+})
