@@ -10,19 +10,12 @@
 #' @description
 #' Creates plots (defined as plot grids or standalone plots in the project) and returns them as `{ggplot2}` objects.
 #'
-#' DataCombined objects are resolved via
-#' [createDataCombined()] internally unless supplied via `dataCombinedList`.
-#'
-#' With neither `plotGrids` nor `plots`, all plot grids declared in
-#' `plotGrids` definitions are built (the default). The two arguments are
-#' independent selectors: `plotGrids` selects plot grids, `plots` selects standalone single plots. A plot that is also part of a requested grid still gets its
-#' own standalone entry.
 #'
 #' @param project A `Project` (see [loadProject()]).
 #' @param plotGrids Character vector of plot grid ids to build. If `NULL`
 #'   (default) and `plots` is also `NULL`, all grids declared in `plotGrids`
-#'   definitions are built. If `NULL`, and `plots` is given, only single plots are returned.
-#' @param plots Ids of standalone single plots, resolved in `project$definitions$plots`. `NULL` (default)
+#'   definitions of the project are built. If `NULL`, and `plots` is given, only single plots are returned.
+#' @param plots Ids of standalone single plots, defined in `project$definitions$plots`. `NULL` (default)
 #'   renders no standalone plots.
 #' @param scenarioResults Named list of Scenario Results from
 #'   [runScenarios()] (each entry has `simulation`, `results`,

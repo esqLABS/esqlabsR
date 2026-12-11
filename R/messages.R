@@ -2413,7 +2413,7 @@ messages$observedDataSetsInUnreadableSources <- function(
   sourceIds
 ) {
   bullets <- c(
-    "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found in the observed-data sources that could be read.",
+    "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found.",
     "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}."
   )
   if (length(sourceIds) > 1L) {

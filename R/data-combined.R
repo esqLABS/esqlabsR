@@ -17,9 +17,7 @@
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
 #' @param stopIfNotFound If `TRUE` (default), the function errors when a
 #'   referenced simulated path or observed dataSet cannot be resolved. If
-#'   `FALSE`, a warning is emitted and the entry is skipped, except for an
-#'   observed data set that is probably in an observed-data source that could
-#'   not be read, which still aborts (see Description). An id in `plotGrids` or
+#'   `FALSE`, a warning is shown and the entry is skipped. An id in `plotGrids` or
 #'   `plots` that is not defined in the project always stops with an error.
 #' @param validate If `TRUE` (default), the `dataCombined` section is validated
 #'   before any DataCombined is built, so a definition missing a required field

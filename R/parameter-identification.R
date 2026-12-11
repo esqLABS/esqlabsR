@@ -1138,38 +1138,17 @@ print.PITask <- function(x, ...) {
 
 #' Run Parameter Identification tasks defined in a Project
 #'
-#' Builds and runs every requested PI task in the Project. Build errors
-#' (typos in parameter paths, unknown outputs, missing observed data, etc.)
-#' propagate as hard errors so users can fix them immediately. Only the
-#' optimisation step is wrapped in `tryCatch`: a numerical failure inside
-#' `task$run()` degrades to `result = NULL, error = <message>` so the loop
-#' continues with the remaining tasks.
-#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param tasks Optional character vector of task ids to run. When
-#'   `NULL` (default), every task on the Project is run. The ids are
-#'   canonicalized the same way `addPITask()` canonicalizes a task id, so a
-#'   name typed as it was first passed to `addPITask()` still resolves.
-#' @param observedData Optional named list of pre-loaded `DataSet`
+#'   `NULL` (default), every task on the Project is run.
+#' @param observedData Optional named list of `DataSet`
 #'   objects, named by the data-set names the output mappings use. When `NULL`
-#'   (default), the data sets the output mappings of the tasks being run use
-#'   are loaded from the project, using only the observed-data sources that
-#'   provide them. A source whose file is missing or cannot be read, or that has
-#'   a data set of the same name as another source, then does not stop the run
-#'   as long as none of its data is used. A data set used by a task and provided
-#'   twice is an error, and so is a data set that no readable source provides
-#'   while some source could not be read; that error names the source and shows
-#'   why it could not be read. The project check that runs first may still read every observed-data source: a source whose
-#'   file is missing or cannot be read does not stop it, but a malformed source
-#'   definition does.
+#'   (default), the data sets the output mappings of the tasks use
+#'   are loaded from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
-#'   the model of a scenario does not have stops the task, with an error that
-#'   names every such path. This covers the paths of the scenario's parameter
-#'   sets and of its initial conditions. Set to `FALSE` to skip such paths and
-#'   apply the others. Each skipped path is reported in a printed line, not as
-#'   an R warning.
+#'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
-#'   `task` (the runtime `ParameterIdentification` object), `result`
+#'   `task` (the `ParameterIdentification` object), `result`
 #'   (the `PIResult` from `task$run()`, or `NULL` on optimisation
 #'   failure), and optional `error` (the optimiser's failure message,
 #'   absent on success).
