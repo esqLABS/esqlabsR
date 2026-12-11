@@ -58,14 +58,14 @@
       x [plots] plotConfiguration references unknown dataCombined: Ghost
       i Run `validateProject(project)` for a full report.
 
-# createPlots() aborts on an unknown plotType before building
+# buildSimulations() aborts on a critical error in the parts it uses
 
     Code
-      createPlots(project)
+      buildSimulations(project)
     Condition
       Error in `.abortValidationErrors()`:
-      ! Cannot createPlots: project has 1 critical validation error.
-      x [plots] plotConfiguration has unknown plotType(s): timeprofile. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime
+      ! Cannot buildSimulations: project has 1 critical validation error.
+      x [crossReferences] Scenario 's1' references undefined individual 'ghost_individual'
       i Run `validateProject(project)` for a full report.
 
 # .abortValidationErrors escapes glue metacharacters in messages

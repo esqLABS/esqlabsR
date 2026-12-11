@@ -78,9 +78,9 @@
 # a relative modelFile with NULL simulationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "testscenario")
+      runScenarios(project, scenarios = "testscenario")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "testscenario".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.prepareScenario()`:
@@ -90,9 +90,9 @@
 # a CSV-population scenario with NULL populationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "populationscenariofromcsv")
+      runScenarios(project, scenarios = "populationscenariofromcsv")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "populationscenariofromcsv".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.resolveCsvPopulation()`:

@@ -692,25 +692,6 @@ test_that("an entry naming its output by id names both id and path when not simu
 
 # Unique labels within one DataCombined ----
 
-test_that("createDataCombined() stops on duplicate labels before building", {
-  project <- testProject()
-  path <- project$definitions$outputPaths$aciclovir_pvb
-  # Built by hand: `addDataCombined()` refuses the same collision (below).
-  dc <- .unwrapDefinitionList(project$definitions$dataCombined) %||% list()
-  dc$dc_dupe <- list(
-    simulated = list(
-      list(scenario = "testscenario", path = path),
-      list(scenario = "testscenario", path = path)
-    )
-  )
-  project$.__enclos_env__$private$.setSection("dataCombined", dc)
-
-  expect_error(
-    createDataCombined(project, dataCombined = "dc_dupe"),
-    "several curves with the same label"
-  )
-})
-
 test_that("duplicate labels abort the build before any curve is added", {
   path <- "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
   spec <- list(

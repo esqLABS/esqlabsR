@@ -1298,14 +1298,12 @@ test_that("createPlots() aborts on a clearly broken project", {
   expect_snapshot(error = TRUE, createPlots(project))
 })
 
-test_that("createPlots() aborts on an unknown plotType before building", {
-  project <- exampleProject()
-  # A hand-edited plot definition with a plotType that is not one of the
-  # supported kinds.
-  plots <- .getSection(project, "plots")
-  plots[["p1"]]$plotType <- "timeprofile"
-  .setSection(project, "plots", plots)
-  expect_snapshot(error = TRUE, createPlots(project))
+test_that("buildSimulations() aborts on a critical error in the parts it uses", {
+  sc <- Scenario(id = "s1")
+  sc$modelFile <- "m.pkml"
+  sc$individual <- "ghost_individual"
+  project <- .fakeProject(scenarios = list(s1 = sc))
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })
 
 # .abortValidationErrors: glue metacharacters in messages ----

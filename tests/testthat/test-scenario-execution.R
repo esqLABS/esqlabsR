@@ -722,10 +722,7 @@ test_that("a modelFile that is still a Git LFS pointer is named as one", {
   setScenario(project, "testscenario", modelFile = "pointer.pkml")
 
   err <- expect_error(
-    .runScenariosFromProject(
-      project,
-      scenarioNames = "testscenario"
-    )
+    runScenarios(project, scenarios = "testscenario")
   )
   expect_match(conditionMessage(err), "Git LFS pointer")
   expect_match(conditionMessage(err), "git lfs pull")
@@ -1555,10 +1552,7 @@ test_that("a scenario with an absolute modelFile runs when simulationsFolder is 
   setScenario(project, "testscenario", modelFile = absModel)
   project$paths$simulationsFolder <- NULL
 
-  out <- .runScenariosFromProject(
-    project,
-    scenarioNames = "testscenario"
-  )
+  out <- runScenarios(project, scenarios = "testscenario")
   expect_false(is.null(out$testscenario$outputValues))
 })
 
@@ -1568,10 +1562,7 @@ test_that("a relative modelFile with NULL simulationsFolder aborts with a clear 
   project$paths$simulationsFolder <- NULL
   expect_snapshot(
     error = TRUE,
-    .runScenariosFromProject(
-      project,
-      scenarioNames = "testscenario"
-    )
+    runScenarios(project, scenarios = "testscenario")
   )
 })
 
@@ -1582,7 +1573,7 @@ test_that("a relative modelFile that escapes the simulations folder is rejected"
   # The section check stops the run before any file is opened...
   expect_error(
     runScenarios(project, scenarios = "testscenario"),
-    "outside the project folder"
+    "references a modelFile outside the project folder"
   )
   # ...and the build itself refuses the path on its own.
   expect_error(
@@ -1603,10 +1594,7 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
     "testpopulation.csv"
   ))
   expect_error(
-    .runScenariosFromProject(
-      project,
-      scenarioNames = "populationscenariofromcsv"
-    ),
+    runScenarios(project, scenarios = "populationscenariofromcsv"),
     "testpopulation\\.csv"
   )
 })
@@ -1622,10 +1610,7 @@ test_that("a CSV population resolves under the case its file is spelled with", {
     file.path(folder, "TestPopulation.csv")
   )
   expect_no_error(
-    .runScenariosFromProject(
-      project,
-      scenarioNames = "populationscenariofromcsv"
-    )
+    runScenarios(project, scenarios = "populationscenariofromcsv")
   )
 })
 
@@ -1635,10 +1620,7 @@ test_that("a CSV-population scenario with NULL populationsFolder aborts with a c
   project$paths$populationsFolder <- NULL
   expect_snapshot(
     error = TRUE,
-    .runScenariosFromProject(
-      project,
-      scenarioNames = "populationscenariofromcsv"
-    )
+    runScenarios(project, scenarios = "populationscenariofromcsv")
   )
 })
 
