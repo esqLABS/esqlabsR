@@ -51,6 +51,10 @@
 #'   unless standalone plots were explicitly requested via `plots`. An empty
 #'   list when the project has no plots to build.
 #'
+#' @details Before building anything, `createPlots()` checks the parts of the
+#'   project it uses and stops with a list of every critical error it finds. Use
+#'   [validateProject()] to see the full report, including warnings.
+#'
 #' @import tidyr
 #'
 #' @export

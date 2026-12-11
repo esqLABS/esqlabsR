@@ -870,7 +870,11 @@ print.Scenario <- function(x, ...) {
 #'   Select the ones that ran with
 #'   `Filter(\(x) !is.null(x$results), results)` before reaching into them.
 #'
-#' @details If a scenario fails, either at build time or because its
+#' @details Before building anything, `runScenarios()` checks the parts of the
+#'   project it uses and stops with a list of every critical error it finds. Use
+#'   [validateProject()] to see the full report, including warnings.
+#'
+#'   If a scenario fails, either at build time or because its
 #'   simulation produced no results, `runScenarios()` aborts by default
 #'   (`stopIfFails = TRUE`), naming the scenario. Set `stopIfFails = FALSE` to
 #'   instead produce a warning, skip the failing scenario, and leave its
@@ -946,6 +950,10 @@ runScenarios <- function(
 #'   the result to [ospsuite::runSimulations()], or inspect and edit the
 #'   `Simulation` first. This is not the shape [saveScenarioResults()]
 #'   expects; use [runScenarios()] for that.
+#'
+#' @details Before building anything, `buildSimulations()` checks the parts of
+#'   the project it uses and stops with a list of every critical error it finds.
+#'   Use [validateProject()] to see the full report, including warnings.
 #'
 #' @seealso [runScenarios()] to build and run in one step.
 #'

@@ -658,3 +658,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-11 16:03: runScenarios(), buildSimulations(), createPlots() and createDataCombined() no longer take a validate argument; each always checks the parts of the project it uses before it builds anything. (#1451)
 - 2026-12-11 16:03: The validation guides no longer describe turning off the check that runScenarios(), buildSimulations(), createPlots() and createDataCombined() run first. (#1451)
 - 2026-12-11 16:03: Regenerated the help pages of runScenarios(), buildSimulations(), createPlots() and createDataCombined() without the validate argument. (#1451)
+- 2026-12-11 16:52: The help pages of runScenarios(), buildSimulations(), createPlots() and createDataCombined() say that each checks the parts of the project it uses before building anything, and point to validateProject() for the full report. (#1451)
