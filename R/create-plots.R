@@ -82,7 +82,12 @@ createPlots <- function(
   validate = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  .assertNamedListOf(dataCombinedList, "DataCombined", "dataCombinedList")
+  .assertNamedListOf(
+    dataCombinedList,
+    "DataCombined",
+    "dataCombinedList",
+    listSource = "createDataCombined"
+  )
   if (isTRUE(validate)) {
     project$ensureValid(
       sections = c(

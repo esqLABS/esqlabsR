@@ -133,8 +133,9 @@ compareWithNA <- function(v1, v2) {
 # one object of class `className`, naming the argument. The entries are looked
 # up by name, so an unnamed entry would never be used. An entry that is itself
 # a list is refused even if it holds only `className` objects, which
-# `ospsuite.utils::isOfType()` alone would accept. Returns the value unchanged.
-# `call` attributes the abort to the public caller.
+# `ospsuite.utils::isOfType()` alone would accept; the error then points at
+# `listSource`, the function whose list the argument takes as it is. Returns the
+# value unchanged. `call` attributes the abort to the public caller.
 #
 # @keywords internal
 # @noRd
@@ -142,6 +143,7 @@ compareWithNA <- function(v1, v2) {
   value,
   className,
   argName,
+  listSource,
   call = rlang::caller_env()
 ) {
   if (is.null(value)) {
@@ -177,7 +179,14 @@ compareWithNA <- function(v1, v2) {
       messages$notNamedListOf(
         argName,
         className,
-        wrongEntries = entryNames[!isClass]
+        wrongEntries = entryNames[!isClass],
+        wrongClasses = vapply(
+          value[!isClass],
+          \(entry) class(entry)[[1]],
+          character(1),
+          USE.NAMES = FALSE
+        ),
+        listSource = listSource
       ),
       call = call
     )

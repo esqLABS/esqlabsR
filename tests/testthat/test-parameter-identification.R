@@ -3794,22 +3794,30 @@ test_that("runPI(observedData = ) aborts on a value that is not a named list of 
   reads <- .localObservedDataReads()
   cohortB <- cohortBPlasmaDataSet()
 
+  cohortBTable <- ospsuite::dataSetToDataFrame(cohortB)
+
   expect_snapshot(error = TRUE, runPI(project, observedData = cohortB))
+  expect_snapshot(error = TRUE, runPI(project, observedData = cohortBTable))
   expect_snapshot(error = TRUE, runPI(project, observedData = list(cohortB)))
   expect_snapshot(
     error = TRUE,
     runPI(
       project,
-      observedData = list("Cohort B plasma" = cohortB, cohortB)
+      observedData = stats::setNames(
+        list(cohortB, cohortB, cohortB),
+        c("Cohort B plasma", NA, "")
+      )
     )
   )
+  # A loaded list put inside another list, and two data sets passed as tables.
   expect_snapshot(
     error = TRUE,
     runPI(
       project,
       observedData = list(
-        "Cohort B plasma" = cohortB,
-        "Cohort C plasma" = ospsuite::dataSetToDataFrame(cohortB)
+        "Cohort B plasma" = list("Cohort B plasma" = cohortB),
+        "Cohort C plasma" = cohortBTable,
+        "Cohort D plasma" = cohortBTable
       )
     )
   )

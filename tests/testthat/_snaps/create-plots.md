@@ -81,8 +81,7 @@
     Condition
       Error in `createPlots()`:
       ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
-      x It is of class <DataCombined>.
-      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+      x It is a <DataCombined>, not a list.
 
 ---
 
@@ -101,5 +100,15 @@
     Condition
       Error in `createPlots()`:
       ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
-      x Entry "dc_laskin" is not of class <DataCombined>.
+      x Entry "dc_laskin" is a <DataSet>, not a <DataCombined>.
+
+---
+
+    Code
+      createPlots(project, dataCombinedList = list(dc_laskin = list(dc_laskin = laskin)))
+    Condition
+      Error in `createPlots()`:
+      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
+      x Entry "dc_laskin" is a <list>, not a <DataCombined>.
+      i Pass the list `createDataCombined()` returns as it is, not inside another list.
 
