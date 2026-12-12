@@ -1604,6 +1604,30 @@ test_that("a missing observed-data file leaves dataCombined data sets unchecked"
   expect_snapshot(validateProject(project))
 })
 
+test_that("a run without the observed-data section still reports a missing file", {
+  project <- exampleProject()
+  file.remove(
+    file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  # The observed-data section is not in this run, so its finding about the
+  # missing workbook is not in the report either; the cross-reference check
+  # has to say that the data sets were not checked.
+  results <- .runProjectValidation(
+    project,
+    sections = c("dataCombined", "crossReferences")
+  )
+  expect_identical(
+    vapply(results$crossReferences$warnings, \(w) w$message, ""),
+    paste0(
+      "Observed-data source 'aciclovir_timevaluesdata' could not be loaded, ",
+      "so the observed data sets named by dataCombined entries were not ",
+      "checked; run loadObservedData(project) to see the error"
+    )
+  )
+})
+
 test_that("an observed-data file that cannot be read leaves dataCombined data sets unchecked", {
   project <- exampleProject()
   writeLines(

@@ -1098,10 +1098,12 @@ validationSummary <- function(validationResults) {
 # Record a warning that the observed data sets the `holders` reference
 # (e.g. "dataCombined entries") were not checked, because the observed data
 # could not be loaded. `unreadable` holds the ids of the sources that failed.
-# A source the observedDataSources section already reports (a missing file, an
-# unknown type) is left out, so the same cause is not shown twice; when every
-# failing source is reported there, nothing is added. `result` is mutated in
-# place.
+# When the observedDataSources section is part of the same run
+# (`sourcesInRun`), a source it already reports (a missing file, an unknown
+# type) is left out, so the same cause is not shown twice; when every failing
+# source is reported there, nothing is added. A run without that section
+# reports every failing source here, as nothing else does. `result` is mutated
+# in place.
 #
 # @keywords internal
 # @noRd
@@ -1110,21 +1112,25 @@ validationSummary <- function(validationResults) {
   unreadable,
   holders,
   pendingIds,
+  sourcesInRun,
   result
 ) {
   declarations <- project$definitions$observedDataSources %||% list()
-  reportedBySection <- vapply(
-    unreadable,
-    function(id) {
-      sectionResult <- .validateObservedData(
-        declarations[id],
-        project$paths$dataFolder,
-        pendingIds = pendingIds
-      )
-      sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
-    },
-    logical(1)
-  )
+  reportedBySection <- rep(FALSE, length(unreadable))
+  if (sourcesInRun) {
+    reportedBySection <- vapply(
+      unreadable,
+      function(id) {
+        sectionResult <- .validateObservedData(
+          declarations[id],
+          project$paths$dataFolder,
+          pendingIds = pendingIds
+        )
+        sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
+      },
+      logical(1)
+    )
+  }
   if (length(unreadable) > 0L && all(reportedBySection)) {
     return(invisible(NULL))
   }
@@ -1351,7 +1357,8 @@ validationSummary <- function(validationResults) {
         lookup$unreadable,
         observedDataHolders,
         pendingIds,
-        result
+        sourcesInRun = inScope("observedDataSources"),
+        result = result
       )
     }
   }
