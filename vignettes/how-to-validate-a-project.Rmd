@@ -119,8 +119,6 @@ names(broken_results)
 broken_results$crossReferences$critical_errors[[1]]$message
 ```
 
-`crossReferences` also lists an observed data set that a DataCombined names but that none of the project's observed-data sources provides, for example a misspelled data set name (`getObservedDataNames()` lists the names the project has). To check this, validation reads the observed-data files. When one of them cannot be read, the data set names are not checked, and the report shows the file under `observedDataSources` instead.
-
 Each element holds the critical errors and warnings of its section. `validationSummary()` counts them for the whole project and names the sections that have any, for example for a status line in a log file:
 
 ```{r}
@@ -150,6 +148,8 @@ The report is clean: every reference points to an existing definition, and no re
 - a human individual or population without a PK-Sim population
 - a protein ontogeny that cannot be applied
 - a human individual used with a model built for an animal
+
+The observed-data files are different: validation reads them, to check that every observed data set a DataCombined or a parameter identification task names is provided by one of the project's observed-data sources. A misspelled data set name is therefore a critical error under `crossReferences`. `getObservedDataNames()` lists the names the project has. When an observed-data file cannot be read, these names are not checked. A missing file is then reported under `observedDataSources`; for a file that is there but cannot be read, a warning under `crossReferences` names the source, and `loadObservedData()` shows the error.
 
 ## Stop a script when the project has a blocking problem
 
