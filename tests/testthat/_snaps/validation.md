@@ -69,6 +69,36 @@
       x [scenarios] Scenario S{1} also broken
       i Run `validateProject(project)` for a full report.
 
+# validateProject() flags a dataCombined naming an undefined observed data set
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 1 critical error, 0 warnings.
+      crossReferences
+        x [Invalid Reference] DataCombined 'profile' references undefined observed data 'Laskin 1983.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
+      11 sections OK.
+
+# an unreadable observed-data source leaves dataCombined data sets unchecked
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 0 critical errors, 1 warning.
+      observedDataSources
+        ! [File Not Found] Observed-data source 1 references non-existent file: Aciclovir_TimeValuesData.xlsx
+      11 sections OK.
+
+# createPlots() stops at validation on an undefined observed data set
+
+    Code
+      createPlots(project, plots = "profile_plot")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [crossReferences] DataCombined 'profile' references undefined observed data 'Laskin 1982'
+      i Run `validateProject(project)` for a full report.
+
 # print.ValidationResults renders a grouped summary with glyphs
 
     Code
