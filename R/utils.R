@@ -129,6 +129,91 @@ compareWithNA <- function(v1, v2) {
   value
 }
 
+# Abort unless `value` is `NULL` or a list whose every entry has its own name
+# and is one object of class `className`, naming the argument. The entries are
+# looked up by name, so an unnamed entry, or the second entry of a name, would
+# never be used. An entry that is itself a list is refused even if it holds
+# only `className` objects, which `ospsuite.utils::isOfType()` alone would
+# accept; the error then points at `listSource`, the function whose list the
+# argument takes as it is. With `canonicalizeNames = TRUE`, the names are
+# canonicalized like references to a definition id (`.canonicalizeIdRef()`,
+# which warns about a changed name) before they are checked for duplicates, so
+# two spellings of one id are a duplicate. Returns the value, with its names
+# canonicalized if asked. `call` attributes the abort to the public caller.
+# Unlike `.validateIsNamedList()`, which checks only that every entry is named,
+# this also checks the class of each entry.
+#
+# @keywords internal
+# @noRd
+.assertNamedListOf <- function(
+  value,
+  className,
+  argName,
+  listSource,
+  canonicalizeNames = FALSE,
+  call = rlang::caller_env()
+) {
+  if (is.null(value)) {
+    return(value)
+  }
+  # Not `ospsuite.utils::isOfType(value, "list")`, which accepts an empty
+  # vector of any type and a data frame of list columns.
+  if (!is.list(value) || is.data.frame(value)) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        valueClass = class(value)[[1]]
+      ),
+      call = call
+    )
+  }
+  entryNames <- names(value) %||% rep("", length(value))
+  unnamed <- which(is.na(entryNames) | !nzchar(entryNames))
+  if (length(unnamed) > 0L) {
+    cli::cli_abort(
+      messages$notNamedListOf(argName, className, unnamedEntries = unnamed),
+      call = call
+    )
+  }
+  # Not `ospsuite.utils::isOfType(entry, className)`, which accepts an empty
+  # vector of any type and a list of `className` objects.
+  isClass <- vapply(value, \(entry) inherits(entry, className), logical(1))
+  if (!all(isClass)) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        wrongEntries = entryNames[!isClass],
+        wrongClasses = vapply(
+          value[!isClass],
+          \(entry) class(entry)[[1]],
+          character(1),
+          USE.NAMES = FALSE
+        ),
+        listSource = listSource
+      ),
+      call = call
+    )
+  }
+  if (isTRUE(canonicalizeNames)) {
+    entryNames <- .canonicalizeIdRef(entryNames)
+    names(value) <- entryNames
+  }
+  duplicateNames <- unique(entryNames[duplicated(entryNames)])
+  if (length(duplicateNames) > 0L) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        duplicateNames = duplicateNames
+      ),
+      call = call
+    )
+  }
+  value
+}
+
 # Parse simulation time intervals from a string of form "start,end,res" or
 # "start1,end1,res1;start2,end2,res2". Returns a list of numeric vectors, or
 # NULL if input is NULL.

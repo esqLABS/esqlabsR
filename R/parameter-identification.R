@@ -828,8 +828,10 @@ print.PITask <- function(x, ...) {
 # .runScenariosFromProject uses, so PI runs against identical scenario
 # state.
 #
-# The error about a data set missing from `observedData` lists the names of
-# `observedData`, or `availableDataSets` when given.
+# The error about a data set missing from `observedData` lists
+# `availableDataSets`: runPI() passes the names of the data sets the caller
+# listed and every name the project knows. Without it, the error lists the
+# names of `observedData`.
 
 # @keywords internal
 # @noRd
@@ -1150,18 +1152,22 @@ print.PITask <- function(x, ...) {
 #'   `NULL` (default), every task on the Project is run. The ids are
 #'   canonicalized the same way `addPITask()` canonicalizes a task id, so a
 #'   name typed as it was first passed to `addPITask()` still resolves.
-#' @param observedData Optional named list of pre-loaded `DataSet`
-#'   objects, named by the data-set names the output mappings use. When `NULL`
-#'   (default), the data sets the output mappings of the tasks being run use
-#'   are loaded from the project, using only the observed-data sources that
-#'   provide them. A source whose file is missing or cannot be read, or that has
-#'   a data set of the same name as another source, then does not stop the run
-#'   as long as none of its data is used. A data set used by a task and provided
-#'   twice is an error, and so is a data set that no readable source provides
-#'   while some source could not be read; that error names the source and shows
-#'   why it could not be read. The project check that runs first may still read every observed-data source: a source whose
-#'   file is missing or cannot be read does not stop it, but a malformed source
-#'   definition does.
+#' @param observedData Optional named list of `DataSet` objects, named by
+#'   data set name, as [loadObservedData()] returns them. The data sets the
+#'   output mappings of the tasks being run use are loaded from the project,
+#'   using only the observed-data sources that provide them. A data set in the
+#'   list replaces the project's data set of the same name, which is then not
+#'   loaded, so the list may hold only the data sets you changed. Each name may
+#'   appear only once. With `NULL` (default), every data set comes from the
+#'   project. A source whose file is missing or cannot be read, or that has a
+#'   data set of the same name as another source, does not stop the run as
+#'   long as none of its data is used. A data set loaded from the project and
+#'   provided by two sources is an error, and so is a data set that neither the
+#'   list nor a readable source provides while some source could not be read;
+#'   that error names the source and shows why it could not be read. The
+#'   project check that runs first may still read every observed-data source: a
+#'   source whose file is missing or cannot be read does not stop it, but a
+#'   malformed source definition does.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task, with an error that
 #'   names every such path. This covers the paths of the scenario's parameter
@@ -1199,6 +1205,13 @@ runPI <- function(
     )
   }
 
+  .assertNamedListOf(
+    observedData,
+    "DataSet",
+    "observedData",
+    listSource = "loadObservedData"
+  )
+
   project$ensureValid(
     sections = c(
       "parameterIdentification",
@@ -1227,15 +1240,17 @@ runPI <- function(
     }
   }
 
-  availableDataSets <- NULL
-  if (is.null(observedData)) {
-    observedData <- project$loadObservedDataSets(
-      .piObservedDataReferences(taskMap, tasks)
-    )
-    # Only the data sets the tasks use are loaded, so the hint of a data set
-    # not found lists every name known without reading another file.
-    availableDataSets <- project$knownObservedDataNames()
-  }
+  # A listed data set replaces the project's data set of that name, which is
+  # then not loaded. Only the data sets the tasks use are loaded, so the hint of
+  # a data set not found lists the listed names and every name known without
+  # reading another file.
+  suppliedNames <- names(observedData)
+  referenced <- .piObservedDataReferences(taskMap, tasks)
+  observedData <- c(
+    observedData,
+    project$loadObservedDataSets(setdiff(referenced, suppliedNames))
+  )
+  availableDataSets <- union(suppliedNames, project$knownObservedDataNames())
 
   # Build every runtime first so a configuration error (path typo, missing
   # dataset, etc.) fails fast and propagates before any optimisation runs.

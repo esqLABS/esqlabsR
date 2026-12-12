@@ -408,3 +408,86 @@
       x Dataset "Cohort B plasma" not found
       i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
 
+# runPI(observedData = ) lists the listed and the known data sets when a data set is in neither
+
+    Code
+      suppressMessages(runPI(project, tasks = "cohort_b_fit", observedData = list(
+        `Cohort B Plasma` = cohortBPlasmaDataSet())))
+    Condition
+      Error in `.createSinglePITask()`:
+      x Dataset "Cohort B plasma" not found
+      i Available datasets: "Cohort B Plasma" and "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_"
+
+# runPI(observedData = ) aborts on a value that is not a named list of DataSet objects
+
+    Code
+      runPI(project, observedData = cohortB)
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x It is a <DataSet>, not a list.
+
+---
+
+    Code
+      runPI(project, observedData = cohortBTable)
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x It is a <data.frame>, not a list.
+
+---
+
+    Code
+      runPI(project, observedData = list(cohortB))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry 1 has no name.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      runPI(project, observedData = stats::setNames(list(cohortB, cohortB, cohortB),
+      c("Cohort B plasma", NA, "")))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entries 2 and 3 have no name.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort B plasma` = cohortB,
+        `Cohort B plasma` = cohortB))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry name "Cohort B plasma" is used more than once.
+      i Give each name once; an entry replaces the project's entry of that name.
+
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort B plasma` = list(`Cohort B plasma` = cohortB),
+      `Cohort C plasma` = cohortBTable, `Cohort D plasma` = cohortBTable))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry "Cohort B plasma" is a <list>, not a <DataSet>.
+      x Entries "Cohort C plasma" and "Cohort D plasma" are <data.frame> objects, not <DataSet> objects.
+      i Pass the list `loadObservedData()` returns as it is, not inside another list.
+
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort A plasma` = cohortB,
+        `Cohort B plasma` = numeric(0), `Cohort C plasma` = character(0)))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry "Cohort B plasma" is a <numeric>, not a <DataSet>.
+      x Entry "Cohort C plasma" is a <character>, not a <DataSet>.
+

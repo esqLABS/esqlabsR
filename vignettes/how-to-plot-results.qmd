@@ -461,6 +461,8 @@ head(curveTable[, c(
 
 Each curve keeps its own units in this table: here the simulated curve is in minutes and µmol/l, and the observed data in hours and mg/l.
 
+If you change a DataCombined in R, for example with `$setDataTransformations()`, draw it with `createPlots()` by passing it in `dataCombinedList`, a list named by DataCombined id, such as `list(aciclovir_report = dataCombined)`. A name is matched like a DataCombined id written in a plot, so `Aciclovir_Report` would name the same DataCombined (a warning shows the id it was matched to), and each id may appear only once. The figures use it instead of the project's DataCombined of that id, and `createPlots()` builds the other DataCombined they need from the project as usual.
+
 ### Calculate residuals without a plot
 
 `ospsuite::calculateResiduals()` pairs every observed point with the simulated value at the same time, within each group that holds both, and returns the residuals as a table. Use it when you need the residuals as numbers, for example for a goodness-of-fit summary or a table in a report, rather than as a chart. `scaling` sets how a residual is calculated:
@@ -521,7 +523,7 @@ handMade$addDataSets(
 plotTimeProfile(handMade, xUnit = "h")
 ```
 
-A DataCombined built this way exists only in your R session: `saveProject()` does not store it, and `createPlots()` cannot draw it. For a figure you want to keep and build again, write a DataCombined definition with `addDataCombined()` instead.
+A DataCombined built this way exists only in your R session: `saveProject()` does not store it. To draw it in the project's figures, pass it to `createPlots()` in `dataCombinedList` under the id of a DataCombined those figures use, such as `list(aciclovir_report = handMade)`; the figures that use that id then draw it instead. A name that no figure uses is ignored. For a figure you want to keep and build again, write a DataCombined definition with `addDataCombined()` instead.
 
 ## Plots in Excel
 

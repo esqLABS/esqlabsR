@@ -219,7 +219,7 @@ Figures and parameter identification choose the sources for you. `createDataComb
 - a data set they use is provided by two sources;
 - a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
 
-`runPI()` given its own `observedData` list loads no observed data from the project; only its project check may read the sources.
+`runPI()` given an `observedData` list, named by data set name, uses each data set of the list instead of the project's data set of the same name, and loads only the other data sets its tasks use from the project. A list that holds every data set the tasks use loads no observed data from the project; only the project check may then read the sources.
 
 ## Remove a source
 

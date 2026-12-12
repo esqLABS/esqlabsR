@@ -268,6 +268,74 @@ messages$unsupportedSchemaVersion <- function(version) {
   )
 }
 
+# Raised from `.assertNamedListOf()`, for `runPI(observedData = )` and
+# `createPlots(dataCombinedList = )`. Give one of `valueClass` (the value is not
+# a list), `unnamedEntries` (positions of the entries with no name),
+# `wrongEntries` (names of the entries of another class, with their classes in
+# `wrongClasses`) and `duplicateNames` (names used by more than one entry).
+# `listSource` names the function whose list the argument takes, for the hint
+# on an entry that is itself a plain list.
+messages$notNamedListOf <- function(
+  argName,
+  className,
+  valueClass = NULL,
+  unnamedEntries = integer(0),
+  wrongEntries = character(0),
+  wrongClasses = character(0),
+  duplicateNames = character(0),
+  listSource = NULL
+) {
+  if (!is.null(valueClass)) {
+    problem <- c("x" = "It is a {.cls {valueClass}}, not a list.")
+  } else if (length(unnamedEntries) > 0L) {
+    n <- length(unnamedEntries)
+    problem <- c(
+      "x" = "{cli::qty(n)}Entr{?y/ies} {unnamedEntries} {cli::qty(n)}ha{?s/ve} \\
+      no name.",
+      "i" = "Name each entry by the name the project uses for it, as in \\
+      {.code list(\"<name>\" = <object>)}."
+    )
+  } else if (length(duplicateNames) > 0L) {
+    problem <- c(
+      "x" = "Entry name{?s} {.val {duplicateNames}} {?is/are} used more than \\
+      once.",
+      "i" = "Give each name once; an entry replaces the project's entry of \\
+      that name."
+    )
+  } else {
+    # One bullet per class, naming its entries. Each class and its entries are
+    # bound to an indexed variable, so a name holding `{` or `}` is never read
+    # as a template.
+    problem <- character(0)
+    classOrder <- unique(wrongClasses)
+    for (i in seq_along(classOrder)) {
+      isOfClass <- wrongClasses == classOrder[[i]]
+      assign(paste0("entries", i), wrongEntries[isOfClass])
+      assign(paste0("class", i), classOrder[[i]])
+      template <- if (sum(isOfClass) == 1L) {
+        "Entry {.val {entries%1$d}} is a {.cls {class%1$d}}, not a \\
+        {.cls {className}}."
+      } else {
+        "Entries {.val {entries%1$d}} are {.cls {class%1$d}} objects, not \\
+        {.cls {className}} objects."
+      }
+      problem <- c(problem, "x" = sprintf(template, i))
+    }
+    if (!is.null(listSource) && "list" %in% wrongClasses) {
+      problem <- c(
+        problem,
+        "i" = "Pass the list {.fn {listSource}} returns as it is, not inside \\
+        another list."
+      )
+    }
+  }
+  cliBullets(
+    "{.arg {argName}} must be {.code NULL} or a named list of \\
+    {.cls {className}} objects.",
+    problem
+  )
+}
+
 messages$invalidPathArgument <- function() {
   ospsuite.utils::cliFormat(
     "{.arg path} must be a single non-empty, non-NA string."
