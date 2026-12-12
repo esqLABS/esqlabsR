@@ -671,3 +671,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 15:11: The error for a Subject count that is not a positive whole number names each such value and its sheet. (#1354)
 - 2026-12-12 15:12: The loadObservedData() help, the observed data guide, the definition-fields reference and NEWS say that a data set takes one Subject count and Females [%] value, that the load stops otherwise, and that the standard importer configuration needs both columns. (#1354)
 - 2026-12-12 15:35: A test covers the general message for a cell the importer cannot read when no invalid Subject count is found. (#1354)
+- 2026-12-12 16:06: The test of an Excel source with a sheet of notes now keeps the full ospsuite error, so it also passes on Windows. (#1354)

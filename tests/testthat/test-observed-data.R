@@ -109,6 +109,10 @@ test_that("an excel source without sheets names itself when a sheet does not fit
   )
   addObservedDataSource(project, source)
 
+  # The ospsuite error lists every mapped column and its .NET stack trace, so
+  # R cuts it at the default message length. On Windows the cut can leave it
+  # empty. Allow the longest message R supports, so the sheet name survives.
+  withr::local_options(warning.length = 8170L)
   cnd <- expect_error(loadObservedData(project), class = "rlang_error")
   expect_identical(rlang::call_name(cnd$call), "loadObservedData")
   expect_snapshot(cat(rlang::cnd_message(cnd, inherit = FALSE)))
