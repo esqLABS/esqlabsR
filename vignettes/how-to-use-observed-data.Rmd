@@ -149,7 +149,7 @@ The `Error` column holds the variability of each measurement. The importer confi
 | `GSD` | Geometric standard deviation, a factor without a unit, such as `1.4`. |
 | empty | The error type of the importer configuration (arithmetic in the example project). |
 
-A data set is all rows of a sheet with the same values in the metadata columns of the importer configuration (in the example project: `Study Id`, `Subject Id`, `Organ`, `Compartment`, `Species`, `Gender`, `Dose`, `Molecule`, `Molecular Weight`, `Route`, and `Group Id`). Any letter case works, but every row of a data set must hold the same text, letter case included, or all its rows must be empty.
+A data set is all rows of a sheet with the same values in the metadata columns of the importer configuration (in the example project: `Study Id`, `Subject Id`, `Subject count`, `Organ`, `Compartment`, `Species`, `Gender`, `Females [%]`, `Dose`, `Molecule`, `Molecular Weight`, `Route`, and `Group Id`). Any letter case works, but every row of a data set must hold the same text, letter case included, or all its rows must be empty.
 
 For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column, not a concentration. If a study reports a geometric coefficient of variation instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value, and an empty `Error` cell, count as missing.
 
@@ -178,6 +178,30 @@ unname(vapply(observed, function(dataSet) dataSet$yErrorType, character(1)))
 ```
 
 For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set the error type on the `DataSet` itself before saving or adding it, for example `dataSet$yErrorType <- ospsuite::DataErrorType$GeometricStdDev`. The error values are then used as given, so make sure each factor is at least 1, or set it to `NA`.
+
+### Record the number of subjects and the share of females
+
+For mean values, the workbook can say how many subjects they come from and how many of them are female. The workbook of the example project has a column for each:
+
+| Column | What to write | Where it ends up on the loaded data set |
+| --- | --- | --- |
+| `Subject count` | The number of subjects behind the values, a positive whole number such as `12`. | `dataSet$subjectCount`, a whole number. |
+| `Females [%]` | The share of female subjects, from 0 to 100. | `dataSet$metaData[["Females [%]"]]`, as text such as `"50"`. |
+
+Leave both cells empty for the data of one individual: the data set then has no subject count (`dataSet$subjectCount` is `NULL`) and no `Females [%]` entry. The placeholder sheet `<Study Id 1>` of the example workbook shows filled cells.
+
+Write one value per data set, the same in every row. Like the other metadata columns, the two columns decide which rows form one data set: rows with another value, or empty cells next to filled ones, are loaded as a separate data set, with the same name and `_1` appended (`_2` for a third, and so on).
+
+A `Subject count` that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error that names the source. `esqlabsR` does not check the `Females [%]` values.
+
+The columns are read only when the importer configuration lists them, as the configuration of the example project does. Every sheet it loads then needs both columns, even when their cells are empty. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs these lines in the configuration, the first next to the other `MetaDataFormatParameter` lines and the second next to the `GroupByDataFormatParameter` line:
+
+```xml
+<MetaDataFormatParameter columnName="Females [%]" metaDataId="Females [%]" isColumn="1" />
+<GroupByDataFormatParameter columnName="Subject count" />
+```
+
+You can add either line alone. The data set names stay the same as long as the configuration has its own naming pattern (the `namingConventions` attribute of its first line, as in the example project). Without one, the data sets are named after all the columns the configuration lists, so adding the lines changes the names.
 
 ## Source type 2: PKML
 
