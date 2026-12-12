@@ -1675,16 +1675,50 @@ test_that("observed data is looked up only when a reference to it is in scope", 
   # the lookup itself is counted rather than the file reads.
   project <- exampleProject()
   lookups <- 0L
+  loadFails <- FALSE
   local_mocked_bindings(
     .observedDataNamesForCrossReference = function(project) {
       lookups <<- lookups + 1L
-      list(names = character(0), unreadable = character(0))
+      list(
+        names = if (!loadFails) character(0),
+        unreadable = character(0)
+      )
     }
   )
 
   # The PI task and the observed dataCombined entry share one lookup.
   validateProject(project)
   expect_identical(lookups, 1L)
+
+  # A PI task whose output mappings name no observed data needs no lookup.
+  tasks <- .getSection(project, "parameterIdentification")
+  for (i in seq_along(tasks$aciclovirsimple$outputMappings)) {
+    tasks$aciclovirsimple$outputMappings[[i]]$observedDataId <- NULL
+  }
+  .setSection(project, "parameterIdentification", tasks)
+  withObservedEntries <- .getSection(project, "dataCombined")
+  simulatedOnly <- withObservedEntries
+  simulatedOnly$aciclovir_individual$observed <- list()
+  .setSection(project, "dataCombined", simulatedOnly)
+  lookups <- 0L
+  .runProjectValidation(project)
+  expect_identical(lookups, 0L)
+
+  # Beside an observed dataCombined entry, such a task is not named in the
+  # warning about data that could not be loaded.
+  .setSection(project, "dataCombined", withObservedEntries)
+  loadFails <- TRUE
+  results <- .runProjectValidation(project)
+  expect_identical(lookups, 1L)
+  expect_identical(
+    vapply(results$crossReferences$warnings, \(w) w$message, ""),
+    paste0(
+      "The observed data could not be loaded, so the observed data sets ",
+      "named by dataCombined entries were not checked; run ",
+      "loadObservedData(project) to see the error"
+    )
+  )
+  loadFails <- FALSE
 
   # Without a PI task, an observed dataCombined entry is the only reason to
   # look the names up.
