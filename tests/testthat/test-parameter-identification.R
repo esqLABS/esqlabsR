@@ -3728,6 +3728,42 @@ test_that("runPI(observedData = ) uses a listed data set instead of the project'
   )
 })
 
+test_that("runPI(observedData = ) uses a listed data set that two sources of the project provide", {
+  # Two sources provide "Digitized plasma", so loading it from the project would
+  # stop the run. The list provides it; only the Laskin data set of the other
+  # task is loaded from the project.
+  project <- .projectWithBrokenSources()
+  addPITask(
+    project,
+    id = "digitized_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      observedData = "Digitized plasma"
+    )),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  digitized <- digitizedPlasmaDataSet()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(
+    project,
+    observedData = list("Digitized plasma" = digitized)
+  ))
+
+  expect_identical(
+    lapply(builds(), \(b) b$observedData),
+    list(
+      aciclovirsimple = c("Digitized plasma", testObservedDataId),
+      digitized_fit = c("Digitized plasma", testObservedDataId)
+    )
+  )
+  expect_identical(
+    lapply(builds(), \(b) b$dataSets[["Digitized plasma"]]),
+    list(aciclovirsimple = digitized, digitized_fit = digitized)
+  )
+})
+
 test_that("runPI(observedData = ) runs a task fitted to listed and project data sets", {
   # One task fits the Laskin data set and "Cohort B plasma". The list holds a
   # corrected Laskin data set; "Cohort B plasma" comes from the project. The

@@ -702,3 +702,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 00:15: runPI() and createPlots() refuse an observedData or dataCombinedList list that uses a name more than once, and their help pages say each name may appear only once. (#1452)
 - 2026-12-12 00:18: createPlots() matches the names of its dataCombinedList like DataCombined ids written in a plot, so DC_Laskin names the DataCombined dc_laskin and two spellings of one id are refused as a name used twice; the help pages and the plotting article name the list by DataCombined id. (#1452)
 - 2026-12-12 00:29: createPlots() decides which DataCombined to build with a shorter check, since a plot draws from one DataCombined; what it builds and draws is unchanged. (#1452)
+- 2026-12-12 00:29: A test shows that runPI() given a data set in observedData uses it even when two sources of the project provide a data set of that name, and loads the other data sets from the project. (#1452)
