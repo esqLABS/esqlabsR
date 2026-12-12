@@ -128,7 +128,7 @@ print.ObservedDataSource <- function(x, ...) {
   switch(
     entry$type,
     "excel" = .loadObservedExcel(entry, dataFolder, call = call),
-    "pkml" = .loadObservedPkml(entry, dataFolder)
+    "pkml" = .loadObservedPkml(entry, dataFolder, call = call)
   )
 }
 
@@ -344,7 +344,7 @@ loadObservedData <- function(project, sources = NULL) {
     # Taken before the read, so a file that changes during the read fails the
     # next check instead of passing it with the names of its older content.
     checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
-    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath)
+    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath, call = .call)
     # What a source provides does not depend on the other sources, so its names
     # are kept even when they clash with another source's below.
     private$.observedDataNamesCache[[sectionIds[[i]]]] <-
@@ -1169,25 +1169,34 @@ removeObservedDataSource <- function(project, id) {
   invisible(TRUE)
 }
 
-.resolveDataPath <- function(file, dataFolder, fieldName = "file") {
+.resolveDataPath <- function(
+  file,
+  dataFolder,
+  fieldName = "file",
+  call = rlang::caller_env()
+) {
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataDataFolderNotDeclared(file))
+    cli::cli_abort(
+      messages$observedDataDataFolderNotDeclared(file),
+      call = call
+    )
   }
   # Reject a path that escapes the data folder before checking existence, so a
   # traversal attempt aborts clearly instead of as a misleading "not found".
-  filePath <- .resolveProjectPath(file, dataFolder, fieldName)
+  filePath <- .resolveProjectPath(file, dataFolder, fieldName, call = call)
   if (!file.exists(filePath)) {
-    cli::cli_abort(messages$observedDataFileNotFound(filePath))
+    cli::cli_abort(messages$observedDataFileNotFound(filePath), call = call)
   }
   filePath
 }
 
 .loadObservedExcel <- function(entry, dataFolder, call = rlang::caller_env()) {
-  filePath <- .resolveDataPath(entry$file, dataFolder, "file")
+  filePath <- .resolveDataPath(entry$file, dataFolder, "file", call = call)
   importerPath <- .resolveDataPath(
     entry$importerConfiguration,
     dataFolder,
-    "importerConfiguration"
+    "importerConfiguration",
+    call = call
   )
   importerConfig <- ospsuite::loadDataImporterConfiguration(
     configurationFilePath = importerPath
@@ -1222,8 +1231,8 @@ removeObservedDataSource <- function(project, id) {
   )
 }
 
-.loadObservedPkml <- function(entry, dataFolder) {
-  filePath <- .resolveDataPath(entry$file, dataFolder)
+.loadObservedPkml <- function(entry, dataFolder, call = rlang::caller_env()) {
+  filePath <- .resolveDataPath(entry$file, dataFolder, call = call)
   ds <- ospsuite::loadDataSetFromPKML(filePath = filePath)
   stats::setNames(list(ds), ds$name)
 }

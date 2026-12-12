@@ -30,6 +30,47 @@
       Error in `loadObservedData()`:
       ! Observed-data source 1 (type "excel") is missing required field importerConfiguration.
 
+# loadObservedData and getObservedDataNames error when a pkml source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
+
+# loadObservedData and getObservedDataNames error when an excel source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
+
+# loadObservedData and getObservedDataNames reject a file that escapes the data folder
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x file "../../../../etc/passwd" resolves outside the project folder.
+      i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      x file "../../../../etc/passwd" resolves outside the project folder.
+      i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
+
 # addObservedDataSource rejects an entry that is neither a DataSet nor a list with a type
 
     Code
@@ -72,7 +113,12 @@
     Code
       loadObservedData(project)
     Condition
-      Error in `.resolveDataPath()`:
+      Error in `loadObservedData()`:
+      ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
       ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
 
 # addObservedDataSource rejects an under-specified config entry, naming every gap at once
@@ -205,7 +251,7 @@
       getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
         "cohort_b_export"))
     Condition
-      Error in `.resolveDataPath()`:
+      Error in `getObservedDataNames()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # getObservedDataNames canonicalizes a source id as loadObservedData does
