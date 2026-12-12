@@ -74,12 +74,13 @@
     Code
       validateProject(project)
     Output
-      Validation report: 1 critical error, 0 warnings.
+      Validation report: 2 critical errors, 0 warnings.
       crossReferences
         x [Invalid Reference] DataCombined 'profile' references undefined observed data 'Laskin 1983.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
+        x [Invalid Reference] DataCombined 'profile' references undefined observed data 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
       11 sections OK.
 
-# an unreadable observed-data source leaves dataCombined data sets unchecked
+# a missing observed-data file leaves dataCombined data sets unchecked
 
     Code
       validateProject(project)
@@ -87,6 +88,16 @@
       Validation report: 0 critical errors, 1 warning.
       observedDataSources
         ! [File Not Found] Observed-data source 1 references non-existent file: Aciclovir_TimeValuesData.xlsx
+      11 sections OK.
+
+# an observed-data file that cannot be read leaves dataCombined data sets unchecked
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 0 critical errors, 1 warning.
+      crossReferences
+        ! [Unchecked Reference] Observed-data source 'aciclovir_timevaluesdata' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
       11 sections OK.
 
 # createPlots() stops at validation on an undefined observed data set

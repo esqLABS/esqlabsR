@@ -1531,10 +1531,14 @@ laskinDataSet <- paste0(
 )
 
 # Add to `project` a DataCombined `profile` pairing the simulated aciclovir PVB
-# profile with one observed entry per name in `dataSets`.
+# profile with one observed curve per name in `dataSets`.
 .addProfileDataCombined <- function(project, dataSets) {
-  observed <- lapply(dataSets, function(dataSet) {
-    list(label = dataSet, dataSet = dataSet, group = "Aciclovir PVB")
+  observed <- lapply(seq_along(dataSets), function(i) {
+    list(
+      label = paste("Observed", i),
+      dataSet = dataSets[[i]],
+      group = "Aciclovir PVB"
+    )
   })
   addDataCombined(
     project,
@@ -1551,8 +1555,16 @@ laskinDataSet <- paste0(
 
 test_that("validateProject() flags a dataCombined naming an undefined observed data set", {
   project <- exampleProject()
-  # The year is mistyped.
-  .addProfileDataCombined(project, sub("1982", "1983", laskinDataSet))
+  .addProfileDataCombined(
+    project,
+    c(
+      # The year is mistyped, in two curves: reported once.
+      sub("1982", "1983", laskinDataSet),
+      sub("1982", "1983", laskinDataSet),
+      # Data set names match exactly, as when the figure is built.
+      tolower(laskinDataSet)
+    )
+  )
 
   expect_snapshot(validateProject(project))
 })
@@ -1565,16 +1577,23 @@ test_that("a dataCombined observed data set resolves against saved and added dat
   )
   .addProfileDataCombined(
     project,
-    c(laskinDataSet, "Aciclovir plasma, study 2")
+    c(laskinDataSet, "Aciclovir plasma, study 2", "Aciclovir plasma, study 3")
   )
 
   results <- validateProject(project)
 
-  expect_false(isAnyCriticalErrors(results))
+  # Only the name no source provides is reported.
+  expect_identical(
+    vapply(results$crossReferences$critical_errors, \(e) e$message, ""),
+    paste0(
+      "DataCombined 'profile' references undefined observed data ",
+      "'Aciclovir plasma, study 3' (did you mean 'Aciclovir plasma, study 2'?)"
+    )
+  )
   expect_length(results$crossReferences$warnings, 0L)
 })
 
-test_that("an unreadable observed-data source leaves dataCombined data sets unchecked", {
+test_that("a missing observed-data file leaves dataCombined data sets unchecked", {
   project <- exampleProject()
   file.remove(
     file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
@@ -1585,21 +1604,38 @@ test_that("an unreadable observed-data source leaves dataCombined data sets unch
   expect_snapshot(validateProject(project))
 })
 
-test_that("observed data is looked up only when a dataCombined in scope names a data set", {
+test_that("an observed-data file that cannot be read leaves dataCombined data sets unchecked", {
+  project <- exampleProject()
+  writeLines(
+    "not a workbook",
+    file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  # The file is there, so only the cross-reference check says it was not read.
+  expect_snapshot(validateProject(project))
+})
+
+test_that("observed data is looked up only when a reference to it is in scope", {
   # `loadProject()` already keeps the data set names of an unchanged file, so
   # the lookup itself is counted rather than the file reads.
-  # Without a PI task, an observed dataCombined entry is the only reason to
-  # look the names up.
   project <- exampleProject()
-  removePITask(project, "aciclovirsimple")
   lookups <- 0L
   local_mocked_bindings(
     .observedDataNamesForCrossReference = function(project) {
       lookups <<- lookups + 1L
-      character(0)
+      list(names = character(0), unreadable = character(0))
     }
   )
 
+  # The PI task and the observed dataCombined entry share one lookup.
+  validateProject(project)
+  expect_identical(lookups, 1L)
+
+  # Without a PI task, an observed dataCombined entry is the only reason to
+  # look the names up.
+  removePITask(project, "aciclovirsimple")
+  lookups <- 0L
   # The sections a simulation is built from hold no dataCombined reference.
   .runProjectValidation(
     project,
