@@ -26,6 +26,16 @@
       Error in `createPlots()`:
       ! The following plots are not defined in the project: "ghost_plot"
 
+# createPlots(dataCombinedList = ) matches a name like a DataCombined id
+
+    Code
+      result <- createPlots(project, plots = "p_laskin", dataCombinedList = list(
+        DC_Laskin = laskin))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "DC_Laskin" -> "dc_laskin"
+
 # createPlots(stopIfNotFound = FALSE) skips what it cannot resolve in a DataCombined it builds
 
     Code
@@ -76,8 +86,11 @@
 ---
 
     Code
-      createPlots(project, dataCombinedList = list(dc_laskin = laskin, dc_laskin = laskin))
+      createPlots(project, dataCombinedList = list(DC_Laskin = laskin, dc_laskin = laskin))
     Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "DC_Laskin" -> "dc_laskin"
       Error in `createPlots()`:
       ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
       x Entry name "dc_laskin" is used more than once.

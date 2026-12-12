@@ -21,8 +21,8 @@
 #'   `plots` that is not defined in the project always stops with an error.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
-#'   DataCombined, named by its id. An empty list when none of `dataCombined`,
-#'   `plotGrids` and `plots` is given.
+#'   DataCombined, named by DataCombined id. An empty list when none of
+#'   `dataCombined`, `plotGrids` and `plots` is given.
 #'
 #' @export
 createDataCombined <- function(
