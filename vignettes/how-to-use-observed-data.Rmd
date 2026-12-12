@@ -188,11 +188,11 @@ For mean values, the workbook can say how many subjects they come from and how m
 | `Subject count` | The number of subjects behind the values, a positive whole number such as `12`. | `dataSet$subjectCount`, a whole number. |
 | `Females [%]` | The share of female subjects, from 0 to 100. | `dataSet$metaData[["Females [%]"]]`, as text such as `"50"`. |
 
-Leave both cells empty for the data of one individual: the data set then has no subject count (`dataSet$subjectCount` is `NULL`) and no `Females [%]` entry. The placeholder sheet `<Study Id 1>` of the example workbook shows filled cells.
+Leave both cells empty for the data of one individual: the data set then has no subject count (`dataSet$subjectCount` is `NULL`) and no `Females [%]` entry. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
 
-Write one value per data set, the same in every row. Like the other metadata columns, the two columns decide which rows form one data set: rows with another value, or empty cells next to filled ones, are loaded as a separate data set, with the same name and `_1` appended (`_2` for a third, and so on).
+Write one value per data set, the same in every row, or leave the column empty in every row of the data set. When the rows of one data set hold different values, an empty cell next to filled ones included, the loading stops with an error that names the data set and its sheet.
 
-A `Subject count` that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error that names the source. `esqlabsR` does not check the `Females [%]` values.
+A `Subject count` that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error that names the source, the value, and its sheet. `esqlabsR` does not check the `Females [%]` values.
 
 The columns are read only when the importer configuration lists them, as the configuration of the example project does. Every sheet it loads then needs both columns, even when their cells are empty. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs these lines in the configuration, the first next to the other `MetaDataFormatParameter` lines and the second next to the `GroupByDataFormatParameter` line:
 

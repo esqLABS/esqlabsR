@@ -338,6 +338,14 @@ print.ObservedDataSource <- function(x, ...) {
 #'   See `vignette("how-to-use-observed-data")` for the line to add to an
 #'   importer configuration that does not list the column.
 #'
+#' @section Number of subjects and share of females:
+#'   A `Subject count` column in the workbook of an `excel` source fills
+#'   `DataSet$subjectCount`, and a `Females [%]` column is kept as
+#'   `dataSet$metaData[["Females [%]"]]`, when the importer configuration
+#'   lists them, as the one created by `initProject(type = "example")` does.
+#'   Each data set takes the same value in every row, or none. See
+#'   `vignette("how-to-use-observed-data")`.
+#'
 #' @examples
 #' \dontrun{
 #' project <- loadProject("path/to/Project.json")
