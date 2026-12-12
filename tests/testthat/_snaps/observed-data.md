@@ -790,3 +790,12 @@
       * "2.5" on sheet "B"
       i Write the number of subjects of a data set, such as "12", or leave the cell empty for the data of one individual.
 
+# a cell the importer cannot read stops the loading even when no invalid Subject count is found
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Could not read the values of observed-data source "data" from 'data.xlsx'.
+      i A cell holds a value that its column does not accept, such as a Subject count that is not a positive whole number.
+

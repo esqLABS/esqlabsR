@@ -3060,3 +3060,10 @@ test_that("a Subject count that is not a positive whole number stops the loading
   )
   expect_snapshot(loadObservedData(project), error = TRUE)
 })
+
+test_that("a cell the importer cannot read stops the loading even when no invalid Subject count is found", {
+  # A whole number too large for the importer to store as a count: it passes
+  # the check for invalid counts, so the message cannot name a cell.
+  project <- subjectCountProject(list(A = 3000000000))
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
