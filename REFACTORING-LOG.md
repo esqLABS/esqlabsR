@@ -704,3 +704,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 00:29: createPlots() decides which DataCombined to build with a shorter check, since a plot draws from one DataCombined; what it builds and draws is unchanged. (#1452)
 - 2026-12-12 00:29: A test shows that runPI() given a data set in observedData uses it even when two sources of the project provide a data set of that name, and loads the other data sets from the project. (#1452)
 - 2026-12-12 00:50: The createPlots() NEWS bullet says the dataCombinedList names are matched like DataCombined ids and that a name used twice is refused; the plotting article says a warning shows the id a name was matched to. (#1452)
+- 2026-12-12 01:38: runPI() and createPlots() refuse an empty vector given as an entry of observedData or dataCombinedList, which was taken for a DataSet or DataCombined, and name its class in the error. (#1452)

@@ -3867,5 +3867,17 @@ test_that("runPI(observedData = ) aborts on a value that is not a named list of 
       )
     )
   )
+  # Empty vectors are not data sets; the data set beside them is accepted.
+  expect_snapshot(
+    error = TRUE,
+    runPI(
+      project,
+      observedData = list(
+        "Cohort A plasma" = cohortB,
+        "Cohort B plasma" = numeric(0),
+        "Cohort C plasma" = character(0)
+      )
+    )
+  )
   expect_identical(reads(), character(0))
 })

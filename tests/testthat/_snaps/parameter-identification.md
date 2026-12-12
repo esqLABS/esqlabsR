@@ -480,3 +480,14 @@
       x Entries "Cohort C plasma" and "Cohort D plasma" are <data.frame> objects, not <DataSet> objects.
       i Pass the list `loadObservedData()` returns as it is, not inside another list.
 
+---
+
+    Code
+      runPI(project, observedData = list(`Cohort A plasma` = cohortB,
+        `Cohort B plasma` = numeric(0), `Cohort C plasma` = character(0)))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry "Cohort B plasma" is a <numeric>, not a <DataSet>.
+      x Entry "Cohort C plasma" is a <character>, not a <DataSet>.
+

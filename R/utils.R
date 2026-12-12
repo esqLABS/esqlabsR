@@ -176,11 +176,9 @@ compareWithNA <- function(v1, v2) {
       call = call
     )
   }
-  isClass <- vapply(
-    value,
-    \(entry) !is.list(entry) && ospsuite.utils::isOfType(entry, className),
-    logical(1)
-  )
+  # Not `ospsuite.utils::isOfType(entry, className)`, which accepts an empty
+  # vector of any type and a list of `className` objects.
+  isClass <- vapply(value, \(entry) inherits(entry, className), logical(1))
   if (!all(isClass)) {
     cli::cli_abort(
       messages$notNamedListOf(
