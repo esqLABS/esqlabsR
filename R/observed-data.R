@@ -493,8 +493,6 @@ getObservedDataNames <- function(project, sources = NULL) {
   entry,
   call = rlang::caller_env()
 ) {
-  # The loaders attribute their errors to the frame that calls them.
-  rlang::local_error_call(call)
   dataFolder <- self$paths$dataFolder
   stagedPath <- .pendingObservedDataPath(id, private$.pendingObservedData)
   checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
@@ -1169,6 +1167,9 @@ removeObservedDataSource <- function(project, id) {
   invisible(TRUE)
 }
 
+# Every abort here is attributed to `call`. The loaders pass the frame of the
+# function the user called (`loadObservedData()`, `getObservedDataNames()`), so
+# an error never names this helper.
 .resolveDataPath <- function(
   file,
   dataFolder,
@@ -1334,7 +1335,12 @@ removeObservedDataSource <- function(project, id) {
     dir.create(dataFolder, recursive = TRUE, showWarnings = FALSE)
   }
   for (i in seq_along(pendingIds)) {
-    targetFile <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    targetFile <- .resolveProjectPath(
+      fileNames[[i]],
+      dataFolder,
+      "file",
+      call = call
+    )
     .assertStagedCopyExists(
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]

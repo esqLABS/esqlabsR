@@ -656,3 +656,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-10 15:16: Removed tests of getObservedDataNames() that repeated others, now that a DataSet is a pending pkml source, and brought the titles and comments of two observed-data tests up to date. (#1440)
 - 2026-12-10 15:42: getObservedDataNames() and the DataSet name check of addObservedDataSource() read a data file again once it changed, was replaced or was deleted, so getObservedDataNames() always lists the names loadObservedData() returns. (#1440)
 - 2026-12-12 11:43: An observed-data load that fails on a missing, undeclared or escaping file now names loadObservedData() or getObservedDataNames() as the failing call. (#1412)
+- 2026-12-12 12:45: Fixed a test mock that no longer matched the PKML loader, tested a missing importer configuration, and made saveProject() name itself for a data path outside the data folder. (#1412)

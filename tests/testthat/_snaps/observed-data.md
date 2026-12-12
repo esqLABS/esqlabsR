@@ -56,6 +56,14 @@
       Error in `getObservedDataNames()`:
       ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
 
+# loadObservedData errors when the importer configuration of an excel source is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/esqlabs_dataImporter_configuration.xml'.
+
 # loadObservedData and getObservedDataNames reject a file that escapes the data folder
 
     Code

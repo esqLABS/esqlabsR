@@ -264,6 +264,23 @@ test_that("loadObservedData and getObservedDataNames error when an excel source 
   )
 })
 
+test_that("loadObservedData errors when the importer configuration of an excel source is missing", {
+  project <- testProject()
+  unlink(
+    file.path(
+      project$paths$dataFolder,
+      "esqlabs_dataImporter_configuration.xml"
+    )
+  )
+
+  # The message names the file under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
 test_that("loadObservedData and getObservedDataNames reject a file that escapes the data folder", {
   # A malicious project points `file` outside its own folder. The traversal is
   # rejected before the not-found check, so the error names the escape rather
@@ -2154,7 +2171,7 @@ test_that("a removal reads no source when no dataCombined or PI task names a dat
   )
   reads <- 0L
   local_mocked_bindings(
-    .loadObservedPkml = function(entry, dataFolder) {
+    .loadObservedPkml = function(entry, dataFolder, ...) {
       reads <<- reads + 1L
       list()
     }
