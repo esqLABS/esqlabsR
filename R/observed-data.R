@@ -1245,30 +1245,38 @@ removeObservedDataSource <- function(project, id) {
       call = call
     )
   }
-  loadSheets <- function() {
+  dataSets <- tryCatch(
     ospsuite::loadDataSetsFromExcel(
       xlsFilePath = filePath,
       importerConfigurationOrPath = importerConfig,
       sheets = sheets
-    )
-  }
-  if (length(sheets) > 0L) {
-    dataSets <- loadSheets()
-  } else {
-    # Loading every sheet fails as a whole when one sheet does not fit the
-    # importer configuration, and the ospsuite error names neither the source
-    # nor the way out. Keep it as the cause: it names the sheet.
-    dataSets <- tryCatch(
-      loadSheets(),
-      error = function(e) {
+    ),
+    error = function(e) {
+      # ospsuite reports a cell it cannot read, such as a `Subject count` that
+      # is not a positive whole number, with an exception that names neither
+      # the source nor the cell. It says nothing more, so it is not kept as the
+      # cause.
+      if (
+        grepl("ImporterParsingException", conditionMessage(e), fixed = TRUE)
+      ) {
+        cli::cli_abort(
+          messages$observedDataExcelValuesNotRead(entry$id, entry$file),
+          call = call
+        )
+      }
+      # Loading every sheet fails as a whole when one sheet does not fit the
+      # importer configuration, and the ospsuite error names neither the source
+      # nor the way out. Keep it as the cause: it names the sheet.
+      if (length(sheets) == 0L) {
         cli::cli_abort(
           messages$observedDataExcelAllSheetsNotLoaded(entry$id, entry$file),
           parent = e,
           call = call
         )
       }
-    )
-  }
+      stop(e)
+    }
+  )
   if (readsErrorType) {
     .applyErrorTypes(
       dataSets,

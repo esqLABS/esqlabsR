@@ -664,3 +664,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 13:31: The loadObservedData() help and the observed-data guide say that, when a source lists no sheets, a sheet without the Error type column is reported as a sheet that does not fit the importer configuration. (#757)
 - 2026-12-12 13:34: esqlabsR requires ospsuite 13.0.1.9018, the first version that reads the number of subjects of observed data from Excel. (#1354)
 - 2026-12-12 13:34: The observed-data template workbook has Subject count and Females [%] columns, filled on the placeholder sheet, and the standard importer configuration reads them, so loaded data sets get a subject count and a share of females while their names and values stay the same. (#1354)
+- 2026-12-12 13:36: A Subject count that is not a positive whole number stops loadObservedData() with an error that names the source, also when every sheet is loaded, instead of the raw importer error. (#1354)

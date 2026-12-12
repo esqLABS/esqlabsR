@@ -2231,6 +2231,13 @@ messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
   )
 }
 
+messages$observedDataExcelValuesNotRead <- function(id, file) {
+  cliBullets(
+    "Could not read the values of observed-data source {.val {id}} from {.file {file}}.",
+    "i" = "A cell holds a value that its column does not accept, such as a {.field Subject count} that is not a positive whole number."
+  )
+}
+
 messages$observedDataEntryNotDataSetOrList <- function() {
   ospsuite.utils::cliFormat(
     "An observed-data source must be a {.cls DataSet} or a configuration list"

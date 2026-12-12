@@ -738,3 +738,21 @@
       i A geometric standard deviation is a factor without a unit, and a change of unit inside a data set would rescale some of the factors.
       i Use one unit in every row of a "GSD" data set.
 
+# a Subject count that is not a positive whole number stops the loading
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Could not read the values of observed-data source "data" from 'data.xlsx'.
+      i A cell holds a value that its column does not accept, such as a Subject count that is not a positive whole number.
+
+---
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Could not read the values of observed-data source "data" from 'data.xlsx'.
+      i A cell holds a value that its column does not accept, such as a Subject count that is not a positive whole number.
+

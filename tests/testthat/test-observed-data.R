@@ -3073,3 +3073,23 @@ test_that("rows of one data set with different Subject count or Females [%] beco
     )
   )
 })
+
+test_that("a Subject count that is not a positive whole number stops the loading", {
+  project <- subjectCountProject(list(A = 0))
+  expect_snapshot(loadObservedData(project), error = TRUE)
+
+  # The same error when every sheet is loaded, instead of the one for a sheet
+  # that does not fit the importer configuration.
+  project <- subjectCountProject(list(A = 12, B = 2.5))
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "data.xlsx",
+      importerConfiguration = "importer.xml"
+    ),
+    id = "data",
+    overwrite = TRUE
+  )
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
