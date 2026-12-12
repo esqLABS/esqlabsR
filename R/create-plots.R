@@ -39,7 +39,10 @@
 #'   objects. If `NULL`, the function builds them via [createDataCombined()].
 #' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or
 #'   simulated/observed entry cannot be resolved, or when a requested
-#'   `plotGrids` / `plots` id is not defined in the project.
+#'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
+#'   requested `plotGrids` / `plots` id that is not defined is skipped. This
+#'   differs from [createDataCombined()], which always stops on such an id
+#'   because it returns exactly the DataCombined asked for.
 #' @param validate Logical. If `TRUE` (default), runs the relevant
 #'   section validators via [validateProject()] before building the
 #'   plots and aborts with a formatted summary on critical errors. Set
@@ -72,7 +75,7 @@ createPlots <- function(
         "plots",
         "dataCombined",
         "scenarios",
-        "observedData",
+        "observedDataSources",
         "crossReferences"
       ),
       opName = "createPlots"
@@ -109,10 +112,7 @@ createPlots <- function(
   selectedGrids <- allPlotGrids[intersect(names(allPlotGrids), plotGrids)]
   selectedPlotIds <- intersect(plots, names(allPlotConfig))
 
-  gridReferencedPlotIds <- unique(unlist(lapply(
-    selectedGrids,
-    function(g) .splitPlotIDs(g$plots)
-  )))
+  gridReferencedPlotIds <- .plotIdsOfGrids(selectedGrids)
   neededPlotIds <- union(gridReferencedPlotIds, selectedPlotIds)
   plotConfig <- allPlotConfig[intersect(names(allPlotConfig), neededPlotIds)]
 
@@ -122,15 +122,13 @@ createPlots <- function(
 
   # Build DataCombined for the configs referenced by both selectors: the
   # requested grids and the explicitly requested standalone plots.
+  # `selectedGrids` and `selectedPlotIds` hold only defined ids, so with
+  # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here.
   if (is.null(dataCombinedList)) {
-    standaloneDataCombinedNames <- unique(unlist(lapply(
-      plotConfig[selectedPlotIds],
-      function(p) p$dataCombined
-    )))
     dataCombinedList <- createDataCombined(
       project,
-      dataCombined = standaloneDataCombinedNames,
-      plotGrids = plotGrids,
+      plotGrids = if (length(selectedGrids) > 0) names(selectedGrids),
+      plots = selectedPlotIds,
       scenarioResults = scenarioResults,
       stopIfNotFound = stopIfNotFound
     )
@@ -457,10 +455,7 @@ createPlots <- function(
     msg <- messages$plotGridsNamesMustBeUnique(duplicatedGridIds)
     cli::cli_abort("{msg}")
   }
-  referencedPlotIds <- unique(unlist(lapply(
-    plotGrids,
-    function(g) .splitPlotIDs(g$plots)
-  )))
+  referencedPlotIds <- .plotIdsOfGrids(plotGrids)
   missingPlots <- setdiff(referencedPlotIds, plotIDs)
   if (length(missingPlots) != 0) {
     msg <- messages$invalidPlotID(missingPlots)

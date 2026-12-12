@@ -1,10 +1,10 @@
-pkmlFixture <- test_path(
-  "data",
-  "TestProject",
-  "Models",
-  "Simulations",
+# The test model in a folder of its own, outside any project. A copy, because
+# several tests point a project's `simulationsFolder` at its folder.
+pkmlFixture <- file.path(
+  withr::local_tempdir(.local_envir = testthat::teardown_env()),
   "Aciclovir.pkml"
 )
+file.copy(testModelPath(), pkmlFixture)
 
 # createScenariosFromPKML: input handling ----
 
@@ -584,6 +584,7 @@ test_that("NULL simulationsFolder falls back to the absolute pkml path with a wa
   project <- .fakeProject()
   expect_null(project$paths$simulationsFolder)
   expect_snapshot(
+    transform = .redactTmpDir,
     suppressMessages(createScenariosFromPKML(
       pkmlFixture,
       project = project,
@@ -708,7 +709,7 @@ test_that("a failing addScenario rolls back the on-disk scenario tree", {
 
 # createScenariosFromPKML: end-to-end round trips ----
 
-test_that("end-to-end: seed from PKML, snapshot, loadProject round-trips", {
+test_that("end-to-end: seed from PKML, write, loadProject round-trips", {
   project <- testProject()
   suppressMessages(createScenariosFromPKML(
     pkmlInProject(project),
@@ -716,8 +717,7 @@ test_that("end-to-end: seed from PKML, snapshot, loadProject round-trips", {
     scenarios = "seeded"
   ))
 
-  path <- snapshotProject(project, dir = withr::local_tempdir())
-  reloaded <- loadProject(path)
+  reloaded <- .reloadThroughInlineFile(project)
 
   expect_equal(
     reloaded$definitions$scenarios[["seeded"]],
@@ -729,7 +729,7 @@ test_that("end-to-end: seed from PKML, snapshot, loadProject round-trips", {
   )
 })
 
-test_that("end-to-end: steadyState = TRUE round-trips through snapshot and load", {
+test_that("end-to-end: steadyState = TRUE round-trips through write and load", {
   project <- testProject()
   suppressMessages(createScenariosFromPKML(
     pkmlInProject(project),
@@ -740,8 +740,7 @@ test_that("end-to-end: steadyState = TRUE round-trips through snapshot and load"
     steadyStateTimeUnit = "h"
   ))
 
-  path <- snapshotProject(project, dir = withr::local_tempdir())
-  reloaded <- loadProject(path)
+  reloaded <- .reloadThroughInlineFile(project)
 
   expect_equal(
     reloaded$definitions$scenarios[["ss"]],

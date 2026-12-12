@@ -185,6 +185,20 @@ test_that("createPlots silently drops unknown plotGrids when not stopIfNotFound"
   expect_identical(result, list())
 })
 
+test_that("createPlots builds the known grid next to an unknown one when not stopIfNotFound", {
+  project <- exampleProject()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+
+  result <- suppressWarnings(createPlots(
+    project,
+    plotGrids = c("individual_diagnostics", "DoesNotExist"),
+    scenarioResults = simulated,
+    validate = FALSE,
+    stopIfNotFound = FALSE
+  ))
+  expect_named(result, "individual_diagnostics")
+})
+
 test_that("createPlots builds every plot type end to end", {
   project <- testProject()
   path <- project$definitions$outputPaths$aciclovir_pvb

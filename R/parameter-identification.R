@@ -982,12 +982,13 @@ print.PITask <- function(x, ...) {
         m$yFactor == 1
       ))
       if (hasNonDefaultTransform) {
+        # Each value is named by the data set it applies to.
+        named <- \(value) stats::setNames(value, m$observedDataId)
         runtime$setDataTransformations(
-          labels = m$observedDataId,
-          xOffsets = m$xOffset,
-          yOffsets = m$yOffset,
-          xFactors = m$xFactor,
-          yFactors = m$yFactor
+          xOffsets = named(m$xOffset),
+          yOffsets = named(m$yOffset),
+          xFactors = named(m$xFactor),
+          yFactors = named(m$yFactor)
         )
       }
       if (!is.null(m$weight)) {
@@ -1190,7 +1191,7 @@ runPI <- function(
       "parameterIdentification",
       "scenarios",
       "outputPaths",
-      "observedData",
+      "observedDataSources",
       "crossReferences"
     ),
     opName = "runPI"

@@ -316,7 +316,12 @@ extendPopulationByUserDefinedParams <- function(
   ospsuite.utils::validateIsNumeric(c(meanValues, sdValues))
   distributions <- distributions %||%
     rep(Distributions$Normal, length(parameterPaths))
-  ospsuite.utils::validateIsSameLength(parameterPaths, meanValues, sdValues, distributions)
+  ospsuite.utils::validateIsSameLength(
+    parameterPaths,
+    meanValues,
+    sdValues,
+    distributions
+  )
 
   # Iterate through all parameters and sample a parameter values vector
   for (i in seq_along(parameterPaths)) {
@@ -645,10 +650,6 @@ addPopulation <- function(
   populations[[id]] <- sentinel
   private$.setSection("populations", populations)
   private$.programmaticPopulations[[id]] <- population
-  cli::cli_inform(messages$populationProgrammaticAdded(
-    id,
-    hasPopulationsFolder = !is.null(self$paths$populationsFolder)
-  ))
   invisible(self)
 }
 
@@ -964,11 +965,19 @@ setPopulation <- function(project, id, ...) {
 # Returns the character vector of persisted ids; the caller drops these from the
 # runtime store only after the whole save commits, so an abort partway through
 # the tree write leaves the injected population recoverable (worst case is an
-# orphan CSV file, never lost data). Mirrors `.persistProgrammaticObservedData`.
+# orphan CSV file, never lost data).
+#
+# Its own errors are attributed to `call`, so a save that aborts here reads as
+# `Error in saveProject()`.
 #
 # @keywords internal
 # @noRd
-.persistProgrammaticPopulations <- function(self, private) {
+.persistProgrammaticPopulations <- function(
+  self,
+  private,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
   populations <- private$.getSection("populations")
   toPersist <- names(which(vapply(
     populations,

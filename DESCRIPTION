@@ -32,7 +32,7 @@ Imports:
     jsonlite,
     lifecycle,
     methods,
-    ospsuite.parameteridentification,
+    ospsuite.parameteridentification (>= 2.3.0.9010),
     ospsuite.plots (>= 1.3.0),
     parallel,
     patchwork,
@@ -76,4 +76,4 @@ Remotes:
     ospsuite.parameteridentification=Open-Systems-Pharmacology/OSPSuite.ParameterIdentification,
     ospsuite.plots=Open-Systems-Pharmacology/OSPSuite.Plots,
     ospsuite.utils=Open-Systems-Pharmacology/OSPSuite.RUtils
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

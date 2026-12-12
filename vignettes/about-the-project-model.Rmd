@@ -31,7 +31,7 @@ The practical consequences are what make this worth the indirection:
 
 - **An analysis becomes reviewable.** A colleague can read what a scenario does without reading the code that runs it.
 - **An analysis becomes comparable.** Two scenarios that differ only in dose differ in one field, visibly.
-- **An analysis becomes portable.** The definitions travel as a directory, or as a single snapshot file, and behave the same on another machine. The files they point at (models, observed data, population CSVs) are not carried along and have to be provided or resolved separately.
+- **An analysis becomes portable.** The project folder travels as a whole, with its definitions, models, observed data, and population CSVs, and behaves the same on another machine. Only a folder the project reaches through an environment variable such as `${SHARED_DATA}` lies outside it and has to be provided separately.
 
 The cost is that you write definitions instead of statements, and that a mistake in a definition is caught by validation rather than by an R error at the line that made it. The rest of this article is largely about how the package tries to make that trade favourable.
 
@@ -70,8 +70,6 @@ Every definition is referenced by its **id**, and because that id doubles as the
 The alternative is to keep the id exactly as typed and escape it only when writing the file. That fails in a specific and unpleasant way: it produces two spellings of the same thing, one for references and one for filenames, and the mapping between them has to be maintained everywhere. Worse, it makes a project's behaviour depend on the filesystem. `MyScenario.json` and `myscenario.json` are the same file on a typical macOS or Windows machine and two different files on Linux, so a project written with mixed-case ids can load on one machine and fail on another.
 
 Canonicalizing on entry avoids both. Because the same transformation is applied to references, a reference typed the way the definition was typed still resolves to it, so you do not have to remember the sanitized form. It is also why every example id in these articles is lowercase (`aciclovir_iv`, `adult_male`, `european_adults`): that is simply what ids look like after canonicalization.
-
-Observed-data sources are the one deliberate exception, and `vignette("about-the-plotting-model")` explains why.
 
 ## Why references are checked at two different moments
 

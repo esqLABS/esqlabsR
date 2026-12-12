@@ -20,12 +20,41 @@
 #                         spelling of each. Reached via
 #                         localLegacyExcelProject().
 #
+# None of the three project fixtures holds its model: they all run the example
+# project's `Aciclovir.pkml` (testModelPath()), which each helper above copies
+# into the throwaway copy it makes. A test that reads a fixture in place
+# therefore sees no model.
+#
 # For a writable, throwaway project use with_temp_project(), which calls
 # initProject(type = "example", createExcel = TRUE) in a temp dir.
 
 #' Get path to a file in `tests/testthat/data/`.
 getTestDataFilePath <- function(fileName = "") {
   testthat::test_path("data", fileName)
+}
+
+#' Path to the Aciclovir model the project fixtures run: the example project's.
+#'
+#' It resolves into `inst/` under `devtools::test()` and into the installed
+#' package under `R CMD check`. Never write to it; copy it first.
+testModelPath <- function() {
+  file.path(
+    dirname(exampleProjectPath()),
+    "Models",
+    "Simulations",
+    "Aciclovir.pkml"
+  )
+}
+
+#' Copy the test model into a copied fixture's `Models/Simulations/` folder and
+#' return the project directory.
+.addTestModel <- function(projectDir) {
+  copied <- file.copy(
+    testModelPath(),
+    file.path(projectDir, "Models", "Simulations", "Aciclovir.pkml")
+  )
+  stopifnot(copied)
+  projectDir
 }
 
 #' Load the canonical test `Project` from a throwaway copy.
@@ -37,6 +66,22 @@ getTestDataFilePath <- function(fileName = "") {
 #' the calling test finishes.
 testProject <- function(envir = parent.frame()) {
   loadProject(file.path(.copyTestProjectDir(envir), "Project.json"))
+}
+
+#' An empty project in a temporary folder.
+#'
+#' Its `Project.json` holds only the schema version, so the project has no
+#' definitions, no working folders and no Excel files. The folder is removed
+#' when the calling test ends.
+localEmptyProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  projectFile <- file.path(projectDir, "Project.json")
+  jsonlite::write_json(
+    list(schemaVersion = "2.0"),
+    projectFile,
+    auto_unbox = TRUE
+  )
+  Project$new(projectFile)
 }
 
 #' Pin the print and precision options a numeric snapshot depends on.
@@ -124,8 +169,8 @@ testPITask <- function(...) {
 }
 
 # The Aciclovir PKML fixture that lives INSIDE a copied test project (under its
-# own `simulationsFolder`). Use this, rather than the source-tree `pkmlFixture`,
-# when a test builds an on-disk `testProject()` and calls
+# own `simulationsFolder`). Use this, rather than `pkmlFixture` (a copy outside
+# any project), when a test builds an on-disk `testProject()` and calls
 # `createScenariosFromPKML()`, so the stored `modelFile` stays inside the
 # project and does not trip the out-of-folder warning.
 pkmlInProject <- function(project) {
@@ -147,8 +192,9 @@ local_projectPath <- function(envir = parent.frame()) {
   )
 }
 
-#' Copy the canonical TestProject fixture to a throwaway directory and
-#' return that directory. Cleaned up when the calling test finishes.
+#' Copy the canonical TestProject fixture, with the test model, to a throwaway
+#' directory and return that directory. Cleaned up when the calling test
+#' finishes.
 .copyTestProjectDir <- function(envir = parent.frame()) {
   src <- testthat::test_path("data", "TestProject")
   dest <- withr::local_tempdir("TestProject_", .local_envir = envir)
@@ -157,7 +203,7 @@ local_projectPath <- function(envir = parent.frame()) {
     dest,
     recursive = TRUE
   )
-  dest
+  .addTestModel(dest)
 }
 
 #' Load the bundled example `Project` from a throwaway copy.
@@ -171,6 +217,33 @@ exampleProject <- function(envir = parent.frame()) {
   dest <- withr::local_tempdir("Example_", .local_envir = envir)
   file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
   loadProject(file.path(dest, "Project.json"))
+}
+
+#' Write `project` as a tree project (`Project.json` plus `definitions/`) into
+#' a fresh temporary folder and load it back from there.
+#'
+#' The in-memory state is written, unsaved edits included, and the folder the
+#' project was loaded from is left alone, so a test can check that every
+#' section survives the definition-file writer and parser without touching the
+#' source. The folder is removed when the calling test finishes.
+.reloadThroughTree <- function(project, envir = parent.frame()) {
+  dir <- withr::local_tempdir("Reloaded_", .local_envir = envir)
+  loadProject(.writeProjectTree(project, dir))
+}
+
+#' Write `project` as one inline project file (every section in `Project.json`,
+#' no `definitions/` tree) into a fresh temporary folder and load it back.
+#'
+#' The single-file counterpart of [.reloadThroughTree()]: the in-memory state is
+#' written, unsaved edits included, and the source folder is left alone. The
+#' folder is removed when the calling test finishes.
+.reloadThroughInlineFile <- function(project, envir = parent.frame()) {
+  path <- file.path(
+    withr::local_tempdir("Inline_", .local_envir = envir),
+    "Project.json"
+  )
+  .saveProjectJson(project, path)
+  loadProject(path)
 }
 
 #' One row of an Excel `Scenarios` sheet, with every required column present.
@@ -202,15 +275,63 @@ scenarioSheetRow <- function(...) {
   data.frame(row, stringsAsFactors = FALSE)
 }
 
-#' A writable copy of the `TestProjectExcel` fixture, returning its directory.
+#' A writable copy of the `TestProjectExcel` fixture, with the test model,
+#' returning its directory.
 #'
 #' The Excel-bridge tests import, export and re-import in place, so they need a
 #' throwaway copy rather than the version-controlled fixture. The copy is
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
   workDir <- withr::local_tempdir(.local_envir = envir)
-  file.copy(dirname(testProjectExcelPath()), workDir, recursive = TRUE)
-  file.path(workDir, "TestProjectExcel")
+  file.copy(
+    testthat::test_path("data", "TestProjectExcel"),
+    workDir,
+    recursive = TRUE
+  )
+  .addTestModel(file.path(workDir, "TestProjectExcel"))
+}
+
+#' A writable copy of `TestProjectExcel` whose data folder is the project folder.
+#'
+#' The data workbook and its importer configuration sit beside
+#' `ProjectConfiguration.xlsx` instead of in `Data/`, and the workbook says
+#' `dataFolder = "."`. Returns the project directory.
+localExcelProjectWithRootData <- function(envir = parent.frame()) {
+  projectDir <- localExcelProjectDir(envir = envir)
+  dataDir <- file.path(projectDir, "Data")
+  file.rename(
+    list.files(dataDir, full.names = TRUE),
+    file.path(projectDir, list.files(dataDir))
+  )
+  unlink(dataDir, recursive = TRUE)
+
+  configPath <- file.path(projectDir, "ProjectConfiguration.xlsx")
+  config <- readExcel(configPath)
+  config$Value[config$Property == "dataFolder"] <- "."
+  .writeExcel(config, configPath)
+  projectDir
+}
+
+#' The lines of an import summary about assets that were not copied.
+#'
+#' Evaluates `expr` (an `importProjectFromExcel()` call), muffling its messages
+#' and warnings, and returns those that report a folder or file as not copied,
+#' a warning prefixed with `Warning:`. Snapshotting only these
+#' lines keeps a change in the fixture's definition counts out of the snapshot.
+importAssetLines <- function(expr) {
+  shown <- character()
+  withCallingHandlers(
+    expr,
+    message = function(cnd) {
+      shown <<- c(shown, conditionMessage(cnd))
+      invokeRestart("muffleMessage")
+    },
+    warning = function(cnd) {
+      shown <<- c(shown, paste("Warning:", conditionMessage(cnd)))
+      invokeRestart("muffleWarning")
+    }
+  )
+  trimws(grep("not copied", shown, value = TRUE, fixed = TRUE))
 }
 
 #' Export a project to Excel and read it back, returning the re-imported one.
@@ -268,14 +389,15 @@ excelProjectProperties <- function(workbookPath) {
   )
 }
 
-#' Path to the legacy Excel `ProjectConfiguration.xlsx` fixture, used by
-#' Excel-bridge round-trip tests.
-testProjectExcelPath <- function() {
-  testthat::test_path(
-    "data",
-    "TestProjectExcel",
-    "ProjectConfiguration.xlsx"
-  )
+#' Path to the `ProjectConfiguration.xlsx` of a throwaway copy of the
+#' `TestProjectExcel` fixture, used by Excel-bridge round-trip tests.
+#'
+#' A copy rather than the fixture itself, because `importProjectFromExcel()`
+#' copies the project's folders, the model among them, into its `outputDir`, and
+#' the fixture holds no model. The copy is removed when the calling test
+#' finishes.
+testProjectExcelPath <- function(envir = parent.frame()) {
+  file.path(localExcelProjectDir(envir), "ProjectConfiguration.xlsx")
 }
 
 # Legacy Excel fixture (issue #1213) ----
@@ -292,10 +414,9 @@ testProjectExcelPath <- function() {
 
 #' Copy the legacy Excel fixture to a throwaway directory and return it.
 #'
-#' The committed fixture holds no `.pkml`: the 7 MB public Aciclovir model the
-#' sibling `TestProjectExcel/` fixture already carries is copied into the throwaway
-#' project's `Models/Simulations/` here, so the copy is a complete, runnable
-#' project without a second copy of that binary in the repository.
+#' Like the other project fixtures, the committed fixture holds no `.pkml`: the
+#' test model is copied into the throwaway project's `Models/Simulations/`, so
+#' the copy is a complete, runnable project.
 #'
 #' The copy is removed when the calling test finishes. Mutate one workbook of it
 #' with [editWorkbookSheets()] to derive a per-defect variant.
@@ -303,17 +424,7 @@ localLegacyExcelProject <- function(envir = parent.frame()) {
   src <- testthat::test_path("data", "TestProjectExcelLegacy")
   dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
   file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
-  file.copy(
-    testthat::test_path(
-      "data",
-      "TestProjectExcel",
-      "Models",
-      "Simulations",
-      "Aciclovir.pkml"
-    ),
-    file.path(dest, "Models", "Simulations", "Aciclovir.pkml")
-  )
-  dest
+  .addTestModel(dest)
 }
 
 #' Path to the legacy fixture's entry workbook inside a copied project.
@@ -396,10 +507,9 @@ importLegacyExcelProject <- function(
 
 #' Redact a whole quoted absolute path that lives under the session temp
 #' directory, so an `expect_snapshot()` of a message naming a per-run temp path
-#' (a snapshot file, a target directory) is stable across runs. Both the temp
+#' (a source file, a target directory) is stable across runs. Both the temp
 #' root and the random per-run basename vary run to run, so the whole quoted
-#' path is collapsed to `'<tmp-path>'`, keeping a fixed `.esqlabsR` suffix when
-#' present so a snapshot-file message still reads as one. Used as the
+#' path is collapsed to `'<tmp-path>'`. Used as the
 #' `transform` of snapshots whose message names such a path with no meaningful
 #' project-relative tail.
 #'
@@ -407,7 +517,8 @@ importLegacyExcelProject <- function(
 #' path elsewhere is left intact, so a meaningful assertion on a real path is
 #' never silently hidden. Separators are normalized to `/` first (so a Windows
 #' backslash path matches), and both a Unix (`/tmp/...`) and a drive-prefixed
-#' Windows (`C:/...`) temp path are matched.
+#' Windows (`C:/...`) temp path are matched, whether a separator is written as
+#' one slash or doubled (macOS `tempdir()` carries a `//`).
 .redactTmpDir <- function(lines) {
   # Normalize backslashes to forward slashes so a Windows path (in the message
   # or in `tempdir()`) matches the same pattern as a Unix one.
@@ -418,14 +529,13 @@ importLegacyExcelProject <- function(
   # already carries the drive letter (`C:/...`), so escaping it verbatim also
   # matches the drive-prefixed form a message reports; a Unix path starts with
   # `/tmp/...`. Either way, an unrelated absolute path is left intact.
-  prefix <- .escapeRegex(tmp)
-  # A quoted temp path ending in the snapshot extension keeps that suffix; any
-  # other quoted temp path collapses to a bare placeholder.
-  lines <- gsub(
-    paste0("'", prefix, "[^']*\\.esqlabsR'"),
-    "'<tmp-path>.esqlabsR'",
-    lines
-  )
+  #
+  # Every separator in the prefix matches one or more slashes. On macOS
+  # `TMPDIR` ends in `/`, so `tempdir()` reads `/var/folders/.../T//RtmpXXXX`,
+  # while a message prints the path made absolute with `fs::path_abs()`, which
+  # collapses the double slash; the other way round must match too.
+  tmp <- gsub("/+", "/", tmp)
+  prefix <- gsub("/", "/+", .escapeRegex(tmp), fixed = TRUE)
   gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
 }
 
@@ -602,7 +712,13 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
 # through the internal `.setSection()` seam the authoring methods use
 # (this is test setup standing in for an authoring call, not end-user code).
 .fakeProject <- function(...) {
-  project <- Project$new()
+  project <- Project$new(
+    sections = .parseProjectSections(
+      list(schemaVersion = "2.0"),
+      jsonPath = NULL,
+      projectDirPath = NULL
+    )
+  )
   # `schemaVersion` / `esqlabsRVersion` are read-only on the object surface
   # (managed by the load/save machinery, not by users), so seed the backing
   # fields through the private seam the load machinery uses, standing in for a
@@ -617,7 +733,7 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
     "individuals",
     "populations",
     "applications",
-    "observedData",
+    "observedDataSources",
     "dataCombined",
     "plots",
     "plotGrids"
