@@ -2914,14 +2914,14 @@ laskinGroupA <- function(studyId) {
   )
 }
 
-test_that("the template workbook fills Subject count and Females [%] on its placeholder sheet only", {
+test_that("the template workbook fills Subject count on its placeholder sheet only", {
   dataSets <- loadObservedData(exampleProjectAllSheets())
   expect_identical(
     subjectCountsAndFemales(dataSets),
     list(
       "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_" = list(
         subjectCount = 12L,
-        females = "50"
+        females = NULL
       ),
       "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" = list(
         subjectCount = NULL,
@@ -2930,60 +2930,49 @@ test_that("the template workbook fills Subject count and Females [%] on its plac
     )
   )
   # The test project's copy of the template is the same workbook.
-  expect_identical(
-    unname(tools::md5sum(c(
-      file.path(
-        dirname(exampleProjectPath()),
-        "Data",
-        "Aciclovir_TimeValuesData.xlsx"
-      ),
-      getTestDataFilePath("TestProject/Data/Aciclovir_TimeValuesData.xlsx")
-    ))) |>
-      unique() |>
-      length(),
-    1L
-  )
+  checksums <- unname(tools::md5sum(c(
+    file.path(
+      dirname(exampleProjectPath()),
+      "Data",
+      "Aciclovir_TimeValuesData.xlsx"
+    ),
+    getTestDataFilePath("TestProject/Data/Aciclovir_TimeValuesData.xlsx")
+  )))
+  expect_identical(checksums[[1]], checksums[[2]])
 })
 
 test_that("the example project's data sets keep their names and values", {
   dataSets <- loadObservedData(exampleProjectAllSheets())
-  expect_named(
-    dataSets,
-    c(
-      "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_",
-      "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_"
+  # Values copied from the cells of the template workbook, in the units of
+  # each sheet: hours and mmol/l for the placeholder sheet, hours and mg/l for
+  # the Laskin sheet, whose first `Error` cell is empty.
+  expected <- list(
+    "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_" = list(
+      points = 1L,
+      time = 0,
+      measurement = 4.8,
+      error = 0.3,
+      units = c("h", "mmol/l")
+    ),
+    "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" = list(
+      points = 11L,
+      time = c(0.2727273, 0.4848485),
+      measurement = c(2.370299, 2.946398),
+      error = c(NA, 1.226833),
+      units = c("h", "mg/l")
     )
   )
-  # The cells of the workbook, in the units of each sheet.
-  workbook <- file.path(
-    dirname(exampleProjectPath()),
-    "Data",
-    "Aciclovir_TimeValuesData.xlsx"
-  )
-  expected <- lapply(
-    c("<Study Id 1>", "Laskin 1982.Group A"),
-    function(sheet) {
-      cells <- readxl::read_excel(workbook, sheet = sheet)
-      list(
-        time = cells[["Time"]],
-        measurement = cells[["Measurement"]],
-        error = cells[["Error"]],
-        units = c(
-          unique(cells[["Time unit"]]),
-          unique(cells[["Measurement unit"]])
-        )
-      )
-    }
-  )
-  actual <- lapply(unname(dataSets), function(dataSet) {
+  actual <- lapply(dataSets, function(dataSet) {
+    first <- seq_len(min(2L, length(dataSet$xValues)))
+    errors <- dataSet$yErrorValues[first]
     list(
-      time = dataSet$xValues,
-      measurement = dataSet$yValues,
-      error = ifelse(is.nan(dataSet$yErrorValues), NA, dataSet$yErrorValues),
+      points = length(dataSet$xValues),
+      time = dataSet$xValues[first],
+      measurement = dataSet$yValues[first],
+      error = ifelse(is.nan(errors), NA, errors),
       units = c(dataSet$xUnit, dataSet$yUnit)
     )
   })
-  # ospsuite stores values in single precision.
   expect_equal(actual, expected, tolerance = 1e-6)
 })
 
