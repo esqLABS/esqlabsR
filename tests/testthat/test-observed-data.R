@@ -2853,3 +2853,223 @@ test_that("a GSD data set with one unit loads next to a data set with mixed unit
   expect_length(dataSets, 2)
   expect_equal(errorTypesOf(dataSets), c(gsd, asd))
 })
+
+# Subject count and Females [%] columns (#1354, #758) ----
+
+# The example project's source with every sheet of the template workbook: the
+# placeholder sheet `<Study Id 1>`, which fills both columns, and the Laskin
+# sheet, which leaves them empty.
+exampleProjectAllSheets <- function(envir = parent.frame()) {
+  project <- exampleProject(envir = envir)
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    ),
+    id = "aciclovir_timevaluesdata",
+    overwrite = TRUE
+  )
+  project
+}
+
+# A project built by `errorTypeProject()`, with the `Subject count` and
+# `Females [%]` cells of each sheet set from `subjectCounts` and `females`:
+# named lists, one element per sheet, recycled over the rows. A sheet missing
+# from `females` leaves its column empty.
+subjectCountProject <- function(
+  subjectCounts,
+  females = list(),
+  envir = parent.frame()
+) {
+  sheets <- names(subjectCounts)
+  errorTypeProject(
+    stats::setNames(rep(list(NA_character_), length(sheets)), sheets),
+    edit = function(data, sheet) {
+      data[["Subject count"]] <- rep_len(subjectCounts[[sheet]], nrow(data))
+      data[["Females [%]"]] <- rep_len(
+        females[[sheet]] %||% NA_real_,
+        nrow(data)
+      )
+      data
+    },
+    envir = envir
+  )
+}
+
+subjectCountsAndFemales <- function(dataSets) {
+  lapply(dataSets, function(dataSet) {
+    list(
+      subjectCount = dataSet$subjectCount,
+      females = dataSet$metaData[["Females [%]"]]
+    )
+  })
+}
+
+laskinGroupA <- function(studyId) {
+  paste0(
+    studyId,
+    "_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_"
+  )
+}
+
+test_that("the template workbook fills Subject count and Females [%] on its placeholder sheet only", {
+  dataSets <- loadObservedData(exampleProjectAllSheets())
+  expect_identical(
+    subjectCountsAndFemales(dataSets),
+    list(
+      "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_" = list(
+        subjectCount = 12L,
+        females = "50"
+      ),
+      "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" = list(
+        subjectCount = NULL,
+        females = NULL
+      )
+    )
+  )
+  # The test project's copy of the template is the same workbook.
+  expect_identical(
+    unname(tools::md5sum(c(
+      file.path(
+        dirname(exampleProjectPath()),
+        "Data",
+        "Aciclovir_TimeValuesData.xlsx"
+      ),
+      getTestDataFilePath("TestProject/Data/Aciclovir_TimeValuesData.xlsx")
+    ))) |>
+      unique() |>
+      length(),
+    1L
+  )
+})
+
+test_that("the example project's data sets keep their names and values", {
+  dataSets <- loadObservedData(exampleProjectAllSheets())
+  expect_named(
+    dataSets,
+    c(
+      "ESQ-ID-001_Glucose_001-002_Human_MALE_Venous Blood_PLASMA_Dapa 5 mg QD_po_",
+      "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_"
+    )
+  )
+  # The cells of the workbook, in the units of each sheet.
+  workbook <- file.path(
+    dirname(exampleProjectPath()),
+    "Data",
+    "Aciclovir_TimeValuesData.xlsx"
+  )
+  expected <- lapply(
+    c("<Study Id 1>", "Laskin 1982.Group A"),
+    function(sheet) {
+      cells <- readxl::read_excel(workbook, sheet = sheet)
+      list(
+        time = cells[["Time"]],
+        measurement = cells[["Measurement"]],
+        error = cells[["Error"]],
+        units = c(
+          unique(cells[["Time unit"]]),
+          unique(cells[["Measurement unit"]])
+        )
+      )
+    }
+  )
+  actual <- lapply(unname(dataSets), function(dataSet) {
+    list(
+      time = dataSet$xValues,
+      measurement = dataSet$yValues,
+      error = ifelse(is.nan(dataSet$yErrorValues), NA, dataSet$yErrorValues),
+      units = c(dataSet$xUnit, dataSet$yUnit)
+    )
+  })
+  # ospsuite stores values in single precision.
+  expect_equal(actual, expected, tolerance = 1e-6)
+})
+
+test_that("a data set with empty Subject count and Females [%] cells has neither", {
+  dataSets <- loadObservedData(subjectCountProject(list(A = NA_real_)))
+  expect_identical(
+    subjectCountsAndFemales(dataSets),
+    stats::setNames(
+      list(list(subjectCount = NULL, females = NULL)),
+      laskinGroupA("A")
+    )
+  )
+  expect_false(any(
+    c("Subject count", "Females [%]") %in% names(dataSets[[1]]$metaData)
+  ))
+})
+
+test_that("Subject count gives each data set its own number of subjects", {
+  dataSets <- loadObservedData(subjectCountProject(
+    list(A = 12, B = 8),
+    females = list(A = 41.7)
+  ))
+  expect_identical(
+    subjectCountsAndFemales(dataSets),
+    stats::setNames(
+      list(
+        list(subjectCount = 12L, females = "41.7"),
+        list(subjectCount = 8L, females = NULL)
+      ),
+      laskinGroupA(c("A", "B"))
+    )
+  )
+})
+
+test_that("rows of one data set with different Subject count or Females [%] become separate data sets", {
+  # The template's Laskin sheet has 11 rows. ospsuite groups rows by these
+  # columns like by any other, so the rows split into two data sets, and the
+  # second one gets the same name with `_1` appended.
+  splitCount <- loadObservedData(subjectCountProject(
+    list(A = c(rep(12, 5), rep(8, 6)))
+  ))
+  splitEmpty <- loadObservedData(subjectCountProject(
+    list(A = c(rep(12, 5), rep(NA, 6)))
+  ))
+  splitFemales <- loadObservedData(subjectCountProject(
+    list(A = 12),
+    females = list(A = c(rep(50, 5), rep(40, 6)))
+  ))
+  pointsAndCounts <- function(dataSets) {
+    lapply(dataSets, function(dataSet) {
+      list(
+        points = length(dataSet$xValues),
+        subjectCount = dataSet$subjectCount,
+        females = dataSet$metaData[["Females [%]"]]
+      )
+    })
+  }
+  names <- c(laskinGroupA("A"), paste0(laskinGroupA("A"), "_1"))
+  expect_identical(
+    pointsAndCounts(splitCount),
+    stats::setNames(
+      list(
+        list(points = 5L, subjectCount = 12L, females = NULL),
+        list(points = 6L, subjectCount = 8L, females = NULL)
+      ),
+      names
+    )
+  )
+  expect_identical(
+    pointsAndCounts(splitEmpty),
+    stats::setNames(
+      list(
+        list(points = 5L, subjectCount = 12L, females = NULL),
+        list(points = 6L, subjectCount = NULL, females = NULL)
+      ),
+      names
+    )
+  )
+  expect_identical(
+    pointsAndCounts(splitFemales),
+    stats::setNames(
+      list(
+        list(points = 5L, subjectCount = 12L, females = "50"),
+        list(points = 6L, subjectCount = 12L, females = "40")
+      ),
+      names
+    )
+  )
+})
