@@ -1277,6 +1277,7 @@ removeObservedDataSource <- function(project, id) {
       stop(e)
     }
   )
+  .assertOneValuePerDataSet(dataSets, entry, importerConfig, call = call)
   if (readsErrorType) {
     .applyErrorTypes(
       dataSets,
@@ -1288,6 +1289,67 @@ removeObservedDataSource <- function(project, id) {
     )
   }
   dataSets
+}
+
+# Columns of the standard importer configuration that describe a data set as a
+# whole, so every row of a data set holds the same value, or every row is
+# empty. ospsuite stores `Subject count` as `DataSet$subjectCount`.
+.dataSetLevelColumns <- c("Subject count", "Females [%]")
+
+# Abort, naming the data sets, when the rows of one data set hold different
+# values in a column of `.dataSetLevelColumns` that the importer configuration
+# reads, an empty cell next to a filled one included. ospsuite groups rows by
+# every metadata and grouping column, so such rows come back as separate data
+# sets that share all other metadata, the later ones renamed with a `_1`
+# suffix, which would break references to the data set by name.
+#
+# The data sets are compared without their `Error type` as well, so rows that
+# differ in both columns are caught here; rows that differ only in their
+# `Error type` are left to `.applyErrorTypes()`.
+#
+# @keywords internal
+# @noRd
+.assertOneValuePerDataSet <- function(
+  dataSets,
+  entry,
+  importerConfig,
+  call = rlang::caller_env()
+) {
+  columns <- intersect(.dataSetLevelColumns, importerConfig$groupingColumns)
+  if (length(columns) == 0L || length(dataSets) < 2L) {
+    return(invisible(dataSets))
+  }
+  keys <- vapply(
+    dataSets,
+    function(dataSet) .errorTypeSplitKey(dataSet, ignore = columns),
+    character(1)
+  )
+  conflicts <- list()
+  for (key in unique(keys[duplicated(keys)])) {
+    members <- dataSets[keys == key]
+    for (column in columns) {
+      values <- unique(vapply(
+        members,
+        function(dataSet) dataSet$metaData[[column]] %||% "",
+        character(1)
+      ))
+      if (length(values) > 1L) {
+        conflicts[[length(conflicts) + 1L]] <- list(
+          name = members[[1]]$name,
+          sheet = members[[1]]$metaData[["Sheet"]] %||% "",
+          column = column,
+          values = values
+        )
+      }
+    }
+  }
+  if (length(conflicts) > 0L) {
+    cli::cli_abort(
+      messages$observedDataDataSetValueConflict(entry$file, conflicts),
+      call = call
+    )
+  }
+  invisible(dataSets)
 }
 
 # The Excel column (and metadata id) that sets each data set's error type.

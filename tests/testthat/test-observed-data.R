@@ -2990,7 +2990,7 @@ test_that("a data set with empty Subject count and Females [%] cells has neither
   ))
 })
 
-test_that("Subject count gives each data set its own number of subjects", {
+test_that("Subject count and Females [%] give each data set its own values", {
   dataSets <- loadObservedData(subjectCountProject(
     list(A = 12, B = 8),
     females = list(A = 41.7)
@@ -3007,60 +3007,38 @@ test_that("Subject count gives each data set its own number of subjects", {
   )
 })
 
-test_that("rows of one data set with different Subject count or Females [%] become separate data sets", {
-  # The template's Laskin sheet has 11 rows. ospsuite groups rows by these
-  # columns like by any other, so the rows split into two data sets, and the
-  # second one gets the same name with `_1` appended.
-  splitCount <- loadObservedData(subjectCountProject(
-    list(A = c(rep(12, 5), rep(8, 6)))
-  ))
-  splitEmpty <- loadObservedData(subjectCountProject(
-    list(A = c(rep(12, 5), rep(NA, 6)))
-  ))
-  splitFemales <- loadObservedData(subjectCountProject(
+# The template's Laskin sheet has 11 rows. ospsuite would load rows with
+# another value as a second data set with `_1` appended to the name.
+
+test_that("different Subject count values in the rows of one data set stop the loading", {
+  project <- subjectCountProject(list(A = c(rep(12, 5), rep(8, 6)), B = 8))
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
+
+test_that("a Subject count in only some rows of a data set stops the loading", {
+  project <- subjectCountProject(list(A = c(12, rep(NA, 10))))
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
+
+test_that("different Females [%] values in the rows of one data set stop the loading", {
+  project <- subjectCountProject(
     list(A = 12),
     females = list(A = c(rep(50, 5), rep(40, 6)))
-  ))
-  pointsAndCounts <- function(dataSets) {
-    lapply(dataSets, function(dataSet) {
-      list(
-        points = length(dataSet$xValues),
-        subjectCount = dataSet$subjectCount,
-        females = dataSet$metaData[["Females [%]"]]
-      )
-    })
-  }
-  names <- c(laskinGroupA("A"), paste0(laskinGroupA("A"), "_1"))
-  expect_identical(
-    pointsAndCounts(splitCount),
-    stats::setNames(
-      list(
-        list(points = 5L, subjectCount = 12L, females = NULL),
-        list(points = 6L, subjectCount = 8L, females = NULL)
-      ),
-      names
-    )
   )
-  expect_identical(
-    pointsAndCounts(splitEmpty),
-    stats::setNames(
-      list(
-        list(points = 5L, subjectCount = 12L, females = NULL),
-        list(points = 6L, subjectCount = NULL, females = NULL)
-      ),
-      names
-    )
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
+
+test_that("rows that differ in Subject count and Error type stop the loading", {
+  # Rows that differ in both columns would otherwise pass both checks, each of
+  # which compares the data sets on everything but its own column.
+  project <- errorTypeProject(
+    list(A = c(rep("ASD", 5), rep("GSD", 6))),
+    edit = function(data, sheet) {
+      data[["Subject count"]] <- c(rep(12, 5), rep(8, 6))
+      data
+    }
   )
-  expect_identical(
-    pointsAndCounts(splitFemales),
-    stats::setNames(
-      list(
-        list(points = 5L, subjectCount = 12L, females = "50"),
-        list(points = 6L, subjectCount = 12L, females = "40")
-      ),
-      names
-    )
-  )
+  expect_error(loadObservedData(project), "Subject count")
 })
 
 test_that("a Subject count that is not a positive whole number stops the loading", {

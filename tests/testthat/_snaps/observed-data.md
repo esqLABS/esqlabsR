@@ -738,6 +738,36 @@
       i A geometric standard deviation is a factor without a unit, and a change of unit inside a data set would rescale some of the factors.
       i Use one unit in every row of a "GSD" data set.
 
+# different Subject count values in the rows of one data set stop the loading
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x The rows of a data set in 'data.xlsx' have different values in a column that describes the whole data set:
+      * "A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" (sheet "A"), Subject count: "12" and "8"
+      i Write the same value in every row of a data set, or leave the column empty in every row of it.
+
+# a Subject count in only some rows of a data set stops the loading
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x The rows of a data set in 'data.xlsx' have different values in a column that describes the whole data set:
+      * "A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" (sheet "A"), Subject count: "12", plus empty cells
+      i Write the same value in every row of a data set, or leave the column empty in every row of it.
+
+# different Females [%] values in the rows of one data set stop the loading
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x The rows of a data set in 'data.xlsx' have different values in a column that describes the whole data set:
+      * "A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" (sheet "A"), Females [%]: "50" and "40"
+      i Write the same value in every row of a data set, or leave the column empty in every row of it.
+
 # a Subject count that is not a positive whole number stops the loading
 
     Code

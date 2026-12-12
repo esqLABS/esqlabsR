@@ -2238,6 +2238,39 @@ messages$observedDataExcelValuesNotRead <- function(id, file) {
   )
 }
 
+messages$observedDataDataSetValueConflict <- function(file, conflicts) {
+  conflictBullets <- vapply(
+    seq_along(conflicts),
+    function(i) {
+      emptyNote <- if (any(!nzchar(conflicts[[i]]$values))) {
+        ", plus empty cells"
+      } else {
+        ""
+      }
+      sprintf(
+        paste0(
+          "{.val {conflicts[[%1$d]]$name}} (sheet ",
+          "{.val {conflicts[[%1$d]]$sheet}}), ",
+          "{.field {conflicts[[%1$d]]$column}}: ",
+          "{.val {setdiff(conflicts[[%1$d]]$values, \"\")}}%2$s"
+        ),
+        i,
+        emptyNote
+      )
+    },
+    character(1)
+  )
+  names(conflictBullets) <- rep("*", length(conflictBullets))
+  cliBullets(
+    "x" = "{cli::qty(length(conflicts))}The rows of {?a data set/some data \\
+    sets} in {.file {file}} have different values in a column that describes \\
+    the whole data set:",
+    conflictBullets,
+    "i" = "Write the same value in every row of a data set, or leave the \\
+    column empty in every row of it."
+  )
+}
+
 messages$observedDataEntryNotDataSetOrList <- function() {
   ospsuite.utils::cliFormat(
     "An observed-data source must be a {.cls DataSet} or a configuration list"
