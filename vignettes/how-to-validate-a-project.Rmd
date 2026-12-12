@@ -119,6 +119,8 @@ names(broken_results)
 broken_results$crossReferences$critical_errors[[1]]$message
 ```
 
+`crossReferences` also lists an observed data set that a DataCombined names but that none of the project's observed-data sources provides, for example a misspelled data set name (`getObservedDataNames()` lists the names the project has). To check this, validation reads the observed-data files. When one of them cannot be read, the data set names are not checked, and the report shows the file under `observedDataSources` instead.
+
 Each element holds the critical errors and warnings of its section. `validationSummary()` counts them for the whole project and names the sections that have any, for example for a status line in a log file:
 
 ```{r}
