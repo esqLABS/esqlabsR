@@ -2231,10 +2231,35 @@ messages$observedDataExcelAllSheetsNotLoaded <- function(id, file) {
   )
 }
 
-messages$observedDataExcelValuesNotRead <- function(id, file) {
+messages$observedDataExcelValuesNotRead <- function(
+  id,
+  file,
+  invalid = list()
+) {
+  if (length(invalid) == 0L) {
+    return(cliBullets(
+      "Could not read the values of observed-data source {.val {id}} from {.file {file}}.",
+      "i" = "A cell holds a value that its column does not accept, such as a {.field Subject count} that is not a positive whole number."
+    ))
+  }
+  invalidBullets <- vapply(
+    seq_along(invalid),
+    function(i) {
+      sprintf(
+        "{.val {invalid[[%1$d]]$value}} on sheet {.val {invalid[[%1$d]]$sheet}}",
+        i
+      )
+    },
+    character(1)
+  )
+  names(invalidBullets) <- rep("*", length(invalidBullets))
   cliBullets(
     "Could not read the values of observed-data source {.val {id}} from {.file {file}}.",
-    "i" = "A cell holds a value that its column does not accept, such as a {.field Subject count} that is not a positive whole number."
+    "x" = "{cli::qty(length(invalid))}The {.field Subject count} column holds \\
+    {?a value that is/values that are} not a positive whole number:",
+    invalidBullets,
+    "i" = "Write the number of subjects of a data set, such as {.val 12}, or \\
+    leave the cell empty for the data of one individual."
   )
 }
 

@@ -1260,7 +1260,11 @@ removeObservedDataSource <- function(project, id) {
         grepl("ImporterParsingException", conditionMessage(e), fixed = TRUE)
       ) {
         cli::cli_abort(
-          messages$observedDataExcelValuesNotRead(entry$id, entry$file),
+          messages$observedDataExcelValuesNotRead(
+            entry$id,
+            entry$file,
+            .invalidSubjectCounts(filePath, sheets, importerConfig)
+          ),
           call = call
         )
       }
@@ -1350,6 +1354,42 @@ removeObservedDataSource <- function(project, id) {
     )
   }
   invisible(dataSets)
+}
+
+# The `Subject count` cells of the loaded sheets that are not a positive whole
+# number, as a list of `list(sheet, value)`, read only to name them when
+# ospsuite could not read a cell. Empty when the importer configuration does
+# not read the column or no such cell is found.
+#
+# @keywords internal
+# @noRd
+.invalidSubjectCounts <- function(filePath, sheets, importerConfig) {
+  column <- .dataSetLevelColumns[[1]]
+  if (!column %in% importerConfig$groupingColumns) {
+    return(list())
+  }
+  headers <- .sheetHeaders(filePath, sheets)
+  invalid <- list()
+  for (sheet in names(headers)) {
+    if (!column %in% headers[[sheet]]) {
+      next
+    }
+    cells <- readxl::read_excel(
+      filePath,
+      sheet = sheet,
+      col_types = "text",
+      .name_repair = "minimal"
+    )
+    values <- unique(stats::na.omit(cells[[column]]))
+    isCount <- grepl("^[0-9]+$", values) &
+      suppressWarnings(
+        as.numeric(values) > 0
+      )
+    for (value in values[!isCount]) {
+      invalid[[length(invalid) + 1L]] <- list(sheet = sheet, value = value)
+    }
+  }
+  invalid
 }
 
 # The Excel column (and metadata id) that sets each data set's error type.

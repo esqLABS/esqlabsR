@@ -3042,7 +3042,7 @@ test_that("rows that differ in Subject count and Error type stop the loading", {
 })
 
 test_that("a Subject count that is not a positive whole number stops the loading", {
-  project <- subjectCountProject(list(A = 0))
+  project <- subjectCountProject(list(A = 12, B = 0))
   expect_snapshot(loadObservedData(project), error = TRUE)
 
   # The same error when every sheet is loaded, instead of the one for a sheet

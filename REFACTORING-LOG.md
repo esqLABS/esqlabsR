@@ -668,3 +668,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 13:36: The observed data guide, the definition-fields reference and NEWS describe the Subject count and Females [%] columns, and NEWS names the new minimum ospsuite version. (#1354)
 - 2026-12-12 15:10: The template workbook keeps its column widths, fonts and number formats with the two new columns, its placeholder sheet leaves Females [%] empty, and the template test checks hand-copied cell values. (#1354)
 - 2026-12-12 15:11: Excel observed data whose rows of one data set differ in Subject count or Females [%], an empty cell next to a filled one included, stops loading with an error naming the data set and sheet, instead of being split into data sets with a _1 suffix. (#1354)
+- 2026-12-12 15:11: The error for a Subject count that is not a positive whole number names each such value and its sheet. (#1354)
