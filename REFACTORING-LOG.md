@@ -662,3 +662,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 13:31: Tested the unchecked observed data warning for a data set name in two sources, for a missing file beside an unreadable one, and for an added DataSet whose temporary copy is gone; the warning names PI output mappings only when one names observed data. (#1340)
 - 2026-12-12 13:32: Tested that a PI task whose output mappings name no observed data neither loads the observed data during validation nor appears in the warning about data that could not be loaded. (#1340)
 - 2026-12-12 16:08: A validation run that leaves out the observed-data section still warns that observed data sets were not checked when a source file is missing. (#1340)
+- 2026-12-12 19:17: The validateProject() help says that it reads the observed-data files to check the data sets DataCombined entries and PI output mappings name. (#1340)
