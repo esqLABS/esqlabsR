@@ -1183,7 +1183,12 @@ runPI <- function(
     )
   }
 
-  .assertNamedListOf(observedData, "DataSet", "observedData")
+  .assertNamedListOf(
+    observedData,
+    "DataSet",
+    "observedData",
+    listSource = "loadObservedData"
+  )
 
   project$ensureValid(
     sections = c(

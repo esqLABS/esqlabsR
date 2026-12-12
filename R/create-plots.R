@@ -51,7 +51,12 @@ createPlots <- function(
   stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  .assertNamedListOf(dataCombinedList, "DataCombined", "dataCombinedList")
+  .assertNamedListOf(
+    dataCombinedList,
+    "DataCombined",
+    "dataCombinedList",
+    listSource = "createDataCombined"
+  )
   project$ensureValid(
     sections = c(
       "plots",
