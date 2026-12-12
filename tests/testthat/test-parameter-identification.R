@@ -3809,6 +3809,16 @@ test_that("runPI(observedData = ) aborts on a value that is not a named list of 
       )
     )
   )
+  expect_snapshot(
+    error = TRUE,
+    runPI(
+      project,
+      observedData = list(
+        "Cohort B plasma" = cohortB,
+        "Cohort B plasma" = cohortB
+      )
+    )
+  )
   # A loaded list put inside another list, and two data sets passed as tables.
   expect_snapshot(
     error = TRUE,

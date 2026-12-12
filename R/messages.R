@@ -270,10 +270,11 @@ messages$unsupportedSchemaVersion <- function(version) {
 
 # Raised from `.assertNamedListOf()`, for `runPI(observedData = )` and
 # `createPlots(dataCombinedList = )`. Give one of `valueClass` (the value is not
-# a list), `unnamedEntries` (positions of the entries with no name) and
+# a list), `unnamedEntries` (positions of the entries with no name),
 # `wrongEntries` (names of the entries of another class, with their classes in
-# `wrongClasses`). `listSource` names the function whose list the argument
-# takes, for the hint on an entry that is itself a plain list.
+# `wrongClasses`) and `duplicateNames` (names used by more than one entry).
+# `listSource` names the function whose list the argument takes, for the hint
+# on an entry that is itself a plain list.
 messages$notNamedListOf <- function(
   argName,
   className,
@@ -281,6 +282,7 @@ messages$notNamedListOf <- function(
   unnamedEntries = integer(0),
   wrongEntries = character(0),
   wrongClasses = character(0),
+  duplicateNames = character(0),
   listSource = NULL
 ) {
   if (!is.null(valueClass)) {
@@ -292,6 +294,13 @@ messages$notNamedListOf <- function(
       no name.",
       "i" = "Name each entry by the name the project uses for it, as in \\
       {.code list(\"<name>\" = <object>)}."
+    )
+  } else if (length(duplicateNames) > 0L) {
+    problem <- c(
+      "x" = "Entry name{?s} {.val {duplicateNames}} {?is/are} used more than \\
+      once.",
+      "i" = "Give each name once; an entry replaces the project's entry of \\
+      that name."
     )
   } else {
     # One bullet per class, naming its entries. Each class and its entries are

@@ -460,6 +460,17 @@
 ---
 
     Code
+      runPI(project, observedData = list(`Cohort B plasma` = cohortB,
+        `Cohort B plasma` = cohortB))
+    Condition
+      Error in `runPI()`:
+      ! `observedData` must be `NULL` or a named list of <DataSet> objects.
+      x Entry name "Cohort B plasma" is used more than once.
+      i Give each name once; an entry replaces the project's entry of that name.
+
+---
+
+    Code
       runPI(project, observedData = list(`Cohort B plasma` = list(`Cohort B plasma` = cohortB),
       `Cohort C plasma` = cohortBTable, `Cohort D plasma` = cohortBTable))
     Condition

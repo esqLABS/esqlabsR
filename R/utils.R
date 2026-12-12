@@ -129,13 +129,15 @@ compareWithNA <- function(v1, v2) {
   value
 }
 
-# Abort unless `value` is `NULL` or a list whose every entry has a name and is
-# one object of class `className`, naming the argument. The entries are looked
-# up by name, so an unnamed entry would never be used. An entry that is itself
-# a list is refused even if it holds only `className` objects, which
-# `ospsuite.utils::isOfType()` alone would accept; the error then points at
-# `listSource`, the function whose list the argument takes as it is. Returns the
-# value unchanged. `call` attributes the abort to the public caller.
+# Abort unless `value` is `NULL` or a list whose every entry has its own name
+# and is one object of class `className`, naming the argument. The entries are
+# looked up by name, so an unnamed entry, or the second entry of a name, would
+# never be used. An entry that is itself a list is refused even if it holds
+# only `className` objects, which `ospsuite.utils::isOfType()` alone would
+# accept; the error then points at `listSource`, the function whose list the
+# argument takes as it is. Returns the value unchanged. `call` attributes the
+# abort to the public caller. Unlike `.validateIsNamedList()`, which checks
+# only that every entry is named, this also checks the class of each entry.
 #
 # @keywords internal
 # @noRd
@@ -187,6 +189,17 @@ compareWithNA <- function(v1, v2) {
           USE.NAMES = FALSE
         ),
         listSource = listSource
+      ),
+      call = call
+    )
+  }
+  duplicateNames <- unique(entryNames[duplicated(entryNames)])
+  if (length(duplicateNames) > 0L) {
+    cli::cli_abort(
+      messages$notNamedListOf(
+        argName,
+        className,
+        duplicateNames = duplicateNames
       ),
       call = call
     )

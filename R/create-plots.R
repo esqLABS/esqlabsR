@@ -45,7 +45,8 @@
 #' @param dataCombinedList Optional named list of `DataCombined` objects, named
 #'   by their DataCombined names in the project. A DataCombined in the list is
 #'   drawn instead of the project's DataCombined of the same name, which is then
-#'   not built, so the list may hold only the DataCombined you changed. The
+#'   not built, so the list may hold only the DataCombined you changed. Each
+#'   name may appear only once. The
 #'   others the plots draw from are built with [createDataCombined()], as with
 #'   `NULL` (default).
 #' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or

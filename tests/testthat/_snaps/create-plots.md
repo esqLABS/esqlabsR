@@ -112,3 +112,13 @@
       x Entry "dc_laskin" is a <list>, not a <DataCombined>.
       i Pass the list `createDataCombined()` returns as it is, not inside another list.
 
+---
+
+    Code
+      createPlots(project, dataCombinedList = list(dc_laskin = laskin, dc_laskin = laskin))
+    Condition
+      Error in `createPlots()`:
+      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
+      x Entry name "dc_laskin" is used more than once.
+      i Give each name once; an entry replaces the project's entry of that name.
+
