@@ -523,7 +523,7 @@ handMade$addDataSets(
 plotTimeProfile(handMade, xUnit = "h")
 ```
 
-A DataCombined built this way exists only in your R session: `saveProject()` does not store it, and `createPlots()` cannot draw it. For a figure you want to keep and build again, write a DataCombined definition with `addDataCombined()` instead.
+A DataCombined built this way exists only in your R session: `saveProject()` does not store it. To draw it in the project's figures, pass it to `createPlots()` in `dataCombinedList` under the id of a DataCombined those figures use, such as `list(aciclovir_report = handMade)`; the figures that use that id then draw it instead. A name that no figure uses is ignored. For a figure you want to keep and build again, write a DataCombined definition with `addDataCombined()` instead.
 
 ## Plots in Excel
 
