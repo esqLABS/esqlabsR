@@ -1315,22 +1315,31 @@ validationSummary <- function(validationResults) {
   piHolders <- if (inScope("parameterIdentification")) names(piTasks) else NULL
 
   # The observed data set names are read once, and only when a reference to
-  # them is in scope (a PI task, or an observed dataCombined entry), since
-  # answering means loading the observed data.
-  namesObservedData <- function(dc) {
+  # them is in scope (an observed dataCombined entry, or a PI output mapping
+  # naming observed data), since answering means loading the observed data.
+  dcNamesObservedData <- function(dc) {
     any(vapply(
       dc$observed %||% list(),
       \(e) .isNonEmptyString(e$dataSet),
       TRUE
     ))
   }
+  piNamesObservedData <- function(task) {
+    any(vapply(
+      task$outputMappings %||% list(),
+      \(m) !.isMissingField(m$observedDataId),
+      TRUE
+    ))
+  }
   observedDataHolders <- c(
     if (
-      any(vapply(dataCombined[dataCombinedHolders], namesObservedData, TRUE))
+      any(vapply(dataCombined[dataCombinedHolders], dcNamesObservedData, TRUE))
     ) {
       "dataCombined entries"
     },
-    if (length(piHolders) > 0L) "PI output mappings"
+    if (any(vapply(piTasks[piHolders], piNamesObservedData, TRUE))) {
+      "PI output mappings"
+    }
   )
   observedDataNames <- NULL
   if (length(observedDataHolders) > 0L) {

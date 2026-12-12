@@ -100,6 +100,38 @@
         ! [Unchecked Reference] Observed-data source 'aciclovir_timevaluesdata' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
       11 sections OK.
 
+# a data set name in two sources leaves dataCombined data sets unchecked
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 0 critical errors, 1 warning.
+      crossReferences
+        ! [Unchecked Reference] The observed data could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
+      11 sections OK.
+
+# an unchecked-data warning leaves out a source the section reports
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 0 critical errors, 2 warnings.
+      observedDataSources
+        ! [File Not Found] Observed-data source 2 references non-existent file: cohort_b.pkml
+      crossReferences
+        ! [Unchecked Reference] Observed-data source 'aciclovir_timevaluesdata' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
+      10 sections OK.
+
+# an added DataSet whose temporary copy is gone leaves data sets unchecked
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 0 critical errors, 1 warning.
+      crossReferences
+        ! [Unchecked Reference] Observed-data source 'trial' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
+      11 sections OK.
+
 # createPlots() stops at validation on an undefined observed data set
 
     Code

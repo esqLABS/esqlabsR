@@ -1616,6 +1616,60 @@ test_that("an observed-data file that cannot be read leaves dataCombined data se
   expect_snapshot(validateProject(project))
 })
 
+test_that("a data set name in two sources leaves dataCombined data sets unchecked", {
+  project <- exampleProject()
+  dataFolder <- project$paths$dataFolder
+  cohort <- ospsuite::DataSet$new(name = "Aciclovir plasma, cohort B")
+  ospsuite::saveDataSetToPKML(cohort, file.path(dataFolder, "cohort_b.pkml"))
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b.pkml"),
+    id = "cohort_b"
+  )
+  # Replaced outside R by a file holding the workbook's data set name: each
+  # source reads on its own, but the two together do not load.
+  cohort$name <- laskinDataSet
+  ospsuite::saveDataSetToPKML(cohort, file.path(dataFolder, "cohort_b.pkml"))
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  expect_snapshot(validateProject(project))
+})
+
+test_that("an unchecked-data warning leaves out a source the section reports", {
+  project <- exampleProject()
+  dataFolder <- project$paths$dataFolder
+  ospsuite::saveDataSetToPKML(
+    ospsuite::DataSet$new(name = "Aciclovir plasma, cohort B"),
+    file.path(dataFolder, "cohort_b.pkml")
+  )
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b.pkml"),
+    id = "cohort_b"
+  )
+  # One source's file is missing, the other's cannot be read.
+  file.remove(file.path(dataFolder, "cohort_b.pkml"))
+  writeLines(
+    "not a workbook",
+    file.path(dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  expect_snapshot(validateProject(project))
+})
+
+test_that("an added DataSet whose temporary copy is gone leaves data sets unchecked", {
+  project <- exampleProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  unlink(.projectSeam(project)$.pendingObservedData[["trial"]])
+
+  # The source has no file on disk until the project is saved, so the
+  # observed-data section has nothing to report and the warning names it.
+  expect_snapshot(validateProject(project))
+})
+
 test_that("observed data is looked up only when a reference to it is in scope", {
   # `loadProject()` already keeps the data set names of an unchanged file, so
   # the lookup itself is counted rather than the file reads.
