@@ -43,12 +43,14 @@
 #'   DataCombined the function builds use them, not those given in
 #'   `dataCombinedList`.
 #' @param dataCombinedList Optional named list of `DataCombined` objects, named
-#'   by their DataCombined names in the project. A DataCombined in the list is
-#'   drawn instead of the project's DataCombined of the same name, which is then
-#'   not built, so the list may hold only the DataCombined you changed. Each
-#'   name may appear only once. The
-#'   others the plots draw from are built with [createDataCombined()], as with
-#'   `NULL` (default).
+#'   by DataCombined id, as [createDataCombined()] returns them. A name is
+#'   matched like a DataCombined id written in a plot definition, so
+#'   `DC_Laskin` names the DataCombined `dc_laskin`, with a warning that names
+#'   the id it matched. A DataCombined in the list is drawn instead of the
+#'   project's DataCombined of the same id, which is then not built, so the list
+#'   may hold only the DataCombined you changed. Each id may appear only once.
+#'   The others the plots draw from are built with [createDataCombined()], as
+#'   with `NULL` (default).
 #' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or
 #'   simulated/observed entry cannot be resolved, or when a requested
 #'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
@@ -83,11 +85,14 @@ createPlots <- function(
   validate = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  .assertNamedListOf(
+  # A name is matched like a reference to a DataCombined id elsewhere in the
+  # project, so `DC_Laskin` names the DataCombined `dc_laskin`.
+  dataCombinedList <- .assertNamedListOf(
     dataCombinedList,
     "DataCombined",
     "dataCombinedList",
-    listSource = "createDataCombined"
+    listSource = "createDataCombined",
+    canonicalizeNames = TRUE
   )
   if (isTRUE(validate)) {
     project$ensureValid(

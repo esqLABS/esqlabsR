@@ -135,9 +135,13 @@ compareWithNA <- function(v1, v2) {
 # never be used. An entry that is itself a list is refused even if it holds
 # only `className` objects, which `ospsuite.utils::isOfType()` alone would
 # accept; the error then points at `listSource`, the function whose list the
-# argument takes as it is. Returns the value unchanged. `call` attributes the
-# abort to the public caller. Unlike `.validateIsNamedList()`, which checks
-# only that every entry is named, this also checks the class of each entry.
+# argument takes as it is. With `canonicalizeNames = TRUE`, the names are
+# canonicalized like references to a definition id (`.canonicalizeIdRef()`,
+# which warns about a changed name) before they are checked for duplicates, so
+# two spellings of one id are a duplicate. Returns the value, with its names
+# canonicalized if asked. `call` attributes the abort to the public caller.
+# Unlike `.validateIsNamedList()`, which checks only that every entry is named,
+# this also checks the class of each entry.
 #
 # @keywords internal
 # @noRd
@@ -146,6 +150,7 @@ compareWithNA <- function(v1, v2) {
   className,
   argName,
   listSource,
+  canonicalizeNames = FALSE,
   call = rlang::caller_env()
 ) {
   if (is.null(value)) {
@@ -192,6 +197,10 @@ compareWithNA <- function(v1, v2) {
       ),
       call = call
     )
+  }
+  if (isTRUE(canonicalizeNames)) {
+    entryNames <- .canonicalizeIdRef(entryNames)
+    names(value) <- entryNames
   }
   duplicateNames <- unique(entryNames[duplicated(entryNames)])
   if (length(duplicateNames) > 0L) {

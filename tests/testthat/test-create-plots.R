@@ -1322,6 +1322,27 @@ test_that("createPlots(validate = FALSE) draws a plot from a listed DataCombined
   )
 })
 
+test_that("createPlots(dataCombinedList = ) matches a name like a DataCombined id", {
+  # `DC_Laskin` is how a modeler may have typed the id that `addDataCombined()`
+  # stored as `dc_laskin`. A warning names the id the entry was matched to.
+  project <- .projectWithTwoAciclovirFigures()
+  laskin <- .dataCombinedOf(correctedLaskinDataSet())
+  .markValidated(project)
+  record <- .localRecordedPlotBuilds()
+
+  expect_snapshot(
+    result <- createPlots(
+      project,
+      plots = "p_laskin",
+      dataCombinedList = list(DC_Laskin = laskin)
+    )
+  )
+
+  expect_named(result, "p_laskin")
+  expect_identical(record()$createDataCombined, list())
+  expect_identical(record()$drawnFrom, list(p_laskin = laskin))
+})
+
 test_that("createPlots(dataCombinedList = ) names the plot whose DataCombined is in neither the list nor the project", {
   project <- .projectWithTwoAciclovirFigures()
   suppressWarnings(removeDataCombined(project, "dc_laskin"))
@@ -1385,7 +1406,7 @@ test_that("createPlots(dataCombinedList = ) aborts on a value that is not a name
     error = TRUE,
     createPlots(
       project,
-      dataCombinedList = list(dc_laskin = laskin, dc_laskin = laskin)
+      dataCombinedList = list(DC_Laskin = laskin, dc_laskin = laskin)
     )
   )
 })

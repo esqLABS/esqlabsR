@@ -55,6 +55,16 @@
       x Plot "p1" has unknown field pointSize. See `vignette("reference-definition-fields")` for the plot fields.
       x Plot "p1" is an "observedVsSimulated" plot with xAxisScale "log" and yAxisScale "linear". Both axes of this plot type use one scale: set both fields to the same value, or set only one of them.
 
+# createPlots(dataCombinedList = ) matches a name like a DataCombined id
+
+    Code
+      result <- createPlots(project, plots = "p_laskin", dataCombinedList = list(
+        DC_Laskin = laskin))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "DC_Laskin" -> "dc_laskin"
+
 # createPlots(dataCombinedList = ) names the plot whose DataCombined is in neither the list nor the project
 
     Code
@@ -115,8 +125,11 @@
 ---
 
     Code
-      createPlots(project, dataCombinedList = list(dc_laskin = laskin, dc_laskin = laskin))
+      createPlots(project, dataCombinedList = list(DC_Laskin = laskin, dc_laskin = laskin))
     Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "DC_Laskin" -> "dc_laskin"
       Error in `createPlots()`:
       ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
       x Entry name "dc_laskin" is used more than once.
