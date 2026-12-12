@@ -734,8 +734,8 @@
       addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
-      x The data folder already holds 'Trial.pkml' and 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite 'trial.pkml'.
-      i Pass another `id`, or move or delete the files.
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Pass another `id`, or move or delete the file.
 
 # print.ObservedDataSource renders the source
 

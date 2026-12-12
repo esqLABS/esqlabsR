@@ -2851,7 +2851,8 @@ test_that("a DataSet is refused when the replaced source reads its file under an
 
 # Where names differing in case are two files, the data folder can hold both
 # the file the replaced source reads and `<id>.pkml`; the latter is read by no
-# source, so the message is the one for a file no source reads.
+# source, so the message is the one for a file no source reads, and it names
+# only that file.
 test_that("a DataSet is refused with the general message when its file is also there under its own name", {
   skip_on_os(c("windows", "mac"))
   project <- testProject()

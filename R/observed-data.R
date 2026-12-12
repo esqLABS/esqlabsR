@@ -851,12 +851,24 @@ addObservedDataSource <- function(
   }
   unreadFiles <- setdiff(.existingDataFiles(targetFile), ownedFile)
   if (length(unreadFiles) > 0L) {
-    # The one file in the way may be the file the replaced source reads, under
-    # another case. Saving there on Windows and macOS would keep that spelling,
-    # which the new entry does not name.
-    replacedReadsFiles <- !is.null(replaced) &&
-      length(unreadFiles) == 1L &&
-      .sourceReadsFile(replaced, unreadFiles, dataFolder)
+    # A file in the way may be the file the replaced source reads, under
+    # another case. When it is the only one, saving there on Windows and macOS
+    # would keep that spelling, which the new entry does not name. Next to a
+    # file no source reads (possible only where names differing in case are
+    # two files), it is left out of the message, which is about the other file.
+    readByReplacedSource <- rep(FALSE, length(unreadFiles))
+    if (!is.null(replaced)) {
+      readByReplacedSource <- vapply(
+        unreadFiles,
+        \(file) .sourceReadsFile(replaced, file, dataFolder),
+        logical(1),
+        USE.NAMES = FALSE
+      )
+    }
+    replacedReadsFiles <- all(readByReplacedSource)
+    if (!replacedReadsFiles) {
+      unreadFiles <- unreadFiles[!readByReplacedSource]
+    }
     cli::cli_abort(
       messages$observedDataAddFileExists(
         basename(unreadFiles),
