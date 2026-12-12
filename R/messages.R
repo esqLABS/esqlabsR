@@ -2335,6 +2335,27 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
   )
 }
 
+# `files` are the names on disk; one may differ from `savedFile` only in case.
+messages$observedDataAddFileExists <- function(files, savedFile) {
+  problem <- if (identical(files, savedFile)) {
+    "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} would overwrite it."
+  } else {
+    "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite {cli::qty(files)}{?it/them} on Windows and macOS, which do not tell file names apart by case."
+  }
+  cliBullets(
+    "x" = problem,
+    "i" = "Pass another {.arg id}, or move or delete {cli::qty(files)}{?the file/the files}.",
+    "i" = "To replace the data of a source, add the {.cls DataSet} with the same {.arg id} and {.code overwrite = TRUE} instead of removing the source first."
+  )
+}
+
+messages$observedDataPersistFileExists <- function(files, sourceIds) {
+  cliBullets(
+    "x" = "Saving the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} would overwrite {.file {files}} in the data folder, which no observed-data source of the project reads.",
+    "i" = "Move or delete {cli::qty(files)}{?the file/the files}, or remove {cli::qty(sourceIds)}{?the source/the sources} and add {?its/their} {.cls DataSet}{?s} again under another {.arg id}."
+  )
+}
+
 messages$populationProgrammaticUnresolved <- function(id, scenarioName) {
   cliBullets(
     "x" = "Population {.val {id}} referenced by scenario {.val {scenarioName}} was injected in a previous session and holds no data now.",

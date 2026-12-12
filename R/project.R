@@ -745,6 +745,10 @@ Project <- R6::R6Class(
     # added with `addObservedDataSource()` and not saved yet, keyed by source id
     # (see the header of R/observed-data.R).
     .pendingObservedData = list(),
+    # The data file each pending observed-data source may overwrite on save,
+    # keyed by source id: the file the source it replaced read (see the header
+    # of R/observed-data.R).
+    .pendingObservedDataOwnedFiles = list(),
     # Data-set names of the observed-data sources read so far, named by source
     # id, each with the checksums of the files they were read from (see
     # `.observedDataNamesRecord()` in R/observed-data.R).
@@ -1458,6 +1462,7 @@ Project <- R6::R6Class(
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
       private$.pendingObservedData <- list()
+      private$.pendingObservedDataOwnedFiles <- list()
       private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()

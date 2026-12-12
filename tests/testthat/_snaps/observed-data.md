@@ -625,6 +625,42 @@
       x More than one observed-data source in the project file has the id "laskin_iv".
       i Each source needs its own id. Change the id of all but one of them.
 
+# a DataSet is refused when the data folder holds its file unread
+
+    Code
+      addObservedDataSource(project, scratch)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'cohort_b.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Pass another `id`, or move or delete the file.
+      i To replace the data of a source, add the <DataSet> with the same `id` and `overwrite = TRUE` instead of removing the source first.
+    Code
+      addObservedDataSource(project, cohortC)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'Cohort_C.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'cohort_c.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
+      i Pass another `id`, or move or delete the file.
+      i To replace the data of a source, add the <DataSet> with the same `id` and `overwrite = TRUE` instead of removing the source first.
+
+# a removed DataSet source cannot be added again while its file is there
+
+    Code
+      addObservedDataSource(project, replacement, id = "trial")
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Pass another `id`, or move or delete the file.
+      i To replace the data of a source, add the <DataSet> with the same `id` and `overwrite = TRUE` instead of removing the source first.
+
+# saveProject writes nothing when a DataSet's file appears after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving the <DataSet> of source "trial" would overwrite 'Trial.pkml' in the data folder, which no observed-data source of the project reads.
+      i Move or delete the file, or remove the source and add its <DataSet> again under another `id`.
+
 # a DataSet overwrite is refused when another source provides its name
 
     Code

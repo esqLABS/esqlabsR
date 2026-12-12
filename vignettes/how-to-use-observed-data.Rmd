@@ -186,7 +186,9 @@ addObservedDataSource(
 )
 ```
 
-This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. If you remove the source, the file a save already wrote stays in the data folder.
+This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`.
+
+Saving never overwrites a file in the data folder that no source of the project reads, for example a `DataSet` you exported yourself, or the data of another project that uses the same data folder. So adding a `DataSet` is refused when the data folder already holds a file named `<id>.pkml` and the source it replaces does not read that file. Names that differ only in case count as the same file, because Windows and macOS treat them as one. Pass another `id`, or move or delete the file. `saveProject()` checks again before it writes anything, in case such a file was put in the data folder after you added the `DataSet`.
 
 ## Data you compute in R
 
@@ -224,6 +226,8 @@ getObservedDataNames(project)
 ```
 
 If a DataCombined or a parameter identification output mapping still uses a DataSet of the removed source, the source is removed anyway and `removeObservedDataSource()` warns you, naming those DataSets and the DataCombined and parameter identification tasks that use them. Update those definitions, or remove the DataCombined; otherwise `createPlots()` or `runPI()` stops because the DataSet is missing.
+
+Removing a source does not delete its file from the data folder. If you added the source as a `DataSet` and saved it, its PKML file stays, and adding a new `DataSet` under the same id is refused while the file is there. To replace the data of a source, add the new `DataSet` with the same id and `overwrite = TRUE` instead of removing the source first.
 
 If the source's file cannot be read, for example because it was deleted, `removeObservedDataSource()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a parameter identification task that still uses one of those DataSets, and `createDataCombined()` reports such a DataCombined.
 

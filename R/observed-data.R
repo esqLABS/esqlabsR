@@ -22,6 +22,12 @@
 # `.pendingObservedDataPath()` is the one place that says whether a source is
 # pending.
 #
+# Saving never overwrites a file in the data folder that no source of the
+# project reads: a pending source may write over `<id>.pkml` only when the
+# source it replaced read exactly that file. That file is held on the private
+# slot `.pendingObservedDataOwnedFiles` (source id -> absolute path), set by the
+# add and dropped with the staged copy.
+#
 # Every declaration stores its id as its first field, and the section is a list
 # named by those ids (`.observedDataSectionById()`).
 
@@ -604,6 +610,16 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' `list(id = <id>, type = "pkml", file = "<id>.pkml")`, and [saveProject()]
 #' saves the `DataSet` as a `pkml` in the data folder.
 #'
+#' Saving never overwrites a file that no source of the project reads, such as
+#' a `DataSet` you exported yourself or the data of another project that uses
+#' the same data folder. So adding a `DataSet` is refused when the data folder
+#' already holds `<id>.pkml`, with the name compared ignoring case, unless the
+#' source it replaces reads exactly that file. [saveProject()] checks again
+#' before it writes anything. To replace the data of a source, add the new
+#' `DataSet` with the same `id` and `overwrite = TRUE`. Do not remove the source
+#' first: [removeObservedDataSource()] leaves its file in the data folder, and
+#' adding a `DataSet` under that id is then refused until you move or delete the
+#' file.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
@@ -739,6 +755,7 @@ addObservedDataSource <- function(
   stagedPath <- .pendingObservedDataPath(id, pending)
   if (!is.null(stagedPath)) {
     private$.pendingObservedData[[id]] <- NULL
+    private$.pendingObservedDataOwnedFiles[[id]] <- NULL
     unlink(stagedPath)
   }
   invisible(self)
@@ -821,6 +838,27 @@ addObservedDataSource <- function(
     )
   }
 
+  # Nor may the data folder hold that file unless the replaced source read it:
+  # a file no source reads may be another project's data or an export not
+  # declared yet. A replaced pending source passes on the file its own add was
+  # allowed to overwrite.
+  targetFile <- .resolveProjectPath(savedFile, dataFolder, "file")
+  ownedFile <- NULL
+  if (replacing) {
+    ownedFile <- if (is.null(oldStagedPath)) {
+      .fileReadBySource(replaced, targetFile, dataFolder)
+    } else {
+      private$.pendingObservedDataOwnedFiles[[id]]
+    }
+  }
+  unreadFiles <- setdiff(.existingDataFiles(targetFile), ownedFile)
+  if (length(unreadFiles) > 0L) {
+    cli::cli_abort(
+      messages$observedDataAddFileExists(basename(unreadFiles), savedFile),
+      call = call
+    )
+  }
+
   stagedPath <- .stageDataSet(dataSet)
   record <- list(id = id, type = "pkml", file = savedFile)
   observedData <- private$.getSection("observedDataSources")
@@ -831,6 +869,7 @@ addObservedDataSource <- function(
   }
   private$.setSection("observedDataSources", observedData)
   private$.pendingObservedData[[id]] <- stagedPath
+  private$.pendingObservedDataOwnedFiles[[id]] <- ownedFile
   if (!is.null(oldStagedPath)) {
     unlink(oldStagedPath)
   }
@@ -868,6 +907,38 @@ addObservedDataSource <- function(
     .absoluteAgainstRoot(entry$file, absRoot),
     .absoluteAgainstRoot(paste0(id, ".pkml"), absRoot)
   )
+}
+
+# `targetFile` (an absolute path) when the source `entry` reads its data from
+# exactly that file, else `NULL`. Compared with case: where names differing only
+# in case are two files, the source reads another file.
+#
+# @keywords internal
+# @noRd
+.fileReadBySource <- function(entry, targetFile, dataFolder) {
+  if (!.isNonEmptyString(entry[["file"]])) {
+    return(NULL)
+  }
+  absRoot <- as.character(fs::path_abs(dataFolder))
+  if (identical(.absoluteAgainstRoot(entry[["file"]], absRoot), targetFile)) {
+    return(targetFile)
+  }
+  NULL
+}
+
+# The files a write of `targetFile` may overwrite: the files in its folder
+# whose name is its name ignoring case, because Windows and macOS treat such
+# names as one file. Absolute paths, with each name spelled as on disk. A
+# folder of that name is left out; the save reports it when it writes.
+#
+# @keywords internal
+# @noRd
+.existingDataFiles <- function(targetFile) {
+  folder <- dirname(targetFile)
+  fileNames <- list.files(folder, all.files = TRUE, no.. = TRUE)
+  fileNames <- fileNames[tolower(fileNames) == tolower(basename(targetFile))]
+  paths <- as.character(fs::path(folder, fileNames))
+  paths[!dir.exists(paths)]
 }
 
 # The id a source added with `addObservedDataSource()` is filed under. An id the
@@ -976,6 +1047,7 @@ removeObservedDataSource <- function(project, id) {
   for (pendingId in pendingIds) {
     unlink(private$.pendingObservedData[[pendingId]])
     private$.pendingObservedData[[pendingId]] <- NULL
+    private$.pendingObservedDataOwnedFiles[[pendingId]] <- NULL
   }
   invisible(self)
 }
@@ -1318,6 +1390,33 @@ removeObservedDataSource <- function(project, id) {
   if (length(clashingFiles) > 0L) {
     cli::cli_abort(messages$observedDataPersistFileCollision(clashingFiles))
   }
+  # Nor may a write replace a file no source reads, other than the one the add
+  # allowed (`.addPendingDataSet()`).
+  targetFiles <- vapply(
+    fileNames,
+    .resolveProjectPath,
+    character(1),
+    root = dataFolder,
+    fieldName = "file",
+    USE.NAMES = FALSE
+  )
+  unreadFiles <- character(0)
+  unreadIds <- character(0)
+  for (i in seq_along(pendingIds)) {
+    files <- setdiff(
+      .existingDataFiles(targetFiles[[i]]),
+      private$.pendingObservedDataOwnedFiles[[pendingIds[[i]]]]
+    )
+    if (length(files) > 0L) {
+      unreadFiles <- c(unreadFiles, basename(files))
+      unreadIds <- c(unreadIds, pendingIds[[i]])
+    }
+  }
+  if (length(unreadFiles) > 0L) {
+    cli::cli_abort(
+      messages$observedDataPersistFileExists(unreadFiles, unreadIds)
+    )
+  }
 
   # Materialize the folder (a project may declare one that has no directory on
   # disk yet), then write each file now that the batch is safe.
@@ -1325,7 +1424,7 @@ removeObservedDataSource <- function(project, id) {
     dir.create(dataFolder, recursive = TRUE, showWarnings = FALSE)
   }
   for (i in seq_along(pendingIds)) {
-    targetFile <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    targetFile <- targetFiles[[i]]
     .assertStagedCopyExists(
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]
@@ -1398,6 +1497,7 @@ removeObservedDataSource <- function(project, id) {
     }
     unlink(private$.pendingObservedData[[written$ids[[i]]]])
     private$.pendingObservedData[[written$ids[[i]]]] <- NULL
+    private$.pendingObservedDataOwnedFiles[[written$ids[[i]]]] <- NULL
   }
   invisible(NULL)
 }
