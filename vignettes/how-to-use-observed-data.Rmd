@@ -161,7 +161,7 @@ The loading stops with an error that names the data sets or sheets involved when
 - the rows of one data set hold different values;
 - a data set is marked `ASD` while the importer configuration itself is geometric (copy the `Error` block of the example project's configuration, which reads arithmetic standard deviations, and mark the geometric data sets with `GSD`);
 - the rows of a `GSD` data set use more than one unit for their errors (the `Measurement unit` column in the example project), which would rescale some of the factors;
-- only some of the loaded sheets have the column, or a header is typed differently, such as `Error Type`.
+- only some of the loaded sheets have the column, or a header is typed differently, such as `Error Type`. When the source lists no `sheets`, so every sheet is loaded, a sheet without the column is reported as a sheet that does not fit the importer configuration.
 
 The column is read only when the importer configuration lists it. The configuration of the example project does, so every project created with `initProject(type = "example")` can use it. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs this line in the configuration, next to the other `MetaDataFormatParameter` lines:
 

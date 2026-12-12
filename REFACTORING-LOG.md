@@ -430,7 +430,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-25 16:24: Removed the script observed-data source, so loading a project's observed data only reads files and never runs R code. (#1397)
 - 2026-11-25 16:24: Formatted the message catalog with Air.
 - 2026-11-25 16:24: DESCRIPTION records roxygen2 8.1.1, the version that generated the help pages.
-- 2026-11-26 11:53: After merging v6, the loadObservedData() help page has no Security section and the observed-data vignette no longer lists script sources for the DataSet error type. (#757)
 - 2026-11-25 16:52: Tests that wrote a project to one file and read it back now write the project folder or the single project file directly, without the snapshot functions. (#1399)
 - 2026-11-25 17:03: importProjectFromExcel() takes the single JSON file that snapshotProjectConfiguration() wrote in esqlabsR 5 and upgrades it, and refuses to write the project file over that file; restoreProject() no longer upgrades one. (#1399)
 - 2026-11-25 17:19: snapshotProject() and restoreProject() are gone, with their messages, tests, help-page entries and NEWS mentions; saving a project with no folder only points to initProject() and loadProject(). (#1399)
@@ -453,6 +452,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 10:44: The importProjectFromExcel() help page is regenerated from the revised documentation. (#1399)
 - 2026-11-26 11:50: After merging v6, the addObservedData() help page and a code comment no longer mention script sources. (#1371)
 - 2026-11-26 11:51: Merged v6, which removed the script source, and dropped the removeObservedData() note that a script source was not checked, with its message and tests. (#1364)
+- 2026-11-26 11:53: After merging v6, the loadObservedData() help page has no Security section and the observed-data vignette no longer lists script sources for the DataSet error type. (#757)
 - 2026-11-26 11:58: Merged v6, which removed the script source; the add-time name-check tests use PKML and missing-file sources, and the help no longer mentions scripts. (#1367)
 - 2026-11-26 11:58: The addObservedData() help page is regenerated, so it no longer carries the paragraph its documentation dropped with the script source.
 - 2026-11-26 12:48: The parent branch's removal of the script source is merged in; one save test uses a PKML source in its place, and NEWS no longer advises a script source. (#1368)
@@ -661,3 +661,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-10 15:16: Removed tests of getObservedDataNames() that repeated others, now that a DataSet is a pending pkml source, and brought the titles and comments of two observed-data tests up to date. (#1440)
 - 2026-12-10 15:42: getObservedDataNames() and the DataSet name check of addObservedDataSource() read a data file again once it changed, was replaced or was deleted, so getObservedDataNames() always lists the names loadObservedData() returns. (#1440)
 - 2026-12-12 12:27: Merged v6 into the Error type column branch; the column is read in the loading code v6 restructured, including a source that lists no sheets, where a sheet without the column is reported as a sheet that does not fit the importer configuration, and the tests use the observedDataSources section. (#757)
+- 2026-12-12 13:31: The loadObservedData() help and the observed-data guide say that, when a source lists no sheets, a sheet without the Error type column is reported as a sheet that does not fit the importer configuration. (#757)

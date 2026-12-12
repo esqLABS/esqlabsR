@@ -318,9 +318,10 @@ print.ObservedDataSource <- function(x, ...) {
 #'   data set differ; when a data set is `ASD` but the importer configuration
 #'   itself is geometric; when the rows of a `GSD` data set use more than one
 #'   unit for their errors (the `Measurement unit` column in the example
-#'   project);
-#'   and when only some of the loaded sheets have the column, or a header is
-#'   spelled differently, such as `Error Type`.
+#'   project); and when only some of the loaded sheets have the column, or a
+#'   header is spelled differently, such as `Error Type`. When the source lists
+#'   no `sheets`, so every sheet is loaded, a sheet without the column is
+#'   reported as a sheet that does not fit the importer configuration.
 #'
 #'   The column is read when the importer configuration lists it, as the one
 #'   created by `initProject(type = "example")` does. A workbook without the
