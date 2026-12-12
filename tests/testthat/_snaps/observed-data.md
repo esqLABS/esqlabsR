@@ -710,15 +710,6 @@
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
       i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
 
-# a DataSet with overwrite replaces an Excel source and keeps its workbook
-
-    Code
-      addObservedDataSource(project, remeasured, id = sourceId)
-    Condition
-      Error in `addObservedDataSource()`:
-      ! observed-data source "aciclovir_timevaluesdata" already exists.
-      i Pass `overwrite = TRUE` to replace it.
-
 # a DataSet replacing an Excel source is refused while the data folder holds its file
 
     Code
@@ -734,8 +725,17 @@
       addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
     Condition
       Error in `addObservedDataSource()`:
-      x The source being replaced reads 'Trial.pkml', whose name differs only in case from 'trial.pkml', the file the <DataSet> is saved to. Windows and macOS treat such names as one file, so saving would overwrite it and keep the name 'Trial.pkml'.
-      i Move or delete 'Trial.pkml', or pass another `id`.
+      x The data folder holds 'Trial.pkml', the file the replaced source reads. Saving the <DataSet> to 'trial.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case, but the file would keep the name 'Trial.pkml'. The project would then name 'trial.pkml', a file Linux cannot find.
+      i Pass another `id`, or move or delete the file.
+
+# a DataSet is refused with the general message when its file is also there under its own name
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'Trial.pkml' and 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite 'trial.pkml'.
+      i Pass another `id`, or move or delete the files.
 
 # print.ObservedDataSource renders the source
 

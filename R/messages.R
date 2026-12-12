@@ -2334,7 +2334,17 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
 #
 # @keywords internal
 # @noRd
-.observedDataFileExistsProblem <- function(files, savedFile, readByReplaced) {
+.observedDataFileExistsProblem <- function(
+  files,
+  savedFile,
+  readByReplaced,
+  replacedReadsFiles = FALSE
+) {
+  if (replacedReadsFiles) {
+    return(
+      "The data folder holds {.file {files}}, the file the replaced source reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite it on Windows and macOS, which do not tell file names apart by case, but the file would keep the name {.file {files}}. The project would then name {.file {savedFile}}, a file Linux cannot find."
+    )
+  }
   if (readByReplaced) {
     return(
       "The data folder holds {.file {files}}, whose name differs only in case from {.file {savedFile}}, the file the source reads. Windows and macOS treat such names as one file, so saving the {.cls DataSet} there would overwrite {cli::qty(files)}{?it/them}."
@@ -2354,23 +2364,22 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
 }
 
 # `replacing`: the add replaces a source, so the advice to replace instead of
-# removing is left out. `replacedReads`: the one of `files` that the replaced
-# source reads, a name differing from `savedFile` only in case, or `NULL`.
+# removing is left out. `replacedReadsFiles`: `files` is the one file the
+# replaced source reads, a name differing from `savedFile` only in case.
 messages$observedDataAddFileExists <- function(
   files,
   savedFile,
   readByReplaced,
   replacing,
-  replacedReads = NULL
+  replacedReadsFiles = FALSE
 ) {
-  if (!is.null(replacedReads)) {
-    return(cliBullets(c(
-      "x" = "The source being replaced reads {.file {replacedReads}}, whose name differs only in case from {.file {savedFile}}, the file the {.cls DataSet} is saved to. Windows and macOS treat such names as one file, so saving would overwrite it and keep the name {.file {replacedReads}}.",
-      "i" = "Move or delete {.file {files}}, or pass another {.arg id}."
-    )))
-  }
   bullets <- c(
-    "x" = .observedDataFileExistsProblem(files, savedFile, readByReplaced),
+    "x" = .observedDataFileExistsProblem(
+      files,
+      savedFile,
+      readByReplaced,
+      replacedReadsFiles
+    ),
     "i" = if (readByReplaced) {
       "If it holds the data of this source, rename it to {.file {savedFile}}. Otherwise move or delete it."
     } else {

@@ -622,9 +622,13 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' file.
 #'
 #' With `overwrite = TRUE`, a `DataSet` replaces the source with that id
-#' whatever it reads, an Excel workbook or another PKML file, and a list
+#' whatever it reads, an Excel workbook or another PKML file. A list likewise
 #' replaces a `DataSet`. The file the replaced source read stays in the data
-#' folder, as after [removeObservedDataSource()].
+#' folder, as after [removeObservedDataSource()]. DataCombined entries and
+#' parameter identification tasks that use a data set of the replaced source
+#' are not changed, and, unlike [removeObservedDataSource()], the replacement
+#' gives no warning about them. [validateProject()] reports such a parameter
+#' identification task, and [createDataCombined()] such a DataCombined.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
@@ -836,7 +840,7 @@ addObservedDataSource <- function(
   # reads exactly it; an Excel source, or a `pkml` source reading another file,
   # leaves its own file in the data folder.
   ownedFile <- NULL
-  replacedReads <- NULL
+  replaced <- NULL
   if (replacing && !is.null(oldStagedPath)) {
     ownedFile <- private$.pendingObservedDataOwnedFiles[[id]]
   } else if (replacing) {
@@ -847,23 +851,19 @@ addObservedDataSource <- function(
   }
   unreadFiles <- setdiff(.existingDataFiles(targetFile), ownedFile)
   if (length(unreadFiles) > 0L) {
-    # The replaced source may read one of them under another case. Saving
-    # there on Windows and macOS would keep that spelling, which the new entry
-    # does not name.
-    if (replacing && is.null(oldStagedPath)) {
-      for (unreadFile in unreadFiles) {
-        if (.sourceReadsFile(replaced, unreadFile, dataFolder)) {
-          replacedReads <- basename(unreadFile)
-        }
-      }
-    }
+    # The one file in the way may be the file the replaced source reads, under
+    # another case. Saving there on Windows and macOS would keep that spelling,
+    # which the new entry does not name.
+    replacedReadsFiles <- !is.null(replaced) &&
+      length(unreadFiles) == 1L &&
+      .sourceReadsFile(replaced, unreadFiles, dataFolder)
     cli::cli_abort(
       messages$observedDataAddFileExists(
         basename(unreadFiles),
         savedFile,
         readByReplaced = identical(ownedFile, targetFile),
         replacing = replacing,
-        replacedReads = replacedReads
+        replacedReadsFiles = replacedReadsFiles
       ),
       call = call
     )

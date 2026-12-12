@@ -2647,15 +2647,16 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
 # after `removeObservedDataSource()`.
 
 test_that("a DataSet with overwrite replaces an Excel source and keeps its workbook", {
-  # The example project plots and fits the only data set of its Excel source;
-  # the replacement drops that data set without a message, and
-  # `validateProject()` reports the definitions that still name it.
+  # The example project plots and fits the only data set of its Excel source.
+  # The replacement drops that data set without a message, and
+  # `validateProject()` reports the PI task that still fits it.
   project <- exampleProject()
   sourceId <- "aciclovir_timevaluesdata"
   workbook <- file.path(
     project$paths$dataFolder,
     "Aciclovir_TimeValuesData.xlsx"
   )
+  workbookChecksum <- tools::md5sum(workbook)
   pkmlPath <- file.path(project$paths$dataFolder, paste0(sourceId, ".pkml"))
   remeasured <- ospsuite::DataSet$new(name = "Aciclovir plasma remeasured")
   remeasured$setValues(
@@ -2663,10 +2664,6 @@ test_that("a DataSet with overwrite replaces an Excel source and keeps its workb
     yValues = c(9.2, 6.1, 3.4, 1.2)
   )
 
-  expect_snapshot(
-    error = TRUE,
-    addObservedDataSource(project, remeasured, id = sourceId)
-  )
   expect_silent(
     addObservedDataSource(project, remeasured, id = sourceId, overwrite = TRUE)
   )
@@ -2681,6 +2678,7 @@ test_that("a DataSet with overwrite replaces an Excel source and keeps its workb
       )
     )
   )
+  expect_identical(getObservedDataNames(project), "Aciclovir plasma remeasured")
   loaded <- loadObservedData(project, sources = sourceId)
   expect_equal(
     lapply(loaded, \(dataSet) list(x = dataSet$xValues, y = dataSet$yValues)),
@@ -2692,9 +2690,22 @@ test_that("a DataSet with overwrite replaces an Excel source and keeps its workb
     ),
     tolerance = 1e-6
   )
+  expect_identical(
+    vapply(
+      validateProject(project)$crossReferences$critical_errors,
+      \(e) e$message,
+      character(1)
+    ),
+    paste0(
+      "PI task 'aciclovirsimple', outputMapping 'pvb' references undefined ",
+      "observed data '",
+      testObservedDataId,
+      "'"
+    )
+  )
 
   saveProject(project)
-  expect_true(file.exists(workbook))
+  expect_identical(tools::md5sum(workbook), workbookChecksum)
   saved <- ospsuite::loadDataSetFromPKML(pkmlPath)
   expect_equal(
     list(name = saved$name, x = saved$xValues, y = saved$yValues),
@@ -2836,6 +2847,34 @@ test_that("a DataSet is refused when the replaced source reads its file under an
     addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
   )
   expect_identical(project$definitions$observedDataSources, sourcesBefore)
+})
+
+# Where names differing in case are two files, the data folder can hold both
+# the file the replaced source reads and `<id>.pkml`; the latter is read by no
+# source, so the message is the one for a file no source reads.
+test_that("a DataSet is refused with the general message when its file is also there under its own name", {
+  skip_on_os(c("windows", "mac"))
+  project <- testProject()
+  exported <- ospsuite::DataSet$new(name = "Trial A")
+  exported$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  for (fileName in c("Trial.pkml", "trial.pkml")) {
+    ospsuite::saveDataSetToPKML(
+      exported,
+      file.path(project$paths$dataFolder, fileName)
+    )
+  }
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "Trial.pkml"),
+    id = "trial"
+  )
+  corrected <- ospsuite::DataSet$new(name = "Trial A")
+  corrected$setValues(xValues = c(0, 1), yValues = c(5, 6))
+
+  expect_snapshot(
+    error = TRUE,
+    addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+  )
 })
 
 # Print method ----
