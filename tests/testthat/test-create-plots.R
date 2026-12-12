@@ -1243,4 +1243,11 @@ test_that("createPlots(dataCombinedList = ) aborts on a value that is not a name
       dataCombinedList = list(dc_laskin = list(dc_laskin = laskin))
     )
   )
+  expect_snapshot(
+    error = TRUE,
+    createPlots(
+      project,
+      dataCombinedList = list(dc_laskin = laskin, dc_laskin = laskin)
+    )
+  )
 })
