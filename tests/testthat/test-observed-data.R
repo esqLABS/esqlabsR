@@ -3065,11 +3065,33 @@ test_that("a Subject count that is not a positive whole number stops the loading
     overwrite = TRUE
   )
   expect_snapshot(loadObservedData(project), error = TRUE)
+
+  # A whole number too large for the importer to store as a count.
+  project <- subjectCountProject(list(A = 3000000000))
+  expect_snapshot(loadObservedData(project), error = TRUE)
 })
 
 test_that("a cell the importer cannot read stops the loading even when no invalid Subject count is found", {
-  # A whole number too large for the importer to store as a count: it passes
-  # the check for invalid counts, so the message cannot name a cell.
-  project <- subjectCountProject(list(A = 3000000000))
+  project <- subjectCountProject(list(A = 12))
+  # The importer refuses a cell the check for invalid counts does not find, so
+  # the message cannot name it.
+  local_mocked_bindings(
+    loadDataSetsFromExcel = function(...) {
+      stop(
+        "Type:    OSPSuite.Infrastructure.Import.Core.ImporterParsingException"
+      )
+    },
+    .package = "ospsuite"
+  )
+  expect_snapshot(loadObservedData(project), error = TRUE)
+})
+
+test_that("an invalid Subject count is named when the importer error has no text", {
+  # On Windows the message of a .NET exception can reach R without text.
+  project <- subjectCountProject(list(A = 12, B = 0))
+  local_mocked_bindings(
+    loadDataSetsFromExcel = function(...) stop(""),
+    .package = "ospsuite"
+  )
   expect_snapshot(loadObservedData(project), error = TRUE)
 })

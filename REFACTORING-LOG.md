@@ -673,3 +673,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 15:35: A test covers the general message for a cell the importer cannot read when no invalid Subject count is found. (#1354)
 - 2026-12-12 16:06: The test of an Excel source with a sheet of notes now keeps the full ospsuite error, so it also passes on Windows. (#1354)
 - 2026-12-12 16:35: The test of an Excel source with a sheet of notes checks the sheet name in the ospsuite error only outside Windows, where that error can arrive without text. (#1354)
+- 2026-12-12 20:21: An Excel load error names an invalid Subject count also when the ospsuite error has no text, and a count too large for the importer is named as invalid. (#1354)

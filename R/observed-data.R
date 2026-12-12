@@ -1263,15 +1263,18 @@ removeObservedDataSource <- function(project, id) {
       # ospsuite reports a cell it cannot read, such as a `Subject count` that
       # is not a positive whole number, with an exception that names neither
       # the source nor the cell. It says nothing more, so it is not kept as the
-      # cause.
+      # cause. The invalid counts are looked up whatever the message says: on
+      # Windows the message of a .NET exception can reach R without text.
+      invalid <- .invalidSubjectCounts(filePath, sheets, importerConfig)
       if (
-        grepl("ImporterParsingException", conditionMessage(e), fixed = TRUE)
+        length(invalid) > 0L ||
+          grepl("ImporterParsingException", conditionMessage(e), fixed = TRUE)
       ) {
         cli::cli_abort(
           messages$observedDataExcelValuesNotRead(
             entry$id,
             entry$file,
-            .invalidSubjectCounts(filePath, sheets, importerConfig)
+            invalid
           ),
           call = call
         )
@@ -1365,8 +1368,8 @@ removeObservedDataSource <- function(project, id) {
 }
 
 # The `Subject count` cells of the loaded sheets that are not a positive whole
-# number, as a list of `list(sheet, value)`, read only to name them when
-# ospsuite could not read a cell. Empty when the importer configuration does
+# number the importer can store, as a list of `list(sheet, value)`, read only to
+# name them when ospsuite could not read a cell. Empty when the importer configuration does
 # not read the column or no such cell is found.
 #
 # @keywords internal
@@ -1389,10 +1392,11 @@ removeObservedDataSource <- function(project, id) {
       .name_repair = "minimal"
     )
     values <- unique(stats::na.omit(cells[[column]]))
+    # The importer stores a count as a 32-bit integer.
+    counts <- suppressWarnings(as.numeric(values))
     isCount <- grepl("^[0-9]+$", values) &
-      suppressWarnings(
-        as.numeric(values) > 0
-      )
+      counts > 0 &
+      counts <= .Machine$integer.max
     for (value in values[!isCount]) {
       invalid[[length(invalid) + 1L]] <- list(sheet = sheet, value = value)
     }
