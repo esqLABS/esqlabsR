@@ -2291,14 +2291,6 @@ messages$observedDataSetNameExists <- function(name) {
   )
 }
 
-messages$observedDataNotReplaceableByDataSet <- function(id) {
-  cliBullets(
-    "x" = "The observed-data source {.val {id}} reads its data from a file that saving a {.cls DataSet} would not replace, so a {.cls DataSet} cannot replace it.",
-    "i" = "A {.cls DataSet} can replace only a source that a {.cls DataSet} was added to.",
-    "i" = "Remove it first with {.fn removeObservedDataSource}, or add the {.cls DataSet} under another {.arg id}."
-  )
-}
-
 messages$observedDataNoIdSource <- function() {
   cliBullets(
     "x" = "Cannot take an id from this observed-data source.",
@@ -2362,13 +2354,21 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
 }
 
 # `replacing`: the add replaces a source, so the advice to replace instead of
-# removing is left out.
+# removing is left out. `replacedReads`: the one of `files` that the replaced
+# source reads, a name differing from `savedFile` only in case, or `NULL`.
 messages$observedDataAddFileExists <- function(
   files,
   savedFile,
   readByReplaced,
-  replacing
+  replacing,
+  replacedReads = NULL
 ) {
+  if (!is.null(replacedReads)) {
+    return(cliBullets(c(
+      "x" = "The source being replaced reads {.file {replacedReads}}, whose name differs only in case from {.file {savedFile}}, the file the {.cls DataSet} is saved to. Windows and macOS treat such names as one file, so saving would overwrite it and keep the name {.file {replacedReads}}.",
+      "i" = "Move or delete {.file {files}}, or pass another {.arg id}."
+    )))
+  }
   bullets <- c(
     "x" = .observedDataFileExistsProblem(files, savedFile, readByReplaced),
     "i" = if (readByReplaced) {
