@@ -747,7 +747,8 @@ Project <- R6::R6Class(
     .pendingObservedData = list(),
     # The data file each pending observed-data source may overwrite on save,
     # keyed by source id: the file the source it replaced read (see the header
-    # of R/observed-data.R).
+    # of R/observed-data.R). Only entries of pending sources are ever read, so
+    # dropping an entry with its staged copy only keeps the map tidy.
     .pendingObservedDataOwnedFiles = list(),
     # Data-set names of the observed-data sources read so far, named by source
     # id, each with the checksums of the files they were read from (see

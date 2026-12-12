@@ -2331,28 +2331,97 @@ messages$observedDataEntryFileCollision <- function(file, sourceIds) {
 messages$observedDataAddFileCollision <- function(file, sourceIds) {
   cliBullets(
     "x" = "The {.cls DataSet} would be saved to {.file {file}}, the data file of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}}.",
-    "i" = "Pass another {.arg id}, or remove {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource}."
+    "i" = "Pass another {.arg id}. Removing {cli::qty(sourceIds)}{?that source/those sources} with {.fn removeObservedDataSource} leaves {.file {file}} in the data folder, so it must also be moved or deleted before a {.cls DataSet} can be saved there."
   )
 }
 
-# `files` are the names on disk; one may differ from `savedFile` only in case.
-messages$observedDataAddFileExists <- function(files, savedFile) {
-  problem <- if (identical(files, savedFile)) {
-    "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} would overwrite it."
-  } else {
-    "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite {cli::qty(files)}{?it/them} on Windows and macOS, which do not tell file names apart by case."
+# Why a file on disk stops a `DataSet` from being saved to `savedFile`, as a
+# template that interpolates `files` (the names on disk, which may differ from
+# `savedFile` only in case) and `savedFile`. `readByReplaced`: the source the
+# `DataSet` replaces reads `savedFile`, so each file differs from it in case.
+#
+# @keywords internal
+# @noRd
+.observedDataFileExistsProblem <- function(files, savedFile, readByReplaced) {
+  if (readByReplaced) {
+    return(
+      "The data folder holds {.file {files}}, whose name differs only in case from {.file {savedFile}}, the file the source reads. Windows and macOS treat such names as one file, so saving the {.cls DataSet} there would overwrite {cli::qty(files)}{?it/them}."
+    )
   }
-  cliBullets(
-    "x" = problem,
-    "i" = "Pass another {.arg id}, or move or delete {cli::qty(files)}{?the file/the files}.",
-    "i" = "To replace the data of a source, add the {.cls DataSet} with the same {.arg id} and {.code overwrite = TRUE} instead of removing the source first."
-  )
+  if (identical(files, savedFile)) {
+    return(
+      "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} would overwrite it."
+    )
+  }
+  if (savedFile %in% files) {
+    return(
+      "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} would overwrite {.file {savedFile}}."
+    )
+  }
+  "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite {cli::qty(files)}{?it/them} on Windows and macOS, which do not tell file names apart by case."
 }
 
-messages$observedDataPersistFileExists <- function(files, sourceIds) {
-  cliBullets(
-    "x" = "Saving the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} would overwrite {.file {files}} in the data folder, which no observed-data source of the project reads.",
-    "i" = "Move or delete {cli::qty(files)}{?the file/the files}, or remove {cli::qty(sourceIds)}{?the source/the sources} and add {?its/their} {.cls DataSet}{?s} again under another {.arg id}."
+# `replacing`: the add replaces a source, so the advice to replace instead of
+# removing is left out.
+messages$observedDataAddFileExists <- function(
+  files,
+  savedFile,
+  readByReplaced,
+  replacing
+) {
+  bullets <- c(
+    "x" = .observedDataFileExistsProblem(files, savedFile, readByReplaced),
+    "i" = if (readByReplaced) {
+      "If it holds the data of this source, rename it to {.file {savedFile}}. Otherwise move or delete it."
+    } else {
+      "Pass another {.arg id}, or move or delete {cli::qty(files)}{?the file/the files}."
+    }
+  )
+  if (!replacing) {
+    bullets <- c(
+      bullets,
+      "i" = "To replace the data of a source, add the new {.cls DataSet} with {.code overwrite = TRUE} while the source is still in the project: removing a source leaves its file in the data folder."
+    )
+  }
+  cliBullets(bullets)
+}
+
+# `existing` is named by source id; each element holds the `files`, the
+# `savedFile` and `readByReplaced` of `.observedDataFileExistsProblem()`.
+messages$observedDataPersistFileExists <- function(existing) {
+  sourceIds <- names(existing)
+  problems <- character(0)
+  for (id in sourceIds) {
+    problems <- c(
+      problems,
+      local({
+        files <- existing[[id]]$files
+        savedFile <- existing[[id]]$savedFile
+        cliBullets(
+          "*" = paste0(
+            if (length(sourceIds) > 1L) "{.val {id}}: ",
+            .observedDataFileExistsProblem(
+              files,
+              savedFile,
+              existing[[id]]$readByReplaced
+            )
+          )
+        )
+      })
+    )
+  }
+  anyCaseOfOwnFile <- any(vapply(existing, `[[`, TRUE, "readByReplaced"))
+  c(
+    cliBullets(
+      "x" = "Saving the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} would overwrite a file in the data folder."
+    ),
+    problems,
+    cliBullets(
+      "i" = "Move or delete the file, or remove the source and add its {.cls DataSet} again under another {.arg id}.",
+      "i" = if (anyCaseOfOwnFile) {
+        "A file that holds the data of its source can instead be renamed to the file name the source reads."
+      }
+    )
   )
 }
 

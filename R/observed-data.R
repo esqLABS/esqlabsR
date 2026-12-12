@@ -787,11 +787,12 @@ addObservedDataSource <- function(
     cli::cli_abort(messages$observedDataAddNoDataFolder(id), call = call)
   }
   savedFile <- paste0(id, ".pkml")
+  targetFile <- .resolveProjectPath(savedFile, dataFolder, "file")
   if (replacing) {
     replaced <- self$definitions$observedDataSources[[idx]]
     canReplace <- .dataSetCanReplace(
       replaced,
-      id,
+      targetFile,
       dataFolder,
       isPending = !is.null(oldStagedPath)
     )
@@ -842,19 +843,23 @@ addObservedDataSource <- function(
   # a file no source reads may be another project's data or an export not
   # declared yet. A replaced pending source passes on the file its own add was
   # allowed to overwrite.
-  targetFile <- .resolveProjectPath(savedFile, dataFolder, "file")
   ownedFile <- NULL
   if (replacing) {
-    ownedFile <- if (is.null(oldStagedPath)) {
-      .fileReadBySource(replaced, targetFile, dataFolder)
-    } else {
-      private$.pendingObservedDataOwnedFiles[[id]]
+    if (!is.null(oldStagedPath)) {
+      ownedFile <- private$.pendingObservedDataOwnedFiles[[id]]
+    } else if (.sourceReadsFile(replaced, targetFile, dataFolder)) {
+      ownedFile <- targetFile
     }
   }
   unreadFiles <- setdiff(.existingDataFiles(targetFile), ownedFile)
   if (length(unreadFiles) > 0L) {
     cli::cli_abort(
-      messages$observedDataAddFileExists(basename(unreadFiles), savedFile),
+      messages$observedDataAddFileExists(
+        basename(unreadFiles),
+        savedFile,
+        readByReplaced = identical(ownedFile, targetFile),
+        replacing = replacing
+      ),
       call = call
     )
   }
@@ -885,45 +890,34 @@ addObservedDataSource <- function(
 }
 
 # Whether a `DataSet` may replace the existing source `entry` under the same
-# `id` (with `overwrite = TRUE`). Saving the `DataSet` writes
-# `<dataFolder>/<id>.pkml`, so it may replace:
+# id (with `overwrite = TRUE`). Saving the `DataSet` writes `targetFile`
+# (`<dataFolder>/<id>.pkml`), so it may replace:
 #   - a pending source (`isPending`), whose file is not written yet;
-#   - a `pkml` source reading `<id>.pkml`, the file a saved `DataSet` left.
+#   - a `pkml` source reading `targetFile`, the file a saved `DataSet` left.
 # Any other source reads a file that would stay in the data folder, unread.
 #
 # @keywords internal
 # @noRd
-.dataSetCanReplace <- function(entry, id, dataFolder, isPending) {
+.dataSetCanReplace <- function(entry, targetFile, dataFolder, isPending) {
   if (isPending) {
     return(TRUE)
   }
-  if (!identical(entry$type, "pkml") || !.isNonEmptyString(entry$file)) {
-    return(FALSE)
-  }
-  # Compared with case, unlike the collision checks: where names differing only
-  # in case are two files, the save would leave the source's file unread.
-  absRoot <- as.character(fs::path_abs(dataFolder))
-  identical(
-    .absoluteAgainstRoot(entry$file, absRoot),
-    .absoluteAgainstRoot(paste0(id, ".pkml"), absRoot)
-  )
+  identical(entry$type, "pkml") &&
+    .sourceReadsFile(entry, targetFile, dataFolder)
 }
 
-# `targetFile` (an absolute path) when the source `entry` reads its data from
-# exactly that file, else `NULL`. Compared with case: where names differing only
-# in case are two files, the source reads another file.
+# Whether the source `entry` reads its data from exactly `targetFile` (an
+# absolute path). Compared with case, unlike the collision checks: where names
+# differing only in case are two files, the source reads another file.
 #
 # @keywords internal
 # @noRd
-.fileReadBySource <- function(entry, targetFile, dataFolder) {
+.sourceReadsFile <- function(entry, targetFile, dataFolder) {
   if (!.isNonEmptyString(entry[["file"]])) {
-    return(NULL)
+    return(FALSE)
   }
   absRoot <- as.character(fs::path_abs(dataFolder))
-  if (identical(.absoluteAgainstRoot(entry[["file"]], absRoot), targetFile)) {
-    return(targetFile)
-  }
-  NULL
+  identical(.absoluteAgainstRoot(entry[["file"]], absRoot), targetFile)
 }
 
 # The files a write of `targetFile` may overwrite: the files in its folder
@@ -1391,7 +1385,8 @@ removeObservedDataSource <- function(project, id) {
     cli::cli_abort(messages$observedDataPersistFileCollision(clashingFiles))
   }
   # Nor may a write replace a file no source reads, other than the one the add
-  # allowed (`.addPendingDataSet()`).
+  # allowed (`.addPendingDataSet()`). A file another source reads stopped the
+  # save just above, so any file found here is read by no source.
   targetFiles <- vapply(
     fileNames,
     .resolveProjectPath,
@@ -1400,22 +1395,20 @@ removeObservedDataSource <- function(project, id) {
     fieldName = "file",
     USE.NAMES = FALSE
   )
-  unreadFiles <- character(0)
-  unreadIds <- character(0)
+  existing <- list()
   for (i in seq_along(pendingIds)) {
-    files <- setdiff(
-      .existingDataFiles(targetFiles[[i]]),
-      private$.pendingObservedDataOwnedFiles[[pendingIds[[i]]]]
-    )
+    ownedFile <- private$.pendingObservedDataOwnedFiles[[pendingIds[[i]]]]
+    files <- setdiff(.existingDataFiles(targetFiles[[i]]), ownedFile)
     if (length(files) > 0L) {
-      unreadFiles <- c(unreadFiles, basename(files))
-      unreadIds <- c(unreadIds, pendingIds[[i]])
+      existing[[pendingIds[[i]]]] <- list(
+        files = basename(files),
+        savedFile = basename(targetFiles[[i]]),
+        readByReplaced = identical(ownedFile, targetFiles[[i]])
+      )
     }
   }
-  if (length(unreadFiles) > 0L) {
-    cli::cli_abort(
-      messages$observedDataPersistFileExists(unreadFiles, unreadIds)
-    )
+  if (length(existing) > 0L) {
+    cli::cli_abort(messages$observedDataPersistFileExists(existing))
   }
 
   # Materialize the folder (a project may declare one that has no directory on

@@ -2383,10 +2383,7 @@ test_that("a DataSet is refused when another project's file is in a shared data 
   rerun <- ospsuite::DataSet$new(name = "Phase 1 trial")
   rerun$setValues(xValues = c(0, 1, 2), yValues = c(0, 9.9, 5))
 
-  expect_error(
-    addObservedDataSource(project, rerun),
-    "no observed-data source of the project reads"
-  )
+  expect_snapshot(error = TRUE, addObservedDataSource(project, rerun))
   expect_equal(
     ospsuite::loadDataSetFromPKML(
       file.path(otherProject$paths$dataFolder, "phase_1_trial.pkml")
@@ -2439,15 +2436,67 @@ test_that("a refused DataSet overwrite leaves the unsaved DataSet in place", {
   corrected <- ospsuite::DataSet$new(name = "Trial A")
   corrected$setValues(xValues = c(0, 1), yValues = c(5, 6))
 
-  expect_error(
-    addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE),
-    "no observed-data source of the project reads"
+  expect_snapshot(
+    error = TRUE,
+    addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
   )
   expect_identical(project$definitions$observedDataSources, sourcesBefore)
   expect_identical(state$.pendingObservedData, pendingBefore)
   expect_equal(
     loadObservedData(project, "trial")[["Trial A"]]$yValues,
     c(1, 2),
+    tolerance = 1e-6
+  )
+})
+
+# On Windows and macOS `Trial.pkml` is the file the source reads, so the
+# message says to rename it rather than that no source reads it.
+test_that("a DataSet is refused when the file of the source it replaces differs in case", {
+  project <- testProject()
+  exported <- ospsuite::DataSet$new(name = "Trial A")
+  exported$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  ospsuite::saveDataSetToPKML(
+    exported,
+    file.path(project$paths$dataFolder, "Trial.pkml")
+  )
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "trial.pkml"),
+    id = "trial"
+  )
+  corrected <- ospsuite::DataSet$new(name = "Trial A")
+  corrected$setValues(xValues = c(0, 1), yValues = c(5, 6))
+
+  expect_snapshot(
+    error = TRUE,
+    addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+  )
+})
+
+# A DataSet replacing a saved source may overwrite that source's file, not a
+# file of the same name in another data folder.
+test_that("saveProject refuses a DataSet whose data folder changed to one holding its file", {
+  project <- testProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  saveProject(project)
+  trial$setValues(xValues = c(0, 1), yValues = c(5, 6))
+  addObservedDataSource(project, trial, id = "trial", overwrite = TRUE)
+  sharedFolder <- withr::local_tempdir()
+  other <- ospsuite::DataSet$new(name = "Trial A, other project")
+  other$setValues(xValues = c(0, 1), yValues = c(7, 8))
+  ospsuite::saveDataSetToPKML(other, file.path(sharedFolder, "trial.pkml"))
+  withr::local_envvar(SHARED_DATA = sharedFolder)
+  project$paths$dataFolder <- "${SHARED_DATA}"
+
+  expect_snapshot(error = TRUE, saveProject(project))
+  expect_equal(
+    ospsuite::loadDataSetFromPKML(file.path(
+      sharedFolder,
+      "trial.pkml"
+    ))$yValues,
+    c(7, 8),
     tolerance = 1e-6
   )
 })
