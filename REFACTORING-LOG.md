@@ -712,3 +712,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 14:02: The standard importer configuration names Error type as the column that sets the error type of each data set, so ospsuite reads it, and Error type is no longer a metadata column. (#757)
 - 2026-12-14 14:03: esqlabsR requires ospsuite 13.0.1.9019 or later, the first version that reads the error type of each data set from a workbook column, and NEWS says so. (#757)
 - 2026-12-14 14:05: The observed-data article, the definition-fields reference and NEWS describe the Error type column as ospsuite reads it: the values it accepts, what makes loading fail, and how to add the column to an older importer configuration by hand or from R. (#757)
+- 2026-12-14 17:30: An observed-data source that cannot be read while loading only the referenced data sets is reported under the function you called. (#1412)

@@ -414,7 +414,8 @@ loadObservedData <- function(project, sources = NULL) {
       observedData[[i]],
       dataFolder,
       stagedPaths[[i]],
-      i
+      i,
+      call = .call
     )
     # A source that cannot be read is not cached, so it is read on every call.
     if (!is.null(read$error)) {
@@ -1387,7 +1388,7 @@ removeObservedDataSource <- function(project, id) {
 # pass them on only when it uses the data). The definition is checked first,
 # and a malformed one (an unknown type, a missing field) counts as a failed
 # read; `entryIndex`, the position of `entry` in the section, names it in that
-# error.
+# error. The read's errors are attributed to `call`.
 #
 # @keywords internal
 # @noRd
@@ -1395,7 +1396,8 @@ removeObservedDataSource <- function(project, id) {
   entry,
   dataFolder,
   stagedPath,
-  entryIndex
+  entryIndex,
+  call = rlang::caller_env()
 ) {
   conditions <- list()
   keep <- function(cnd) {
@@ -1407,7 +1409,12 @@ removeObservedDataSource <- function(project, id) {
       {
         .validateObservedDataEntry(entry, entryIndex)
         list(
-          dataSets = .loadObservedSource(entry, dataFolder, stagedPath),
+          dataSets = .loadObservedSource(
+            entry,
+            dataFolder,
+            stagedPath,
+            call = call
+          ),
           error = NULL
         )
       },
