@@ -72,6 +72,78 @@ test_that(".assertPlotConfigurationsBuildable aborts on a plot missing its id", 
   )
 })
 
+test_that(".assertPlotConfigurationsBuildable names the plots without a DataCombined", {
+  expect_snapshot(
+    error = TRUE,
+    .assertPlotConfigurationsBuildable(
+      list(
+        pk_iv = list(id = "pk_iv", plotType = "individual"),
+        pk_po = list(
+          id = "pk_po",
+          dataCombined = "aciclovir_po",
+          plotType = "individual"
+        ),
+        pk_oral = list(id = "pk_oral", plotType = "individual")
+      ),
+      dataCombinedNames = "aciclovir_po"
+    )
+  )
+})
+
+test_that(".assertPlotConfigurationsBuildable names a DataCombined missing from dataCombinedList", {
+  expect_snapshot(
+    error = TRUE,
+    .assertPlotConfigurationsBuildable(
+      list(
+        pk_iv = list(
+          id = "pk_iv",
+          dataCombined = "aciclovir_iv",
+          plotType = "individual"
+        )
+      ),
+      dataCombinedNames = "aciclovir_po"
+    )
+  )
+})
+
+test_that(".assertPlotConfigurationsBuildable names the plot ids used more than once", {
+  expect_snapshot(
+    error = TRUE,
+    .assertPlotConfigurationsBuildable(
+      list(
+        list(
+          id = "pk_iv",
+          dataCombined = "aciclovir_iv",
+          plotType = "individual"
+        ),
+        list(
+          id = "pk_iv",
+          dataCombined = "aciclovir_po",
+          plotType = "individual"
+        )
+      ),
+      dataCombinedNames = c("aciclovir_iv", "aciclovir_po")
+    )
+  )
+})
+
+test_that(".assertPlotConfigurationsBuildable names the plots without a plotType", {
+  expect_snapshot(
+    error = TRUE,
+    .assertPlotConfigurationsBuildable(
+      list(
+        pk_iv = list(id = "pk_iv", dataCombined = "aciclovir_iv"),
+        pk_po = list(
+          id = "pk_po",
+          dataCombined = "aciclovir_po",
+          plotType = "individual"
+        )
+      ),
+      dataCombinedNames = c("aciclovir_iv", "aciclovir_po")
+    )
+  )
+})
+
 # createPlots(project, ...) tests ----
 
 test_that("createPlots errors on non-Project input", {
