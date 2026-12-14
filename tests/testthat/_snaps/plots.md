@@ -105,17 +105,27 @@
       Warning:
       Removed plot "p1" is still listed in 1 plot grid:
       * individual_diagnostics
-      i Update this plot grid.
+      i Update or remove this plot grid.
 
-# removePlot warns about several plots listed in several plot grids
+# removePlot warning counts plots and plot grids separately
 
     Code
-      removePlot(project, c("p1", "p2"))
+      removePlot(project, "p1")
     Condition
       Warning:
-      Removed plots "p1" and "p2" are still listed in 2 plot grids:
-      * individual_diagnostics and aciclovir_overview
-      i Update these plot grids.
+      Removed plot "p1" is still listed in 2 plot grids:
+      * individual_diagnostics and p1_again
+      i Update or remove these plot grids.
+
+---
+
+    Code
+      removePlot(project, c("p2", "p3", "p4"))
+    Condition
+      Warning:
+      Removed plots "p2" and "p3" are still listed in 1 plot grid:
+      * pair
+      i Update or remove this plot grid.
 
 # print.Plot renders a single plot configuration
 

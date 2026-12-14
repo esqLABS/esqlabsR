@@ -812,13 +812,20 @@ test_that("removePlot warns when a plot grid still lists the removed plot", {
   expect_false("p1" %in% names(project$definitions$plots))
 })
 
-test_that("removePlot warns about several plots listed in several plot grids", {
+test_that("removePlot warning counts plots and plot grids separately", {
   project <- exampleProject()
-  addPlot(project, "p2", "aciclovir_individual", "individual")
-  addPlotGrid(project, "aciclovir_overview", plots = c("p1", "p2"))
-  expect_snapshot(removePlot(project, c("p1", "p2")))
+  addPlotGrid(project, "p1_again", plots = "p1")
+  # One plot listed in two grids: "individual_diagnostics" and "p1_again".
+  expect_snapshot(removePlot(project, "p1"))
+
+  project <- exampleProject()
+  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p2", "p3"))
+  # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
+  # out.
+  expect_snapshot(removePlot(project, c("p2", "p3", "p4")))
   expect_false(any(
-    c("p1", "p2") %in% names(project$definitions$plots)
+    c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
 })
 

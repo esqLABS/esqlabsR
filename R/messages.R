@@ -2149,8 +2149,9 @@ messages$plotRemovedStillListedInPlotGrids <- function(plotIds, gridIds) {
   cliBullets(
     "Removed {cli::qty(length(plotIds))}plot{?s} {.val {plotIds}} \\
     {?is/are} still listed in {length(gridIds)} plot grid{?s}:",
-    "*" = "{gridIds}",
-    "i" = "Update {cli::qty(length(gridIds))}{?this/these} plot grid{?s}."
+    "*" = "{cli::cli_vec(gridIds, list('vec-trunc' = Inf))}",
+    "i" = "Update or remove {cli::qty(length(gridIds))}{?this/these} \\
+    plot grid{?s}."
   )
 }
 

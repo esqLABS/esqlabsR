@@ -1409,8 +1409,8 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 #' Remove one or more plot configurations from a Project
 #'
 #' Drop the entries with matching `id`s. Warns (and skips) any `id` not
-#' found, and warns when a removed plot is still referenced by any `plotGrids`
-#' entry. All removals are written through in a single pass.
+#' found, and warns when a removed plot is still listed in a plot grid. All
+#' removals are written through in a single pass.
 #'
 #' @param project A `Project` object.
 #' @param id Character vector of plot ids. Each is canonicalized the same way
@@ -1444,14 +1444,17 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
+    listedByGrid <- lapply(grids, function(g) .splitPlotIDs(g$plots))
     referencingGrids <- names(grids)[vapply(
-      grids,
-      function(g) any(toRemove %in% .splitPlotIDs(g$plots)),
+      listedByGrid,
+      function(ids) any(toRemove %in% ids),
       logical(1)
     )]
     if (length(referencingGrids) > 0) {
+      # Name only the removed plots that a grid actually lists.
+      listedPlots <- intersect(toRemove, unlist(listedByGrid))
       cli::cli_warn(messages$plotRemovedStillListedInPlotGrids(
-        toRemove,
+        listedPlots,
         referencingGrids
       ))
     }

@@ -17,8 +17,8 @@ The \code{project} object, invisibly.
 }
 \description{
 Drop the entries with matching \code{id}s. Warns (and skips) any \code{id} not
-found, and warns when a removed plot is still referenced by any \code{plotGrids}
-entry. All removals are written through in a single pass.
+found, and warns when a removed plot is still listed in a plot grid. All
+removals are written through in a single pass.
 }
 \seealso{
 Other plots:
