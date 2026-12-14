@@ -290,11 +290,11 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
   dc$dc1$simulated[[1]]$scenario <- NULL
   .setSection(project, "dataCombined", dc)
 
-  # The validate pre-flight must abort with a clean message, not crash mid-build
+  # The section check must abort with a clean message, not crash mid-build
   # on the NULL field.
-  expect_error(
-    createDataCombined(project, dataCombined = "dc1"),
-    "scenario"
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "dc1")
   )
 })
 
@@ -688,41 +688,27 @@ test_that("an entry naming its output by id names both id and path when not simu
 
 # Unique labels within one DataCombined ----
 
-test_that("duplicate labels abort the build before any curve is added", {
-  project <- testProject()
-  path <- project$definitions$outputPaths$aciclovir_pvb
-  # Built by hand: `addDataCombined()` refuses the same collision (below).
-  project$definitions$dataCombined
-  .fakeDuplicate <- list(
-    simulated = list(
-      list(scenario = "testscenario", path = path),
-      list(scenario = "testscenario", path = path)
-    )
+test_that("createDataCombined aborts on a repeated label in a hand-written definition", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "aciclovir_pk",
+    simulated = list(list(
+      label = "Aciclovir plasma",
+      scenario = "aciclovir_iv",
+      path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma"
+    )),
+    observed = list(list(label = "Laskin 1982", dataSet = "laskin_1982"))
   )
-  dc <- .unwrapDefinitionList(project$definitions$dataCombined) %||% list()
-  dc$dc_dupe <- .fakeDuplicate
-  project$.__enclos_env__$private$.setSection("dataCombined", dc)
+  # Give the observed curve the simulated curve's label in the stored entry,
+  # as a hand-edited definition file can: `addDataCombined()` refuses it.
+  dc <- .getSection(project, "dataCombined")
+  dc$aciclovir_pk$observed[[1]]$label <- "Aciclovir plasma"
+  .setSection(project, "dataCombined", dc)
 
-  simulated <- runScenarios(project, scenarios = "testscenario")
-  expect_error(
-    createDataCombined(
-      project,
-      dataCombined = "dc_dupe",
-      scenarioResults = simulated,
-      validate = FALSE
-    ),
-    "curves with the label"
-  )
-  # The report does not depend on scenario results or on `stopIfNotFound`.
-  expect_error(
-    createDataCombined(
-      project,
-      dataCombined = "dc_dupe",
-      scenarioResults = list(),
-      stopIfNotFound = FALSE,
-      validate = FALSE
-    ),
-    "curves with the label"
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "aciclovir_pk")
   )
 })
 
