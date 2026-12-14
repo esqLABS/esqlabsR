@@ -1450,9 +1450,9 @@ removePlot <- function(project, id) {
       logical(1)
     )]
     if (length(referencingGrids) > 0) {
-      cli::cli_warn(c(
-        "Removed plot{?s} {.val {toRemove}} still referenced by {length(referencingGrids)} plot grid{?s}:",
-        "*" = "{referencingGrids}"
+      cli::cli_warn(messages$plotRemovedStillListedInPlotGrids(
+        toRemove,
+        referencingGrids
       ))
     }
   }

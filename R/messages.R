@@ -2143,6 +2143,17 @@ messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
   )
 }
 
+# The leading `cli::qty()` gives the first `{?s}` its quantity: the line holds
+# two (the plots and the grid count), so cli cannot infer it.
+messages$plotRemovedStillListedInPlotGrids <- function(plotIds, gridIds) {
+  cliBullets(
+    "Removed {cli::qty(length(plotIds))}plot{?s} {.val {plotIds}} \\
+    {?is/are} still listed in {length(gridIds)} plot grid{?s}:",
+    "*" = "{gridIds}",
+    "i" = "Update {cli::qty(length(gridIds))}{?this/these} plot grid{?s}."
+  )
+}
+
 messages$buildingPITask <- function(piTaskName) {
   ospsuite.utils::cliFormat("Building PI task: {.val {piTaskName}}")
 }
