@@ -443,6 +443,19 @@ test_that(".validatePlots reports the plot grids that name no plots", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that("removePlot() skips a grid whose plots have no readable shape", {
+  project <- exampleProjectWithGridArray()
+  grids <- .getSection(project, "plotGrids")
+  # `["p1_log", 250]` in the grid file.
+  grids$individual_diagnostics$plots <- list("p1_log", 250L)
+  .setSection(project, "plotGrids", grids)
+
+  # The grid names no plot it can read, so nothing is reported as still
+  # referenced; validateProject() reports the grid itself.
+  expect_silent(removePlot(project, "p1_log"))
+  expect_named(project$definitions$plots, "p1")
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -805,6 +818,18 @@ test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
   expect_identical(.splitPlotIDs(", pk_iv"), "pk_iv")
   expect_identical(.splitPlotIDs("pk_iv, , pk_po"), c("pk_iv", "pk_po"))
   expect_identical(.splitPlotIDs(" , "), character())
+})
+
+test_that(".splitPlotIDs reads a list of ids and no ids from any other shape", {
+  # Each element of a list is one whole id: a comma inside it is kept.
+  expect_identical(
+    .splitPlotIDs(list("pk_iv", " pk_po ", "dose, 250 mg")),
+    c("pk_iv", "pk_po", "dose, 250 mg")
+  )
+  expect_identical(.splitPlotIDs(5L), character())
+  expect_identical(.splitPlotIDs(list(list("pk_iv"))), character())
+  expect_identical(.splitPlotIDs(list("pk_iv", NULL)), character())
+  expect_identical(.splitPlotIDs(list(first = "pk_iv")), character())
 })
 
 # Validation ----

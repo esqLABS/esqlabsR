@@ -84,6 +84,24 @@ test_that("a stray comma in the plots of a plot grid does not stop createPlots()
   expect_identical(grid$labels$title, project$definitions$plots$p1$title)
 })
 
+test_that("createPlots() builds a plot grid whose file lists its plots as an array", {
+  project <- exampleProjectWithGridArray()
+
+  results <- suppressWarnings(validateProject(project))
+  expect_identical(results$plots$critical_errors, list())
+
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+  result <- suppressWarnings(createPlots(project, scenarioResults = simulated))
+  expect_named(result, "individual_diagnostics")
+  # The grid holds `p1` and, next to it, `p1_log`.
+  grid <- result$individual_diagnostics
+  expect_length(grid$patches$plots, 1L)
+  expect_identical(
+    grid$patches$plots[[1]]$labels$title,
+    project$definitions$plots$p1$title
+  )
+})
+
 # createPlots(project, ...) tests ----
 
 test_that("createPlots errors on non-Project input", {

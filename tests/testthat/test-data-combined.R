@@ -175,6 +175,20 @@ test_that("createDataCombined errors when a requested plots id is unknown", {
   )
 })
 
+test_that("createDataCombined reads the plots of a grid whose file lists them as an array", {
+  project <- exampleProjectWithGridArray()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+
+  result <- createDataCombined(
+    project,
+    plotGrids = "individual_diagnostics",
+    scenarioResults = simulated
+  )
+
+  # `p1` draws from `aciclovir_individual`, `p1_log` from `aciclovir_iv_log`.
+  expect_setequal(names(result), c("aciclovir_individual", "aciclovir_iv_log"))
+})
+
 test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
   project <- exampleProject()
   reads <- .localObservedDataReads()

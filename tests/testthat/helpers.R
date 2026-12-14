@@ -219,6 +219,45 @@ exampleProject <- function(envir = parent.frame()) {
   loadProject(file.path(dest, "Project.json"))
 }
 
+#' Load a throwaway copy of the bundled example `Project` whose plot grid file
+#' lists its plots as a JSON array (`["p1", "p1_log"]`) instead of one
+#' comma-separated string.
+#'
+#' A second plot, `p1_log` (the simulated profile on a log scale, drawn from
+#' its own DataCombined `aciclovir_iv_log`), is added so the grid names two
+#' plots with different DataCombined. The grid file is edited by hand after
+#' saving, as a modeller would, and the project is loaded again from disk.
+exampleProjectWithGridArray <- function(envir = parent.frame()) {
+  project <- exampleProject(envir)
+  addDataCombined(
+    project,
+    "aciclovir_iv_log",
+    simulated = list(list(
+      label = "Aciclovir IV log",
+      scenario = "aciclovir_iv",
+      path = project$definitions$outputPaths$aciclovir_pvb
+    ))
+  )
+  addPlot(
+    project,
+    "p1_log",
+    "aciclovir_iv_log",
+    "individual",
+    yAxisScale = "log"
+  )
+  saveProject(project)
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "individual_diagnostics.json"
+  )
+  grid <- jsonlite::read_json(gridFile)
+  grid$plots <- list("p1", "p1_log")
+  jsonlite::write_json(grid, gridFile, auto_unbox = TRUE, pretty = TRUE)
+  loadProject(project$info$projectFilePath)
+}
+
 #' Write `project` as a tree project (`Project.json` plus `definitions/`) into
 #' a fresh temporary folder and load it back from there.
 #'

@@ -345,6 +345,24 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
   expect_false(any(grepl("references unknown plots", plotErrors)))
 })
 
+test_that("id canonicalization reads a grid's plots listed as an array", {
+  jsonData <- list(
+    plotGrids = list(
+      list(id = "Diagnostics", plots = list("PK_IV", "PK_PO")),
+      # No readable shape: left for validateProject() to report.
+      list(id = "Broken", plots = list(list("PK_IV")))
+    )
+  )
+
+  expect_identical(
+    .canonicalizeProjectJsonIds(jsonData)$plotGrids,
+    list(
+      list(id = "diagnostics", plots = "pk_iv, pk_po"),
+      list(id = "broken", plots = list(list("PK_IV")))
+    )
+  )
+})
+
 test_that("exportProjectToExcel names the scenarios whose solverSettings it cannot carry", {
   project <- exampleProject()
   setScenario(project, "aciclovir_iv", solverSettings = list(relTol = 1e-6))

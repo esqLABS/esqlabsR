@@ -502,6 +502,29 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
   expect_true(any(grepl("ghost_plot", msgs)))
 })
 
+test_that("a plot grid file listing its plots as an array loads as one string", {
+  project <- exampleProjectWithGridArray()
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "individual_diagnostics.json"
+  )
+
+  # The project keeps one form of the list, the comma-separated string, and
+  # reading the file is not an edit.
+  expect_identical(
+    project$definitions$plotGrids$individual_diagnostics$plots,
+    "p1, p1_log"
+  )
+  expect_false(.isModified(project))
+
+  # The next save that writes files writes the grid back as the string.
+  .markModified(project)
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$plots, "p1, p1_log")
+})
+
 test_that("an emptied plots part clears its folder's files on save", {
   project <- exampleProject()
   gridsDir <- file.path(

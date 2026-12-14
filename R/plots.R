@@ -1241,9 +1241,18 @@ print.DataCombined <- function(x, ...) {
 # contract for the stored `plots` string; `addPlotGrid()` encodes with
 # `.joinPlotIDs()` and every reader decodes with `.splitPlotIDs()`.
 #
+# A grid file may also list its plots as a JSON array (`["p1", "p2"]`), which
+# arrives as a list. Loading turns it into the string with
+# `.normalizeGridPlots()`, so a saved project writes the string back.
+# `.splitPlotIDs()` reads such a list too, so a grid set in memory without
+# loading is read the same way.
+#
 # Decoding drops blank names, such as the one a stray leading or trailing comma
 # in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
-# loses nothing on the round trip: a plot id is never empty.
+# loses nothing on the round trip: a plot id is never empty. Decoding any other
+# shape (a number, an object, a nested list) gives no ids rather than an error:
+# `.validatePlots()` reports that shape, and a path that reads `plots` without
+# validating first must not stop on it.
 #
 # @keywords internal
 # @noRd
@@ -1256,8 +1265,40 @@ print.DataCombined <- function(x, ...) {
   paste(escaped, collapse = ", ")
 }
 
+# Turn a list of plot ids (a JSON array in the grid file) into the stored
+# string. Each element is one whole id, so a comma or backslash inside it is
+# escaped rather than read as a separator. Anything else is returned as it is:
+# a string is already stored as such, an empty list names no plots, and any
+# other shape is left for `.validatePlots()` to report.
+#
+# @keywords internal
+# @noRd
+.normalizeGridPlots <- function(plots) {
+  if (is.character(plots) && length(plots) == 1L) {
+    return(plots)
+  }
+  isIdList <- (is.list(plots) || is.character(plots)) &&
+    length(plots) > 0L &&
+    is.null(names(plots)) &&
+    all(vapply(
+      plots,
+      function(p) is.character(p) && length(p) == 1L && !is.na(p),
+      logical(1)
+    ))
+  if (!isIdList) {
+    return(plots)
+  }
+  .joinPlotIDs(trimws(unlist(plots)))
+}
+
 .splitPlotIDs <- function(plotIdsStr) {
-  if (is.null(plotIdsStr) || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
+  plotIdsStr <- .normalizeGridPlots(plotIdsStr)
+  if (
+    !is.character(plotIdsStr) ||
+      length(plotIdsStr) != 1L ||
+      is.na(plotIdsStr) ||
+      !nzchar(plotIdsStr)
+  ) {
     return(character())
   }
   # Walk the string tracking escape state: split on unescaped commas only, then

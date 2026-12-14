@@ -1001,10 +1001,20 @@
   .serializePlotEntrySet(plotGrids, "id", "plotGrid")
 }
 
+# A grid file may list its plots as a JSON array; the project holds them as
+# the one comma-separated string `addPlotGrid()` stores, so the next save writes
+# that string.
+#
 # @keywords internal
 # @noRd
 .parsePlotGridTree <- function(records) {
-  .parsePlotEntryTree(records, "id", "plotGrid", "PlotGrid")
+  grids <- .parsePlotEntryTree(records, "id", "plotGrid", "PlotGrid")
+  for (id in names(grids)) {
+    if (!is.null(grids[[id]]$plots)) {
+      grids[[id]]$plots <- .normalizeGridPlots(grids[[id]]$plots)
+    }
+  }
+  grids
 }
 
 # Shared serializer for the two keyed-list plots parts. Each entry of the keyed
