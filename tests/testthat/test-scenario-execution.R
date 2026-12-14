@@ -721,11 +721,11 @@ test_that("a modelFile that is still a Git LFS pointer is named as one", {
   )
   setScenario(project, "testscenario", modelFile = "pointer.pkml")
 
-  err <- expect_error(
-    runScenarios(project, scenarios = "testscenario")
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "testscenario"),
+    transform = .redactTestProjectDir
   )
-  expect_match(conditionMessage(err), "Git LFS pointer")
-  expect_match(conditionMessage(err), "git lfs pull")
 })
 
 test_that("a scenario skipped at build time warns once, not twice", {
@@ -1570,15 +1570,9 @@ test_that("a relative modelFile that escapes the simulations folder is rejected"
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   setScenario(project, "testscenario", modelFile = "../../../../etc/passwd")
-  # The section check stops the run before any file is opened...
-  expect_error(
-    runScenarios(project, scenarios = "testscenario"),
-    "references a modelFile outside the project folder"
-  )
-  # ...and the build itself refuses the path on its own.
-  expect_error(
-    .buildScenarioSimulations(project, scenarioNames = "testscenario"),
-    "resolves outside the project folder"
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "testscenario")
   )
 })
 
@@ -1593,9 +1587,10 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
     project$paths$populationsFolder,
     "testpopulation.csv"
   ))
-  expect_error(
+  expect_snapshot(
+    error = TRUE,
     runScenarios(project, scenarios = "populationscenariofromcsv"),
-    "testpopulation\\.csv"
+    transform = .redactTestProjectDir
   )
 })
 

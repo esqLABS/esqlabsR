@@ -1192,8 +1192,8 @@ test_that("the run gate validates the initial conditions a scenario build applie
   # A scenario build folds its referenced sets into the simulation
   # (`.mergeScenarioInitialConditions()`), so a set the validator grades
   # critical has to stop the build rather than fail inside `ospsuite`. Goes
-  # through `.scenarioBuildPreflight()` so it tests the gate's real section
-  # list, not a copy of it.
+  # through `buildSimulations()` so it tests the gate's real section list, not
+  # a copy of it.
   sc <- Scenario(id = "s1")
   sc$modelFile <- "m.pkml"
   project <- .fakeProject(
@@ -1204,15 +1204,7 @@ test_that("the run gate validates the initial conditions a scenario build applie
       )
     )
   )
-  expect_error(
-    .scenarioBuildPreflight(
-      project = project,
-      customParams = NULL,
-      simulationRunOptions = NULL,
-      opName = "runScenarios"
-    ),
-    "without a unit"
-  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })
 
 test_that("a broken plots section leaves the run gate's cross-reference check in place", {

@@ -48,6 +48,16 @@
       x [scenarios] Scenario 's1' has no modelFile
       i Run `validateProject(project)` for a full report.
 
+# the run gate validates the initial conditions a scenario build applies
+
+    Code
+      buildSimulations(project)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot buildSimulations: project has 1 critical validation error.
+      x [initialConditions] Set 'presysset' in initialConditions contains entries without a unit
+      i Run `validateProject(project)` for a full report.
+
 # createPlots() aborts on a clearly broken project
 
     Code

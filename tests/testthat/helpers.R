@@ -505,6 +505,22 @@ importLegacyExcelProject <- function(
   gsub("'[^']*/(definitions(/[^']*)?)'", "'<project>/\\1'", lines)
 }
 
+#' Redact the folder of a TestProject copy (see `.copyTestProjectDir()`) from a
+#' quoted path in a message, keeping the part inside the project, so an
+#' `expect_snapshot()` of a message naming a model or population file is the
+#' same on every machine and run: `'/tmp/RtmpAb/TestProject_1f/Populations'`
+#' becomes `'<project>/Populations'`. Backslashes in the kept part become `/`,
+#' so a Windows path gives the same snapshot.
+.redactTestProjectDir <- function(lines) {
+  lines <- gsub("'[^']*[/\\\\]TestProject_[^/\\\\']*", "'<project>", lines)
+  redacted <- gregexpr("'<project>[^']*'", lines)
+  regmatches(lines, redacted) <- lapply(
+    regmatches(lines, redacted),
+    function(paths) gsub("\\\\", "/", paths)
+  )
+  lines
+}
+
 #' Redact a whole quoted absolute path that lives under the session temp
 #' directory, so an `expect_snapshot()` of a message naming a per-run temp path
 #' (a source file, a target directory) is stable across runs. Both the temp
