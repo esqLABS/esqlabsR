@@ -172,7 +172,8 @@ print.DataCombined <- function(x, ...) {
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
 #'   * plotGrids entries reference plot ids via a comma-separated `plots`
-#'     string; a grid that names no plot (no `plots`, or only blank names) is
+#'     string or a list of ids; any other `plots` shape is a critical error.
+#'     A grid that names no plot (no `plots`, or only blank names) is
 #'     a critical error, and so are unknown ids. This check also runs when the
 #'     plot list is empty (every referenced id is then unknown).
 #'
@@ -301,11 +302,35 @@ print.DataCombined <- function(x, ...) {
   # even when the plot list is empty (the state after removing the last plot):
   # every referenced id is then unknown.
   if (length(plotGrids) > 0) {
-    withoutPlots <- vapply(
+    # `plots` is one comma-separated string or a list of ids (a JSON array).
+    # Any other shape is reported once here and left out of the checks below,
+    # which would otherwise also call it a grid naming no plots.
+    badShape <- vapply(
       plotGrids,
       function(g) {
-        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
+        plots <- .normalizeGridPlots(g$plots)
+        !(is.null(plots) ||
+          (is.character(plots) && length(plots) == 1L) ||
+          (is.list(plots) && length(plots) == 0L && is.null(names(plots))))
       },
+      logical(1)
+    )
+    for (gridId in names(plotGrids)[badShape]) {
+      result$addCriticalError(
+        "Invalid Field",
+        paste0(
+          "Plot grid '",
+          gridId,
+          "': 'plots' must be the plot ids as one comma-separated string ",
+          "(\"pk_iv, pk_po\") or a list of ids"
+        )
+      )
+    }
+    plotGrids <- plotGrids[!badShape]
+
+    withoutPlots <- vapply(
+      plotGrids,
+      function(g) length(.splitPlotIDs(g$plots)) == 0L,
       logical(1)
     )
     for (gridId in names(plotGrids)[withoutPlots]) {
@@ -328,10 +353,7 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above name no plot, so they are left out; this
-    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
-    # which reads only a single string.
-    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
+    allGridIds <- .plotIdsOfGrids(plotGrids)
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(

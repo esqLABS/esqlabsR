@@ -443,6 +443,48 @@ test_that(".validatePlots reports the plot grids that name no plots", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that(".validatePlots reports a plot grid whose plots are neither a string nor a list of ids", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    ),
+    pk_iv_log = list(
+      id = "pk_iv_log",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual",
+      yAxisScale = "log"
+    )
+  )
+  # The JSON shapes `5`, `[["pk_iv"]]`, `["pk_iv", null]`, `[250]` and
+  # `{"first": "pk_iv"}` as read from a grid file. None of them is reported as
+  # naming no plots or an unknown plot. `diagnostics` lists its plots as an
+  # array, which is accepted.
+  plotGrids <- list(
+    number = list(id = "number", plots = 5L),
+    nested = list(id = "nested", plots = list(list("pk_iv"))),
+    null_element = list(id = "null_element", plots = list("pk_iv", NULL)),
+    number_element = list(id = "number_element", plots = list(250L)),
+    object = list(id = "object", plots = list(first = "pk_iv")),
+    diagnostics = list(id = "diagnostics", plots = list("pk_iv", "pk_iv_log"))
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
 test_that("removePlot() skips a grid whose plots have no readable shape", {
   project <- exampleProjectWithGridArray()
   grids <- .getSection(project, "plotGrids")

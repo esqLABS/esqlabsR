@@ -96,6 +96,17 @@
       Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'only_commas' names no plots: set its 'plots' field to the ids of the plots it shows
 
+# .validatePlots reports a plot grid whose plots are neither a string nor a list of ids
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot grid 'number': 'plots' must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids
+      Plot grid 'nested': 'plots' must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids
+      Plot grid 'null_element': 'plots' must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids
+      Plot grid 'number_element': 'plots' must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids
+      Plot grid 'object': 'plots' must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids
+
 # .validatePlots warns about plot fields that have no effect
 
     Code
