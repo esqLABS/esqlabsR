@@ -161,17 +161,9 @@ For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set 
 
 For mean values, write in the `Subject count` column how many subjects they come from, a positive whole number such as `12`. The loaded data set holds it as `dataSet$subjectCount`. Leave the column empty for the data of one individual: `dataSet$subjectCount` is then `NULL`. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
 
-Write the same count in every row of a data set. Rows with different counts are loaded as separate data sets, and each one after the first gets a suffix such as `_1` added to its name. A count that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error from ospsuite.
+Write the same count in every row of a data set. Rows with different counts are loaded as separate data set.
 
 The example workbook also has a `Females [%]` column for the share of female subjects. The importer configuration of the example project does not read it.
-
-The `Subject count` column is read when the importer configuration lists it, as the configuration of the example project does. Every sheet it loads then needs the column, even when its cells are empty. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs this line next to the other `MetaDataFormatParameter` lines of the configuration:
-
-```xml
-<MetaDataFormatParameter columnName="Subject count" metaDataId="Subject count" isColumn="1" />
-```
-
-The data set names stay the same as long as the configuration has its own naming pattern (the `namingConventions` attribute of its first line, as in the example project). Without one, the data sets are named after all the columns the configuration lists, so adding the line changes the names.
 
 ## Source type 2: PKML
 
