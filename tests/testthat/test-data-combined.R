@@ -189,6 +189,68 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
   expect_identical(reads(), character(0))
 })
 
+# The example project plus plot grids that cannot be built: `blank` names no
+# plots, `ghost_only` names only the plot `ghost` the project does not define,
+# `mixed` names `p1` and `ghost`, and `unreadable` holds `["p1", 250]` as
+# loaded from a grid file.
+exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
+  project <- exampleProject(envir = envir)
+  grids <- .getSection(project, "plotGrids")
+  grids$blank <- list(id = "blank", plots = "")
+  grids$ghost_only <- list(id = "ghost_only", plots = "ghost")
+  grids$mixed <- list(id = "mixed", plots = "p1, ghost")
+  grids$unreadable <- list(id = "unreadable", plots = list("p1", 250L))
+  .setSection(project, "plotGrids", grids)
+  project
+}
+
+test_that("createDataCombined names the undefined plots of a selected plot grid", {
+  project <- exampleProjectWithUnbuildableGrids()
+  expect_snapshot(
+    createDataCombined(project, plotGrids = "mixed"),
+    error = TRUE
+  )
+})
+
+test_that("createDataCombined stops on every selected plot grid it cannot build before reading observed data", {
+  project <- exampleProjectWithUnbuildableGrids()
+  reads <- .localObservedDataReads()
+  # Each grid gets its own line, also when a missing simulated path or
+  # observed dataSet would only be skipped. The well-formed grid
+  # `individual_diagnostics` is not reported.
+  expect_snapshot(
+    createDataCombined(
+      project,
+      plotGrids = c(
+        "individual_diagnostics",
+        "blank",
+        "ghost_only",
+        "mixed",
+        "unreadable"
+      ),
+      stopIfNotFound = FALSE
+    ),
+    error = TRUE
+  )
+  expect_identical(reads(), character(0))
+})
+
+test_that("createDataCombined ignores a stray comma in a plot grid's plots", {
+  project <- exampleProject()
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$plots <- "p1, "
+  .setSection(project, "plotGrids", grids)
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+
+  result <- createDataCombined(
+    project,
+    plotGrids = "individual_diagnostics",
+    scenarioResults = simulated
+  )
+
+  expect_identical(names(result), "aciclovir_individual")
+})
+
 test_that("createDataCombined names the plot whose DataCombined is not defined", {
   project <- exampleProjectWithStandalonePlot()
   # Removing the DataCombined leaves `p_standalone` pointing to an id the

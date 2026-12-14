@@ -1670,6 +1670,40 @@ messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
   ))
 }
 
+# One bullet per plot grid that cannot be built, in the order given. `problems`
+# holds, per grid, "unreadable" (its `plots` has a shape a grid file does not
+# allow), "noPlots" or "undefinedPlots"; `undefinedPlotIds` holds, per grid, the
+# plot ids it names that the project does not define. The values are
+# interpolated by index, so a brace in an id is printed as it is.
+messages$plotGridsNotBuildable <- function(
+  gridIds,
+  problems,
+  undefinedPlotIds
+) {
+  templates <- c(
+    unreadable = "Plot grid {.val {gridIds[[%d]]}}: its {.field plots} field must be the plot ids as one comma-separated string ({.val pk_iv, pk_po}) or a list of ids.",
+    noPlots = "Plot grid {.val {gridIds[[%d]]}} names no plots.",
+    undefinedPlots = "Plot grid {.val {gridIds[[%d]]}} names plots that are not defined in the project: {.val {undefinedPlotIds[[%d]]}}."
+  )
+  bullets <- vapply(
+    seq_along(gridIds),
+    function(i) gsub("%d", i, templates[[problems[[i]]]], fixed = TRUE),
+    character(1)
+  )
+  names(bullets) <- rep("x", length(bullets))
+  hints <- c(
+    if (any(problems %in% c("unreadable", "noPlots"))) {
+      c("i" = "Set its {.field plots} field to the ids of the plots it shows.")
+    },
+    if (any(problems == "undefinedPlots")) {
+      c(
+        "i" = "Correct the grid's {.field plots}, or add the plot with {.fn addPlot}."
+      )
+    }
+  )
+  cliBullets(c(bullets, hints))
+}
+
 messages$plotIdsNotFound <- function(plotIds) {
   ospsuite.utils::cliFormat(
     "The following plots are not defined in the project:

@@ -14,6 +14,29 @@
       Error in `createDataCombined()`:
       ! The following plots are not defined in the project: "ghost"
 
+# createDataCombined names the undefined plots of a selected plot grid
+
+    Code
+      createDataCombined(project, plotGrids = "mixed")
+    Condition
+      Error in `createDataCombined()`:
+      x Plot grid "mixed" names plots that are not defined in the project: "ghost".
+      i Correct the grid's plots, or add the plot with `addPlot()`.
+
+# createDataCombined stops on every selected plot grid it cannot build before reading observed data
+
+    Code
+      createDataCombined(project, plotGrids = c("individual_diagnostics", "blank",
+        "ghost_only", "mixed", "unreadable"), stopIfNotFound = FALSE)
+    Condition
+      Error in `createDataCombined()`:
+      x Plot grid "blank" names no plots.
+      x Plot grid "ghost_only" names plots that are not defined in the project: "ghost".
+      x Plot grid "mixed" names plots that are not defined in the project: "ghost".
+      x Plot grid "unreadable": its plots field must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids.
+      i Set its plots field to the ids of the plots it shows.
+      i Correct the grid's plots, or add the plot with `addPlot()`.
+
 # createDataCombined names the plot whose DataCombined is not defined
 
     Code

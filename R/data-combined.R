@@ -46,6 +46,9 @@ createDataCombined <- function(
   # so a mistyped id stops at once. Both resolve to plot ids, and each plot
   # adds the DataCombined it draws from.
   plotIds <- NULL
+  allPlotIds <- names(
+    .unwrapDefinitionList(project$definitions$plots) %||% list()
+  )
   if (!is.null(plotGrids)) {
     allGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
       list()
@@ -53,12 +56,11 @@ createDataCombined <- function(
     if (length(missingGrids) > 0) {
       cli::cli_abort(messages$plotGridNamesNotFound(missingGrids))
     }
-    plotIds <- .plotIdsOfGrids(allGrids[intersect(names(allGrids), plotGrids)])
+    selectedGrids <- allGrids[intersect(names(allGrids), plotGrids)]
+    .abortOnUnbuildablePlotGrids(selectedGrids, allPlotIds)
+    plotIds <- .plotIdsOfGrids(selectedGrids)
   }
   if (!is.null(plots)) {
-    allPlotIds <- names(
-      .unwrapDefinitionList(project$definitions$plots) %||% list()
-    )
     missingPlots <- setdiff(plots[!is.na(plots)], allPlotIds)
     if (length(missingPlots) > 0) {
       cli::cli_abort(messages$plotIdsNotFound(missingPlots))
@@ -144,6 +146,49 @@ createDataCombined <- function(
   if (any(undefined)) {
     cli::cli_abort(
       messages$plotDataCombinedNotFound(plotOfRef[undefined], refs[undefined]),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+# Stop when a selected plot grid cannot be built: its `plots` has a shape the
+# grid file does not allow, it names no plots, or it names a plot the project
+# does not define. Only `createPlots()` checks the `plots` section, so without
+# this the grid would add no DataCombined, or fewer than it shows, and the
+# result would silently lack them. One bullet per grid.
+#
+# @keywords internal
+# @noRd
+.abortOnUnbuildablePlotGrids <- function(
+  plotGrids,
+  plotIds,
+  call = rlang::caller_env()
+) {
+  problems <- character(0)
+  undefinedPlotIds <- list()
+  for (gridId in names(plotGrids)) {
+    gridPlots <- plotGrids[[gridId]]$plots
+    ids <- .splitPlotIDs(gridPlots)
+    undefined <- setdiff(ids, plotIds)
+    if (!.isStoredGridPlots(gridPlots)) {
+      problems[[gridId]] <- "unreadable"
+    } else if (length(ids) == 0) {
+      problems[[gridId]] <- "noPlots"
+    } else if (length(undefined) > 0) {
+      problems[[gridId]] <- "undefinedPlots"
+    } else {
+      next
+    }
+    undefinedPlotIds[[gridId]] <- undefined
+  }
+  if (length(problems) > 0) {
+    cli::cli_abort(
+      messages$plotGridsNotBuildable(
+        names(problems),
+        unname(problems),
+        unname(undefinedPlotIds)
+      ),
       call = call
     )
   }
