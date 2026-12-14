@@ -458,25 +458,18 @@ test_that(".validatePlots reports a plot grid whose plots are neither a string n
       id = "pk_iv",
       dataCombined = "aciclovir_iv",
       plotType = "individual"
-    ),
-    pk_iv_log = list(
-      id = "pk_iv_log",
-      dataCombined = "aciclovir_iv",
-      plotType = "individual",
-      yAxisScale = "log"
     )
   )
   # The JSON shapes `5`, `[["pk_iv"]]`, `["pk_iv", null]`, `[250]` and
-  # `{"first": "pk_iv"}` as read from a grid file. None of them is reported as
-  # naming no plots or an unknown plot. `diagnostics` lists its plots as an
-  # array, which is accepted.
+  # `{"first": "pk_iv"}` as loaded from a grid file. None of them is reported
+  # as naming no plots or an unknown plot; `diagnostics` is well formed.
   plotGrids <- list(
     number = list(id = "number", plots = 5L),
     nested = list(id = "nested", plots = list(list("pk_iv"))),
     null_element = list(id = "null_element", plots = list("pk_iv", NULL)),
     number_element = list(id = "number_element", plots = list(250L)),
     object = list(id = "object", plots = list(first = "pk_iv")),
-    diagnostics = list(id = "diagnostics", plots = list("pk_iv", "pk_iv_log"))
+    diagnostics = list(id = "diagnostics", plots = "pk_iv")
   )
 
   result <- .validatePlots(dataCombined, plotConfig, plotGrids)
@@ -486,16 +479,16 @@ test_that(".validatePlots reports a plot grid whose plots are neither a string n
 })
 
 test_that("removePlot() skips a grid whose plots have no readable shape", {
-  project <- exampleProjectWithGridArray()
+  project <- exampleProject()
   grids <- .getSection(project, "plotGrids")
-  # `["p1_log", 250]` in the grid file.
-  grids$individual_diagnostics$plots <- list("p1_log", 250L)
+  # `["p1", 250]` in the grid file.
+  grids$individual_diagnostics$plots <- list("p1", 250L)
   .setSection(project, "plotGrids", grids)
 
   # The grid names no plot it can read, so nothing is reported as still
   # referenced; validateProject() reports the grid itself.
-  expect_silent(removePlot(project, "p1_log"))
-  expect_named(project$definitions$plots, "p1")
+  expect_silent(removePlot(project, "p1"))
+  expect_length(project$definitions$plots, 0L)
 })
 
 test_that(".validatePlots accepts the 5.x plot settings", {
@@ -862,16 +855,36 @@ test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
   expect_identical(.splitPlotIDs(" , "), character())
 })
 
-test_that(".splitPlotIDs reads a list of ids and no ids from any other shape", {
-  # Each element of a list is one whole id: a comma inside it is kept.
-  expect_identical(
-    .splitPlotIDs(list("pk_iv", " pk_po ", "dose, 250 mg")),
-    c("pk_iv", "pk_po", "dose, 250 mg")
-  )
+test_that(".splitPlotIDs reads no ids from anything but one string", {
+  expect_identical(.splitPlotIDs(list("pk_iv", "pk_po")), character())
   expect_identical(.splitPlotIDs(5L), character())
   expect_identical(.splitPlotIDs(list(list("pk_iv"))), character())
-  expect_identical(.splitPlotIDs(list("pk_iv", NULL)), character())
   expect_identical(.splitPlotIDs(list(first = "pk_iv")), character())
+})
+
+test_that(".normalizeGridPlots stores a list of ids as one string", {
+  # Each element is one whole id: a comma inside it is kept. Blank elements
+  # are dropped, so a list of only blanks names no plots.
+  expect_identical(
+    .splitPlotIDs(.normalizeGridPlots(list(
+      "pk_iv",
+      " pk_po ",
+      "dose, 250 mg"
+    ))),
+    c("pk_iv", "pk_po", "dose, 250 mg")
+  )
+  expect_identical(.normalizeGridPlots(list("pk_iv", "", " ")), "pk_iv")
+  expect_identical(.normalizeGridPlots(list("", " ")), "")
+  # Other shapes are kept for validateProject() to report.
+  expect_identical(.normalizeGridPlots(list()), list())
+  expect_identical(
+    .normalizeGridPlots(list("pk_iv", 250L)),
+    list("pk_iv", 250L)
+  )
+  expect_identical(
+    .normalizeGridPlots(list(first = "pk_iv")),
+    list(first = "pk_iv")
+  )
 })
 
 # Validation ----

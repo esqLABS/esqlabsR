@@ -345,12 +345,12 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
   expect_false(any(grepl("references unknown plots", plotErrors)))
 })
 
-test_that("id canonicalization reads a grid's plots listed as an array", {
+test_that("id canonicalization leaves a grid's plots of another shape as they are", {
   jsonData <- list(
     plotGrids = list(
-      list(id = "Diagnostics", plots = list("PK_IV", "PK_PO")),
-      # No readable shape: left for validateProject() to report.
-      list(id = "Broken", plots = list(list("PK_IV")))
+      list(id = "Diagnostics", plots = "PK_IV, PK_PO"),
+      # Not one string: left for validateProject() to report.
+      list(id = "Broken", plots = list("PK_IV", "PK_PO"))
     )
   )
 
@@ -358,7 +358,7 @@ test_that("id canonicalization reads a grid's plots listed as an array", {
     .canonicalizeProjectJsonIds(jsonData)$plotGrids,
     list(
       list(id = "diagnostics", plots = "pk_iv, pk_po"),
-      list(id = "broken", plots = list(list("PK_IV")))
+      list(id = "broken", plots = list("PK_IV", "PK_PO"))
     )
   )
 })

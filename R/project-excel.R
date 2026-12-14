@@ -1784,12 +1784,10 @@ projectStatus <- function(project, silent = FALSE) {
         # with the escape-aware pair (`.splitPlotIDs()` / `.joinPlotIDs()`) that
         # every other reader/writer of this string uses; a plain
         # `strsplit(",")` / `paste(collapse = ", ")` here shreds a comma-bearing
-        # id into several. Canonicalize each id in between. A list of ids (a
-        # JSON array) is read the same way; any other shape is left as it is
-        # for `validateProject()` to report.
-        plots <- .normalizeGridPlots(grid$plots)
-        if (is.character(plots) && length(plots) == 1L) {
-          ids <- .splitPlotIDs(plots)
+        # id into several. Canonicalize each id in between. Any other shape
+        # is left as it is for `validateProject()` to report.
+        if (.isStoredGridPlots(grid$plots) && is.character(grid$plots)) {
+          ids <- .splitPlotIDs(grid$plots)
           ids <- vapply(
             ids,
             \(id) .canonicalizeOneId(.stripWrappingQuotes(id)),

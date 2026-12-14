@@ -302,17 +302,12 @@ print.DataCombined <- function(x, ...) {
   # even when the plot list is empty (the state after removing the last plot):
   # every referenced id is then unknown.
   if (length(plotGrids) > 0) {
-    # `plots` is one comma-separated string or a list of ids (a JSON array).
-    # Any other shape is reported once here and left out of the checks below,
-    # which would otherwise also call it a grid naming no plots.
-    badShape <- vapply(
+    # Loading turns a list of ids (a JSON array) into the stored string, so
+    # any other stored shape is reported once here and left out of the checks
+    # below, which would otherwise also call it a grid naming no plots.
+    badShape <- !vapply(
       plotGrids,
-      function(g) {
-        plots <- .normalizeGridPlots(g$plots)
-        !(is.null(plots) ||
-          (is.character(plots) && length(plots) == 1L) ||
-          (is.list(plots) && length(plots) == 0L && is.null(names(plots))))
-      },
+      function(g) .isStoredGridPlots(g$plots),
       logical(1)
     )
     for (gridId in names(plotGrids)[badShape]) {
@@ -1265,9 +1260,8 @@ print.DataCombined <- function(x, ...) {
 #
 # A grid file may also list its plots as a JSON array (`["p1", "p2"]`), which
 # arrives as a list. Loading turns it into the string with
-# `.normalizeGridPlots()`, so a saved project writes the string back.
-# `.splitPlotIDs()` reads such a list too, so a grid set in memory without
-# loading is read the same way.
+# `.normalizeGridPlots()`, so the next save that writes files writes that
+# string. `.isStoredGridPlots()` states the shapes `plots` may then have.
 #
 # Decoding drops blank names, such as the one a stray leading or trailing comma
 # in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
@@ -1289,17 +1283,15 @@ print.DataCombined <- function(x, ...) {
 
 # Turn a list of plot ids (a JSON array in the grid file) into the stored
 # string. Each element is one whole id, so a comma or backslash inside it is
-# escaped rather than read as a separator. Anything else is returned as it is:
-# a string is already stored as such, an empty list names no plots, and any
-# other shape is left for `.validatePlots()` to report.
+# escaped rather than read as a separator; blank elements are dropped, as
+# blank names in the string are. Anything else is returned as it is: a string
+# is already stored as such, an empty list names no plots, and any other shape
+# is left for `.validatePlots()` to report.
 #
 # @keywords internal
 # @noRd
 .normalizeGridPlots <- function(plots) {
-  if (is.character(plots) && length(plots) == 1L) {
-    return(plots)
-  }
-  isIdList <- (is.list(plots) || is.character(plots)) &&
+  isIdList <- is.list(plots) &&
     length(plots) > 0L &&
     is.null(names(plots)) &&
     all(vapply(
@@ -1310,14 +1302,25 @@ print.DataCombined <- function(x, ...) {
   if (!isIdList) {
     return(plots)
   }
-  .joinPlotIDs(trimws(unlist(plots)))
+  ids <- trimws(unlist(plots))
+  .joinPlotIDs(ids[nzchar(ids)])
+}
+
+# The shapes a grid's `plots` may have once loaded: absent (NULL), one string,
+# or an empty list (`[]` in the file, which names no plots).
+#
+# @keywords internal
+# @noRd
+.isStoredGridPlots <- function(plots) {
+  is.null(plots) ||
+    (is.character(plots) && length(plots) == 1L) ||
+    (is.list(plots) && length(plots) == 0L && is.null(names(plots)))
 }
 
 .splitPlotIDs <- function(plotIdsStr) {
-  plotIdsStr <- .normalizeGridPlots(plotIdsStr)
   if (
-    !is.character(plotIdsStr) ||
-      length(plotIdsStr) != 1L ||
+    !.isStoredGridPlots(plotIdsStr) ||
+      !is.character(plotIdsStr) ||
       is.na(plotIdsStr) ||
       !nzchar(plotIdsStr)
   ) {
