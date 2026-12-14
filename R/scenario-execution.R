@@ -538,18 +538,9 @@
   # PK-Sim draws the individuals from its own random generator, which R's
   # `set.seed()` does not reach. Without a seed every run samples a new
   # population; with one, the same individuals come back on every run.
-  popArgs$seed <- .seedForPKSim(popArgs$seed)
+  popArgs$seed <- .nullOrInteger(popArgs$seed)
   popResult <- do.call(ospsuite::createPopulationCharacteristics, popArgs)
   ospsuite::createPopulation(populationCharacteristics = popResult)$population
-}
-
-# The seed a definition passes to PK-Sim, as the integer PK-Sim expects, or
-# `NULL` when the definition has none. The value is checked by the project
-# validation that runs before every build.
-# @keywords internal
-# @noRd
-.seedForPKSim <- function(seed) {
-  if (is.null(seed)) NULL else as.integer(seed)
 }
 
 # .prepareScenario ----
@@ -657,7 +648,7 @@
           moleculeOntogenies = moleculeOntogenies,
           # PK-Sim varies some organ parameters of an individual at random;
           # a seed makes them the same on every run.
-          seed = .seedForPKSim(indivData$seed)
+          seed = .nullOrInteger(indivData$seed)
         )
         cache$individuals[[scenario$individual]] <- individualCharacteristics
       }

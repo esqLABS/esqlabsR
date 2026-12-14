@@ -717,3 +717,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 15:15: Merged v6 into the seed branch; the vignette names the Excel columns that carry a seed. (#1330)
 - 2026-12-14 16:56: The help of addIndividual(), setIndividual(), addPopulation() and setPopulation() lists each optional field on its own line in plain words, without implementation details. (#1330)
 - 2026-12-14 17:04: After review: runPI() checks the individuals and populations before it builds a scenario, so a bad seed is caught by the project validation and the run no longer checks it again; vignette and NEWS wording shortened. (#1330)
+- 2026-12-14 17:24: After review: the seed goes to PK-Sim through a general .nullOrInteger() helper in utils.R instead of a seed-only function. (#1330)
