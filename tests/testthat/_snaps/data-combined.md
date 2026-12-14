@@ -14,6 +14,15 @@
       Error in `createDataCombined()`:
       ! The following plots are not defined in the project: "ghost"
 
+# createDataCombined names a selected plot grid that names no plots
+
+    Code
+      createDataCombined(project, plotGrids = "blank")
+    Condition
+      Error in `createDataCombined()`:
+      x Plot grid "blank" names no plots.
+      i Set its plots field to the ids of the plots it shows.
+
 # createDataCombined names the undefined plots of a selected plot grid
 
     Code
@@ -31,11 +40,11 @@
     Condition
       Error in `createDataCombined()`:
       x Plot grid "blank" names no plots.
+      x Plot grid "unreadable" has a plots field that is not a list of plot ids.
+      i Set the plots field of these grids to the ids of the plots they show.
       x Plot grid "ghost_only" names plots that are not defined in the project: "ghost".
       x Plot grid "mixed" names plots that are not defined in the project: "ghost".
-      x Plot grid "unreadable": its plots field must be the plot ids as one comma-separated string ("pk_iv, pk_po") or a list of ids.
-      i Set its plots field to the ids of the plots it shows.
-      i Correct the grid's plots, or add the plot with `addPlot()`.
+      i Correct these grids' plots, or add the plots with `addPlot()`.
 
 # createDataCombined names the plot whose DataCombined is not defined
 

@@ -204,8 +204,18 @@ exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
   project
 }
 
+test_that("createDataCombined names a selected plot grid that names no plots", {
+  project <- exampleProjectWithUnbuildableGrids()
+  expect_snapshot(
+    createDataCombined(project, plotGrids = "blank"),
+    error = TRUE
+  )
+})
+
 test_that("createDataCombined names the undefined plots of a selected plot grid", {
   project <- exampleProjectWithUnbuildableGrids()
+  # Only the hint for undefined plots is shown, and `ghost_only`, which names
+  # the same undefined plot but is not selected, is not reported.
   expect_snapshot(
     createDataCombined(project, plotGrids = "mixed"),
     error = TRUE

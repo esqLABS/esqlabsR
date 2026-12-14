@@ -1670,38 +1670,47 @@ messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
   ))
 }
 
-# One bullet per plot grid that cannot be built, in the order given. `problems`
-# holds, per grid, "unreadable" (its `plots` has a shape a grid file does not
-# allow), "noPlots" or "undefinedPlots"; `undefinedPlotIds` holds, per grid, the
-# plot ids it names that the project does not define. The values are
-# interpolated by index, so a brace in an id is printed as it is.
+# One bullet per plot grid that cannot be built, grouped by what to fix: first
+# the grids whose `plots` names no plot ids ("noPlots", or "unreadable" when its
+# shape is not one a grid file allows), then the grids naming plots the project
+# does not define ("undefinedPlots"), each group followed by its hint.
+# `undefinedPlotIds` holds, per grid, the plot ids it names that the project
+# does not define. The values are interpolated by index, so a brace in an id is
+# printed as it is.
 messages$plotGridsNotBuildable <- function(
   gridIds,
   problems,
   undefinedPlotIds
 ) {
   templates <- c(
-    unreadable = "Plot grid {.val {gridIds[[%d]]}}: its {.field plots} field must be the plot ids as one comma-separated string ({.val pk_iv, pk_po}) or a list of ids.",
+    unreadable = "Plot grid {.val {gridIds[[%d]]}} has a {.field plots} field that is not a list of plot ids.",
     noPlots = "Plot grid {.val {gridIds[[%d]]}} names no plots.",
-    undefinedPlots = "Plot grid {.val {gridIds[[%d]]}} names plots that are not defined in the project: {.val {undefinedPlotIds[[%d]]}}."
+    undefinedPlots = "Plot grid {.val {gridIds[[%d]]}} names plots that are not defined in the project: {.val {cli::cli_vec(undefinedPlotIds[[%d]], list('vec-trunc' = Inf))}}."
   )
-  bullets <- vapply(
-    seq_along(gridIds),
-    function(i) gsub("%d", i, templates[[problems[[i]]]], fixed = TRUE),
-    character(1)
-  )
-  names(bullets) <- rep("x", length(bullets))
-  hints <- c(
-    if (any(problems %in% c("unreadable", "noPlots"))) {
-      c("i" = "Set its {.field plots} field to the ids of the plots it shows.")
-    },
-    if (any(problems == "undefinedPlots")) {
-      c(
-        "i" = "Correct the grid's {.field plots}, or add the plot with {.fn addPlot}."
-      )
+  group <- function(which, oneHint, severalHint) {
+    if (length(which) == 0) {
+      return(character(0))
     }
-  )
-  cliBullets(c(bullets, hints))
+    bullets <- vapply(
+      which,
+      function(i) gsub("%d", i, templates[[problems[[i]]]], fixed = TRUE),
+      character(1)
+    )
+    names(bullets) <- rep("x", length(bullets))
+    c(bullets, "i" = if (length(which) == 1) oneHint else severalHint)
+  }
+  cliBullets(c(
+    group(
+      which(problems %in% c("noPlots", "unreadable")),
+      "Set its {.field plots} field to the ids of the plots it shows.",
+      "Set the {.field plots} field of these grids to the ids of the plots they show."
+    ),
+    group(
+      which(problems == "undefinedPlots"),
+      "Correct the grid's {.field plots}, or add the plot with {.fn addPlot}.",
+      "Correct these grids' {.field plots}, or add the plots with {.fn addPlot}."
+    )
+  ))
 }
 
 messages$plotIdsNotFound <- function(plotIds) {
