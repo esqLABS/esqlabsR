@@ -241,15 +241,15 @@ A `DataSet` you build in R is the third kind of source. Pass it as `entry`; the 
 
 A file that does not exist on disk is a warning rather than an error, so a project whose data lives elsewhere still loads. A path that escapes the data folder is a critical error, matching the abort the loader raises.
 
-The workbook of an `excel` source can set the error type per data set in an optional `Error type` column, read when the importer configuration lists it (the configuration of `initProject(type = "example")` does):
+The workbook of an `excel` source can set the error type per data set in an `Error type` column, read when the importer configuration names it in its `Error` mapping (the configuration of `initProject(type = "example")` does):
 
 | `Error type` cell | Meaning |
 | --- | --- |
 | `ASD` | Arithmetic standard deviation, in the unit the importer configuration gives the `Error` column (the `Measurement unit` column in the example project). |
-| `GSD` | Geometric standard deviation, a factor without a unit. A value below 1 counts as missing, and all rows of the data set must have the same unit in the column the configuration reads the error unit from (`Measurement unit` in the example project). |
+| `GSD` | Geometric standard deviation, a factor without a unit. A value below 1 counts as missing. |
 | empty | The error type of the importer configuration. |
 
-`ASD` and `GSD` may be written in any letter case, the same in every row of a data set. The cells are checked when the data is loaded, not by `validateProject()`: any other value, different values within one data set, and the other cases listed in `vignette("how-to-use-observed-data")` are errors that name the data set and the sheet. `vignette("how-to-use-observed-data")` also shows the line to add to an importer configuration that does not list the column.
+`ASD` and `GSD` may be written in any letter case. With such a configuration, every sheet it loads needs the column, and the filled cells of one data set must all give the same error type. `vignette("how-to-use-observed-data")` lists the other accepted values, says what makes loading fail, and shows how to add the column to an importer configuration that does not name it.
 
 An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. A `DataSet` is added as the `pkml` source `{id: <id>, type: "pkml", file: "<id>.pkml"}`, and `saveProject()` writes the file; the `DataSet` keeps its own name inside it. To replace it, pass the new `DataSet` with the same `id` and `overwrite = TRUE`, before or after you save.
 

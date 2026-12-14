@@ -149,27 +149,45 @@ The `Error` column holds the variability of each measurement. The importer confi
 | `GSD` | Geometric standard deviation, a factor without a unit, such as `1.4`. |
 | empty | The error type of the importer configuration (arithmetic in the example project). |
 
-A data set is all rows of a sheet with the same values in the metadata columns of the importer configuration (in the example project: `Study Id`, `Subject Id`, `Organ`, `Compartment`, `Species`, `Gender`, `Dose`, `Molecule`, `Molecular Weight`, `Route`, and `Group Id`). Any letter case works, but every row of a data set must hold the same text, letter case included, or all its rows must be empty.
+`ArithmeticStdDev` and `Arithmetic Standard Deviation` work as well as `ASD`, and `GeometricStdDev` and `Geometric Standard Deviation` as well as `GSD`, in any letter case.
 
-For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column, not a concentration. If a study reports a geometric coefficient of variation instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value, and an empty `Error` cell, count as missing.
+A data set is all rows of a sheet with the same values in the metadata columns of the importer configuration (in the example project: `Study Id`, `Subject Id`, `Organ`, `Compartment`, `Species`, `Gender`, `Dose`, `Molecule`, `Molecular Weight`, `Route`, and `Group Id`). The filled `Error type` cells of one data set must all give the same error type; its empty cells take that type.
+
+For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column, not a concentration. If a study reports a geometric coefficient of variation instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value counts as missing.
 
 Plots draw the error bar of a `GSD` data point from `measurement / GSD` to `measurement * GSD`. A parameter identification task that weights residuals by the error values (`configuration = list(objectiveFunction = list(residualWeightingMethod = "error"))`) converts the factor into the standard deviation `measurement * sqrt(exp(log(GSD)^2) - 1)`; a point whose factor is 1 or missing gets a weight of 1, and the task warns.
 
-The loading stops with an error that names the data sets or sheets involved when:
+Loading the observed data fails when:
 
-- a cell holds anything other than `ASD`, `GSD`, or nothing, such as `SD` or `Geometric Standard Deviation`;
-- the rows of one data set hold different values;
-- a data set is marked `ASD` while the importer configuration itself is geometric (copy the `Error` block of the example project's configuration, which reads arithmetic standard deviations, and mark the geometric data sets with `GSD`);
-- the rows of a `GSD` data set use more than one unit for their errors (the `Measurement unit` column in the example project), which would rescale some of the factors;
-- only some of the loaded sheets have the column, or a header is typed differently, such as `Error Type`. When the source lists no `sheets`, so every sheet is loaded, a sheet without the column is reported as a sheet that does not fit the importer configuration.
+- an `Error type` cell holds another value, such as `SD`;
+- the filled `Error type` cells of one data set give different error types;
+- a sheet the source loads has no `Error type` column. Every sheet needs the column, even when its cells stay empty.
 
-The column is read only when the importer configuration lists it. The configuration of the example project does, so every project created with `initProject(type = "example")` can use it. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs this line in the configuration, next to the other `MetaDataFormatParameter` lines:
+In the first two cases the message says only "There were errors while parsing your data", without naming the sheet or the cell, so check the `Error type` cells of the sheets the source loads.
+
+The column is read because the importer configuration names it in its `Error` mapping. The configuration of the example project does, so every project created with `initProject(type = "example")` can use it. An importer configuration that does not name it, such as one from a project created with an earlier version of `esqlabsR`, ignores the column. To use the column with such a configuration, add `errorStdDevColumn="Error type"` to the `MappedColumn` of its `Error` mapping:
 
 ```xml
-<MetaDataFormatParameter columnName="Error type" metaDataId="Error type" isColumn="1" />
+<MappingDataFormatParameter columnName="Error">
+  <MappedColumn errorStdDev="Arithmetic Standard Deviation" errorStdDevColumn="Error type" name="Error">
+    <Unit columnName="Measurement unit" selectedUnit="mmol/l" />
+  </MappedColumn>
+</MappingDataFormatParameter>
 ```
 
-With that line, a workbook without an `Error type` column loads with the error type of the configuration, and the data set names stay the same as without the line. Without the line, the column is ignored.
+Or set it from R and save the configuration:
+
+```{r, eval = FALSE}
+configurationPath <- file.path(
+  project$paths$dataFolder,
+  "esqlabs_dataImporter_configuration.xml"
+)
+configuration <- ospsuite::loadDataImporterConfiguration(configurationPath)
+configuration$errorTypeColumn <- "Error type"
+configuration$saveConfiguration(configurationPath)
+```
+
+From then on, every sheet loaded with that configuration needs the `Error type` column.
 
 The error type ends up on each loaded data set, where `ASD` shows as `ArithmeticStdDev` and `GSD` as `GeometricStdDev`. The example project marks all its data `ASD`:
 
