@@ -226,16 +226,10 @@ print.DataCombined <- function(x, ...) {
         function(p) is.null(p[[field]]),
         plotConfig
       )
-      if (length(missingField) > 0) {
+      for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0(
-            "plotConfiguration is missing required field '",
-            field,
-            "' in ",
-            if (length(missingField) == 1L) "plot " else "plots ",
-            paste0("'", names(missingField), "'", collapse = ", ")
-          )
+          paste0("Plot '", plotId, "' is missing required field '", field, "'")
         )
       }
     }
@@ -301,12 +295,11 @@ print.DataCombined <- function(x, ...) {
   }
 
   # A plot grid is built from the plots it names, so a grid that names none
-  # and a grid naming an unknown plot are both critical. The checks run even
-  # when the plot list is empty (the state after removing the last plot): every
-  # referenced id is then unknown.
+  # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
+  # an unknown plot are both critical. The checks run even when the plot list
+  # is empty (the state after removing the last plot): every referenced id is
+  # then unknown.
   if (length(plotGrids) > 0) {
-    # A grid that names no plot would build nothing. Blank names count as
-    # none: a grid holding only `""` or `" , "` names no plot either.
     withoutPlots <- vapply(
       plotGrids,
       function(g) {
@@ -314,19 +307,14 @@ print.DataCombined <- function(x, ...) {
       },
       logical(1)
     )
-    if (any(withoutPlots)) {
-      gridIds <- names(plotGrids)[withoutPlots]
+    for (gridId in names(plotGrids)[withoutPlots]) {
       result$addCriticalError(
         "Missing Fields",
         paste0(
-          if (length(gridIds) == 1L) {
-            "plotGrids entry "
-          } else {
-            "plotGrids entries "
-          },
-          paste0("'", gridIds, "'", collapse = ", "),
-          if (length(gridIds) == 1L) " is" else " are",
-          " missing required field 'plots' (the plots the grid shows)"
+          "Plot grid '",
+          gridId,
+          "' names no plots: set its 'plots' field to the ids of the plots it ",
+          "shows"
         )
       )
     }

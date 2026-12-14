@@ -81,15 +81,19 @@
     Code
       cat(msgs, sep = "\n")
     Output
-      plotConfiguration is missing required field 'dataCombined' in plots 'pk_iv', 'pk_oral'
-      plotConfiguration is missing required field 'plotType' in plot 'pk_po'
+      Plot 'pk_iv' is missing required field 'dataCombined'
+      Plot 'pk_oral' is missing required field 'dataCombined'
+      Plot 'pk_po' is missing required field 'plotType'
 
 # .validatePlots reports the plot grids that name no plots
 
     Code
       cat(msgs, sep = "\n")
     Output
-      plotGrids entries 'no_field', 'empty_array', 'blank', 'only_commas' are missing required field 'plots' (the plots the grid shows)
+      Plot grid 'no_field' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'empty_array' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'only_commas' names no plots: set its 'plots' field to the ids of the plots it shows
 
 # .validatePlots warns about plot fields that have no effect
 

@@ -11,7 +11,7 @@
     Code
       vapply(results$plots$critical_errors, function(e) e$message, character(1))
     Output
-      [1] "plotGrids entry 'individual_diagnostics' is missing required field 'plots' (the plots the grid shows)"
+      [1] "Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows"
 
 ---
 
@@ -20,7 +20,7 @@
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot createPlots: project has 1 critical validation error.
-      x [plots] plotGrids entry 'individual_diagnostics' is missing required field 'plots' (the plots the grid shows)
+      x [plots] Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows
       i Run `validateProject(project)` for a full report.
 
 # createPlots aborts on unknown plotGrids when stopIfNotFound
