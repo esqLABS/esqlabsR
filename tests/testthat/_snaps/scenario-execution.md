@@ -52,6 +52,18 @@
       Error in `buildSimulations()`:
       ! `customParams$values` has length 2, but it must have length 1 or 3, one element per path.
 
+# a modelFile that is still a Git LFS pointer is named as one
+
+    Code
+      runScenarios(project, scenarios = "testscenario")
+    Condition
+      Error in `runScenarios()`:
+      ! Could not build scenario "testscenario".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
+      Caused by error in `.prepareScenario()`:
+      x '<project>/Models/Simulations/pointer.pkml' is a Git LFS pointer file, not the file it stands for.
+      i Fetch the real file with `git lfs pull`, then try again.
+
 # a user parameter path the model lacks still stops the build
 
     Code
@@ -86,6 +98,29 @@
       Caused by error in `.prepareScenario()`:
       x Cannot resolve the model file for scenario "testscenario".
       i modelFile "Aciclovir.pkml" is relative but the project has no simulationsFolder to resolve it against.
+
+# a relative modelFile that escapes the simulations folder is rejected
+
+    Code
+      runScenarios(project, scenarios = "testscenario")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot runScenarios: project has 1 critical validation error.
+      x [scenarios] Scenario 'testscenario' references a modelFile outside the project folder: ../../../../etc/passwd
+      i Run `validateProject(project)` for a full report.
+
+# a CSV-population scenario names the missing csv file rather than failing in the backend
+
+    Code
+      runScenarios(project, scenarios = "populationscenariofromcsv")
+    Condition
+      Error in `runScenarios()`:
+      ! Could not build scenario "populationscenariofromcsv".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
+      Caused by error in `.resolveCsvPopulation()`:
+      x Cannot read population "testpopulation" for scenario "populationscenariofromcsv": 'testpopulation.csv' is not in the populations folder.
+      i Expected it under '<project>/Populations'.
+      i Place the csv file there, or point populationsFolder at the folder that holds it.
 
 # a CSV-population scenario with NULL populationsFolder aborts with a clear message
 

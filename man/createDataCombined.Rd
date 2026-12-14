@@ -44,8 +44,3 @@ DataCombined, named by its id. An empty list when none of \code{dataCombined},
 
 The observed data is loaded from the project.
 }
-\details{
-Before building anything, \code{createDataCombined()} checks the parts of
-the project it uses and stops with a list of every critical error it finds.
-Use \code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
-}

@@ -45,8 +45,3 @@ list when the project has no plots to build.
 \description{
 Creates plots (defined as plot grids or standalone plots in the project) and returns them as \code{{ggplot2}} objects.
 }
-\details{
-Before building anything, \code{createPlots()} checks the parts of the
-project it uses and stops with a list of every critical error it finds. Use
-\code{\link[=validateProject]{validateProject()}} to see the full report, including warnings.
-}

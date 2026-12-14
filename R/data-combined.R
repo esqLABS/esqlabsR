@@ -24,10 +24,6 @@
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
 #'   `plotGrids` and `plots` is given.
 #'
-#' @details Before building anything, `createDataCombined()` checks the parts of
-#'   the project it uses and stops with a list of every critical error it finds.
-#'   Use [validateProject()] to see the full report, including warnings.
-#'
 #' @export
 createDataCombined <- function(
   project,

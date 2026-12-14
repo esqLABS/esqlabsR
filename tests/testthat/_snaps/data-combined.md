@@ -23,6 +23,16 @@
       x Plot "p_standalone" draws from DataCombined "aciclovir_iv_standalone", which is not defined in the project.
       i Correct the plot's dataCombined, or add the DataCombined with `addDataCombined()`.
 
+# createDataCombined aborts cleanly on a dataCombined missing a required field
+
+    Code
+      createDataCombined(project, dataCombined = "dc1")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
+      i Run `validateProject(project)` for a full report.
+
 # createDataCombined reports a failed scenario run distinctly
 
     Code

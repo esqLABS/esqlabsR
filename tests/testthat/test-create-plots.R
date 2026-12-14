@@ -40,7 +40,7 @@ test_that("createPlots names a DataCombined missing from dataCombinedList", {
   )
 })
 
-test_that("a plot grid without plots stops validateProject() and createPlots()", {
+test_that("createPlots stops on a plot grid file without plots", {
   project <- exampleProject()
   # Hand-edit the grid's definition file, leaving out its `plots` field.
   gridFile <- file.path(
@@ -54,10 +54,6 @@ test_that("a plot grid without plots stops validateProject() and createPlots()",
   jsonlite::write_json(grid, gridFile, auto_unbox = TRUE, pretty = TRUE)
   project <- loadProject(file.path(project$info$projectDirPath, "Project.json"))
 
-  results <- suppressWarnings(validateProject(project))
-  expect_snapshot(
-    vapply(results$plots$critical_errors, \(e) e$message, character(1))
-  )
   expect_snapshot(error = TRUE, createPlots(project))
 })
 

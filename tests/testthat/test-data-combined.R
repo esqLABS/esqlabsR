@@ -292,9 +292,9 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
 
   # The section check must abort with a clean message, not crash mid-build
   # on the NULL field.
-  expect_error(
-    createDataCombined(project, dataCombined = "dc1"),
-    "scenario"
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "dc1")
   )
 })
 
