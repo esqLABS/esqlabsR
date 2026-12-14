@@ -172,9 +172,9 @@ print.DataCombined <- function(x, ...) {
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
 #'   * plotGrids entries reference plot ids via a comma-separated `plots`
-#'     string; unknown ids are a critical error, mirroring the hard failure
-#'     in `createPlots()`. This check also runs when the plot list is empty
-#'     (every referenced id is then unknown).
+#'     string; a grid that names no plot (no `plots`, or only blank names) is
+#'     a critical error, and so are unknown ids. This check also runs when the
+#'     plot list is empty (every referenced id is then unknown).
 #'
 #' Both reference checks match a reference to its definition exactly, the same
 #' way `createPlots()` resolves it, and report an unresolved reference with the
@@ -229,7 +229,13 @@ print.DataCombined <- function(x, ...) {
       if (length(missingField) > 0) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("plotConfiguration is missing required field '", field, "'")
+          paste0(
+            "plotConfiguration is missing required field '",
+            field,
+            "' in ",
+            if (length(missingField) == 1L) "plot " else "plots ",
+            paste0("'", names(missingField), "'", collapse = ", ")
+          )
         )
       }
     }
@@ -294,11 +300,37 @@ print.DataCombined <- function(x, ...) {
     result <- .warnPlotTypeIrrelevantFields(plotConfig, result)
   }
 
-  # plotGrid plot id references are a hard failure in createPlots(), so flag
-  # unknown ids as critical here too. The check runs even when the plot list
-  # is empty (the state after removing the last plot): every referenced id is
-  # then unknown.
+  # A plot grid is built from the plots it names, so a grid that names none
+  # and a grid naming an unknown plot are both critical. The checks run even
+  # when the plot list is empty (the state after removing the last plot): every
+  # referenced id is then unknown.
   if (length(plotGrids) > 0) {
+    # A grid that names no plot would build nothing. Blank names count as
+    # none: a grid holding only `""` or `" , "` names no plot either.
+    withoutPlots <- vapply(
+      plotGrids,
+      function(g) {
+        length(g$plots) == 0L || !any(nzchar(.splitPlotIDs(g$plots)))
+      },
+      logical(1)
+    )
+    if (any(withoutPlots)) {
+      gridIds <- names(plotGrids)[withoutPlots]
+      result$addCriticalError(
+        "Missing Fields",
+        paste0(
+          if (length(gridIds) == 1L) {
+            "plotGrids entry "
+          } else {
+            "plotGrids entries "
+          },
+          paste0("'", gridIds, "'", collapse = ", "),
+          if (length(gridIds) == 1L) " is" else " are",
+          " missing required field 'plots' (the plots the grid shows)"
+        )
+      )
+    }
+
     # A plot with no `id` already raised its own critical error above; drop
     # it here so it cannot be offered as a `did you mean 'NA'` suggestion.
     knownPlotIds <- vapply(
@@ -307,7 +339,9 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- .plotIdsOfGrids(plotGrids)
+    # The grids reported just above are left out, so their blank names are not
+    # also reported as unknown plots.
+    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(

@@ -718,3 +718,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 14:03: esqlabsR requires ospsuite 13.0.1.9019 or later, the first version that reads the error type of each data set from a workbook column, and NEWS says so. (#757)
 - 2026-12-14 14:05: The observed-data article, the definition-fields reference and NEWS describe the Error type column as ospsuite reads it: the values it accepts, what makes loading fail, and how to add the column to an older importer configuration by hand or from R. (#757)
 - 2026-12-14 15:23: Merged v6, where #1443 and #1357 reword the stopIfNotFound help of createPlots() and createDataCombined(); kept their wording without the removed validate argument. (#1451)
+- 2026-12-14 16:37: validateProject() reports a plot grid that names no plots (no plots field, or only blank names) as a critical error, and names the plots that miss a required field. (#1451)
