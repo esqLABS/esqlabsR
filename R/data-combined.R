@@ -156,9 +156,9 @@ createDataCombined <- function(
 
 # Stop when a selected plot grid cannot be built: its `plots` has a shape the
 # grid file does not allow, it names no plots, or it names a plot the project
-# does not define. Only `createPlots()` checks the `plots` section, so without
-# this the grid would add no DataCombined, or fewer than it shows, and the
-# result would silently lack them. One bullet per grid.
+# does not define. Of the functions that build, only `createPlots()` checks the
+# `plots` section, so without this the grid would add no DataCombined, or fewer
+# than it shows, and the result would silently lack them. One bullet per grid.
 #
 # @keywords internal
 # @noRd
