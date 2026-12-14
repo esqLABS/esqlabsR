@@ -333,6 +333,10 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-10-27 14:13: The Excel import writes a DataCombined curve's path as its output-path id when exactly one output path has it, and the example project uses the id. (#1280)
 - 2026-10-27 14:18: The help pages are regenerated for the renamed and new scenario, plot and plot-grid fields.
 - 2026-10-27 16:54: Review fixes: a scenario record handed back to setScenario() clears the fields it leaves empty, labels drop wrapping quotes and are left off copies and off exports without labels, and an NA reference is refused on save. (#1294)
+- 2026-10-28 14:54: The standard importer configuration names the same unit for errors as for measurements; loaded data does not change, since both come from the Measurement unit column. (#757)
+- 2026-10-28 14:54: The observed-data template workbook has an Error type column, filled with ASD. (#757)
+- 2026-10-28 14:54: Excel observed data takes each data set's error type, ASD or GSD, from the Error type column when the importer configuration reads it, as the standard one now does. (#757)
+- 2026-10-28 14:54: The observed data article, the definition-fields reference, the loadObservedData() help, and NEWS describe the Error type column and the unit of a GSD. (#757)
 - 2026-10-28 15:03: Review fixes: a scenario label must be a non-empty string, the Excel import keeps a scenario name as its label only when the id changes more than its case, and a plot sheet with two disagreeing id columns warns. (#1294)
 - 2026-10-29 15:51: The scenarios vignette drops a sentence that restated the obvious.
 - 2026-10-29 16:01: A scenario record always has an id: Scenario() refuses one without it.
@@ -448,6 +452,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-26 10:44: The importProjectFromExcel() help page is regenerated from the revised documentation. (#1399)
 - 2026-11-26 11:50: After merging v6, the addObservedData() help page and a code comment no longer mention script sources. (#1371)
 - 2026-11-26 11:51: Merged v6, which removed the script source, and dropped the removeObservedData() note that a script source was not checked, with its message and tests. (#1364)
+- 2026-11-26 11:53: After merging v6, the loadObservedData() help page has no Security section and the observed-data vignette no longer lists script sources for the DataSet error type. (#757)
 - 2026-11-26 11:58: Merged v6, which removed the script source; the add-time name-check tests use PKML and missing-file sources, and the help no longer mentions scripts. (#1367)
 - 2026-11-26 11:58: The addObservedData() help page is regenerated, so it no longer carries the paragraph its documentation dropped with the script source.
 - 2026-11-26 12:48: The parent branch's removal of the script source is merged in; one save test uses a PKML source in its place, and NEWS no longer advises a script source. (#1368)
@@ -697,3 +702,10 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-10 16:08: Loading the data sets a DataCombined or PI task uses no longer reads the skipped sources again when a data set is not found, since a source is skipped only while its files are unchanged. (#1439)
 - 2026-12-10 16:22: v6, where the base branch was squash-merged as #1442, is merged in; it adds nothing the branch did not already have. (#1439)
 - 2026-12-10 18:15: The help pages and errors of createPlots() and createDataCombined() call plot grids and DataCombined by their ids instead of names, and the plot checks of createPlots() no longer talk about Excel sheets and name the plots that need fixing.
+- 2026-12-12 12:27: Merged v6 into the Error type column branch; the column is read in the loading code v6 restructured, including a source that lists no sheets, where a sheet without the column is reported as a sheet that does not fit the importer configuration, and the tests use the observedDataSources section. (#757)
+- 2026-12-12 13:31: The loadObservedData() help and the observed-data guide say that, when a source lists no sheets, a sheet without the Error type column is reported as a sheet that does not fit the importer configuration. (#757)
+- 2026-12-14 13:34: Merged v6, which loads only the observed data a figure or PI task uses; the Error type column is read on that path too, since it is applied where an Excel source is read, and the only conflict was two message catalog entries added at the same place, settled by keeping both. (#757)
+- 2026-12-14 14:02: The package no longer reads the Error type column itself: ospsuite reads it from the importer configuration, so the loading code, its messages, tests and help section return to the v6 state. (#757)
+- 2026-12-14 14:02: The standard importer configuration names Error type as the column that sets the error type of each data set, so ospsuite reads it, and Error type is no longer a metadata column. (#757)
+- 2026-12-14 14:03: esqlabsR requires ospsuite 13.0.1.9019 or later, the first version that reads the error type of each data set from a workbook column, and NEWS says so. (#757)
+- 2026-12-14 14:05: The observed-data article, the definition-fields reference and NEWS describe the Error type column as ospsuite reads it: the values it accepts, what makes loading fail, and how to add the column to an older importer configuration by hand or from R. (#757)
