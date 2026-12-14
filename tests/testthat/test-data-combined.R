@@ -688,30 +688,6 @@ test_that("an entry naming its output by id names both id and path when not simu
 
 # Unique labels within one DataCombined ----
 
-test_that("duplicate labels abort the build before any curve is added", {
-  path <- "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
-  spec <- list(
-    simulated = list(
-      list(scenario = "testscenario", path = path),
-      list(scenario = "testscenario", path = path)
-    )
-  )
-  buildDupe <- function(stopIfNotFound) {
-    .buildDataCombined(
-      name = "dc_dupe",
-      spec = spec,
-      outputPaths = list(),
-      scenarioResults = list(),
-      observedData = list(),
-      stopIfNotFound = stopIfNotFound
-    )
-  }
-  # Without scenario results, a build that added curves first would stop on
-  # the missing scenario (or only warn with `stopIfNotFound = FALSE`).
-  expect_error(buildDupe(stopIfNotFound = TRUE), "curves with the label")
-  expect_error(buildDupe(stopIfNotFound = FALSE), "curves with the label")
-})
-
 test_that("addDataCombined aborts on duplicate labels, simulated and observed together", {
   project <- testProject()
   expect_error(

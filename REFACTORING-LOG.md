@@ -720,3 +720,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 15:23: Merged v6, where #1443 and #1357 reword the stopIfNotFound help of createPlots() and createDataCombined(); kept their wording without the removed validate argument. (#1451)
 - 2026-12-14 16:37: validateProject() reports a plot grid that names no plots (no plots field, or only blank names) as a critical error, and names the plots that miss a required field. (#1451)
 - 2026-12-14 16:37: createPlots() no longer repeats the plot and plot-grid checks of the section check it runs first while building; it only checks that a caller-supplied dataCombinedList holds every DataCombined the plots use. (#1451)
+- 2026-12-14 16:37: The DataCombined build no longer repeats the repeated-label check that createDataCombined() runs first. (#1451)
