@@ -251,6 +251,8 @@ The workbook of an `excel` source can set the error type per data set in an `Err
 
 `ASD` and `GSD` may be written in any letter case. With such a configuration, every sheet it loads needs the column, and the filled cells of one data set must all give the same error type. `vignette("how-to-use-observed-data")` lists the other accepted values.
 
+The workbook of the example project also has a `Subject count` column for the number of subjects behind mean values. The importer configuration of `initProject(type = "example")` reads it into `dataSet$subjectCount`; leave it empty for individual data. Its `Females [%]` column, the share of female subjects, is not read.
+
 An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. A `DataSet` is added as the `pkml` source `{id: <id>, type: "pkml", file: "<id>.pkml"}`, and `saveProject()` writes the file; the `DataSet` keeps its own name inside it. To replace it, pass the new `DataSet` with the same `id` and `overwrite = TRUE`, before or after you save.
 
 The source id and the DataSet name are different names; `vignette("about-the-plotting-model")` explains why. Read the DataSet name from `getObservedDataNames()`.
