@@ -18,7 +18,9 @@
 #' @param stopIfNotFound If `TRUE` (default), the function errors when a
 #'   referenced simulated path or observed dataSet cannot be resolved. If
 #'   `FALSE`, a warning is shown and the entry is skipped. An id in `plotGrids` or
-#'   `plots` that is not defined in the project always stops with an error.
+#'   `plots` that is not defined in the project always stops with an error. So
+#'   does a plot grid in `plotGrids` that names no plots, or names a plot the
+#'   project does not define.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,

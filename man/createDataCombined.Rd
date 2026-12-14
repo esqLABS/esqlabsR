@@ -32,7 +32,9 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 \item{stopIfNotFound}{If \code{TRUE} (default), the function errors when a
 referenced simulated path or observed dataSet cannot be resolved. If
 \code{FALSE}, a warning is shown and the entry is skipped. An id in \code{plotGrids} or
-\code{plots} that is not defined in the project always stops with an error.}
+\code{plots} that is not defined in the project always stops with an error. So
+does a plot grid in \code{plotGrids} that names no plots, or names a plot the
+project does not define.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
