@@ -35,7 +35,7 @@
 
 - The `update-packages.R` helper script is no longer installed in `extdata`. Install or update esqlabsR as described in the README. (#82)
 
-- Bumped minimum required `ospsuite` version to 13.0.0. In ospsuite 13 the negative-values check is a solver setting only (`simulation$solver$checkForNegativeValues`), and esqlabsR applies a project's or PI task's `checkForNegativeValues` there; earlier ospsuite versions let the run options override that setting, so the project value would be ignored (#1000, #1252).
+- Bumped minimum required `ospsuite` version to 13.0.1.9019. In ospsuite 13 the negative-values check is a solver setting only (`simulation$solver$checkForNegativeValues`), and esqlabsR applies a project's or PI task's `checkForNegativeValues` there; earlier ospsuite versions let the run options override that setting, so the project value would be ignored. Reading the error type of observed data from the `Error type` column of the workbook needs ospsuite 13.0.1.9019 or later (#1000, #1252, #757).
 
 ## Major changes
 
