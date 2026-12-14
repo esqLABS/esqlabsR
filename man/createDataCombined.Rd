@@ -17,19 +17,14 @@ createDataCombined(
 \arguments{
 \item{project}{A \code{Project} (see \code{\link[=loadProject]{loadProject()}}).}
 
-\item{dataCombined}{Names of the DataCombined entries to build. If
-any name is not declared in \code{dataCombined} definitions, an error is
-thrown.}
+\item{dataCombined}{Character vector of DataCombined ids to build.}
 
-\item{plotGrids}{Names of plot grids whose DataCombined dependencies
-should be built. Combined with \code{dataCombined} and \code{plots} if several are
+\item{plotGrids}{Character vector of plot grid ids whose DataCombined
+dependencies should be built. Combined with \code{dataCombined} and \code{plots} if several are
 given.}
 
-\item{plots}{Character vector of plot ids, default \code{NULL}. The DataCombined
-each plot draws from is built, so you can get the data behind a plot that
-is not part of any plot grid, such as one you draw on its own with the
-\code{plots} argument of \code{\link[=createPlots]{createPlots()}}. Each id is looked up in the project's
-\code{plots} definitions. Combined with \code{dataCombined} and \code{plotGrids} if
+\item{plots}{Character vector of plot ids whose DataCombined dependencies
+should be built. Combined with \code{dataCombined} and \code{plotGrids} if
 several are given.}
 
 \item{scenarioResults}{A named list of Scenario Results (as
@@ -37,9 +32,8 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function errors when a
 referenced simulated path or observed dataSet cannot be resolved. If
-\code{FALSE}, a warning is emitted and the entry is skipped. An id in
-\code{plotGrids} or \code{plots} that is not defined in the project always stops
-with an error.}
+\code{FALSE}, a warning is shown and the entry is skipped. An id in \code{plotGrids} or
+\code{plots} that is not defined in the project always stops with an error.}
 
 \item{validate}{If \code{TRUE} (default), the \code{dataCombined} section is validated
 before any DataCombined is built, so a definition missing a required field
@@ -51,24 +45,7 @@ DataCombined, named by its id. An empty list when none of \code{dataCombined},
 \code{plotGrids} and \code{plots} is given.
 }
 \description{
-Builds \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} objects from a JSON-driven
-\link[=loadProject]{Project}. The project's \code{dataCombined} section declares the
-simulated/observed entries; \code{loadObservedData(project)} resolves observed
-sources internally. Any of \code{dataCombined}, \code{plotGrids} and \code{plots}
-selects which DataCombined to build; given together, they are combined, and
-a DataCombined selected more than once is built once.
+#' Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 
-A simulated entry's \code{path} may be either a model quantity path or an
-output-path id (a key of the project's \code{outputPaths} definitions). An id is
-resolved to its model path before the entry is built, and is matched the way
-the project's other references are matched, so its spelling need not be the
-canonical one (\code{Aciclovir_PVB} finds \code{aciclovir_pvb}). Any value that names
-no output path is used as a model path.
-
-\code{label} is optional on a simulated entry: when it is left out, the curve is
-named by whatever is written in \code{path}, that is the output-path id in the
-spelling the definition uses, or the model path. \code{label} is still required on
-an observed entry. The labels of the curves in one DataCombined must be
-distinct, counting written and default labels, and simulated and observed
-curves together; a repeated label aborts.
+The observed data is loaded from the project.
 }

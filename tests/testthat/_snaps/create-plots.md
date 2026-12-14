@@ -15,6 +15,47 @@
       Error in `.assertPlotConfigurationsBuildable()`:
       ! Every plot must declare an id.
 
+# .assertPlotConfigurationsBuildable names the plots without a DataCombined
+
+    Code
+      .assertPlotConfigurationsBuildable(list(pk_iv = list(id = "pk_iv", plotType = "individual"),
+      pk_po = list(id = "pk_po", dataCombined = "aciclovir_po", plotType = "individual"),
+      pk_oral = list(id = "pk_oral", plotType = "individual")), dataCombinedNames = "aciclovir_po")
+    Condition
+      Error in `.assertPlotConfigurationsBuildable()`:
+      ! Every plot must name the DataCombined it draws from in its dataCombined field. Plots without one: "pk_iv" and "pk_oral"
+
+# .assertPlotConfigurationsBuildable names a DataCombined missing from dataCombinedList
+
+    Code
+      .assertPlotConfigurationsBuildable(list(pk_iv = list(id = "pk_iv",
+        dataCombined = "aciclovir_iv", plotType = "individual")), dataCombinedNames = "aciclovir_po")
+    Condition
+      Error in `.assertPlotConfigurationsBuildable()`:
+      ! The requested plots draw from DataCombined "aciclovir_iv", but it is not in `dataCombinedList`. Include every DataCombined these plots use, or leave `dataCombinedList` as `NULL` to build them from the project.
+
+# .assertPlotConfigurationsBuildable names the plot ids used more than once
+
+    Code
+      .assertPlotConfigurationsBuildable(list(list(id = "pk_iv", dataCombined = "aciclovir_iv",
+        plotType = "individual"), list(id = "pk_iv", dataCombined = "aciclovir_po",
+        plotType = "individual")), dataCombinedNames = c("aciclovir_iv",
+        "aciclovir_po"))
+    Condition
+      Error in `.assertPlotConfigurationsBuildable()`:
+      ! Plot ids must be unique, but the following ids are used more than once: "pk_iv"
+
+# .assertPlotConfigurationsBuildable names the plots without a plotType
+
+    Code
+      .assertPlotConfigurationsBuildable(list(pk_iv = list(id = "pk_iv",
+        dataCombined = "aciclovir_iv"), pk_po = list(id = "pk_po", dataCombined = "aciclovir_po",
+        plotType = "individual")), dataCombinedNames = c("aciclovir_iv",
+        "aciclovir_po"))
+    Condition
+      Error in `.assertPlotConfigurationsBuildable()`:
+      ! Every plot must set its plotType. Plots without one: "pk_iv"
+
 # createPlots aborts on unknown plotGrids when stopIfNotFound
 
     Code
