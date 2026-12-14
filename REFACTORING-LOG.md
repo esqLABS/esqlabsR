@@ -722,3 +722,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 16:35: The test of an Excel source with a sheet of notes checks the sheet name in the ospsuite error only outside Windows, where that error can arrive without text. (#1354)
 - 2026-12-12 20:21: An Excel load error names an invalid Subject count also when the ospsuite error has no text, and a count too large for the importer is named as invalid. (#1354)
 - 2026-12-14 16:43: The Subject count and Females [%] columns work on top of the Error type column that ospsuite now reads itself. (#1354)
+- 2026-12-14 17:31: The Subject count pull request keeps only the template columns, the importer configuration and the docs, and leaves checking the values to ospsuite. (#1354)

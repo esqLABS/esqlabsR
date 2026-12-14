@@ -22,13 +22,12 @@
     <MetaDataFormatParameter columnName="Compartment" metaDataId="Compartment" isColumn="1" />
     <MetaDataFormatParameter columnName="Species" metaDataId="Species" isColumn="1" />
     <MetaDataFormatParameter columnName="Gender" metaDataId="Gender" isColumn="1" />
-    <MetaDataFormatParameter columnName="Females [%]" metaDataId="Females [%]" isColumn="1" />
     <MetaDataFormatParameter columnName="Dose" metaDataId="Dose" isColumn="1" />
     <MetaDataFormatParameter columnName="Molecule" metaDataId="Molecule" isColumn="1" />
     <MetaDataFormatParameter columnName="Molecular Weight" metaDataId="Molecular Weight" isColumn="1" />
     <MetaDataFormatParameter columnName="Route" metaDataId="Route" isColumn="1" />
     <GroupByDataFormatParameter columnName="Group Id" />
-    <GroupByDataFormatParameter columnName="Subject count" />
+    <MetaDataFormatParameter columnName="Subject count" metaDataId="Subject count" isColumn="1" />
   </Parameters>
   <LoadedSheets>
     <LoadedSheetsChild></LoadedSheetsChild>

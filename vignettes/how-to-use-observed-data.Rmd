@@ -157,29 +157,21 @@ For a `GSD` data set, write the geometric mean in the `Measurement` column and t
 
 For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set the error type on the `DataSet` itself before saving or adding it, for example `dataSet$yErrorType <- ospsuite::DataErrorType$GeometricStdDev`. The error values are then used as given, so make sure each factor is at least 1, or set it to `NA`.
 
-### Record the number of subjects and the share of females
+### Record the number of subjects
 
-For mean values, the workbook can say how many subjects they come from and how many of them are female. The workbook of the example project has a column for each:
+For mean values, write in the `Subject count` column how many subjects they come from, a positive whole number such as `12`. The loaded data set holds it as `dataSet$subjectCount`. Leave the column empty for the data of one individual: `dataSet$subjectCount` is then `NULL`. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
 
-| Column | What to write | Where it ends up on the loaded data set |
-| --- | --- | --- |
-| `Subject count` | The number of subjects behind the values, a positive whole number such as `12`. | `dataSet$subjectCount`, a whole number. |
-| `Females [%]` | The share of female subjects, from 0 to 100. | `dataSet$metaData[["Females [%]"]]`, as text such as `"50"`. |
+Write the same count in every row of a data set. Rows with different counts are loaded as separate data sets, and each one after the first gets a suffix such as `_1` added to its name. A count that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error from ospsuite.
 
-Leave both cells empty for the data of one individual: the data set then has no subject count (`dataSet$subjectCount` is `NULL`) and no `Females [%]` entry. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
+The example workbook also has a `Females [%]` column for the share of female subjects. The importer configuration of the example project does not read it.
 
-Write one value per data set, the same in every row, or leave the column empty in every row of the data set. When the rows of one data set hold different values, an empty cell next to filled ones included, the loading stops with an error that names the data set and its sheet.
-
-A `Subject count` that is not a positive whole number, such as `0`, `2.5`, or `twelve`, stops the loading with an error that names the source, the value, and its sheet. `esqlabsR` does not check the `Females [%]` values.
-
-The columns are read only when the importer configuration lists them, as the configuration of the example project does. Every sheet it loads then needs both columns, even when their cells are empty. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs these lines in the configuration, the first next to the other `MetaDataFormatParameter` lines and the second next to the `GroupByDataFormatParameter` line:
+The `Subject count` column is read when the importer configuration lists it, as the configuration of the example project does. Every sheet it loads then needs the column, even when its cells are empty. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs this line next to the other `MetaDataFormatParameter` lines of the configuration:
 
 ```xml
-<MetaDataFormatParameter columnName="Females [%]" metaDataId="Females [%]" isColumn="1" />
-<GroupByDataFormatParameter columnName="Subject count" />
+<MetaDataFormatParameter columnName="Subject count" metaDataId="Subject count" isColumn="1" />
 ```
 
-You can add either line alone. The data set names stay the same as long as the configuration has its own naming pattern (the `namingConventions` attribute of its first line, as in the example project). Without one, the data sets are named after all the columns the configuration lists, so adding the lines changes the names.
+The data set names stay the same as long as the configuration has its own naming pattern (the `namingConventions` attribute of its first line, as in the example project). Without one, the data sets are named after all the columns the configuration lists, so adding the line changes the names.
 
 ## Source type 2: PKML
 

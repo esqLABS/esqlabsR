@@ -1305,197 +1305,29 @@ removeObservedDataSource <- function(project, id) {
   # `sheets` makes ospsuite load every sheet of the workbook.
   importerConfig$sheets <- NULL
   sheets <- unlist(entry$sheets)
-  dataSets <- tryCatch(
+  loadSheets <- function() {
     ospsuite::loadDataSetsFromExcel(
       xlsFilePath = filePath,
       importerConfigurationOrPath = importerConfig,
       sheets = sheets
-    ),
+    )
+  }
+  if (length(sheets) > 0L) {
+    return(loadSheets())
+  }
+  # Loading every sheet fails as a whole when one sheet does not fit the
+  # importer configuration, and the ospsuite error names neither the source nor
+  # the way out. Keep it as the cause: it names the sheet.
+  tryCatch(
+    loadSheets(),
     error = function(e) {
-      # ospsuite reports a cell it cannot read, such as a `Subject count` that
-      # is not a positive whole number, with an exception that names neither
-      # the source nor the cell. It says nothing more, so it is not kept as the
-      # cause. The invalid counts are looked up whatever the message says: on
-      # Windows the message of a .NET exception can reach R without text.
-      invalid <- .invalidSubjectCounts(filePath, sheets, importerConfig)
-      if (
-        length(invalid) > 0L ||
-          grepl("ImporterParsingException", conditionMessage(e), fixed = TRUE)
-      ) {
-        cli::cli_abort(
-          messages$observedDataExcelValuesNotRead(
-            entry$id,
-            entry$file,
-            invalid
-          ),
-          call = call
-        )
-      }
-      # Loading every sheet fails as a whole when one sheet does not fit the
-      # importer configuration, and the ospsuite error names neither the source
-      # nor the way out. Keep it as the cause: it names the sheet.
-      if (length(sheets) == 0L) {
-        cli::cli_abort(
-          messages$observedDataExcelAllSheetsNotLoaded(entry$id, entry$file),
-          parent = e,
-          call = call
-        )
-      }
-      stop(e)
+      cli::cli_abort(
+        messages$observedDataExcelAllSheetsNotLoaded(entry$id, entry$file),
+        parent = e,
+        call = call
+      )
     }
   )
-  .assertOneValuePerDataSet(dataSets, entry, importerConfig, call = call)
-  dataSets
-}
-
-# Columns of the standard importer configuration that describe a data set as a
-# whole, so every row of a data set holds the same value, or every row is
-# empty. ospsuite stores `Subject count` as `DataSet$subjectCount`.
-.dataSetLevelColumns <- c("Subject count", "Females [%]")
-
-# Abort, naming the data sets, when the rows of one data set hold different
-# values in a column of `.dataSetLevelColumns` that the importer configuration
-# reads, an empty cell next to a filled one included. ospsuite groups rows by
-# every metadata and grouping column, so such rows come back as separate data
-# sets that share all other metadata, the later ones renamed with a `_1`
-# suffix, which would break references to the data set by name.
-#
-# @keywords internal
-# @noRd
-.assertOneValuePerDataSet <- function(
-  dataSets,
-  entry,
-  importerConfig,
-  call = rlang::caller_env()
-) {
-  columns <- intersect(.dataSetLevelColumns, importerConfig$groupingColumns)
-  if (length(columns) == 0L || length(dataSets) < 2L) {
-    return(invisible(dataSets))
-  }
-  keys <- vapply(
-    dataSets,
-    function(dataSet) .dataSetSplitKey(dataSet, ignore = columns),
-    character(1)
-  )
-  conflicts <- list()
-  for (key in unique(keys[duplicated(keys)])) {
-    members <- dataSets[keys == key]
-    for (column in columns) {
-      values <- unique(vapply(
-        members,
-        function(dataSet) dataSet$metaData[[column]] %||% "",
-        character(1)
-      ))
-      if (length(values) > 1L) {
-        conflicts[[length(conflicts) + 1L]] <- list(
-          name = members[[1]]$name,
-          sheet = members[[1]]$metaData[["Sheet"]] %||% "",
-          column = column,
-          values = values
-        )
-      }
-    }
-  }
-  if (length(conflicts) > 0L) {
-    cli::cli_abort(
-      messages$observedDataDataSetValueConflict(entry$file, conflicts),
-      call = call
-    )
-  }
-  invisible(dataSets)
-}
-
-# Everything ospsuite groups a data set by, except the `ignore` columns: the
-# sheet, the other metadata columns, and the molecular weight (a grouping
-# column that is stored outside the metadata). Data sets with equal keys were
-# one data set in the workbook.
-#
-# @keywords internal
-# @noRd
-.dataSetSplitKey <- function(dataSet, ignore = character(0)) {
-  metaData <- as.list(dataSet$metaData)
-  metaData[ignore] <- NULL
-  metaData <- metaData[order(as.character(names(metaData)))]
-  values <- vapply(
-    metaData,
-    function(value) paste(format(value), collapse = ","),
-    character(1)
-  )
-  paste(
-    c(
-      paste(names(metaData), values, sep = "="),
-      format(dataSet$molWeight %||% NA)
-    ),
-    collapse = "\u001f"
-  )
-}
-
-# The `Subject count` cells of the loaded sheets that are not a positive whole
-# number the importer can store, as a list of `list(sheet, value)`, read only to
-# name them when ospsuite could not read a cell. Empty when the importer
-# configuration does not read the column or no such cell is found.
-#
-# @keywords internal
-# @noRd
-.invalidSubjectCounts <- function(filePath, sheets, importerConfig) {
-  column <- .dataSetLevelColumns[[1]]
-  if (!column %in% importerConfig$groupingColumns) {
-    return(list())
-  }
-  headers <- .sheetHeaders(filePath, sheets)
-  invalid <- list()
-  for (sheet in names(headers)) {
-    if (!column %in% headers[[sheet]]) {
-      next
-    }
-    cells <- readxl::read_excel(
-      filePath,
-      sheet = sheet,
-      col_types = "text",
-      .name_repair = "minimal"
-    )
-    values <- unique(stats::na.omit(cells[[column]]))
-    # The importer stores a count as a 32-bit integer.
-    counts <- suppressWarnings(as.numeric(values))
-    isCount <- grepl("^[0-9]+$", values) &
-      counts > 0 &
-      counts <= .Machine$integer.max
-    for (value in values[!isCount]) {
-      invalid[[length(invalid) + 1L]] <- list(sheet = sheet, value = value)
-    }
-  }
-  invalid
-}
-
-# The header row of each requested sheet that exists in the workbook, by sheet
-# name, as written: ospsuite matches headers exactly, spaces included. No
-# requested sheets means every sheet of the workbook, as ospsuite then loads
-# them all. A requested sheet missing from the workbook, or a file `readxl`
-# cannot read, is left out.
-#
-# @keywords internal
-# @noRd
-.sheetHeaders <- function(filePath, sheets) {
-  sheets <- tryCatch(
-    {
-      workbookSheets <- readxl::excel_sheets(filePath)
-      if (length(sheets) == 0L) {
-        workbookSheets
-      } else {
-        intersect(sheets, workbookSheets)
-      }
-    },
-    error = function(e) character(0)
-  )
-  lapply(stats::setNames(sheets, sheets), function(sheet) {
-    names(readxl::read_excel(
-      filePath,
-      sheet = sheet,
-      n_max = 0,
-      trim_ws = FALSE,
-      .name_repair = "minimal"
-    ))
-  })
 }
 
 .loadObservedPkml <- function(entry, dataFolder) {
