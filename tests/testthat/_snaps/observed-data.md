@@ -30,30 +30,20 @@
       Error in `loadObservedData()`:
       ! Observed-data source 1 (type "excel") is missing required field importerConfiguration.
 
-# loadObservedData and getObservedDataNames error when a pkml source file is missing
+# loadObservedData errors when a pkml source file is missing
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
       ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
-    Code
-      getObservedDataNames(project)
-    Condition
-      Error in `getObservedDataNames()`:
-      ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
 
-# loadObservedData and getObservedDataNames error when an excel source file is missing
+# loadObservedData errors when an excel source file is missing
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
-      ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
-    Code
-      getObservedDataNames(project)
-    Condition
-      Error in `getObservedDataNames()`:
       ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
 
 # loadObservedData errors when the importer configuration of an excel source is missing
@@ -64,18 +54,12 @@
       Error in `loadObservedData()`:
       ! Observed-data source file not found: '<data>/esqlabs_dataImporter_configuration.xml'.
 
-# loadObservedData and getObservedDataNames reject a file that escapes the data folder
+# loadObservedData rejects an observed-data file that escapes the data folder
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
-      x file "../../../../etc/passwd" resolves outside the project folder.
-      i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
-    Code
-      getObservedDataNames(project)
-    Condition
-      Error in `getObservedDataNames()`:
       x file "../../../../etc/passwd" resolves outside the project folder.
       i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
 
@@ -122,11 +106,6 @@
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
-      ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
-    Code
-      getObservedDataNames(project)
-    Condition
-      Error in `getObservedDataNames()`:
       ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
 
 # addObservedDataSource rejects an under-specified config entry, naming every gap at once

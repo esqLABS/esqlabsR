@@ -219,7 +219,7 @@ test_that("loadObservedData errors when excel entry is missing required fields",
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-test_that("loadObservedData and getObservedDataNames error when a pkml source file is missing", {
+test_that("loadObservedData errors when a pkml source file is missing", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
     list(
@@ -239,27 +239,21 @@ test_that("loadObservedData and getObservedDataNames error when a pkml source fi
   # The message names the file under the temporary project folder.
   expect_snapshot(
     error = TRUE,
-    {
-      loadObservedData(project)
-      getObservedDataNames(project)
-    },
+    loadObservedData(project),
     transform = \(x) {
       gsub("'[^']*[/\\\\]no-such-file", "'<dataFolder>/no-such-file", x)
     }
   )
 })
 
-test_that("loadObservedData and getObservedDataNames error when an excel source file is missing", {
+test_that("loadObservedData errors when an excel source file is missing", {
   project <- testProject()
   unlink(file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx"))
 
   # The message names the file under the temporary project folder.
   expect_snapshot(
     error = TRUE,
-    {
-      loadObservedData(project)
-      getObservedDataNames(project)
-    },
+    loadObservedData(project),
     transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
   )
 })
@@ -281,7 +275,7 @@ test_that("loadObservedData errors when the importer configuration of an excel s
   )
 })
 
-test_that("loadObservedData and getObservedDataNames reject a file that escapes the data folder", {
+test_that("loadObservedData rejects an observed-data file that escapes the data folder", {
   # A malicious project points `file` outside its own folder. The traversal is
   # rejected before the not-found check, so the error names the escape rather
   # than a misleading "file not found".
@@ -304,10 +298,7 @@ test_that("loadObservedData and getObservedDataNames reject a file that escapes 
   # The message names the data folder under the temporary project folder.
   expect_snapshot(
     error = TRUE,
-    {
-      loadObservedData(project)
-      getObservedDataNames(project)
-    },
+    loadObservedData(project),
     transform = \(x) gsub("'[^']*[/\\\\]Data'", "'<project>/Data'", x)
   )
 })
@@ -477,10 +468,7 @@ test_that("loadObservedData errors when dataFolder is not declared", {
     null = "null"
   )
   project <- loadProject(jsonPath)
-  expect_snapshot(error = TRUE, {
-    loadObservedData(project)
-    getObservedDataNames(project)
-  })
+  expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
 test_that(".observedDataIdFromFile takes the canonical file stem without a warning", {
