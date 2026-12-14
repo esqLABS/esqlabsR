@@ -6,14 +6,7 @@
       Error in `createPlots()`:
       ! The requested plots draw from DataCombined "aciclovir_individual", but it is not in `dataCombinedList`. Include every DataCombined these plots use, or leave `dataCombinedList` as `NULL` to build them from the project.
 
-# a plot grid without plots stops validateProject() and createPlots()
-
-    Code
-      vapply(results$plots$critical_errors, function(e) e$message, character(1))
-    Output
-      [1] "Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows"
-
----
+# createPlots stops on a plot grid file without plots
 
     Code
       createPlots(project)

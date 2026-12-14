@@ -745,3 +745,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 17:30: An observed-data source that cannot be read while loading only the referenced data sets is reported under the function you called. (#1412)
 - 2026-12-14 17:54: Merged v6, which brings the Subject count and Females [%] columns of observed data (#1460) and names the called function in observed-data load errors (#1457). (#1451)
 - 2026-12-14 18:24: Five run and DataCombined error tests snapshot the whole message through runScenarios(), buildSimulations() or createDataCombined() instead of matching a word, with the temporary project folder left out of the snapshot. (#1451)
+- 2026-12-14 18:24: The plot validation tests cover a plot without an id and use real output paths, and the createPlots() test for a grid without plots no longer repeats the validator snapshot. (#1451)
