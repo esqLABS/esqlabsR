@@ -78,6 +78,8 @@
 - A population can carry a `seed`, so a population scenario gives the same results on every run. Set it with `addPopulation(seed = )` or `setPopulation(seed = )`, or in the `seed` column of the `Demographics` sheet. Without a seed, `runScenarios()` draws a new population each time. (#1330)
 - An individual can carry a `seed`, so the organ parameters that PK-Sim varies slightly at random when it creates the individual (for example organ volumes) are the same on every run. Set it with `addIndividual(seed = )` or `setIndividual(seed = )`, or in the `Seed` column of the `IndividualBiometrics` sheet. (#1330)
 - `getObservedDataNames(project, sources = NULL)` lists the names of a project's observed data sets: the names `loadObservedData()` returns for the same `sources`, which are the names a DataCombined takes in its `dataSet` field. Pass source ids to `sources` to list only the data sets of those sources; a source you leave out is not read, so its missing file cannot stop the call. (#1440)
+- Observed data from Excel can carry the number of subjects behind mean values. The observed data workbook of the example project created by `initProject(type = "example")` has a `Subject count` column, and its importer configuration reads it, so `loadObservedData()` returns it as `DataSet$subjectCount`. Leave the cells empty for individual data. Every sheet loaded with this configuration needs the column, even when its cells are empty. (#1354)
+- The observed data workbook of the example project has a `Females [%]` column for the share of female subjects of a data set. Its importer configuration does not read the column. (#758)
 
 ## Deprecations
 

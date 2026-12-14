@@ -39,7 +39,7 @@
       Error in `createDataCombined()`:
       x Observed data set "Cohort B plasma" not found.
       ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
-      Caused by error in `.resolveDataPath()`:
+      Caused by error in `createDataCombined()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # createDataCombined aborts on a data set no source provides

@@ -396,7 +396,7 @@
       Error in `runPI()`:
       x Observed data set "Cohort B plasma" not found.
       ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
-      Caused by error in `.resolveDataPath()`:
+      Caused by error in `runPI()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # runPI lists the known data sets when a mapped data set is not found
