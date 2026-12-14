@@ -189,10 +189,9 @@ print.Individual <- function(x, ...) {
 #' Add individuals to `individuals` definitions, vectorizing over a vector of ids
 #' (see the recycling rule under Details). Scalar-per-definition fields (`species`
 #' and the `...` fields `population`, `gender`, `weight`, `height`, `age`,
-#' `seed`) follow
-#' the recycle/align rule; `parameterSets` and `proteinOntogenies` are
-#' vector-valued-per-definition (applied whole to every individual, or one vector
-#' per individual via a length-`id` list).
+#' `seed`) follow the recycle/align rule; `parameterSets` and
+#' `proteinOntogenies` are vector-valued-per-definition (applied whole to every
+#' individual, or one vector per individual via a length-`id` list).
 #'
 #' @inherit vectorizedAuthoring details
 #'
@@ -202,25 +201,29 @@ print.Individual <- function(x, ...) {
 #'   warning names the result if it changed).
 #' @param species Character scalar (recycled) or the same length as `id`,
 #'   species name.
-#' @param ... Optional named fields: `population`, `gender`, `weight`,
-#'   `height`, `age`, `seed`, `proteinOntogenies`, `parameterSets`, and
-#'   `overwrite`.
-#'   `gender` defaults to `UNKNOWN` when omitted (the only valid PK-Sim gender
-#'   for some animal species); when supplied it must be a valid `GenderInt`
-#'   token. Numeric fields are coerced via `as.double()`. `seed` is a whole
-#'   number that fixes the small random variation PK-Sim applies to some organ
-#'   parameters (for example organ volumes) when it creates the individual:
-#'   with a seed, the individual is identical on every run; without one, these
-#'   values differ very slightly from run to run. `parameterSets` is a
-#'   character vector of ids referencing `parameterSets` definitions.
-#'   `proteinOntogenies` is a character vector of `"Protein:Ontogeny"` entries,
-#'   one per ontogeny (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
-#'   pairs as one comma-joined string as the Excel sheets spell it; the ontogeny
-#'   name must be a key of [ospsuite::StandardOntogeny], checked when the
-#'   scenario runs.
-#'   `overwrite` is a logical scalar (default `FALSE`): an id that already
-#'   exists aborts unless `overwrite = TRUE`, which replaces it
-#'   (last-write-wins). Unknown fields trigger an error.
+#' @param ... Optional named fields:
+#'   - `population`: the PK-Sim population the individual belongs to, e.g.
+#'     `"European_ICRP_2002"`.
+#'   - `gender`: one of [ospsuite::Gender]. Without it, the gender is
+#'     `"UNKNOWN"`, the only valid gender for some animal species.
+#'   - `weight`, `height`, `age`: numbers, in kg, cm and years. Without them,
+#'     PK-Sim uses the values of its default individual for the species and
+#'     population.
+#'   - `seed`: a whole number given to the random number generator that PK-Sim
+#'     uses to draw some organ parameters of the individual (for example organ
+#'     volumes). With a seed, the individual is identical on every run; without
+#'     one, these values differ very slightly from run to run.
+#'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
+#'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
+#'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
+#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
+#'     the scenario runs.
+#'   - `parameterSets`: the ids of the parameter sets applied to this
+#'     individual.
+#'   - `overwrite`: `TRUE` to replace an individual with the same id. By
+#'     default (`FALSE`), adding an id that already exists is an error.
+#'
+#'   Any other field is an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
@@ -442,12 +445,8 @@ removeIndividual <- function(project, id) {
 #'   is the way to revise an existing individual in place.
 #'
 #'   Only the arguments you pass via `...` are changed; every other field
-#'   keeps its current value (partial update). Validation matches
-#'   [addIndividual()]: numeric fields (`weight`, `height`, `age`) are
-#'   coerced via `as.double()`, `gender` (if supplied) must be a non-empty
-#'   string, and `parameterSets` (if supplied) must be a character vector of
-#'   ids that resolve in `parameterSets` definitions. The required
-#'   `species` field, if supplied, must be a non-empty string.
+#'   keeps its current value. The values are checked as in
+#'   [addIndividual()].
 #'
 #' @inherit vectorizedAuthoring details
 #'
@@ -455,14 +454,11 @@ removeIndividual <- function(project, id) {
 #' @param id Character vector. Ids of the individuals to modify. Each is
 #'   canonicalized the same way [addIndividual()] canonicalizes it, and must
 #'   already exist in `individuals` definitions.
-#' @param ... Named fields to change. Accepted: `species`, `population`,
-#'   `gender`, `weight`, `height`, `age`, `seed`, `proteinOntogenies`,
-#'   `parameterSets`. `seed` must be a whole number; pass `seed = NULL` to
-#'   remove it. Scalar-per-definition fields recycle/align across `id`;
-#'   `parameterSets` and `proteinOntogenies` are applied whole (or one vector per
-#'   individual via a length-`id` list). `proteinOntogenies` takes the same
-#'   `"Protein:Ontogeny"` entries as [addIndividual()]. Unknown fields trigger an
-#'   error.
+#' @param ... Named fields to change: `species`, and the optional fields of
+#'   [addIndividual()] (`population`, `gender`, `weight`, `height`, `age`,
+#'   `seed`, `proteinOntogenies`, `parameterSets`), with the same meaning.
+#'   Set an optional field to `NULL` to remove it; for `seed`, the individual
+#'   then varies slightly from run to run again. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export

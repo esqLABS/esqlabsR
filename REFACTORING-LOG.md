@@ -715,3 +715,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 14:03: esqlabsR requires ospsuite 13.0.1.9019 or later, the first version that reads the error type of each data set from a workbook column, and NEWS says so. (#757)
 - 2026-12-14 14:05: The observed-data article, the definition-fields reference and NEWS describe the Error type column as ospsuite reads it: the values it accepts, what makes loading fail, and how to add the column to an older importer configuration by hand or from R. (#757)
 - 2026-12-14 15:15: Merged v6 into the seed branch; the vignette names the Excel columns that carry a seed. (#1330)
+- 2026-12-14 16:56: The help of addIndividual(), setIndividual(), addPopulation() and setPopulation() lists each optional field on its own line in plain words, without implementation details. (#1330)
