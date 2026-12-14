@@ -30,118 +30,35 @@ test_that(".validateClassHasField is NA-safe when the object has NA names", {
   expect_true(.validateClassHasField(object, "b"))
 })
 
-test_that("the plot-build assertion helpers raise cli (rlang) errors", {
-  expect_error(
-    .assertPlotConfigurationsBuildable(
-      list(a = list(id = "p1", plotType = "individual")),
-      dataCombinedNames = character()
-    ),
-    class = "rlang_error"
-  )
-  expect_error(
-    .assertPlotGridsBuildable(
-      list(g = list(id = "g1", plots = "ghost")),
-      plotIDs = "p1"
-    ),
-    class = "rlang_error"
+test_that("createPlots names a DataCombined missing from dataCombinedList", {
+  # The section check compares a plot's DataCombined with the project's
+  # definitions, not with a list the caller builds, so the build checks it.
+  project <- exampleProject()
+  expect_snapshot(
+    error = TRUE,
+    createPlots(project, dataCombinedList = list())
   )
 })
 
-test_that(".assertPlotGridsBuildable aborts on a grid missing its id", {
-  # A grid declaring plots but no id must be rejected up front,
-  # rather than slipping through to fail opaquely at grid-name assignment.
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotGridsBuildable(
-      list(list(plots = "p1")),
-      plotIDs = "p1"
-    )
+test_that("a plot grid without plots stops validateProject() and createPlots()", {
+  project <- exampleProject()
+  # Hand-edit the grid's definition file, leaving out its `plots` field.
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "individual_diagnostics.json"
   )
-})
+  grid <- jsonlite::read_json(gridFile)
+  grid$plots <- NULL
+  jsonlite::write_json(grid, gridFile, auto_unbox = TRUE, pretty = TRUE)
+  project <- loadProject(file.path(project$info$projectDirPath, "Project.json"))
 
-test_that(".assertPlotConfigurationsBuildable aborts on a plot missing its id", {
-  # A single plot with no id must be rejected up front. The downstream
-  # duplicate check only flags two-or-more missing ids, so one id-less entry
-  # would otherwise slip through and fail opaquely at grid build.
+  results <- suppressWarnings(validateProject(project))
   expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(list(dataCombined = "dc", plotType = "individual")),
-      dataCombinedNames = "dc"
-    )
+    vapply(results$plots$critical_errors, \(e) e$message, character(1))
   )
-})
-
-test_that(".assertPlotConfigurationsBuildable names the plots without a DataCombined", {
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        pk_iv = list(id = "pk_iv", plotType = "individual"),
-        pk_po = list(
-          id = "pk_po",
-          dataCombined = "aciclovir_po",
-          plotType = "individual"
-        ),
-        pk_oral = list(id = "pk_oral", plotType = "individual")
-      ),
-      dataCombinedNames = "aciclovir_po"
-    )
-  )
-})
-
-test_that(".assertPlotConfigurationsBuildable names a DataCombined missing from dataCombinedList", {
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        pk_iv = list(
-          id = "pk_iv",
-          dataCombined = "aciclovir_iv",
-          plotType = "individual"
-        )
-      ),
-      dataCombinedNames = "aciclovir_po"
-    )
-  )
-})
-
-test_that(".assertPlotConfigurationsBuildable names the plot ids used more than once", {
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        list(
-          id = "pk_iv",
-          dataCombined = "aciclovir_iv",
-          plotType = "individual"
-        ),
-        list(
-          id = "pk_iv",
-          dataCombined = "aciclovir_po",
-          plotType = "individual"
-        )
-      ),
-      dataCombinedNames = c("aciclovir_iv", "aciclovir_po")
-    )
-  )
-})
-
-test_that(".assertPlotConfigurationsBuildable names the plots without a plotType", {
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        pk_iv = list(id = "pk_iv", dataCombined = "aciclovir_iv"),
-        pk_po = list(
-          id = "pk_po",
-          dataCombined = "aciclovir_po",
-          plotType = "individual"
-        )
-      ),
-      dataCombinedNames = c("aciclovir_iv", "aciclovir_po")
-    )
-  )
+  expect_snapshot(error = TRUE, createPlots(project))
 })
 
 # createPlots(project, ...) tests ----
@@ -616,25 +533,6 @@ test_that("createPlots keeps a comma-bearing grid subtitle intact", {
   expect_identical(subtitle, "Model A, Model B")
 })
 
-test_that("the build guard aborts on an unknown plotType", {
-  # The build `switch()` has no default arm, so an unknown plotType would
-  # build to NULL and be dropped from its grid without a word. The guard must
-  # abort first, naming the offending plot and type.
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        p_bad = list(
-          id = "p_bad",
-          dataCombined = "dc_aciclovir",
-          plotType = "timeprofile"
-        )
-      ),
-      dataCombinedNames = "dc_aciclovir"
-    )
-  )
-})
-
 # Plot definition fields -> ospsuite plot functions ----
 
 test_that(".plotFunctionArgs maps fields to the ospsuite arguments of each plot type", {
@@ -853,25 +751,6 @@ test_that("createPlots applies axis limits, labels, and the title to a time prof
   expect_equal(ggplot2::layer_scales(plot)$x$get_limits(), c(0, 6))
   expect_equal(plot$scales$get_scales("y")$trans$name, "log-10")
   expect_identical(plot$labels$title, "Aciclovir, IV")
-})
-
-test_that("the build guard rejects field problems", {
-  expect_snapshot(
-    error = TRUE,
-    .assertPlotConfigurationsBuildable(
-      list(
-        p1 = list(
-          id = "p1",
-          dataCombined = "dc",
-          plotType = "observedVsSimulated",
-          xAxisScale = "log",
-          yAxisScale = "linear",
-          pointSize = 2
-        )
-      ),
-      dataCombinedNames = "dc"
-    )
-  )
 })
 
 test_that("createPlots draws lines, points, and ribbons in the ESQlabs colors", {

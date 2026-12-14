@@ -332,71 +332,18 @@ createPlots <- function(
   return(TRUE)
 }
 
-#' Validate the plotConfiguration sheet read from Excel
-#' Validate the keyed-list plot configurations before building.
-#'
-#' Mirrors the checks the lazy `.validatePlots()` runs (and so is redundant
-#' with the check `createPlots()` runs first), but guards the build path
-#' itself: every plot must declare `dataCombined` and `plotType`, `id` must be
-#' unique, and every referenced `dataCombined` must be in the built list.
-#'
-#' @param plotConfigurations Keyed list (one entry per plot).
-#' @param dataCombinedNames Ids of the DataCombined that are built and
-#'   available to reference.
-#' @keywords internal
-#' @noRd
-.assertPlotConfigurationsBuildable <- function(
-  plotConfigurations,
-  dataCombinedNames
-) {
-  ids <- vapply(
-    plotConfigurations,
-    function(p) p$id %||% NA_character_,
-    character(1)
-  )
-  dataCombinedIds <- lapply(plotConfigurations, function(p) p$dataCombined)
-  plotTypes <- lapply(plotConfigurations, function(p) p$plotType)
-
-  # Reject any plot missing its `id` up front. The duplicate check below
-  # only catches two-or-more missing ids (`duplicated(c(NA, NA))` flags the
-  # second); a single id-less entry would otherwise slip through and fail
-  # opaquely at `configPlotIds <- vapply(..., function(p) p$id, ...)` in
-  # `.createPlotGridsFromEntries()`. Mirrors the `id` guard in
-  # `.assertPlotGridsBuildable()`.
-  if (any(vapply(plotConfigurations, function(p) is.null(p$id), logical(1)))) {
-    msg <- messages$missingPlotId()
-    cli::cli_abort("{msg}")
-  }
-  withoutDataCombined <- vapply(dataCombinedIds, is.null, logical(1))
-  if (any(withoutDataCombined)) {
-    msg <- messages$missingDataCombinedName(ids[withoutDataCombined])
-    cli::cli_abort("{msg}")
-  }
-  duplicatedPlotIds <- ids[duplicated(ids)]
-  if (length(duplicatedPlotIds) > 0) {
-    msg <- messages$plotIDsMustBeUnique(duplicatedPlotIds)
-    cli::cli_abort("{msg}")
-  }
-  withoutPlotType <- vapply(plotTypes, is.null, logical(1))
-  if (any(withoutPlotType)) {
-    msg <- messages$missingPlotType(ids[withoutPlotType])
-    cli::cli_abort("{msg}")
-  }
-  # Defensive: the build `switch()` has no default arm, so an unknown plotType
-  # would build to NULL and silently drop from its grid. Abort instead, naming
-  # the offending plot and type.
-  invalidTypeIdx <- which(!(unlist(plotTypes) %in% .validPlotTypes))
-  if (length(invalidTypeIdx) > 0) {
-    badId <- ids[[invalidTypeIdx[[1]]]]
-    badType <- plotTypes[[invalidTypeIdx[[1]]]]
-    cli::cli_abort(c(
-      "Invalid {.field plotType} {.val {badType}} for plot {.val {badId}}.",
-      "i" = "Must be one of: {.val {(.validPlotTypes)}}."
-    ))
-  }
-  .abortOnPlotEntryFieldErrors(plotConfigurations)
+# Stop when a plot draws from a DataCombined that is not in the list the plots
+# are built from. The section check `createPlots()` runs first compares each
+# plot's `dataCombined` with the project's definitions, so this matters when the
+# caller passes its own `dataCombinedList`.
+#
+# @param plotConfigurations Keyed list (one entry per plot).
+# @param dataCombinedNames Ids of the DataCombined in the list.
+# @keywords internal
+# @noRd
+.abortOnMissingDataCombined <- function(plotConfigurations, dataCombinedNames) {
   missingDataCombined <- setdiff(
-    unlist(dataCombinedIds),
+    unlist(lapply(plotConfigurations, function(p) p$dataCombined)),
     dataCombinedNames
   )
   if (length(missingDataCombined) != 0) {
@@ -404,43 +351,6 @@ createPlots <- function(
     cli::cli_abort("{msg}")
   }
   invisible(plotConfigurations)
-}
-
-#' Validate the keyed-list plot grids before building.
-#'
-#' Every grid must declare `plots`, `id` must be unique, and every
-#' referenced plot id must be defined.
-#'
-#' @param plotGrids Keyed list (one entry per grid).
-#' @param plotIDs Ids of the plots that are referenced in the plot grids.
-#' @keywords internal
-#' @noRd
-.assertPlotGridsBuildable <- function(plotGrids, plotIDs) {
-  if (any(vapply(plotGrids, function(g) is.null(g$plots), logical(1)))) {
-    msg <- messages$missingPlotIDs()
-    cli::cli_abort("{msg}")
-  }
-  if (any(vapply(plotGrids, function(g) is.null(g$id), logical(1)))) {
-    msg <- messages$missingPlotGridId()
-    cli::cli_abort("{msg}")
-  }
-  gridIds <- vapply(
-    plotGrids,
-    function(g) g$id %||% NA_character_,
-    character(1)
-  )
-  duplicatedGridIds <- gridIds[duplicated(gridIds)]
-  if (length(duplicatedGridIds) > 0) {
-    msg <- messages$plotGridsNamesMustBeUnique(duplicatedGridIds)
-    cli::cli_abort("{msg}")
-  }
-  referencedPlotIds <- .plotIdsOfGrids(plotGrids)
-  missingPlots <- setdiff(referencedPlotIds, plotIDs)
-  if (length(missingPlots) != 0) {
-    msg <- messages$invalidPlotID(missingPlots)
-    cli::cli_abort("{msg}")
-  }
-  invisible(plotGrids)
 }
 
 #' Build named list of plot-grid (and optionally standalone plot) objects from
@@ -452,8 +362,8 @@ createPlots <- function(
 #'   named list with `id`, `dataCombined`, `plotType`, plus the fields of
 #'   `.plotFields`. Callers must pass only plots whose
 #'   `dataCombined` is built in `dataCombinedList`;
-#'   `.assertPlotConfigurationsBuildable()` aborts on any `dataCombined`
-#'   missing from the list.
+#'   `.abortOnMissingDataCombined()` aborts on any `dataCombined` missing from
+#'   the list.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
 #'   with `id`, `plots` (comma-separated string), `title`.
 #' @param standalonePlotIds Character vector of plot ids to additionally
@@ -468,16 +378,12 @@ createPlots <- function(
   standalonePlotIds = character(),
   dataCombinedList
 ) {
-  .assertPlotConfigurationsBuildable(
-    plotConfigurations,
-    names(dataCombinedList)
-  )
+  .abortOnMissingDataCombined(plotConfigurations, names(dataCombinedList))
   configPlotIds <- vapply(
     plotConfigurations,
     function(p) p$id,
     character(1)
   )
-  .assertPlotGridsBuildable(plotGrids, unique(configPlotIds))
 
   plotList <- lapply(plotConfigurations, function(entry) {
     .validateLogScaleAxisLimits(entry, entry$id)

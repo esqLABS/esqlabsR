@@ -547,8 +547,8 @@ print.DataCombined <- function(x, ...) {
 # `{tlf}` gave esqlabsR 5.x (the "configuration fields", also the names
 # `createEsqlabsPlotConfiguration()` may hold) plus five Plot-only fields. Each
 # field has a value rule and the plot types that apply it. This one table is
-# read by the validator, `addPlot()`, the build guard in `createPlots()`, the
-# Excel import, the plot builder, and the sensitivity name check.
+# read by the validator, `addPlot()`, the Excel import, the plot builder, and
+# the sensitivity name check.
 
 .timeProfilePlotTypes <- c("individual", "population")
 .residualPlotTypes <- c("residualsVsSimulated", "residualsVsTime")
@@ -959,8 +959,8 @@ print.DataCombined <- function(x, ...) {
 # different scales on an `observedVsSimulated` plot (it has one scale for both
 # axes), an `lloqDirection` that the plot type cannot draw or that contradicts
 # `lloqOnBothAxes`, and tick label texts without matching ticks. Shared by the
-# validator (critical errors) and the two aborting gates, `addPlot()` and
-# `.assertPlotConfigurationsBuildable()`, so they can never disagree.
+# validator (critical errors) and `addPlot()`, which aborts on them, so the two
+# can never disagree.
 #
 # @param entry One Plot definition (a named list).
 # @returns A character vector of messages, empty when the fields are valid.
