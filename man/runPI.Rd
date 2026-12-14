@@ -15,33 +15,23 @@ runPI(
 \item{project}{A \code{Project} object (see \code{\link[=loadProject]{loadProject()}}).}
 
 \item{tasks}{Optional character vector of task ids to run. When
-\code{NULL} (default), every task on the Project is run. The ids are
-canonicalized the same way \code{addPITask()} canonicalizes a task id, so a
-name typed as it was first passed to \code{addPITask()} still resolves.}
+\code{NULL} (default), every task on the Project is run.}
 
-\item{observedData}{Optional named list of pre-loaded \code{DataSet}
-objects that overrides automatic resolution from
-\code{observedData} definitions.}
+\item{observedData}{Optional named list of \code{DataSet}
+objects, named by the data-set names the output mappings use. When \code{NULL}
+(default), the data sets the output mappings of the tasks use
+are loaded from the project.}
 
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
-the model of a scenario does not have stops the task, with an error that
-names every such path. This covers the paths of the scenario's parameter
-sets and of its initial conditions. Set to \code{FALSE} to skip such paths and
-apply the others. Each skipped path is reported in a printed line, not as
-an R warning.}
+the model of a scenario does not have stops the task. Set to \code{FALSE} to skip such parameters.}
 }
 \value{
 Named list of per-task results. Each entry is a list with
-\code{task} (the runtime \code{ParameterIdentification} object), \code{result}
+\code{task} (the \code{ParameterIdentification} object), \code{result}
 (the \code{PIResult} from \code{task$run()}, or \code{NULL} on optimisation
 failure), and optional \code{error} (the optimiser's failure message,
 absent on success).
 }
 \description{
-Builds and runs every requested PI task in the Project. Build errors
-(typos in parameter paths, unknown outputs, missing observed data, etc.)
-propagate as hard errors so users can fix them immediately. Only the
-optimisation step is wrapped in \code{tryCatch}: a numerical failure inside
-\code{task$run()} degrades to \verb{result = NULL, error = <message>} so the loop
-continues with the remaining tasks.
+Run Parameter Identification tasks defined in a Project
 }
