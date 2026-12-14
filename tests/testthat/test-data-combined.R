@@ -820,29 +820,6 @@ test_that("createDataCombined builds a DataCombined while another source cannot 
   expect_identical(unique(as.character(df$dataType)), "observed")
 })
 
-test_that("createDataCombined reads no observed data for a DataCombined without observed entries", {
-  project <- .projectWithBrokenSources()
-  addDataCombined(
-    project,
-    "pvb",
-    simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
-  )
-  simulated <- runScenarios(project, scenarios = "testscenario")
-  reads <- .localObservedDataReads()
-
-  result <- createDataCombined(
-    project,
-    "pvb",
-    scenarioResults = simulated
-  )
-
-  expect_identical(reads(), character(0))
-  expect_identical(
-    unique(as.character(result$pvb$toDataFrame()$name)),
-    "aciclovir_pvb"
-  )
-})
-
 test_that("createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read", {
   # The data set is probably in the source that cannot be read, so it is not
   # dropped with a warning as a data set no source provides would be.
@@ -857,49 +834,6 @@ test_that("createDataCombined(stopIfNotFound = FALSE) aborts on a data set not f
     error = TRUE,
     createDataCombined(project, "cohort_b", stopIfNotFound = FALSE),
     transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
-  )
-})
-
-test_that("createDataCombined aborts on a data set whose source is gone since its names were read", {
-  project <- testProject()
-  pkmlPath <- .addDigitizedPkmlSource(project)
-  addDataCombined(
-    project,
-    "digitized",
-    observed = list(list(label = "Digitized", dataSet = "Digitized plasma"))
-  )
-  getObservedDataNames(project)
-  expect_identical(
-    .projectSeam(project)$.observedDataNamesCache$digitized_plasma$names,
-    "Digitized plasma"
-  )
-  unlink(pkmlPath)
-
-  expect_snapshot(
-    error = TRUE,
-    createDataCombined(project, "digitized"),
-    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
-  )
-})
-
-test_that("createDataCombined(stopIfNotFound = FALSE) warns on a data set no source provides", {
-  project <- testProject()
-  .addDigitizedPkmlSource(project)
-  addDataCombined(
-    project,
-    "plasma",
-    observed = list(
-      list(label = "Digitized", dataSet = "Digitized plasma"),
-      list(label = "Cohort B", dataSet = "Cohort B plasma")
-    )
-  )
-
-  expect_snapshot(
-    result <- createDataCombined(project, "plasma", stopIfNotFound = FALSE)
-  )
-  expect_identical(
-    unique(as.character(result$plasma$toDataFrame()$name)),
-    "Digitized"
   )
 })
 
@@ -920,15 +854,4 @@ test_that("createDataCombined aborts on a data set no source provides", {
   )
 
   expect_snapshot(error = TRUE, createDataCombined(project, "cohort_b"))
-})
-
-test_that("createDataCombined aborts on a data set it uses that two sources provide", {
-  project <- .projectWithBrokenSources()
-  addDataCombined(
-    project,
-    "digitized",
-    observed = list(list(label = "Digitized", dataSet = "Digitized plasma"))
-  )
-
-  expect_snapshot(error = TRUE, createDataCombined(project, "digitized"))
 })

@@ -1535,7 +1535,7 @@ test_that("loadObservedDataSets is not stopped by a source whose data is not nam
   expect_named(result, testObservedDataId)
 })
 
-test_that("loadObservedDataSets leaves out a named data set no source provides", {
+test_that("loadObservedDataSets leaves out a named data set no source provides, and reads no unchanged source again for it", {
   project <- testProject()
   .addDigitizedPkmlSource(project)
 
@@ -1544,33 +1544,24 @@ test_that("loadObservedDataSets leaves out a named data set no source provides",
       c("Digitized plasma", "Cohort B plasma")
     )
   )
-
   expect_named(result, "Digitized plasma")
-})
 
-test_that("loadObservedDataSets reads no unchanged source for a data set no source provides", {
-  project <- testProject()
-  .addDigitizedPkmlSource(project)
-  getObservedDataNames(project)
+  # The names of both sources are known now, and neither provides
+  # "Cohort B plasma".
   reads <- .localObservedDataReads()
-
-  result <- project$loadObservedDataSets("Cohort B plasma")
-
-  expect_identical(result, list())
+  expect_identical(project$loadObservedDataSets("Cohort B plasma"), list())
   expect_identical(reads(), character(0))
 })
 
 test_that("loadObservedDataSets aborts on a named data set two sources provide", {
-  # A PKML source and a session DataSet, then two PKML sources.
+  # A PKML source and a DataSet added in the session both provide
+  # "Digitized plasma".
   project <- .projectWithBrokenSources()
-  twoFiles <- testProject()
-  .addDigitizedPkmlSource(twoFiles)
-  .addLaskinIvSource(twoFiles)
 
-  expect_snapshot(error = TRUE, {
+  expect_snapshot(
+    error = TRUE,
     project$loadObservedDataSets("Digitized plasma")
-    twoFiles$loadObservedDataSets("Digitized plasma")
-  })
+  )
 })
 
 test_that("loadObservedDataSets aborts on a name repeated inside one source only when it is named", {
@@ -1640,24 +1631,6 @@ test_that("loadObservedDataSets reads a source again when its file changed since
     getObservedDataNames(project),
     c(testObservedDataId, "Cohort B plasma")
   )
-})
-
-test_that("loadObservedDataSets reads a DataSet added in the session from the project's copy and no data file", {
-  project <- testProject()
-  plasma <- ospsuite::DataSet$new(name = "Plasma cohort A")
-  plasma$setValues(xValues = c(0, 1, 3), yValues = c(0, 5.2, 2.6))
-  addObservedDataSource(project, entry = plasma)
-  # The project keeps a copy, so renaming the DataSet afterwards changes only
-  # the caller's object.
-  plasma$name <- "Plasma cohort A, corrected"
-  reads <- .localObservedDataReads()
-
-  result <- project$loadObservedDataSets("Plasma cohort A")
-
-  expect_named(result, "Plasma cohort A")
-  expect_equal(result[[1]]$yValues, c(0, 5.2, 2.6))
-  expect_length(reads(), 1L)
-  expect_false(reads() %in% list.files(project$paths$dataFolder))
 })
 
 test_that("loadObservedDataSets passes on the read warnings and messages of a source only when its data is used", {

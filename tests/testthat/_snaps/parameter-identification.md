@@ -394,7 +394,7 @@
       runPI(project, tasks = "cohort_b_fit")
     Condition
       Error in `runPI()`:
-      x Observed data set "Cohort B plasma" not found in the observed-data sources that could be read.
+      x Observed data set "Cohort B plasma" not found.
       ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
       Caused by error in `.resolveDataPath()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
