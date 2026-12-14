@@ -377,7 +377,7 @@ A plot accepts these esqlabsR 5.x settings, so a project or workbook that uses t
 
 | Field | Required | Type | Notes |
 | --- | --- | --- | --- |
-| `plots` | **yes** | character vector of plot ids | Stored as one comma-separated string (`"pk_iv, pk_po"`). A grid file may also list the ids as a JSON list (`["pk_iv", "pk_po"]`); it is read the same way and saved back as one string. Every plot listed becomes a panel. |
+| `plots` | **yes** | character vector of plot ids | Stored as one comma-separated string (`"pk_iv, pk_po"`). A list of plot ids in the file (`["pk_iv", "pk_po"]`) is read the same way, and written as one string the next time the project is saved with changes. Every plot listed becomes a panel. |
 
 `plots` is required, so nothing falls back to the model file. `...` accepts grid fields such as `title` and `subtitle`, and a grid without them is drawn untitled.
 
