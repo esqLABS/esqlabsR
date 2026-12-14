@@ -1338,9 +1338,8 @@ values are ignored.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A named list of the \code{DataSet} objects found, file sources in the
-order the project declares them, then the \code{DataSet}s added in this
-session. A name no source provides is left out.
+    A named list of the \code{DataSet} objects found, in the order the
+project declares their sources. A name no source provides is left out.
   }
 }
 
@@ -1349,8 +1348,8 @@ session. A name no source provides is left out.
 \if{latex}{\out{\hypertarget{method-Project-knownObservedDataNames}{}}}
 \subsection{\code{Project$knownObservedDataNames()}}{
   Package-internal reader of the observed data set names known
-without reading a file: those of the data files read so far, and those
-of the \code{DataSet}s added in this session. Used for the hint of an error
+without reading a file: those of the sources read so far, and those of
+the \code{DataSet}s added in this session. Used for the hint of an error
 about a missing data set; not intended for end users, who list the
 names with \code{\link[=getObservedDataNames]{getObservedDataNames()}}.
   \subsection{Usage}{
