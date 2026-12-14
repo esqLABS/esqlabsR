@@ -129,7 +129,7 @@ print.ObservedDataSource <- function(x, ...) {
   switch(
     entry$type,
     "excel" = .loadObservedExcel(entry, dataFolder, call = call),
-    "pkml" = .loadObservedPkml(entry, dataFolder)
+    "pkml" = .loadObservedPkml(entry, dataFolder, call = call)
   )
 }
 
@@ -345,7 +345,7 @@ loadObservedData <- function(project, sources = NULL) {
     # Taken before the read, so a file that changes during the read fails the
     # next check instead of passing it with the names of its older content.
     checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
-    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath)
+    dataSets <- .loadObservedSource(entry, dataFolder, stagedPath, call = .call)
     # What a source provides does not depend on the other sources, so its names
     # are kept even when they clash with another source's below.
     private$.observedDataNamesCache[[sectionIds[[i]]]] <-
@@ -414,7 +414,8 @@ loadObservedData <- function(project, sources = NULL) {
       observedData[[i]],
       dataFolder,
       stagedPaths[[i]],
-      i
+      i,
+      call = .call
     )
     # A source that cannot be read is not cached, so it is read on every call.
     if (!is.null(read$error)) {
@@ -601,8 +602,6 @@ getObservedDataNames <- function(project, sources = NULL) {
   entry,
   call = rlang::caller_env()
 ) {
-  # The loaders attribute their errors to the frame that calls them.
-  rlang::local_error_call(call)
   dataFolder <- self$paths$dataFolder
   stagedPath <- .pendingObservedDataPath(id, private$.pendingObservedData)
   checksums <- .observedDataSourceChecksums(entry, dataFolder, stagedPath)
@@ -1277,25 +1276,37 @@ removeObservedDataSource <- function(project, id) {
   invisible(TRUE)
 }
 
-.resolveDataPath <- function(file, dataFolder, fieldName = "file") {
+# Every abort here is attributed to `call`. The loaders pass the frame of the
+# function the user called (`loadObservedData()`, `getObservedDataNames()`), so
+# an error never names this helper.
+.resolveDataPath <- function(
+  file,
+  dataFolder,
+  fieldName = "file",
+  call = rlang::caller_env()
+) {
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataDataFolderNotDeclared(file))
+    cli::cli_abort(
+      messages$observedDataDataFolderNotDeclared(file),
+      call = call
+    )
   }
   # Reject a path that escapes the data folder before checking existence, so a
   # traversal attempt aborts clearly instead of as a misleading "not found".
-  filePath <- .resolveProjectPath(file, dataFolder, fieldName)
+  filePath <- .resolveProjectPath(file, dataFolder, fieldName, call = call)
   if (!file.exists(filePath)) {
-    cli::cli_abort(messages$observedDataFileNotFound(filePath))
+    cli::cli_abort(messages$observedDataFileNotFound(filePath), call = call)
   }
   filePath
 }
 
 .loadObservedExcel <- function(entry, dataFolder, call = rlang::caller_env()) {
-  filePath <- .resolveDataPath(entry$file, dataFolder, "file")
+  filePath <- .resolveDataPath(entry$file, dataFolder, "file", call = call)
   importerPath <- .resolveDataPath(
     entry$importerConfiguration,
     dataFolder,
-    "importerConfiguration"
+    "importerConfiguration",
+    call = call
   )
   importerConfig <- ospsuite::loadDataImporterConfiguration(
     configurationFilePath = importerPath
@@ -1330,8 +1341,8 @@ removeObservedDataSource <- function(project, id) {
   )
 }
 
-.loadObservedPkml <- function(entry, dataFolder) {
-  filePath <- .resolveDataPath(entry$file, dataFolder)
+.loadObservedPkml <- function(entry, dataFolder, call = rlang::caller_env()) {
+  filePath <- .resolveDataPath(entry$file, dataFolder, call = call)
   ds <- ospsuite::loadDataSetFromPKML(filePath = filePath)
   stats::setNames(list(ds), ds$name)
 }
@@ -1377,7 +1388,7 @@ removeObservedDataSource <- function(project, id) {
 # pass them on only when it uses the data). The definition is checked first,
 # and a malformed one (an unknown type, a missing field) counts as a failed
 # read; `entryIndex`, the position of `entry` in the section, names it in that
-# error.
+# error. The read's errors are attributed to `call`.
 #
 # @keywords internal
 # @noRd
@@ -1385,7 +1396,8 @@ removeObservedDataSource <- function(project, id) {
   entry,
   dataFolder,
   stagedPath,
-  entryIndex
+  entryIndex,
+  call = rlang::caller_env()
 ) {
   conditions <- list()
   keep <- function(cnd) {
@@ -1397,7 +1409,12 @@ removeObservedDataSource <- function(project, id) {
       {
         .validateObservedDataEntry(entry, entryIndex)
         list(
-          dataSets = .loadObservedSource(entry, dataFolder, stagedPath),
+          dataSets = .loadObservedSource(
+            entry,
+            dataFolder,
+            stagedPath,
+            call = call
+          ),
           error = NULL
         )
       },
@@ -1474,7 +1491,12 @@ removeObservedDataSource <- function(project, id) {
     dir.create(dataFolder, recursive = TRUE, showWarnings = FALSE)
   }
   for (i in seq_along(pendingIds)) {
-    targetFile <- .resolveProjectPath(fileNames[[i]], dataFolder, "file")
+    targetFile <- .resolveProjectPath(
+      fileNames[[i]],
+      dataFolder,
+      "file",
+      call = call
+    )
     .assertStagedCopyExists(
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]

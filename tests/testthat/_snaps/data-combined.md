@@ -31,6 +31,16 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
+# createDataCombined aborts on a repeated label in a hand-written definition
+
+    Code
+      createDataCombined(project, dataCombined = "aciclovir_pk")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      i Run `validateProject(project)` for a full report.
+
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read
 
     Code
@@ -39,7 +49,7 @@
       Error in `createDataCombined()`:
       x Observed data set "Cohort B plasma" not found.
       ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
-      Caused by error in `.resolveDataPath()`:
+      Caused by error in `createDataCombined()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # createDataCombined aborts on a data set no source provides

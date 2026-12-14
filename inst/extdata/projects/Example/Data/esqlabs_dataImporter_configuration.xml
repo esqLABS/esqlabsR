@@ -27,6 +27,7 @@
     <MetaDataFormatParameter columnName="Molecular Weight" metaDataId="Molecular Weight" isColumn="1" />
     <MetaDataFormatParameter columnName="Route" metaDataId="Route" isColumn="1" />
     <GroupByDataFormatParameter columnName="Group Id" />
+    <MetaDataFormatParameter columnName="Subject count" metaDataId="Subject count" isColumn="1" />
   </Parameters>
   <LoadedSheets>
     <LoadedSheetsChild></LoadedSheetsChild>

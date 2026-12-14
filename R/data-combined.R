@@ -206,21 +206,6 @@ createDataCombined <- function(
   )
   observedEntriesRaw <- spec$observed %||% list()
 
-  # Defensive: `createDataCombined()` checks the `dataCombined` section first,
-  # and that check reports the same repeated labels with the same rule, so this
-  # does not fire through the public API. It keeps the build from adding a
-  # curve under a label another curve already holds.
-  duplicated <- .duplicateDataCombinedLabels(
-    simulatedEntries,
-    observedEntriesRaw
-  )
-  if (length(duplicated) > 0L) {
-    cli::cli_abort(
-      messages$duplicateDataCombinedLabels(name, duplicated),
-      call = call
-    )
-  }
-
   for (entry in simulatedEntries) {
     scenarioName <- entry$scenario
     scenarioResult <- scenarioResults[[scenarioName]]

@@ -157,6 +157,14 @@ For a `GSD` data set, write the geometric mean in the `Measurement` column and t
 
 For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set the error type on the `DataSet` itself before saving or adding it, for example `dataSet$yErrorType <- ospsuite::DataErrorType$GeometricStdDev`. The error values are then used as given, so make sure each factor is at least 1, or set it to `NA`.
 
+### Record the number of subjects
+
+For mean values, write in the `Subject count` column how many subjects they come from, a positive whole number such as `12`. The loaded data set holds it as `dataSet$subjectCount`. Leave the column empty for the data of one individual: `dataSet$subjectCount` is then `NULL`. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
+
+Write the same count in every row of a data set. Rows with different counts are loaded as separate data set.
+
+The example workbook also has a `Females [%]` column for the share of female subjects. The importer configuration of the example project does not read it.
+
 ## Source type 2: PKML
 
 A `pkml` source reads a `DataSet` that was saved to a PKML file. Here we build a small `DataSet`, save it into the project's data folder as PKML, and declare it as a source:
