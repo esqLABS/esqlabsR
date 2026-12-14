@@ -85,7 +85,7 @@ createPlots <- function(
 
   # Filter to only the requested grids and the plot configs they reference,
   # plus the explicitly requested standalone plots. Scoping the build to what
-  # is asked for keeps validation and DataCombined building from touching plots
+  # is asked for keeps the DataCombined check and build from touching plots
   # whose DataCombined is not built (which would abort).
   selectedGrids <- allPlotGrids[intersect(names(allPlotGrids), plotGrids)]
   selectedPlotIds <- intersect(plots, names(allPlotConfig))
@@ -116,7 +116,8 @@ createPlots <- function(
     plotConfigurations = plotConfig,
     plotGrids = selectedGrids,
     standalonePlotIds = selectedPlotIds,
-    dataCombinedList = dataCombinedList
+    dataCombinedList = dataCombinedList,
+    call = rlang::current_env()
   )
 }
 
@@ -339,16 +340,23 @@ createPlots <- function(
 #
 # @param plotConfigurations Keyed list (one entry per plot).
 # @param dataCombinedNames Ids of the DataCombined in the list.
+# @param call The frame the error is reported from (`createPlots()`).
 # @keywords internal
 # @noRd
-.abortOnMissingDataCombined <- function(plotConfigurations, dataCombinedNames) {
+.abortOnMissingDataCombined <- function(
+  plotConfigurations,
+  dataCombinedNames,
+  call = rlang::caller_env()
+) {
   missingDataCombined <- setdiff(
     unlist(lapply(plotConfigurations, function(p) p$dataCombined)),
     dataCombinedNames
   )
   if (length(missingDataCombined) != 0) {
-    msg <- messages$invalidDataCombinedName(missingDataCombined)
-    cli::cli_abort("{msg}")
+    cli::cli_abort(
+      messages$invalidDataCombinedName(missingDataCombined),
+      call = call
+    )
   }
   invisible(plotConfigurations)
 }
@@ -370,15 +378,21 @@ createPlots <- function(
 #'   return as standalone single plots (each keyed by its `id` in the
 #'   result).
 #' @param dataCombinedList named list of DataCombined objects keyed by name.
+#' @param call The frame errors are reported from (`createPlots()`).
 #'
 #' @noRd
 .createPlotGridsFromEntries <- function(
   plotConfigurations,
   plotGrids,
   standalonePlotIds = character(),
-  dataCombinedList
+  dataCombinedList,
+  call = rlang::caller_env()
 ) {
-  .abortOnMissingDataCombined(plotConfigurations, names(dataCombinedList))
+  .abortOnMissingDataCombined(
+    plotConfigurations,
+    names(dataCombinedList),
+    call = call
+  )
   configPlotIds <- vapply(
     plotConfigurations,
     function(p) p$id,

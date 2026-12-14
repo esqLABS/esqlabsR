@@ -1573,7 +1573,7 @@ messages$tickLabelsWithoutTicks <- function(
 }
 
 messages$invalidDataCombinedName <- function(dataCombinedNames) {
-  ospsuite.utils::cliFormat(
+  cliBullets(
     "The requested plots draw from DataCombined {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}, but {?it is/they are} not in {.arg dataCombinedList}. Include every DataCombined these plots use, or leave {.arg dataCombinedList} as {.code NULL} to build them from the project."
   )
 }

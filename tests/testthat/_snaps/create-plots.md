@@ -3,7 +3,7 @@
     Code
       createPlots(project, dataCombinedList = list())
     Condition
-      Error in `.abortOnMissingDataCombined()`:
+      Error in `createPlots()`:
       ! The requested plots draw from DataCombined "aciclovir_individual", but it is not in `dataCombinedList`. Include every DataCombined these plots use, or leave `dataCombinedList` as `NULL` to build them from the project.
 
 # a plot grid without plots stops validateProject() and createPlots()
