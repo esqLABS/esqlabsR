@@ -93,13 +93,14 @@ test_that("createPlots() builds a plot grid whose file lists its plots as an arr
   simulated <- runScenarios(project, scenarios = "aciclovir_iv")
   result <- suppressWarnings(createPlots(project, scenarioResults = simulated))
   expect_named(result, "individual_diagnostics")
-  # The grid holds `p1` and, next to it, `p1_log`.
+  # The grid holds `p1` and, as its second panel, `p1_log`.
   grid <- result$individual_diagnostics
   expect_length(grid$patches$plots, 1L)
   expect_identical(
     grid$patches$plots[[1]]$labels$title,
     project$definitions$plots$p1$title
   )
+  expect_identical(grid$labels$title, project$definitions$plots$p1_log$title)
 })
 
 # createPlots(project, ...) tests ----

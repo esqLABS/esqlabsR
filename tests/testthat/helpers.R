@@ -243,6 +243,7 @@ exampleProjectWithGridArray <- function(envir = parent.frame()) {
     "p1_log",
     "aciclovir_iv_log",
     "individual",
+    title = "Aciclovir IV 250 mg (log scale)",
     yAxisScale = "log"
   )
   saveProject(project)
