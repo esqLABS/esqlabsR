@@ -168,5 +168,5 @@
       setIndividual(project, "indiv1", seed = 1e+10)
     Condition
       Error in `setIndividual()`:
-      ! `seed` must be a whole number
+      ! seed must be a whole number
 

@@ -3669,3 +3669,13 @@ test_that("runPI lists the known data sets when a mapped data set is not found",
     suppressMessages(runPI(project, tasks = "cohort_b_fit"))
   )
 })
+
+test_that("runPI(project) refuses an individual whose seed is not a whole number", {
+  # A seed typed by hand in a definition file is checked by the project
+  # validation runPI() runs first, so PK-Sim never gets a truncated seed.
+  project <- testProject()
+  individuals <- .unwrapDefinitionList(project$definitions$individuals)
+  individuals$indiv1$seed <- 1.5
+  .setSection(project, "individuals", individuals)
+  expect_snapshot(error = TRUE, runPI(project))
+})

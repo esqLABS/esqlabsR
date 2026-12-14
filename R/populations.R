@@ -966,7 +966,7 @@ setPopulation <- function(project, id, ...) {
     }
   }
   if (.isInvalidSeedField(fields$seed)) {
-    cli::cli_abort("{.arg seed} must be a whole number", call = call)
+    cli::cli_abort("seed must be a whole number", call = call)
   }
 
   if ("proteinOntogenies" %in% names(fields)) {

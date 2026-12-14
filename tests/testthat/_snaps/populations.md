@@ -510,5 +510,5 @@
       setPopulation(project, "testpopulation", seed = 1e+10)
     Condition
       Error in `setPopulation()`:
-      ! `seed` must be a whole number
+      ! seed must be a whole number
 
