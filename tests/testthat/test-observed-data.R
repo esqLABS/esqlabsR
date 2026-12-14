@@ -504,20 +504,6 @@ test_that("a DataSet whose id is taken aborts, and overwrite replaces it under t
 
 # Adding a DataSet without reading the other sources ----
 
-# Declare a `pkml` source in the project's data folder holding one DataSet
-# named "Digitized plasma". Returns the path of its PKML file.
-.addDigitizedPkmlSource <- function(project) {
-  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
-  ds$setValues(xValues = c(0, 1, 2), yValues = c(0, 4.1, 2.3))
-  filePath <- file.path(project$paths$dataFolder, "digitized_plasma.pkml")
-  ospsuite::saveDataSetToPKML(ds, filePath)
-  addObservedDataSource(
-    project,
-    entry = list(type = "pkml", file = "digitized_plasma.pkml")
-  )
-  filePath
-}
-
 test_that("addObservedDataSource with a DataSet reads no other source's file and prints nothing", {
   project <- testProject()
   # A source whose PKML file is not exported yet. Adding it also clears the
@@ -751,33 +737,6 @@ test_that("a source that cannot be read does not stop a DataSet add", {
 })
 
 # Loading selected sources ----
-
-digitizedPlasmaDataSet <- function() {
-  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
-  ds$setValues(xValues = c(0, 0.5, 1, 2), yValues = c(0, 3.8, 4.1, 2.3))
-  ds
-}
-
-# A project whose full load fails: next to the Excel source it declares a
-# DataSet named "Digitized plasma" added in the session as
-# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
-# set of that same name, and a PKML source `cohort_b_export` whose file was
-# never exported. The DataSet is added before the PKML source: added after it,
-# it would abort, since adding a DataSet reads the sources it can.
-.projectWithBrokenSources <- function(envir = parent.frame()) {
-  project <- testProject(envir)
-  addObservedDataSource(
-    project,
-    digitizedPlasmaDataSet(),
-    id = "digitized_plasma_session"
-  )
-  .addDigitizedPkmlSource(project)
-  addObservedDataSource(
-    project,
-    entry = list(type = "pkml", file = "cohort_b_export.pkml")
-  )
-  project
-}
 
 test_that("loadObservedData loads only the selected sources", {
   project <- .projectWithBrokenSources()
@@ -1530,6 +1489,179 @@ test_that("removeObservedDataSource drops a DataSet still pending after a failed
     "RecoverableSet" %in%
       suppressWarnings(suppressMessages(getObservedDataNames(project)))
   )
+})
+
+# Loading the data sets a figure or a task names ----
+
+test_that("loadObservedDataSets reads no source when no data set is named", {
+  project <- .projectWithBrokenSources()
+  reads <- .localObservedDataReads()
+
+  expect_identical(project$loadObservedDataSets(character(0)), list())
+  expect_identical(project$loadObservedDataSets(c(NA, "")), list())
+  expect_identical(reads(), character(0))
+})
+
+test_that("loadObservedDataSets reads a source with known names only when it provides a named data set", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  .addPkmlSource(project, "cohort_b", cohortBPlasmaDataSet())
+  getObservedDataNames(project)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets(
+    c("Cohort B plasma", testObservedDataId)
+  )
+
+  expect_identical(
+    reads(),
+    c("Aciclovir_TimeValuesData.xlsx", "cohort_b.pkml")
+  )
+  # File sources in the order the project declares them.
+  expect_named(result, c(testObservedDataId, "Cohort B plasma"))
+  expect_equal(
+    ospsuite::dataSetToDataFrame(result[["Cohort B plasma"]]),
+    ospsuite::dataSetToDataFrame(cohortBPlasmaDataSet())
+  )
+})
+
+test_that("loadObservedDataSets is not stopped by a source whose data is not named", {
+  # The PKML source and the session DataSet both provide "Digitized plasma",
+  # the file of `cohort_b_export` is missing, and `cohort_c` names no file, as
+  # in a definition file edited by hand.
+  project <- .projectWithBrokenSources()
+  observedData <- .getSection(project, "observedDataSources")
+  observedData$cohort_c <- list(id = "cohort_c", type = "pkml")
+  .setSection(project, "observedDataSources", observedData)
+
+  expect_no_warning(
+    result <- project$loadObservedDataSets(testObservedDataId)
+  )
+
+  expect_named(result, testObservedDataId)
+})
+
+test_that("loadObservedDataSets leaves out a named data set no source provides, and reads no unchanged source again for it", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+
+  expect_no_warning(
+    result <- project$loadObservedDataSets(
+      c("Digitized plasma", "Cohort B plasma")
+    )
+  )
+  expect_named(result, "Digitized plasma")
+
+  # The names of both sources are known now, and neither provides
+  # "Cohort B plasma".
+  reads <- .localObservedDataReads()
+  expect_identical(project$loadObservedDataSets("Cohort B plasma"), list())
+  expect_identical(reads(), character(0))
+})
+
+test_that("loadObservedDataSets aborts on a named data set two sources provide", {
+  # A PKML source and a DataSet added in the session both provide
+  # "Digitized plasma".
+  project <- .projectWithBrokenSources()
+
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets("Digitized plasma")
+  )
+})
+
+test_that("loadObservedDataSets aborts on a name repeated inside one source only when it is named", {
+  # The workbook holds two sheets whose data sets carry one name.
+  project <- testProject()
+  laskin <- digitizedPlasmaDataSet()
+  laskin$name <- testObservedDataId
+  repeated <- cohortBPlasmaDataSet()
+  local_mocked_bindings(
+    loadDataSetsFromExcel = function(...) {
+      stats::setNames(
+        list(laskin, repeated, repeated),
+        c(testObservedDataId, "Cohort B plasma", "Cohort B plasma")
+      )
+    },
+    .package = "ospsuite"
+  )
+
+  expect_named(
+    project$loadObservedDataSets(testObservedDataId),
+    testObservedDataId
+  )
+  expect_error(
+    project$loadObservedDataSets("Cohort B plasma"),
+    "Duplicate observed-data set name"
+  )
+})
+
+test_that("loadObservedDataSets aborts on a data set not found while a source cannot be read", {
+  project <- .projectWithBrokenSources()
+
+  # The read error names the file under the temporary project folder.
+  redactDataFolder <- \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma")),
+    transform = redactDataFolder
+  )
+  # With a second source that cannot be read, the message says which source
+  # the attached error is from.
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_c_export.pkml")
+  )
+  expect_snapshot(
+    error = TRUE,
+    project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma")),
+    transform = redactDataFolder
+  )
+})
+
+test_that("loadObservedDataSets reads a source again when its file changed since its names were read", {
+  project <- testProject()
+  pkmlPath <- .addDigitizedPkmlSource(project)
+  getObservedDataNames(project)
+  # The PKML file is replaced outside R by the export of another cohort. The
+  # Excel file is unchanged and its known names miss "Cohort B plasma", so it
+  # is not read.
+  ospsuite::saveDataSetToPKML(cohortBPlasmaDataSet(), pkmlPath)
+  reads <- .localObservedDataReads()
+
+  result <- project$loadObservedDataSets("Cohort B plasma")
+
+  expect_identical(reads(), "digitized_plasma.pkml")
+  expect_named(result, "Cohort B plasma")
+  expect_identical(
+    getObservedDataNames(project),
+    c(testObservedDataId, "Cohort B plasma")
+  )
+})
+
+test_that("loadObservedDataSets passes on the read warnings and messages of a source only when its data is used", {
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  .addPkmlSource(project, "cohort_b", cohortBPlasmaDataSet())
+  loadPkml <- ospsuite::loadDataSetFromPKML
+  local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      message("Reading ", basename(filePath), ".")
+      warning("Molecular weight of ", basename(filePath), " is not set.")
+      loadPkml(filePath, ...)
+    },
+    .package = "ospsuite"
+  )
+
+  messages <- capture_messages(
+    warnings <- capture_warnings(
+      result <- project$loadObservedDataSets("Cohort B plasma")
+    )
+  )
+
+  expect_identical(messages, "Reading cohort_b.pkml.\n")
+  expect_identical(warnings, "Molecular weight of cohort_b.pkml is not set.")
+  expect_named(result, "Cohort B plasma")
 })
 
 # Removing a source ----
@@ -2489,23 +2621,35 @@ test_that("printing the observedDataSources section lists the source ids", {
   expect_snapshot(print(project$definitions$observedDataSources))
 })
 
-# Error type column (#757) ----
+# Subject count and Females [%] columns (#1354, #758) ----
+
+# The example project's source with every sheet of the template workbook: the
+# placeholder sheet `<Study Id 1>`, which fills both columns, and the Laskin
+# sheet, which leaves them empty.
+exampleProjectAllSheets <- function(envir = parent.frame()) {
+  project <- exampleProject(envir = envir)
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    ),
+    id = "aciclovir_timevaluesdata",
+    overwrite = TRUE
+  )
+  project
+}
 
 # A throwaway project with one `excel` source, `data.xlsx`, whose sheets are
-# built from the template's Laskin sheet. `errorTypes` is a named list, one
-# element per sheet: `NULL` drops the `Error type` column from that sheet, a
-# vector fills it (recycled over the rows). `edit`, if given, is called as
-# `edit(data, sheet)` and returns the sheet's data. `mapped = FALSE` removes the
-# `Error type` line from the template's importer configuration;
-# `geometric = TRUE` makes the configuration's error type geometric;
-# `namingConventions = FALSE` removes its naming pattern, a string replaces it.
-errorTypeProject <- function(
-  errorTypes,
-  mapped = TRUE,
-  geometric = FALSE,
-  namingConventions = TRUE,
-  edit = NULL,
-  sheets = names(errorTypes),
+# copies of the template's Laskin sheet, read with the template's importer
+# configuration. The `Subject count` and `Females [%]` cells of each sheet are
+# set from `subjectCounts` and `females`: named lists, one element per sheet,
+# recycled over the rows. A sheet missing from `females` leaves its column
+# empty.
+subjectCountProject <- function(
+  subjectCounts,
+  females = list(),
   envir = parent.frame()
 ) {
   tmpDir <- withr::local_tempdir(.local_envir = envir)
@@ -2514,50 +2658,23 @@ errorTypeProject <- function(
     file.path(dataDir, "Aciclovir_TimeValuesData.xlsx"),
     sheet = "Laskin 1982.Group A"
   )
-  workbook <- lapply(names(errorTypes), function(sheet) {
+  sheets <- names(subjectCounts)
+  workbook <- lapply(sheets, function(sheet) {
     data <- template
     data[["Study Id"]] <- sheet
-    data[["Error type"]] <- NULL
-    if (!is.null(errorTypes[[sheet]])) {
-      data[["Error type"]] <- rep_len(errorTypes[[sheet]], nrow(data))
-    }
-    if (!is.null(edit)) {
-      data <- edit(data, sheet)
-    }
+    data[["Subject count"]] <- rep_len(subjectCounts[[sheet]], nrow(data))
+    data[["Females [%]"]] <- rep_len(
+      females[[sheet]] %||% NA_real_,
+      nrow(data)
+    )
     data
   })
-  names(workbook) <- names(errorTypes)
+  names(workbook) <- sheets
   writexl::write_xlsx(workbook, file.path(tmpDir, "data.xlsx"))
-
-  xml <- readLines(
+  file.copy(
     file.path(dataDir, "esqlabs_dataImporter_configuration.xml"),
-    warn = FALSE
+    file.path(tmpDir, "importer.xml")
   )
-  if (!mapped) {
-    xml <- xml[!grepl('metaDataId="Error type"', xml, fixed = TRUE)]
-  }
-  if (geometric) {
-    # ospsuite refuses a geometric error with a unit, so the error column gets
-    # a fixed empty unit instead of the `Measurement unit` column.
-    errorLine <- grep("errorStdDev=", xml, fixed = TRUE)
-    xml[errorLine] <- sub(
-      "Arithmetic Standard Deviation",
-      "Geometric Standard Deviation",
-      xml[errorLine],
-      fixed = TRUE
-    )
-    xml[errorLine + 1] <- '        <Unit selectedUnit="" />'
-  }
-  if (isFALSE(namingConventions)) {
-    xml <- sub(' namingConventions="[^"]*"', "", xml)
-  } else if (is.character(namingConventions)) {
-    xml <- sub(
-      'namingConventions="[^"]*"',
-      paste0('namingConventions="', namingConventions, '"'),
-      xml
-    )
-  }
-  writeLines(xml, file.path(tmpDir, "importer.xml"))
 
   jsonPath <- file.path(tmpDir, "Project.json")
   jsonlite::write_json(
@@ -2579,329 +2696,6 @@ errorTypeProject <- function(
     null = "null"
   )
   loadProject(jsonPath)
-}
-
-errorTypesOf <- function(dataSets) {
-  unname(vapply(dataSets, function(ds) ds$yErrorType, character(1)))
-}
-
-asd <- ospsuite::DataErrorType$ArithmeticStdDev
-gsd <- ospsuite::DataErrorType$GeometricStdDev
-
-test_that("a sheet without an Error type column loads as before, with no warning", {
-  project <- errorTypeProject(list(A = NULL, B = NULL), mapped = FALSE)
-  expect_no_warning(dataSets <- loadObservedData(project))
-  expect_length(dataSets, 2)
-  expect_equal(errorTypesOf(dataSets), rep(asd, 2))
-  expect_equal(dataSets[[1]]$yErrorUnit, "mg/l")
-})
-
-test_that("a configuration that reads Error type loads sheets without the column as before", {
-  baseline <- loadObservedData(
-    errorTypeProject(list(A = NULL, B = NULL), mapped = FALSE)
-  )
-  project <- errorTypeProject(list(A = NULL, B = NULL))
-  expect_no_warning(dataSets <- loadObservedData(project))
-  expect_identical(names(dataSets), names(baseline))
-  expect_equal(
-    lapply(dataSets, ospsuite::dataSetToDataFrame),
-    lapply(baseline, ospsuite::dataSetToDataFrame)
-  )
-})
-
-test_that("Error type ASD keeps the arithmetic standard deviation and its unit", {
-  dataSets <- loadObservedData(errorTypeProject(list(A = "ASD")))
-  expect_equal(dataSets[[1]]$yErrorType, asd)
-  expect_equal(dataSets[[1]]$yErrorUnit, "mg/l")
-})
-
-test_that("Error type GSD sets a dimensionless geometric standard deviation", {
-  # The first row's Error cell is empty in the template; a value below 1 there
-  # exercises the rule for factors smaller than 1.
-  smallFirstError <- function(data, sheet) {
-    data[["Error"]][[1]] <- 0.5
-    data
-  }
-  baseline <- loadObservedData(
-    errorTypeProject(list(A = NULL), edit = smallFirstError)
-  )
-  dataSets <- loadObservedData(
-    errorTypeProject(list(A = "GSD"), edit = smallFirstError)
-  )
-  expect_identical(names(dataSets), names(baseline))
-  expect_equal(dataSets[[1]]$yErrorType, gsd)
-  expect_equal(dataSets[[1]]$yErrorUnit, "")
-  # The Error cells are taken as written, with no conversion from the
-  # measurement unit; a value below 1 is missing, as in a geometric importer
-  # configuration.
-  expected <- baseline[[1]]$yErrorValues
-  expect_true(
-    any(expected < 1, na.rm = TRUE) && any(expected >= 1, na.rm = TRUE)
-  )
-  expected[!is.na(expected) & expected < 1] <- NaN
-  expect_equal(dataSets[[1]]$yErrorValues, expected)
-  expect_equal(dataSets[[1]]$yValues, baseline[[1]]$yValues)
-})
-
-test_that("a GSD data set equals one loaded through a geometric configuration", {
-  fromColumn <- loadObservedData(errorTypeProject(list(A = "GSD")))
-  fromConfiguration <- loadObservedData(
-    errorTypeProject(list(A = NA_character_), geometric = TRUE)
-  )
-  actual <- ospsuite::dataSetToDataFrame(fromColumn[[1]])
-  actual[["Error type"]] <- NULL
-  # ospsuite stores values in single precision, and the two routes round
-  # through different units, so the last digits may differ.
-  expect_equal(
-    actual,
-    ospsuite::dataSetToDataFrame(fromConfiguration[[1]]),
-    tolerance = 1e-6
-  )
-})
-
-test_that("Error type values match in any letter case", {
-  dataSets <- loadObservedData(
-    errorTypeProject(list(A = "gsd", B = "Asd"))
-  )
-  expect_equal(errorTypesOf(dataSets), c(gsd, asd))
-})
-
-test_that("an empty Error type cell keeps the importer configuration's error type", {
-  dataSets <- loadObservedData(
-    errorTypeProject(list(A = "GSD", B = NA_character_))
-  )
-  expect_equal(errorTypesOf(dataSets), c(gsd, asd))
-
-  fromGeometric <- loadObservedData(errorTypeProject(
-    list(A = NA_character_, B = "GSD"),
-    geometric = TRUE
-  ))
-  expect_equal(errorTypesOf(fromGeometric), c(gsd, gsd))
-})
-
-test_that("Error type ASD under a geometric configuration aborts", {
-  # The geometric configuration has already stored error values below 1 as
-  # missing, so the arithmetic values cannot be recovered.
-  project <- errorTypeProject(
-    list(A = NA_character_, B = "ASD"),
-    geometric = TRUE
-  )
-  expect_snapshot(loadObservedData(project), error = TRUE)
-})
-
-test_that("different Error type values inside one data set abort", {
-  project <- errorTypeProject(list(A = c("GSD", "ASD")))
-  expect_snapshot(loadObservedData(project), error = TRUE)
-
-  # An empty cell next to a filled one is a different value too.
-  project <- errorTypeProject(list(A = c("GSD", NA)))
-  expect_error(loadObservedData(project), "plus empty cells")
-
-  # ospsuite groups rows by the cell as written, so a trailing space differs.
-  project <- errorTypeProject(list(A = c("GSD", "GSD ")))
-  expect_error(loadObservedData(project), '"GSD "', fixed = TRUE)
-})
-
-test_that("an unknown Error type value aborts", {
-  project <- errorTypeProject(
-    list(A = "Geometric Standard Deviation", B = "ASD")
-  )
-  expect_snapshot(loadObservedData(project), error = TRUE)
-})
-
-test_that("a configuration that reads Error type aborts when only some sheets have the column", {
-  project <- errorTypeProject(list(A = "GSD", B = NULL))
-  expect_snapshot(loadObservedData(project), error = TRUE)
-})
-
-test_that("an Error type header spelled differently aborts instead of being ignored", {
-  project <- errorTypeProject(
-    list(A = NULL),
-    edit = function(data, sheet) {
-      data[["Error Type"]] <- "GSD"
-      data
-    }
-  )
-  expect_snapshot(loadObservedData(project), error = TRUE)
-})
-
-test_that("Error type is read from every sheet when the source lists no sheets", {
-  dataSets <- loadObservedData(
-    errorTypeProject(list(A = "GSD", B = "ASD"), sheets = character(0))
-  )
-  expect_equal(errorTypesOf(dataSets), c(gsd, asd))
-})
-
-test_that("a requested sheet missing from the workbook is left to ospsuite", {
-  withColumn <- loadObservedData(errorTypeProject(list(A = "GSD")))
-  dataSets <- suppressWarnings(loadObservedData(
-    errorTypeProject(list(A = "GSD"), sheets = c("A", "Ghost"))
-  ))
-  expect_identical(names(dataSets), names(withColumn))
-  expect_equal(errorTypesOf(dataSets), gsd)
-})
-
-test_that("a GSD data set with more than one measurement unit aborts", {
-  mixUnits <- function(data, sheet) {
-    data[["Measurement unit"]][-(1:5)] <- "µg/l"
-    data
-  }
-  project <- errorTypeProject(list(A = "GSD"), edit = mixUnits)
-  expect_snapshot(loadObservedData(project), error = TRUE)
-
-  # Mixed units are fine for an arithmetic standard deviation, which ospsuite
-  # converts along with the measurements.
-  project <- errorTypeProject(list(A = "ASD"), edit = mixUnits)
-  expect_equal(errorTypesOf(loadObservedData(project)), asd)
-})
-
-test_that("reading Error type keeps the names of a configuration without a naming pattern", {
-  baseline <- loadObservedData(errorTypeProject(
-    list(A = NULL),
-    mapped = FALSE,
-    namingConventions = FALSE
-  ))
-  empty <- loadObservedData(errorTypeProject(
-    list(A = NA_character_),
-    namingConventions = FALSE
-  ))
-  filled <- loadObservedData(errorTypeProject(
-    list(A = "GSD"),
-    namingConventions = FALSE
-  ))
-  absent <- loadObservedData(errorTypeProject(
-    list(A = NULL),
-    namingConventions = FALSE
-  ))
-  expect_identical(names(empty), names(baseline))
-  expect_identical(names(filled), names(baseline))
-  expect_identical(names(absent), names(baseline))
-})
-
-test_that("an empty Error type column the configuration does not read loads with no warning", {
-  project <- errorTypeProject(list(A = NA_character_), mapped = FALSE)
-  expect_no_warning(dataSets <- loadObservedData(project))
-  expect_equal(errorTypesOf(dataSets), asd)
-})
-
-test_that("a filled Error type column the configuration does not read is ignored, with no warning", {
-  project <- errorTypeProject(list(A = "GSD"), mapped = FALSE)
-  expect_no_warning(dataSets <- loadObservedData(project))
-  expect_equal(errorTypesOf(dataSets), asd)
-})
-
-test_that("a naming pattern the configuration spells out is used as written", {
-  dataSets <- loadObservedData(errorTypeProject(
-    list(A = "GSD"),
-    namingConventions = "{Study Id}_{Error type}"
-  ))
-  expect_named(dataSets, "A_GSD")
-})
-
-test_that("an empty namingConventions attribute counts as no naming pattern", {
-  baseline <- loadObservedData(errorTypeProject(
-    list(A = NULL),
-    mapped = FALSE,
-    namingConventions = FALSE
-  ))
-  filled <- loadObservedData(errorTypeProject(
-    list(A = "GSD"),
-    namingConventions = ""
-  ))
-  absent <- loadObservedData(errorTypeProject(
-    list(A = NULL),
-    namingConventions = ""
-  ))
-  expect_identical(names(filled), names(baseline))
-  expect_identical(names(absent), names(baseline))
-})
-
-test_that("an Error type in a written naming pattern leaves no text behind when the column is absent", {
-  dataSets <- loadObservedData(errorTypeProject(
-    list(A = NULL),
-    namingConventions = "{Error type}_{Study Id}"
-  ))
-  expect_named(dataSets, "A")
-})
-
-test_that("an Error type header with a trailing space aborts with the package message", {
-  project <- errorTypeProject(
-    list(A = NULL),
-    edit = function(data, sheet) {
-      data[["Error type "]] <- "GSD"
-      data
-    }
-  )
-  expect_error(loadObservedData(project), 'Found "Error type "', fixed = TRUE)
-})
-
-test_that("empty measurement unit cells in a GSD data set count as another unit", {
-  project <- errorTypeProject(
-    list(A = "GSD"),
-    edit = function(data, sheet) {
-      data[["Measurement unit"]][9:11] <- NA
-      data
-    }
-  )
-  expect_error(loadObservedData(project), "more than one unit")
-})
-
-test_that("a GSD data set with one unit loads next to a data set with mixed units", {
-  project <- errorTypeProject(
-    list(A = c(rep("GSD", 6), rep("ASD", 5))),
-    edit = function(data, sheet) {
-      data[["Subject Id"]] <- c(rep(1, 6), rep(2, 5))
-      data[["Measurement unit"]][10:11] <- "µg/l"
-      data
-    }
-  )
-  dataSets <- loadObservedData(project)
-  expect_length(dataSets, 2)
-  expect_equal(errorTypesOf(dataSets), c(gsd, asd))
-})
-
-# Subject count and Females [%] columns (#1354, #758) ----
-
-# The example project's source with every sheet of the template workbook: the
-# placeholder sheet `<Study Id 1>`, which fills both columns, and the Laskin
-# sheet, which leaves them empty.
-exampleProjectAllSheets <- function(envir = parent.frame()) {
-  project <- exampleProject(envir = envir)
-  addObservedDataSource(
-    project,
-    list(
-      type = "excel",
-      file = "Aciclovir_TimeValuesData.xlsx",
-      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
-    ),
-    id = "aciclovir_timevaluesdata",
-    overwrite = TRUE
-  )
-  project
-}
-
-# A project built by `errorTypeProject()`, with the `Subject count` and
-# `Females [%]` cells of each sheet set from `subjectCounts` and `females`:
-# named lists, one element per sheet, recycled over the rows. A sheet missing
-# from `females` leaves its column empty.
-subjectCountProject <- function(
-  subjectCounts,
-  females = list(),
-  envir = parent.frame()
-) {
-  sheets <- names(subjectCounts)
-  errorTypeProject(
-    stats::setNames(rep(list(NA_character_), length(sheets)), sheets),
-    edit = function(data, sheet) {
-      data[["Subject count"]] <- rep_len(subjectCounts[[sheet]], nrow(data))
-      data[["Females [%]"]] <- rep_len(
-        females[[sheet]] %||% NA_real_,
-        nrow(data)
-      )
-      data
-    },
-    envir = envir
-  )
 }
 
 subjectCountsAndFemales <- function(dataSets) {
@@ -3032,19 +2826,6 @@ test_that("different Females [%] values in the rows of one data set stop the loa
     females = list(A = c(rep(50, 5), rep(40, 6)))
   )
   expect_snapshot(loadObservedData(project), error = TRUE)
-})
-
-test_that("rows that differ in Subject count and Error type stop the loading", {
-  # Rows that differ in both columns would otherwise pass both checks, each of
-  # which compares the data sets on everything but its own column.
-  project <- errorTypeProject(
-    list(A = c(rep("ASD", 5), rep("GSD", 6))),
-    edit = function(data, sheet) {
-      data[["Subject count"]] <- c(rep(12, 5), rep(8, 6))
-      data
-    }
-  )
-  expect_error(loadObservedData(project), "Subject count")
 })
 
 test_that("a Subject count that is not a positive whole number stops the loading", {

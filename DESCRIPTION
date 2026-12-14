@@ -19,7 +19,7 @@ License: GPL-2
 URL: https://github.com/esqLABS/esqlabsR, https://esqlabs.github.io/esqlabsR/
 BugReports: https://github.com/esqLABS/esqlabsR/issues
 Depends:
-    ospsuite (>= 13.0.1.9018),
+    ospsuite (>= 13.0.1.9019),
     R (>= 4.4)
 Imports:
     colorspace,

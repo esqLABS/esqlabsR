@@ -1365,7 +1365,8 @@ test_that("runPI(project) hard-fails when the build phase errors", {
       project,
       piTask,
       observedData,
-      stopIfParameterNotFound = TRUE
+      stopIfParameterNotFound = TRUE,
+      ...
     ) {
       stop("Parameter |Organism|Live|EHC| not found in simulation")
     }
@@ -1388,7 +1389,8 @@ test_that("runPI(project) soft-fails when the optimisation phase errors", {
       project,
       piTask,
       observedData,
-      stopIfParameterNotFound = TRUE
+      stopIfParameterNotFound = TRUE,
+      ...
     ) {
       fakeRuntime
     }
@@ -1413,7 +1415,8 @@ test_that("runPI(project) soft-fails when the optimiser error message contains b
       project,
       piTask,
       observedData,
-      stopIfParameterNotFound = TRUE
+      stopIfParameterNotFound = TRUE,
+      ...
     ) {
       fakeRuntime
     }
@@ -3040,7 +3043,8 @@ test_that("runPI() builds every task before optimising any (fail fast on a build
       project,
       piTask,
       observedData,
-      stopIfParameterNotFound = TRUE
+      stopIfParameterNotFound = TRUE,
+      ...
     ) {
       if (identical(piTask$id, "broken")) {
         stop("Parameter not found in simulation")
@@ -3536,4 +3540,132 @@ test_that("a PI task record and file use the addPITask() argument names", {
     "aciclovirsimple.json"
   )
   expect_setequal(names(jsonlite::read_json(file)), arguments)
+})
+
+# Observed data of the tasks run only ----
+
+# Replace the build of a PI task with one that records the names of the
+# observed data it is given, then builds the task for real. The
+# returned runtime's run does nothing, so no optimisation runs. Returns a
+# function giving the records, one per task built.
+.localRecordedPIBuilds <- function(envir = parent.frame()) {
+  builds <- list()
+  build <- .createSinglePITask
+  local_mocked_bindings(
+    .createSinglePITask = function(project, piTask, observedData, ...) {
+      runtime <- build(project, piTask, observedData, ...)
+      builds[[piTask$id]] <<- list(
+        observedData = names(observedData),
+        runtime = runtime
+      )
+      structure(list(run = function() NULL), class = "ParameterIdentification")
+    },
+    .env = envir
+  )
+  \() builds
+}
+
+# The test project with a second task, `cohort_b_fit`, fitted against the data
+# set "Cohort B plasma" of the PKML source `cohort_b_export`, whose file was
+# never exported.
+.projectWithUnexportedCohortB <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_b_export.pkml")
+  )
+  addPITask(
+    project,
+    id = "cohort_b_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      observedData = "Cohort B plasma"
+    )),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  project
+}
+
+test_that("runPI builds a task while another observed-data source cannot be read", {
+  # The file of `cohort_b_export` is missing, and two sources provide a data set
+  # named "Digitized plasma". The task uses neither.
+  project <- .projectWithBrokenSources()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project))
+
+  expect_named(builds(), "aciclovirsimple")
+  built <- builds()[["aciclovirsimple"]]
+  expect_identical(built$observedData, testObservedDataId)
+  expect_s3_class(built$runtime, "ParameterIdentification")
+})
+
+test_that("runPI(tasks = ) loads only the observed data of the selected tasks", {
+  project <- .projectWithUnexportedCohortB()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, tasks = "aciclovirsimple"))
+
+  expect_named(builds(), "aciclovirsimple")
+  expect_identical(
+    builds()[["aciclovirsimple"]]$observedData,
+    testObservedDataId
+  )
+})
+
+test_that("runPI aborts on a mapped data set not found while a source cannot be read", {
+  project <- .projectWithUnexportedCohortB()
+
+  expect_snapshot(
+    error = TRUE,
+    runPI(project, tasks = "cohort_b_fit"),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
+test_that("runPI(observedData = ) reads no observed-data source", {
+  project <- .projectWithUnexportedCohortB()
+  observedData <- list(digitizedPlasmaDataSet(), cohortBPlasmaDataSet())
+  names(observedData) <- c(testObservedDataId, "Cohort B plasma")
+  # Skip the validation gate, which reads the sources to check the data-set
+  # names of the output mappings.
+  .markValidated(project)
+  reads <- .localObservedDataReads()
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, observedData = observedData))
+
+  expect_identical(reads(), character(0))
+  expect_identical(
+    lapply(builds(), \(b) b$observedData),
+    list(
+      aciclovirsimple = names(observedData),
+      cohort_b_fit = names(observedData)
+    )
+  )
+})
+
+test_that("runPI lists the known data sets when a mapped data set is not found", {
+  # Every source can be read, but none provides "Cohort B plasma". The
+  # validation gate would report the mapping; skipping it shows the error of
+  # the build.
+  project <- testProject()
+  .addDigitizedPkmlSource(project)
+  addPITask(
+    project,
+    id = "cohort_b_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      observedData = "Cohort B plasma"
+    )),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  .markValidated(project)
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(runPI(project, tasks = "cohort_b_fit"))
+  )
 })

@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImporterConfiguration namingConventions="{Study Id}_{Molecule}_{Subject Id}_{Species}_{Gender}_{Organ}_{Compartment}_{Dose}_{Route}_{Group Id}" version="17">
+<ImporterConfiguration namingConventions="{Study Id}_{Molecule}_{Subject Id}_{Species}_{Gender}_{Organ}_{Compartment}_{Dose}_{Route}_{Group Id}" version="19">
   <Parameters>
     <MappingDataFormatParameter columnName="Time">
       <MappedColumn name="Time">
@@ -12,7 +12,7 @@
       </MappedColumn>
     </MappingDataFormatParameter>
     <MappingDataFormatParameter columnName="Error">
-      <MappedColumn errorStdDev="Arithmetic Standard Deviation" name="Error">
+      <MappedColumn errorStdDev="Arithmetic Standard Deviation" errorStdDevColumn="Error type" name="Error">
         <Unit columnName="Measurement unit" selectedUnit="mmol/l" />
       </MappedColumn>
     </MappingDataFormatParameter>
@@ -27,7 +27,6 @@
     <MetaDataFormatParameter columnName="Molecule" metaDataId="Molecule" isColumn="1" />
     <MetaDataFormatParameter columnName="Molecular Weight" metaDataId="Molecular Weight" isColumn="1" />
     <MetaDataFormatParameter columnName="Route" metaDataId="Route" isColumn="1" />
-    <MetaDataFormatParameter columnName="Error type" metaDataId="Error type" isColumn="1" />
     <GroupByDataFormatParameter columnName="Group Id" />
     <GroupByDataFormatParameter columnName="Subject count" />
   </Parameters>

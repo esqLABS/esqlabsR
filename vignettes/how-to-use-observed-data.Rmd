@@ -110,7 +110,7 @@ addDataCombined(
 
 ## Loading observed data
 
-By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name (to load only some sources, see [Load only some sources](#load-only-some-sources) below). `createDataCombined()` (and therefore `createPlots()`) calls it internally to evaluate the observed side of a figure, so you rarely call it yourself.
+By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name . `createDataCombined()` (and therefore `createPlots()`) and `runPI()` load the observed data of a figure or a parameter identification task themselves, so you rarely call it yourself.
 
 ```{r}
 observed <- loadObservedData(project)
@@ -141,7 +141,7 @@ The importer configuration is an OSPS data-importer XML that describes how the c
 
 ### Set the error type of each data set
 
-The `Error` column holds the variability of each measurement. The importer configuration says what kind of variability that is, and that one setting applies to every data set it loads: the configuration of the example project reads every `Error` value as an arithmetic standard deviation. When some studies report a geometric standard deviation instead, set the error type per data set in the `Error type` column of the workbook:
+The `Error` column holds the variability of each measurement. By default, these values are read as an arithmetic standard deviation. When some studies report a geometric standard deviation instead, set the error type per data set in the `Error type` column of the workbook:
 
 | `Error type` cell | Error type of the data set |
 | --- | --- |
@@ -149,33 +149,11 @@ The `Error` column holds the variability of each measurement. The importer confi
 | `GSD` | Geometric standard deviation, a factor without a unit, such as `1.4`. |
 | empty | The error type of the importer configuration (arithmetic in the example project). |
 
-A data set is all rows of a sheet with the same values in the metadata columns of the importer configuration (in the example project: `Study Id`, `Subject Id`, `Subject count`, `Organ`, `Compartment`, `Species`, `Gender`, `Females [%]`, `Dose`, `Molecule`, `Molecular Weight`, `Route`, and `Group Id`). Any letter case works, but every row of a data set must hold the same text, letter case included, or all its rows must be empty.
+`ArithmeticStdDev` and `Arithmetic Standard Deviation` work as well as `ASD`, and `GeometricStdDev` and `Geometric Standard Deviation` as well as `GSD`.
 
-For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column, not a concentration. If a study reports a geometric coefficient of variation instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value, and an empty `Error` cell, count as missing.
+The filled `Error type` cells of one data set must all give the same error type.
 
-Plots draw the error bar of a `GSD` data point from `measurement / GSD` to `measurement * GSD`. A parameter identification task that weights residuals by the error values (`configuration = list(objectiveFunction = list(residualWeightingMethod = "error"))`) converts the factor into the standard deviation `measurement * sqrt(exp(log(GSD)^2) - 1)`; a point whose factor is 1 or missing gets a weight of 1, and the task warns.
-
-The loading stops with an error that names the data sets or sheets involved when:
-
-- a cell holds anything other than `ASD`, `GSD`, or nothing, such as `SD` or `Geometric Standard Deviation`;
-- the rows of one data set hold different values;
-- a data set is marked `ASD` while the importer configuration itself is geometric (copy the `Error` block of the example project's configuration, which reads arithmetic standard deviations, and mark the geometric data sets with `GSD`);
-- the rows of a `GSD` data set use more than one unit for their errors (the `Measurement unit` column in the example project), which would rescale some of the factors;
-- only some of the loaded sheets have the column, or a header is typed differently, such as `Error Type`. When the source lists no `sheets`, so every sheet is loaded, a sheet without the column is reported as a sheet that does not fit the importer configuration.
-
-The column is read only when the importer configuration lists it. The configuration of the example project does, so every project created with `initProject(type = "example")` can use it. A project created with an earlier version of `esqlabsR`, or one with its own importer configuration, needs this line in the configuration, next to the other `MetaDataFormatParameter` lines:
-
-```xml
-<MetaDataFormatParameter columnName="Error type" metaDataId="Error type" isColumn="1" />
-```
-
-With that line, a workbook without an `Error type` column loads with the error type of the configuration, and the data set names stay the same as without the line. Without the line, the column is ignored.
-
-The error type ends up on each loaded data set, where `ASD` shows as `ArithmeticStdDev` and `GSD` as `GeometricStdDev`. The example project marks all its data `ASD`:
-
-```{r}
-unname(vapply(observed, function(dataSet) dataSet$yErrorType, character(1)))
-```
+For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column. If a study reports a geometric coefficient of variation (CV) instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value counts as missing.
 
 For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set the error type on the `DataSet` itself before saving or adding it, for example `dataSet$yErrorType <- ospsuite::DataErrorType$GeometricStdDev`. The error values are then used as given, so make sure each factor is at least 1, or set it to `NA`.
 
@@ -277,6 +255,13 @@ names(observed)
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")
 ```
+
+Figures and parameter identification choose the sources for you. `createDataCombined()`, `createPlots()` and `runPI()` use only the sources that provide the data sets their DataCombined or output mappings name, so a source whose file is missing or cannot be read, or whose data set has the same name as one from another source, does not stop them as long as they use none of its data. Two things still stop them:
+
+- a data set they use is provided by two sources (therefore, it is not uniquely identifiable);
+- a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
+
+`runPI()` given its own `observedData` list loads no observed data from the project.
 
 ## Remove a source
 

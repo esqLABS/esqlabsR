@@ -2,7 +2,8 @@
 #
 # Owns project$definitions$observedDataSources end-to-end. Called by:
 #   - users via loadObservedData(project) — the public dispatcher.
-#   - createDataCombined() internally to resolve observed sources.
+#   - createDataCombined() and runPI() internally, through
+#     project$loadObservedDataSets(), to load the data sets they use.
 #   - validateProject() via .observedDataSourcesValidatorAdapter()
 #   - users via the public addObservedDataSource / removeObservedDataSource
 #     functions.
@@ -305,47 +306,6 @@ print.ObservedDataSource <- function(x, ...) {
 #'   project declares their sources. Empty list when the project has no
 #'   observed-data sources, or `sources` is `character(0)`.
 #'
-#' @section Error type of Excel data:
-#'   The importer configuration of an `excel` source gives one error type to
-#'   every data set it loads. To set it per data set, fill an `Error type`
-#'   column in the workbook with `ASD` (arithmetic standard deviation) or `GSD`
-#'   (geometric standard deviation), in any letter case. An empty cell keeps
-#'   the error type of the importer configuration. All rows of one data set
-#'   need exactly the same text.
-#'
-#'   The loading stops with an error that names the data sets when a cell
-#'   holds anything other than `ASD`, `GSD`, or nothing; when the rows of one
-#'   data set differ; when a data set is `ASD` but the importer configuration
-#'   itself is geometric; when the rows of a `GSD` data set use more than one
-#'   unit for their errors (the `Measurement unit` column in the example
-#'   project); and when only some of the loaded sheets have the column, or a
-#'   header is spelled differently, such as `Error Type`. When the source lists
-#'   no `sheets`, so every sheet is loaded, a sheet without the column is
-#'   reported as a sheet that does not fit the importer configuration.
-#'
-#'   The column is read when the importer configuration lists it, as the one
-#'   created by `initProject(type = "example")` does. A workbook without the
-#'   column then loads with the error type of the configuration, and the data
-#'   set names are the same as before the `Error type` line was added.
-#'
-#'   The `Error` values of an `ASD` data set are in the unit the importer
-#'   configuration gives them (the `Measurement unit` column in the example
-#'   project). A geometric standard deviation is a factor without a unit, so
-#'   the `Error` values of a `GSD` data set are used as written, a value below
-#'   1 or an empty `Error` cell counts as missing, and all rows of the data set
-#'   must use one unit.
-#'
-#'   See `vignette("how-to-use-observed-data")` for the line to add to an
-#'   importer configuration that does not list the column.
-#'
-#' @section Number of subjects and share of females:
-#'   A `Subject count` column in the workbook of an `excel` source fills
-#'   `DataSet$subjectCount`, and a `Females [%]` column is kept as
-#'   `dataSet$metaData[["Females [%]"]]`, when the importer configuration
-#'   lists them, as the one created by `initProject(type = "example")` does.
-#'   Each data set takes the same value in every row, or none. See
-#'   `vignette("how-to-use-observed-data")`.
-#'
 #' @examples
 #' \dontrun{
 #' project <- loadProject("path/to/Project.json")
@@ -393,6 +353,113 @@ loadObservedData <- function(project, sources = NULL) {
     allDataSets <- .mergeObservedDataSets(allDataSets, dataSets)
   }
   allDataSets
+}
+
+# Implementation behind `project$loadObservedDataSets()`: the observed data sets
+# named `dataSetNames`, read from only the sources that can provide them. Used
+# by `createDataCombined()` and `runPI()`, so a source whose data a figure or a
+# parameter-identification task does not use cannot stop it.
+#
+# A source whose names are cached, with its files unchanged since, is skipped
+# when none of them is referenced; every other source is read, tolerantly: a
+# source that cannot be read is set aside, and its warnings and messages reach
+# the user only when its data is used. A pending source is read from its staged
+# copy, as in a load.
+#
+# A name that stays unresolved aborts when some source could not be read (it is
+# probably in that source); otherwise it is left out of the result, for the
+# caller to report. Only referenced DataSets are merged, so a name two sources
+# provide aborts only when it is referenced.
+#
+# @keywords internal
+# @noRd
+.loadObservedDataSets_impl <- function(self, private, dataSetNames, .call) {
+  rlang::local_error_call(.call)
+  referenced <- unique(as.character(dataSetNames))
+  referenced <- referenced[!is.na(referenced) & nzchar(referenced)]
+  if (length(referenced) == 0L) {
+    return(list())
+  }
+  observedData <- private$.getSection("observedDataSources") %||% list()
+  sectionIds <- names(observedData) %||% character()
+  dataFolder <- self$paths$dataFolder
+
+  # The referenced DataSets of each source, by its position in the section, so
+  # the result keeps the order the project declares them in.
+  found <- vector("list", length(observedData))
+  failed <- list()
+  stagedPaths <- lapply(
+    sectionIds,
+    .pendingObservedDataPath,
+    pending = private$.pendingObservedData
+  )
+  # Taken before any read, as in a load.
+  checksums <- lapply(seq_along(observedData), function(i) {
+    .observedDataSourceChecksums(
+      observedData[[i]],
+      dataFolder,
+      stagedPaths[[i]]
+    )
+  })
+  for (i in seq_along(observedData)) {
+    cachedNames <- .rememberedObservedDataNames(
+      private$.observedDataNamesCache,
+      sectionIds[[i]],
+      checksums[[i]]
+    )
+    if (!is.null(cachedNames) && !any(cachedNames %in% referenced)) {
+      next
+    }
+    read <- .readFileSourceTolerantly(
+      observedData[[i]],
+      dataFolder,
+      stagedPaths[[i]],
+      i
+    )
+    # A source that cannot be read is not cached, so it is read on every call.
+    if (!is.null(read$error)) {
+      failed[[sectionIds[[i]]]] <- read$error
+      next
+    }
+    private$.observedDataNamesCache[[sectionIds[[i]]]] <-
+      .observedDataNamesRecord(names(read$dataSets), checksums[[i]])
+    used <- names(read$dataSets) %in% referenced
+    if (any(used)) {
+      .resignalConditions(read$conditions)
+    }
+    found[i] <- list(read$dataSets[used])
+  }
+
+  unresolved <- setdiff(referenced, unlist(lapply(found, names)))
+  if (length(unresolved) > 0L && length(failed) > 0L) {
+    failedIds <- intersect(sectionIds, names(failed))
+    cli::cli_abort(
+      messages$observedDataSetsInUnreadableSources(unresolved, failedIds),
+      parent = failed[[failedIds[[1]]]]
+    )
+  }
+
+  dataSets <- list()
+  for (sourceDataSets in found) {
+    dataSets <- .mergeObservedDataSets(dataSets, sourceDataSets)
+  }
+  dataSets
+}
+
+# Signal again the warnings and messages `.readFileSourceTolerantly()` held
+# back, as they were raised.
+#
+# @keywords internal
+# @noRd
+.resignalConditions <- function(conditions) {
+  for (cnd in conditions) {
+    if (inherits(cnd, "warning")) {
+      warning(cnd)
+    } else {
+      message(cnd)
+    }
+  }
+  invisible(NULL)
 }
 
 # The indices of the sources a load or a name lookup reads, in the order the
@@ -1238,21 +1305,6 @@ removeObservedDataSource <- function(project, id) {
   # `sheets` makes ospsuite load every sheet of the workbook.
   importerConfig$sheets <- NULL
   sheets <- unlist(entry$sheets)
-
-  # The `Error type` column is read only when the importer configuration maps
-  # it; otherwise the workbook loads untouched, whatever its columns.
-  readsErrorType <- .errorTypeColumn %in% importerConfig$groupingColumns
-  if (readsErrorType) {
-    headers <- .sheetHeaders(filePath, sheets)
-    readsErrorType <- .prepareErrorTypeColumn(
-      importerConfig,
-      entry,
-      headers,
-      importerPath,
-      allSheets = length(sheets) == 0L,
-      call = call
-    )
-  }
   dataSets <- tryCatch(
     ospsuite::loadDataSetsFromExcel(
       xlsFilePath = filePath,
@@ -1293,16 +1345,6 @@ removeObservedDataSource <- function(project, id) {
     }
   )
   .assertOneValuePerDataSet(dataSets, entry, importerConfig, call = call)
-  if (readsErrorType) {
-    .applyErrorTypes(
-      dataSets,
-      entry,
-      importerConfig,
-      filePath,
-      headers,
-      call = call
-    )
-  }
   dataSets
 }
 
@@ -1318,10 +1360,6 @@ removeObservedDataSource <- function(project, id) {
 # sets that share all other metadata, the later ones renamed with a `_1`
 # suffix, which would break references to the data set by name.
 #
-# The data sets are compared without their `Error type` as well, so rows that
-# differ in both columns are caught here; rows that differ only in their
-# `Error type` are left to `.applyErrorTypes()`.
-#
 # @keywords internal
 # @noRd
 .assertOneValuePerDataSet <- function(
@@ -1336,7 +1374,7 @@ removeObservedDataSource <- function(project, id) {
   }
   keys <- vapply(
     dataSets,
-    function(dataSet) .errorTypeSplitKey(dataSet, ignore = columns),
+    function(dataSet) .dataSetSplitKey(dataSet, ignore = columns),
     character(1)
   )
   conflicts <- list()
@@ -1367,10 +1405,35 @@ removeObservedDataSource <- function(project, id) {
   invisible(dataSets)
 }
 
+# Everything ospsuite groups a data set by, except the `ignore` columns: the
+# sheet, the other metadata columns, and the molecular weight (a grouping
+# column that is stored outside the metadata). Data sets with equal keys were
+# one data set in the workbook.
+#
+# @keywords internal
+# @noRd
+.dataSetSplitKey <- function(dataSet, ignore = character(0)) {
+  metaData <- as.list(dataSet$metaData)
+  metaData[ignore] <- NULL
+  metaData <- metaData[order(as.character(names(metaData)))]
+  values <- vapply(
+    metaData,
+    function(value) paste(format(value), collapse = ","),
+    character(1)
+  )
+  paste(
+    c(
+      paste(names(metaData), values, sep = "="),
+      format(dataSet$molWeight %||% NA)
+    ),
+    collapse = "\u001f"
+  )
+}
+
 # The `Subject count` cells of the loaded sheets that are not a positive whole
 # number the importer can store, as a list of `list(sheet, value)`, read only to
-# name them when ospsuite could not read a cell. Empty when the importer configuration does
-# not read the column or no such cell is found.
+# name them when ospsuite could not read a cell. Empty when the importer
+# configuration does not read the column or no such cell is found.
 #
 # @keywords internal
 # @noRd
@@ -1404,117 +1467,11 @@ removeObservedDataSource <- function(project, id) {
   invalid
 }
 
-# The Excel column (and metadata id) that sets each data set's error type.
-.errorTypeColumn <- "Error type"
-
-# Adjust `importerConfig`, which maps the `Error type` column, before loading.
-# Returns `TRUE` when the column is read.
-#
-# ospsuite fails on a mapped column that a sheet lacks, so when no requested
-# sheet has the column the mapping is removed and the workbook loads with the
-# configuration's error type. When only some sheets have it, or a header is
-# spelled differently (`Error Type`), loading aborts: removing the mapping then
-# would silently ignore the cells that are filled.
-#
-# With `allSheets` (the source lists no sheets, so every sheet is loaded), a
-# sheet without the column is left to the load instead, which fails on it with
-# the message for a sheet that does not fit the configuration: such a sheet is
-# as likely a sheet of notes as a data sheet missing the column.
-#
-# @keywords internal
-# @noRd
-.prepareErrorTypeColumn <- function(
-  importerConfig,
-  entry,
-  headers,
-  importerPath,
-  allSheets = FALSE,
-  call = rlang::caller_env()
-) {
-  # Without a `namingConventions` value, ospsuite names data sets after every
-  # metadata column, this one included, so mapping the column would rename
-  # every data set. Drop it from that default pattern to keep the names of the
-  # same configuration without the `Error type` line. A pattern the
-  # configuration spells out is used as written. The parsed configuration
-  # returns the default pattern as if it were written out, so the file itself
-  # tells the two apart.
-  configurationText <- paste(
-    readLines(importerPath, warn = FALSE),
-    collapse = " "
-  )
-  hasOwnPattern <- grepl(
-    "<ImporterConfiguration[^>]*\\snamingConventions\\s*=\\s*(\"[^\"]+\"|'[^']+')",
-    configurationText
-  )
-  if (!hasOwnPattern) {
-    importerConfig$namingPattern <- .dropErrorTypeFromPattern(
-      importerConfig$namingPattern
-    )
-  }
-
-  hasColumn <- vapply(
-    headers,
-    function(header) .errorTypeColumn %in% header,
-    logical(1)
-  )
-  if (length(hasColumn) > 0 && all(hasColumn)) {
-    return(TRUE)
-  }
-  misspelled <- unique(unlist(lapply(headers, function(header) {
-    header[
-      header != .errorTypeColumn &
-        .normalizeErrorTypeHeader(header) ==
-          .normalizeErrorTypeHeader(.errorTypeColumn)
-    ]
-  })))
-  if (!any(hasColumn) && length(misspelled) == 0) {
-    # Removing the mapping leaves the pattern as it is, and a `{Error type}`
-    # left in it would end up in the names as literal text.
-    importerConfig$removeGroupingColumn(.errorTypeColumn)
-    importerConfig$namingPattern <- .dropErrorTypeFromPattern(
-      importerConfig$namingPattern
-    )
-    return(FALSE)
-  }
-  if (allSheets && length(misspelled) == 0) {
-    return(TRUE)
-  }
-  cli::cli_abort(
-    messages$observedDataErrorTypeColumnMissing(
-      entry$file,
-      entry$importerConfiguration,
-      names(hasColumn)[!hasColumn],
-      misspelled
-    ),
-    call = call
-  )
-}
-
-# Header text with case and runs of spaces ignored, to spot an `Error type`
-# header typed slightly differently.
-#
-# @keywords internal
-# @noRd
-.normalizeErrorTypeHeader <- function(header) {
-  tolower(gsub("\\s+", " ", trimws(header)))
-}
-
-# Remove `{Error type}` from a naming pattern together with one separator next
-# to it, so `{Route}_{Error type}_{Group Id}` becomes `{Route}_{Group Id}`.
-#
-# @keywords internal
-# @noRd
-.dropErrorTypeFromPattern <- function(pattern) {
-  token <- paste0("[{]", .errorTypeColumn, "[}]")
-  pattern <- gsub(paste0("[^{}]", token), "", pattern)
-  gsub(paste0(token, "[^{}]?"), "", pattern)
-}
-
 # The header row of each requested sheet that exists in the workbook, by sheet
 # name, as written: ospsuite matches headers exactly, spaces included. No
 # requested sheets means every sheet of the workbook, as ospsuite then loads
 # them all. A requested sheet missing from the workbook, or a file `readxl`
-# cannot read, is left for ospsuite to report.
+# cannot read, is left out.
 #
 # @keywords internal
 # @noRd
@@ -1539,247 +1496,6 @@ removeObservedDataSource <- function(project, id) {
       .name_repair = "minimal"
     ))
   })
-}
-
-# Set `yErrorType` of each loaded data set from its `Error type` metadata.
-# `ASD` and `GSD` are accepted in any letter case; an empty cell leaves the
-# importer configuration's error type. A geometric standard deviation is
-# dimensionless, so ospsuite clears the error unit and keeps the values as
-# written, with no conversion from the measurement unit.
-#
-# Aborts, naming the data sets, on:
-# - different `Error type` cells in rows of one data set. ospsuite groups rows
-#   by every metadata column, so such rows come back as separate data sets
-#   that share all other metadata, the second one renamed with a `_1` suffix,
-#   which would break references to the data set by name.
-# - an unknown value.
-# - `ASD` under a geometric configuration: ospsuite has already stored every
-#   error value below 1 as missing, so the arithmetic values are lost.
-# - a `GSD` data set whose rows use different error units (see
-#   `.geometricSetsWithMixedUnits()`).
-#
-# @keywords internal
-# @noRd
-.applyErrorTypes <- function(
-  dataSets,
-  entry,
-  importerConfig,
-  filePath,
-  headers,
-  call = rlang::caller_env()
-) {
-  rawValues <- vapply(
-    dataSets,
-    function(ds) ds$metaData[[.errorTypeColumn]] %||% "",
-    character(1)
-  )
-  codes <- toupper(trimws(rawValues))
-  describe <- function(i) {
-    list(
-      name = dataSets[[i]]$name,
-      sheet = dataSets[[i]]$metaData[["Sheet"]] %||% ""
-    )
-  }
-
-  keys <- vapply(dataSets, .errorTypeSplitKey, character(1))
-  splitKeys <- unique(keys[duplicated(keys)])
-  if (length(splitKeys) > 0) {
-    conflicts <- lapply(splitKeys, function(key) {
-      members <- which(keys == key)
-      c(describe(members[[1]]), list(values = unique(rawValues[members])))
-    })
-    cli::cli_abort(
-      messages$observedDataErrorTypeConflict(entry$file, conflicts),
-      call = call
-    )
-  }
-
-  errorTypes <- c(
-    ASD = ospsuite::DataErrorType$ArithmeticStdDev,
-    GSD = ospsuite::DataErrorType$GeometricStdDev
-  )
-  unknown <- which(nzchar(codes) & !codes %in% names(errorTypes))
-  if (length(unknown) > 0) {
-    unknownValues <- lapply(unknown, function(i) {
-      c(describe(i), list(value = rawValues[[i]]))
-    })
-    cli::cli_abort(
-      messages$observedDataErrorTypeUnknown(entry$file, unknownValues),
-      call = call
-    )
-  }
-
-  if (
-    any(codes == "ASD") &&
-      identical(importerConfig$errorType, errorTypes[["GSD"]])
-  ) {
-    cli::cli_abort(
-      messages$observedDataErrorTypeArithmeticInGeometric(
-        entry$file,
-        entry$importerConfiguration,
-        lapply(which(codes == "ASD"), describe)
-      ),
-      call = call
-    )
-  }
-
-  geometric <- which(codes == "GSD")
-  if (length(geometric) > 0) {
-    mixed <- .geometricSetsWithMixedUnits(
-      dataSets[geometric],
-      keys[geometric],
-      importerConfig,
-      filePath,
-      headers
-    )
-    if (length(mixed) > 0) {
-      cli::cli_abort(
-        messages$observedDataErrorTypeMixedUnits(
-          entry$file,
-          importerConfig$errorUnit,
-          lapply(geometric[mixed], describe)
-        ),
-        call = call
-      )
-    }
-  }
-
-  # A data set whose cell names the configuration's own type is already loaded
-  # that way; the ospsuite setter is slow, so it is called only for a change.
-  for (i in which(nzchar(codes))) {
-    if (identical(errorTypes[[codes[[i]]]], importerConfig$errorType)) {
-      next
-    }
-    dataSet <- dataSets[[i]]
-    dataSet$yErrorType <- errorTypes[[codes[[i]]]]
-    if (codes[[i]] == "GSD") {
-      .dropInvalidGeometricErrors(dataSet)
-    }
-  }
-  invisible(dataSets)
-}
-
-# An arithmetic import converts every `Error` value of a data set to the unit
-# of its first row. For a `GSD` data set those values are unitless factors, so
-# a data set whose rows give different error units would have some factors
-# rescaled. Returns the positions in `geometricSets` of such data sets.
-#
-# Only a sheet whose error unit column holds more than one unit can contain
-# one, so only those sheets are loaded once more, grouped by the unit column as
-# well: a data set that then splits spans several units. Nothing to check when
-# the configuration itself is geometric (its import converts no error), or when
-# the error unit is a fixed unit rather than a column: then `errorUnit` returns
-# that unit, not a header.
-#
-# @keywords internal
-# @noRd
-.geometricSetsWithMixedUnits <- function(
-  geometricSets,
-  geometricKeys,
-  importerConfig,
-  filePath,
-  headers
-) {
-  unitColumn <- importerConfig$errorUnit
-  if (
-    identical(
-      importerConfig$errorType,
-      ospsuite::DataErrorType$GeometricStdDev
-    ) ||
-      is.null(unitColumn) ||
-      !nzchar(unitColumn) ||
-      unitColumn %in% importerConfig$groupingColumns
-  ) {
-    return(integer(0))
-  }
-  geometricSheets <- unique(vapply(
-    geometricSets,
-    function(ds) ds$metaData[["Sheet"]] %||% "",
-    character(1)
-  ))
-  mixedSheets <- Filter(
-    function(sheet) {
-      header <- headers[[sheet]]
-      if (!unitColumn %in% header) {
-        return(FALSE)
-      }
-      # An empty unit cell counts as a unit of its own: ospsuite converts such
-      # a row too.
-      units <- readxl::read_excel(
-        filePath,
-        sheet = sheet,
-        col_types = ifelse(header == unitColumn, "text", "skip"),
-        trim_ws = FALSE,
-        .name_repair = "minimal"
-      )[[1]]
-      length(unique(units)) > 1
-    },
-    geometricSheets
-  )
-  if (length(mixedSheets) == 0) {
-    return(integer(0))
-  }
-
-  importerConfig$addGroupingColumn(unitColumn)
-  on.exit(importerConfig$removeGroupingColumn(unitColumn), add = TRUE)
-  byUnit <- ospsuite::loadDataSetsFromExcel(
-    xlsFilePath = filePath,
-    importerConfigurationOrPath = importerConfig,
-    sheets = mixedSheets
-  )
-  unitKeys <- vapply(
-    byUnit,
-    function(ds) .errorTypeSplitKey(ds, ignore = unitColumn),
-    character(1)
-  )
-  which(geometricKeys %in% unitKeys[duplicated(unitKeys)])
-}
-
-# A geometric standard deviation is a factor of at least 1. When the importer
-# configuration itself is geometric, ospsuite stores a smaller value as missing
-# (NaN); an arithmetic import keeps it. Applying the same rule here keeps a
-# `GSD` data set equal to one loaded through a geometric configuration, and
-# keeps a 0 from drawing an error bar to infinity.
-#
-# @keywords internal
-# @noRd
-.dropInvalidGeometricErrors <- function(dataSet) {
-  errors <- dataSet$yErrorValues
-  invalid <- !is.na(errors) & errors < 1
-  if (any(invalid)) {
-    errors[invalid] <- NaN
-    dataSet$setValues(
-      xValues = dataSet$xValues,
-      yValues = dataSet$yValues,
-      yErrorValues = errors
-    )
-  }
-  invisible(dataSet)
-}
-
-# Everything ospsuite groups a data set by, except its `Error type` and the
-# `ignore` columns: the sheet, the other metadata columns, and the molecular
-# weight (a grouping column that is stored outside the metadata). Data sets
-# with equal keys were one data set in the workbook.
-#
-# @keywords internal
-# @noRd
-.errorTypeSplitKey <- function(dataSet, ignore = character(0)) {
-  metaData <- dataSet$metaData
-  metaData[c(.errorTypeColumn, ignore)] <- NULL
-  metaData <- metaData[order(names(metaData))]
-  values <- vapply(
-    metaData,
-    function(value) paste(format(value), collapse = ","),
-    character(1)
-  )
-  paste(
-    c(
-      paste(names(metaData), values, sep = "="),
-      format(dataSet$molWeight %||% NA)
-    ),
-    collapse = "\u001f"
-  )
 }
 
 .loadObservedPkml <- function(entry, dataFolder) {
@@ -1819,6 +1535,47 @@ removeObservedDataSource <- function(project, id) {
     }
   }
   readable
+}
+
+# Read the source `entry` without letting it stop or speak to the caller: a
+# pending source from its staged copy (`stagedPath`), any other from its file.
+# Returns a list of `dataSets` (the DataSets read, `NULL` when the read failed),
+# `error` (the condition the read aborted with, or `NULL`) and `conditions` (the
+# warnings and messages the read signalled, held back so that the caller can
+# pass them on only when it uses the data). The definition is checked first,
+# and a malformed one (an unknown type, a missing field) counts as a failed
+# read; `entryIndex`, the position of `entry` in the section, names it in that
+# error.
+#
+# @keywords internal
+# @noRd
+.readFileSourceTolerantly <- function(
+  entry,
+  dataFolder,
+  stagedPath,
+  entryIndex
+) {
+  conditions <- list()
+  keep <- function(cnd) {
+    conditions[[length(conditions) + 1L]] <<- cnd
+    rlang::cnd_muffle(cnd)
+  }
+  result <- tryCatch(
+    withCallingHandlers(
+      {
+        .validateObservedDataEntry(entry, entryIndex)
+        list(
+          dataSets = .loadObservedSource(entry, dataFolder, stagedPath),
+          error = NULL
+        )
+      },
+      warning = keep,
+      message = keep
+    ),
+    error = function(cnd) list(dataSets = NULL, error = cnd)
+  )
+  result$conditions <- conditions
+  result
 }
 
 # First half of writing the data file of every pending source: copy its staged
