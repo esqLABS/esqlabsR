@@ -31,3 +31,22 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
+# createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read
+
+    Code
+      createDataCombined(project, "cohort_b", stopIfNotFound = FALSE)
+    Condition
+      Error in `createDataCombined()`:
+      x Observed data set "Cohort B plasma" not found.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      Caused by error in `.resolveDataPath()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# createDataCombined aborts on a data set no source provides
+
+    Code
+      createDataCombined(project, "cohort_b")
+    Condition
+      Error in `createDataCombined()`:
+      ! The following data sets are not present in `observedData`: "Cohort B plasma"
+
