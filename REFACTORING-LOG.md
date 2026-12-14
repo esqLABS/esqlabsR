@@ -723,3 +723,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 20:21: An Excel load error names an invalid Subject count also when the ospsuite error has no text, and a count too large for the importer is named as invalid. (#1354)
 - 2026-12-14 16:43: The Subject count and Females [%] columns work on top of the Error type column that ospsuite now reads itself. (#1354)
 - 2026-12-14 17:31: The Subject count pull request keeps only the template columns, the importer configuration and the docs, and leaves checking the values to ospsuite. (#1354)
+- 2026-12-12 11:43: An observed-data load that fails on a missing, undeclared or escaping file now names loadObservedData() or getObservedDataNames() as the failing call. (#1412)
+- 2026-12-12 12:45: Fixed a test mock that no longer matched the PKML loader, tested a missing importer configuration, and made saveProject() name itself for a data path outside the data folder. (#1412)
+- 2026-12-14 17:14: The tests of observed-data path errors check loadObservedData() only, since getObservedDataNames() reaches the same checks and an existing test covers its error call. (#1412)
+- 2026-12-14 17:30: An observed-data source that cannot be read while loading only the referenced data sets is reported under the function you called. (#1412)

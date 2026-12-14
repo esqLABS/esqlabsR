@@ -219,7 +219,7 @@ test_that("loadObservedData errors when excel entry is missing required fields",
   expect_snapshot(error = TRUE, loadObservedData(project))
 })
 
-test_that("loadObservedData errors when source file is missing", {
+test_that("loadObservedData errors when a pkml source file is missing", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
     list(
@@ -236,7 +236,43 @@ test_that("loadObservedData errors when source file is missing", {
     null = "null"
   )
   project <- loadProject(tmp)
-  expect_error(loadObservedData(project), "Observed-data source file not found")
+  # The message names the file under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project),
+    transform = \(x) {
+      gsub("'[^']*[/\\\\]no-such-file", "'<dataFolder>/no-such-file", x)
+    }
+  )
+})
+
+test_that("loadObservedData errors when an excel source file is missing", {
+  project <- testProject()
+  unlink(file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx"))
+
+  # The message names the file under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
+test_that("loadObservedData errors when the importer configuration of an excel source is missing", {
+  project <- testProject()
+  unlink(
+    file.path(
+      project$paths$dataFolder,
+      "esqlabs_dataImporter_configuration.xml"
+    )
+  )
+
+  # The message names the file under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
 })
 
 test_that("loadObservedData rejects an observed-data file that escapes the data folder", {
@@ -259,7 +295,12 @@ test_that("loadObservedData rejects an observed-data file that escapes the data 
     null = "null"
   )
   project <- loadProject(tmp)
-  expect_error(loadObservedData(project), "resolves outside the project folder")
+  # The message names the data folder under the temporary project folder.
+  expect_snapshot(
+    error = TRUE,
+    loadObservedData(project),
+    transform = \(x) gsub("'[^']*[/\\\\]Data'", "'<project>/Data'", x)
+  )
 })
 
 test_that("loadObservedData loads pkml observed data", {
@@ -2250,7 +2291,7 @@ test_that("a removal reads no source when no dataCombined or PI task names a dat
   )
   reads <- 0L
   local_mocked_bindings(
-    .loadObservedPkml = function(entry, dataFolder) {
+    .loadObservedPkml = function(entry, dataFolder, ...) {
       reads <<- reads + 1L
       list()
     }
