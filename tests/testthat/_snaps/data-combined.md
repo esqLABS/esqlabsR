@@ -31,6 +31,16 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
+# createDataCombined aborts on a repeated label in a hand-written definition
+
+    Code
+      createDataCombined(project, dataCombined = "aciclovir_pk")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      i Run `validateProject(project)` for a full report.
+
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read
 
     Code

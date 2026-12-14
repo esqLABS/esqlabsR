@@ -723,3 +723,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 16:37: The DataCombined build no longer repeats the repeated-label check that createDataCombined() runs first. (#1451)
 - 2026-12-14 17:33: validateProject() reports each plot that misses a required field and each plot grid that names no plots in its own error, naming the plot or grid first. (#1451)
 - 2026-12-14 17:33: The error for a DataCombined missing from dataCombinedList now comes from createPlots() rather than an internal function. (#1451)
+- 2026-12-14 17:33: Added a test that createDataCombined() stops on a repeated curve label in a hand-written DataCombined definition. (#1451)

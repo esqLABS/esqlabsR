@@ -688,6 +688,30 @@ test_that("an entry naming its output by id names both id and path when not simu
 
 # Unique labels within one DataCombined ----
 
+test_that("createDataCombined aborts on a repeated label in a hand-written definition", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "aciclovir_pk",
+    simulated = list(list(
+      label = "Aciclovir plasma",
+      scenario = "aciclovir_iv",
+      path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma"
+    )),
+    observed = list(list(label = "Laskin 1982", dataSet = "laskin_1982"))
+  )
+  # Give the observed curve the simulated curve's label in the stored entry,
+  # as a hand-edited definition file can: `addDataCombined()` refuses it.
+  dc <- .getSection(project, "dataCombined")
+  dc$aciclovir_pk$observed[[1]]$label <- "Aciclovir plasma"
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "aciclovir_pk")
+  )
+})
+
 test_that("addDataCombined aborts on duplicate labels, simulated and observed together", {
   project <- testProject()
   expect_error(
