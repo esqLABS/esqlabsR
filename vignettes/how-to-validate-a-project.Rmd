@@ -161,17 +161,19 @@ if (isAnyCriticalErrors(results)) {
 }
 ```
 
-## Go on despite a problem in another part of the project
+## Run what is correct when part of the project is broken
 
-The check that `runScenarios()`, `createDataCombined()` and `createPlots()` run first covers every definition of the kinds they use, not only the ones you ask for. A scenario with a misspelled individual id therefore stops `runScenarios(project, scenarios = "aciclovir_iv")`, even though `aciclovir_iv` itself is fine.
+`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined and observed-data sources belong to it. A problem anywhere else does not stop the call: a message says how many such problems `validateProject()` reports.
 
-To go on anyway, set `stopIfFails = FALSE` in `runScenarios()`, or `stopIfNotFound = FALSE` in `createDataCombined()` and `createPlots()`. The function then shows the critical errors as a warning instead of stopping, and runs what it can:
+By default, a problem in something the call uses stops it before anything is built, with the list of problems. To run what is correct anyway, set `stopIfFails = FALSE` in `runScenarios()` and `buildSimulations()`, or `stopIfNotFound = FALSE` in `createDataCombined()` and `createPlots()`:
 
 ```r
-results <- runScenarios(project, scenarios = "aciclovir_iv", stopIfFails = FALSE)
+results <- runScenarios(project, stopIfFails = FALSE)
 ```
 
-A scenario or DataCombined entry that cannot be built is skipped with a warning, so check the warnings: the results can be incomplete. `buildSimulations()` and `runPI()` always stop on a critical error.
+A warning then lists the problems and what is left out because of them, and the rest runs. What is left out is never built in part: a scenario whose individual is misspelled is not run on another individual, and a plot grid with a broken plot is left out whole. This way, every result you get matches its definition. A left-out scenario has `results = NULL`.
+
+`runPI()` always stops on a critical error in the parts of the project it uses.
 
 ## Where to go next
 

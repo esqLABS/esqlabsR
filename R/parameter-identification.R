@@ -693,19 +693,22 @@ print.PITask <- function(x, ...) {
     if (length(task$scenarios) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("scenarios", taskId)
+        messages$PIEmptyList("scenarios", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
     if (length(task$parameters) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("parameters", taskId)
+        messages$PIEmptyList("parameters", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
     if (length(task$outputMappings) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("outputMappings", taskId)
+        messages$PIEmptyList("outputMappings", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
 
@@ -713,14 +716,16 @@ print.PITask <- function(x, ...) {
     .checkNoDuplicates(
       paramIds,
       paste0("PIParameter id within task '", taskId, "'"),
-      result
+      result,
+      definitions = .definitionsOf("parameterIdentification", taskId)
     )
 
     mappingIds <- vapply(task$outputMappings, `[[`, character(1), "id")
     .checkNoDuplicates(
       mappingIds,
       paste0("PIOutputMapping id within task '", taskId, "'"),
-      result
+      result,
+      definitions = .definitionsOf("parameterIdentification", taskId)
     )
 
     for (p in task$parameters) {
@@ -744,7 +749,8 @@ print.PITask <- function(x, ...) {
             p$id,
             "' is missing required field: ",
             field
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       if (
@@ -758,7 +764,8 @@ print.PITask <- function(x, ...) {
             p$minValue,
             p$startValue,
             p$maxValue
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       outsideTask <- setdiff(p$scenarios, task$scenarios)
@@ -772,7 +779,8 @@ print.PITask <- function(x, ...) {
             p$id,
             "' references scenarios not in the task's scenarios: ",
             paste(outsideTask, collapse = ", ")
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }
@@ -795,7 +803,8 @@ print.PITask <- function(x, ...) {
               m$id,
               "' does not define an ",
               field
-            )
+            ),
+            definitions = .definitionsOf("parameterIdentification", taskId)
           )
         }
       }
@@ -810,7 +819,8 @@ print.PITask <- function(x, ...) {
             m$id,
             "' references scenarios not in the task's scenarios: ",
             paste(outsideTask, collapse = ", ")
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }

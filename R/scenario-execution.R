@@ -754,19 +754,25 @@
 # them through `.resolveRunOptions()`, and run the section validators the
 # scenario build depends on. Returns `.resolveRunOptions()`'s `list(runOptions,
 # solverDefaults, solverOverrides)` plus `customParams`, with its `values` and
-# `units` recycled to the length of its `paths`. `opName` names the calling
-# entrypoint in any validation abort. With `stopOnError = FALSE` the validation
-# errors are a warning naming `argName`, and the build goes on.
+# `units` recycled to the length of its `paths`, the resolved `scenarioNames`
+# and the `dropped` ones. `opName` names the calling entrypoint in any
+# validation abort.
+#
+# The check covers only what the requested scenarios use (`.scenarioUses()`).
+# A critical error there stops the call when `stopIfFails` is `TRUE`. When it
+# is `FALSE`, the scenarios that use a broken definition are `dropped`, named
+# in one warning, and never built: building one would run a simulation that
+# does not match its definition.
 # @keywords internal
 # @noRd
 .scenarioBuildPreflight <- function(
   project,
+  scenarioNames,
   customParams,
   simulationRunOptions,
   solverSettings = NULL,
   opName,
-  stopOnError = TRUE,
-  argName = NULL,
+  stopIfFails = TRUE,
   .call = rlang::caller_env()
 ) {
   rlang::local_error_call(.call)
@@ -797,7 +803,10 @@
     simulationRunOptions,
     solverSettings
   )
-  project$ensureValid(
+  scenarioNames <- .resolveScenarioNames(project, scenarioNames)
+  uses <- lapply(scenarioNames, function(name) .scenarioUses(project, name))
+  names(uses) <- scenarioNames
+  problems <- project$ensureValid(
     sections = c(
       "outputPaths",
       "scenarios",
@@ -809,25 +818,64 @@
       "crossReferences"
     ),
     opName = opName,
-    stopOnError = stopOnError,
-    argName = argName
+    used = .mergeDefinitions(uses),
+    stopOnError = stopIfFails
   )
+  dropped <- character()
+  if (!is.null(problems)) {
+    dropped <- .idsUsingBroken(uses, problems$broken)
+    .warnDroppedDefinitions(
+      opName = opName,
+      argName = "stopIfFails",
+      lines = problems$lines,
+      droppedKind = "scenario",
+      dropped = dropped,
+      otherCount = problems$otherCount
+    )
+  }
   resolved$customParams <- customParams
+  resolved$scenarioNames <- scenarioNames
+  resolved$dropped <- dropped
   resolved
+}
+
+# The requested scenario names, matched against the canonical ids scenarios
+# were filed under, or every scenario when `scenarioNames` is `NULL`. An unknown
+# name aborts.
+# @keywords internal
+# @noRd
+.resolveScenarioNames <- function(project, scenarioNames) {
+  allNames <- names(project$definitions$scenarios)
+  if (is.null(scenarioNames)) {
+    return(allNames)
+  }
+  # Match against the canonical ids scenarios were filed under, so a caller
+  # can pass the name they authored with. This is the full id
+  # canonicalization (case-folding, character substitution, trimming), the
+  # same transform the scenario was filed under, so the reference resolves to
+  # it. The "canonicalized to a safe form" warning is left in place on
+  # purpose: when the passed name is rewritten it names the resolved id, so a
+  # mistyped label that lands on a different real scenario is surfaced rather
+  # than run silently.
+  scenarioNames <- .canonicalizeIdRef(scenarioNames)
+  unknownNames <- setdiff(scenarioNames, allNames)
+  if (length(unknownNames) > 0) {
+    cli::cli_abort(messages$unknownScenarioNames(unknownNames))
+  }
+  scenarioNames
 }
 
 # .buildScenarioSimulations ----
 
 # Resolve the requested scenario names and build (but do not run) each one's
-# simulation. One run-scoped cache of `IndividualCharacteristics` / `Population`
-# objects is shared across the batch, so two scenarios that reference the same
-# individual or population build it once. `scenarioNames = NULL` selects every
+# simulation, except the `skip` ones, whose entry is `NULL`. One run-scoped
+# cache of `IndividualCharacteristics` / `Population` objects is shared across
+# the batch, so two scenarios that reference the same individual or population
+# build it once. `scenarioNames = NULL` selects every
 # scenario; an unknown name aborts. Returns `list(scenarioNames, prepared)`
 # where `prepared` is a named list (keyed by scenario name) of
 # `.prepareScenario()`'s `list(simulation, population)` return.
 #
-# `canSkip` says whether the calling entrypoint offers `stopIfFails`, so a build
-# failure only points at it where it exists (`buildSimulations()` has none).
 # `simulationRunOptions`, `solverDefaults` and `solverOverrides` are
 # `.resolveRunOptions()`'s three pieces, handed through to `.prepareScenario()`.
 # @keywords internal
@@ -841,28 +889,12 @@
   solverOverrides = NULL,
   stopIfParameterNotFound = TRUE,
   stopIfFails = TRUE,
-  canSkip = TRUE,
+  skip = character(),
   .call = rlang::caller_env()
 ) {
   rlang::local_error_call(.call)
   allScenarios <- project$definitions$scenarios
-  if (is.null(scenarioNames)) {
-    scenarioNames <- names(allScenarios)
-  } else {
-    # Match against the canonical ids scenarios were filed under, so a caller
-    # can pass the name they authored with. This is the full id
-    # canonicalization (case-folding, character substitution, trimming), the
-    # same transform the scenario was filed under, so the reference resolves to
-    # it. The "canonicalized to a safe form" warning is left in place on
-    # purpose: when the passed name is rewritten it names the resolved id, so a
-    # mistyped label that lands on a different real scenario is surfaced rather
-    # than run silently.
-    scenarioNames <- .canonicalizeIdRef(scenarioNames)
-  }
-  unknownNames <- setdiff(scenarioNames, names(allScenarios))
-  if (length(unknownNames) > 0) {
-    cli::cli_abort(messages$unknownScenarioNames(unknownNames))
-  }
+  scenarioNames <- .resolveScenarioNames(project, scenarioNames)
 
   cache <- new.env(parent = emptyenv())
   cache$individuals <- list()
@@ -872,6 +904,9 @@
   for (idx in seq_along(scenarioNames)) {
     name <- scenarioNames[[idx]]
     names(prepared)[[idx]] <- name
+    if (name %in% skip) {
+      next
+    }
     # A build-time failure of one scenario (e.g. a missing model parameter path)
     # aborts the whole batch by default. When `stopIfFails = FALSE`, surface it
     # as a warning and leave this scenario's entry NULL so the run continues
@@ -901,10 +936,7 @@
           # `local_error_call()` installed in the enclosing frame does not reach
           # it.
           cli::cli_abort(
-            messages$scenarioBuildFailedAbort(
-              scenarioName = name,
-              canSkip = canSkip
-            ),
+            messages$scenarioBuildFailedAbort(scenarioName = name),
             parent = e,
             call = .call
           )
@@ -1028,25 +1060,26 @@
   rlang::local_error_call(.call)
   resolved <- .scenarioBuildPreflight(
     project = project,
+    scenarioNames = scenarioNames,
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
     opName = "runScenarios",
-    stopOnError = stopIfFails,
-    argName = "stopIfFails",
+    stopIfFails = stopIfFails,
     .call = .call
   )
   simulationRunOptions <- resolved$runOptions
 
   built <- .buildScenarioSimulations(
     project = project,
-    scenarioNames = scenarioNames,
+    scenarioNames = resolved$scenarioNames,
     customParams = resolved$customParams,
     simulationRunOptions = simulationRunOptions,
     solverDefaults = resolved$solverDefaults,
     solverOverrides = resolved$solverOverrides,
     stopIfParameterNotFound = stopIfParameterNotFound,
     stopIfFails = stopIfFails,
+    skip = resolved$dropped,
     .call = .call
   )
   scenarioNames <- built$scenarioNames
@@ -1116,7 +1149,8 @@
 # same validation preflight and run-option fallback as `.runScenariosFromProject`
 # so a built simulation resolves exactly the same project state a run would, then
 # returns `.buildScenarioSimulations()`'s per-scenario `list(simulation,
-# population)` map directly. Nothing is simulated, so there is no `stopIfFails`.
+# population)` map directly, with a `NULL` entry for a scenario left out under
+# `stopIfFails = FALSE`.
 # @keywords internal
 # @noRd
 .buildSimulationsFromProject <- function(
@@ -1126,27 +1160,31 @@
   simulationRunOptions = NULL,
   solverSettings = NULL,
   stopIfParameterNotFound = TRUE,
+  stopIfFails = TRUE,
   .call = rlang::caller_env()
 ) {
   rlang::local_error_call(.call)
   resolved <- .scenarioBuildPreflight(
     project = project,
+    scenarioNames = scenarioNames,
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
     opName = "buildSimulations",
+    stopIfFails = stopIfFails,
     .call = .call
   )
 
   built <- .buildScenarioSimulations(
     project = project,
-    scenarioNames = scenarioNames,
+    scenarioNames = resolved$scenarioNames,
     customParams = resolved$customParams,
     simulationRunOptions = resolved$runOptions,
     solverDefaults = resolved$solverDefaults,
     solverOverrides = resolved$solverOverrides,
     stopIfParameterNotFound = stopIfParameterNotFound,
-    canSkip = FALSE,
+    stopIfFails = stopIfFails,
+    skip = resolved$dropped,
     .call = .call
   )
   built$prepared

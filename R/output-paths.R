@@ -219,7 +219,12 @@ setOutputPath <- function(project, id, path) {
     return(result)
   }
 
-  result <- .checkNoDuplicates(names(outputPaths), "outputPathId", result)
+  result <- .checkNoDuplicates(
+    names(outputPaths),
+    "outputPathId",
+    result,
+    section = "outputPaths"
+  )
 
   values <- unlist(outputPaths, use.names = FALSE)
   emptyIds <- names(outputPaths)[is.na(values) | values == ""]
@@ -229,7 +234,8 @@ setOutputPath <- function(project, id, path) {
       paste0(
         "Empty output path values for IDs: ",
         paste(emptyIds, collapse = ", ")
-      )
+      ),
+      definitions = .definitionsOf("outputPaths", emptyIds)
     )
   }
 

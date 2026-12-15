@@ -38,11 +38,20 @@ validationResult <- R6::R6Class(
     #' @param category Error category (e.g., "Structure", "Missing Fields", "Uniqueness")
     #' @param message Error message
     #' @param details Optional list with additional details (sheet, row, column)
-    addCriticalError = function(category, message, details = NULL) {
+    #' @param definitions Optional named list of the definitions the error
+    #'   belongs to, keyed by section (e.g. `list(scenarios = "iv")`). `NULL`
+    #'   when the error belongs to no single definition.
+    addCriticalError = function(
+      category,
+      message,
+      details = NULL,
+      definitions = NULL
+    ) {
       error_entry <- list(
         category = category,
         message = message,
         details = details,
+        definitions = definitions,
         timestamp = Sys.time()
       )
       self$critical_errors <- append(self$critical_errors, list(error_entry))
@@ -434,48 +443,213 @@ validationSummary <- function(validationResults) {
 #'
 #' @keywords internal
 #' @noRd
-.abortValidationErrors <- function(results, opName) {
-  lines <- .criticalErrorLines(results)
+.abortValidationErrors <- function(
+  results,
+  opName,
+  lines = .criticalErrorLines(results),
+  otherCount = 0L
+) {
   # Validation messages embed user-controlled ids (scenario names, paths)
   # that may contain glue metacharacters. Double the braces so cli treats
   # them literally instead of trying to evaluate `{...}` expressions.
   lines <- .escapeCliBraces(lines)
   bullets <- stats::setNames(lines, rep("x", length(lines)))
+  other <- if (otherCount > 0L) {
+    c("i" = messages$otherValidationErrors(otherCount))
+  }
   cli::cli_abort(c(
     "Cannot {opName}: project has {length(lines)} critical validation \\
     error{?s}.",
     bullets,
+    other,
     "i" = "Run {.code validateProject(project)} for a full report."
   ))
 }
 
-# One line per critical error in `results`, prefixed with its section, in the
-# order the sections were validated.
+# The critical errors in `results`, in the order the sections were validated.
+# Each is `list(line, definitions)`: `line` is the message prefixed with its
+# section, `definitions` the definitions it belongs to (see `.definitionsOf()`).
 # @keywords internal
 # @noRd
-.criticalErrorLines <- function(results) {
-  lines <- character()
+.criticalErrorEntries <- function(results) {
+  entries <- list()
   for (section in names(results)) {
     r <- results[[section]]
     if (!inherits(r, "validationResult") || !r$hasCriticalErrors()) {
       next
     }
     for (e in r$critical_errors) {
-      lines <- c(lines, paste0("[", section, "] ", e$message))
+      entries[[length(entries) + 1L]] <- list(
+        line = paste0("[", section, "] ", e$message),
+        definitions = e$definitions
+      )
     }
   }
-  lines
+  entries
 }
 
-# Warn about the critical errors in `results` instead of aborting, for an entry
-# point whose `argName` argument (`stopIfNotFound`, `stopIfFails`) is `FALSE`.
+# One line per critical error in `results`, prefixed with its section.
 # @keywords internal
 # @noRd
-.warnValidationErrors <- function(results, opName, argName) {
-  cli::cli_warn(messages$validationErrorsIgnored(
-    opName,
-    argName,
-    .criticalErrorLines(results)
+.criticalErrorLines <- function(results) {
+  vapply(
+    .criticalErrorEntries(results),
+    function(e) e$line,
+    character(1)
+  )
+}
+
+# Whether two `definitions` lists (section -> ids) name a common definition.
+# Ids are compared canonically, so a reference written with another case still
+# matches the definition it resolves to.
+# @keywords internal
+# @noRd
+.definitionsOverlap <- function(a, b) {
+  for (section in intersect(names(a), names(b))) {
+    if (
+      any(
+        .canonicalizeForCompare(as.character(a[[section]])) %in%
+          .canonicalizeForCompare(as.character(b[[section]]))
+      )
+    ) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+# Merge `definitions` lists (section -> ids) into one.
+# @keywords internal
+# @noRd
+.mergeDefinitions <- function(definitionLists) {
+  merged <- list()
+  for (defs in definitionLists) {
+    for (section in names(defs)) {
+      ids <- as.character(unlist(defs[[section]]))
+      ids <- ids[!is.na(ids) & nzchar(ids)]
+      merged[[section]] <- unique(c(merged[[section]], ids))
+    }
+  }
+  merged
+}
+
+# Ids among `uses` (a named list, one `definitions` list per requested
+# definition) whose definitions overlap `broken`.
+# @keywords internal
+# @noRd
+.idsUsingBroken <- function(uses, broken) {
+  names(uses)[vapply(
+    uses,
+    function(u) .definitionsOverlap(u, broken),
+    logical(1)
+  )]
+}
+
+# Warn that `dropped` (of the kind `droppedKind`, e.g. "scenario") are left out
+# because they use definitions with the critical errors in `lines`. Raised by
+# an entry point whose `argName` argument is `FALSE`.
+# @keywords internal
+# @noRd
+.warnDroppedDefinitions <- function(
+  opName,
+  argName,
+  lines,
+  droppedKind,
+  dropped,
+  otherCount = 0L
+) {
+  cli::cli_warn(messages$validationErrorsDropped(
+    opName = opName,
+    argName = argName,
+    lines = lines,
+    droppedKind = droppedKind,
+    dropped = dropped,
+    otherCount = otherCount
+  ))
+}
+
+# What a scenario uses, as a `definitions` list: the scenario itself, its
+# individual, population and application, the parameter sets of the scenario,
+# its individual and its application, its initial conditions and its output
+# paths. A broken definition among them leaves the scenario out of a run.
+# @keywords internal
+# @noRd
+.scenarioUses <- function(project, scenarioId) {
+  sc <- project$definitions$scenarios[[scenarioId]]
+  individuals <- project$definitions$individuals %||% list()
+  applications <- project$definitions$applications %||% list()
+  individual <- .resolveDefinitionKey(sc$individual, names(individuals))
+  application <- .resolveDefinitionKey(sc$application, names(applications))
+  .mergeDefinitions(list(list(
+    scenarios = scenarioId,
+    individuals = sc$individual,
+    populations = sc$population,
+    applications = sc$application,
+    parameterSets = c(
+      unlist(sc$parameterSets),
+      if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
+      if (!is.null(application)) {
+        unlist(applications[[application]]$parameterSets)
+      }
+    ),
+    initialConditions = unlist(sc$initialConditions),
+    outputPaths = names(sc$outputPaths)
+  )))
+}
+
+# The key in `keys` that `ref` resolves to, compared canonically, or `NULL`.
+# @keywords internal
+# @noRd
+.resolveDefinitionKey <- function(ref, keys) {
+  if (is.null(ref) || length(ref) != 1L || is.na(ref)) {
+    return(NULL)
+  }
+  match <- keys[.canonicalizeForCompare(keys) == .canonicalizeForCompare(ref)]
+  if (length(match) == 0L) NULL else match[[1]]
+}
+
+# What a DataCombined uses: itself, and every observed-data source when it has
+# an observed curve. Which source holds a data set is only known once the data
+# is read, so a broken source counts as used by every DataCombined that shows
+# observed data. The scenarios it names are not included: its simulated curves
+# come from the results handed to `createDataCombined()`, not from the
+# scenario definitions.
+# @keywords internal
+# @noRd
+.dataCombinedUses <- function(project, dataCombinedId) {
+  dc <- .unwrapDefinitionList(project$definitions$dataCombined)[[
+    dataCombinedId
+  ]]
+  sources <- if (length(dc$observed) > 0L) {
+    names(project$definitions$observedDataSources %||% list())
+  }
+  .mergeDefinitions(list(list(
+    dataCombined = dataCombinedId,
+    observedDataSources = sources
+  )))
+}
+
+# What a plot uses: itself and what its DataCombined use.
+# @keywords internal
+# @noRd
+.plotUses <- function(project, plotId) {
+  plot <- .unwrapDefinitionList(project$definitions$plots)[[plotId]]
+  dataCombinedIds <- as.character(unlist(plot$dataCombined))
+  .mergeDefinitions(c(
+    list(list(plots = plotId, dataCombined = dataCombinedIds)),
+    lapply(dataCombinedIds, function(id) .dataCombinedUses(project, id))
+  ))
+}
+
+# What a plot grid uses: itself and what its plots use.
+# @keywords internal
+# @noRd
+.plotGridUses <- function(project, gridId) {
+  grids <- .unwrapDefinitionList(project$definitions$plotGrids)
+  plotIds <- .plotIdsOfGrids(grids[gridId])
+  .mergeDefinitions(c(
+    list(list(plotGrids = gridId)),
+    lapply(plotIds, function(id) .plotUses(project, id))
   ))
 }
 
@@ -651,9 +825,18 @@ validationSummary <- function(validationResults) {
 #' @return The (mutated) `result`, returned for fluent chaining.
 #' @keywords internal
 #' @noRd
-.checkNoDuplicates <- function(ids, fieldName, result) {
+.checkNoDuplicates <- function(
+  ids,
+  fieldName,
+  result,
+  section = NULL,
+  definitions = NULL
+) {
   dupes <- ids[duplicated(ids) & !is.na(ids)]
   if (length(dupes) > 0) {
+    if (is.null(definitions) && !is.null(section)) {
+      definitions <- .definitionsOf(section, dupes)
+    }
     result$addCriticalError(
       "Uniqueness",
       paste0(
@@ -661,10 +844,25 @@ validationSummary <- function(validationResults) {
         fieldName,
         " values: ",
         paste(unique(dupes), collapse = ", ")
-      )
+      ),
+      definitions = definitions
     )
   }
   result
+}
+
+# The `definitions` value of a critical error: `ids` of `section`, without
+# missing or blank ids. `NULL` when none is left, so an error on a definition
+# that has no usable id belongs to no definition.
+# @keywords internal
+# @noRd
+.definitionsOf <- function(section, ids) {
+  ids <- as.character(unlist(ids))
+  ids <- unique(ids[!is.na(ids) & nzchar(ids)])
+  if (length(ids) == 0L) {
+    return(NULL)
+  }
+  stats::setNames(list(ids), section)
 }
 
 #' Check that required fields are present and non-empty on an entry
@@ -673,6 +871,8 @@ validationSummary <- function(validationResults) {
 #' @param requiredFields Character vector of field names to check.
 #' @param entryName Label for the entry, used in the error message.
 #' @param result `validationResult` to mutate.
+#' @param definitions The definitions the errors belong to, see
+#'   `.definitionsOf()`.
 #' @return The (mutated) `result`.
 #' @keywords internal
 #' @noRd
@@ -680,7 +880,8 @@ validationSummary <- function(validationResults) {
   entry,
   requiredFields,
   entryName,
-  result
+  result,
+  definitions = NULL
 ) {
   for (field in requiredFields) {
     val <- entry[[field]]
@@ -692,7 +893,8 @@ validationSummary <- function(validationResults) {
           field,
           "' is missing or empty in ",
           entryName
-        )
+        ),
+        definitions = definitions
       )
     }
   }
@@ -784,7 +986,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains empty parameter paths"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -884,7 +1087,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains empty molecule paths"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -897,7 +1101,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains entries without a unit"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -1069,8 +1274,9 @@ validationSummary <- function(validationResults) {
 #' @noRd
 # Record a critical error for each definition in `definitions` whose
 # `parameterSets` field names a set the project does not define. `ids` is the
-# subset to check (empty when the section is out of scope) and `label` names the
-# kind in the message, e.g. "Individual". `result` is mutated in place.
+# subset to check (empty when the section is out of scope), `section` is the
+# section they belong to, and `label` names the kind in the message, e.g.
+# "Individual". `result` is mutated in place.
 #
 # @keywords internal
 # @noRd
@@ -1078,6 +1284,7 @@ validationSummary <- function(validationResults) {
   definitions,
   ids,
   parameterSetKeys,
+  section,
   label,
   result
 ) {
@@ -1096,7 +1303,8 @@ validationSummary <- function(validationResults) {
           "' references undefined parameterSets: ",
           paste(invalid, collapse = ", "),
           .suggestSuffixMulti(invalid, parameterSetKeys)
-        )
+        ),
+        definitions = .definitionsOf(section, id)
       )
     }
   }
@@ -1139,7 +1347,8 @@ validationSummary <- function(validationResults) {
           sc$individual,
           "'",
           .suggestSuffix(sc$individual, individualIds)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1156,7 +1365,8 @@ validationSummary <- function(validationResults) {
           sc$population,
           "'",
           .suggestSuffix(sc$population, populationIds)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1171,7 +1381,8 @@ validationSummary <- function(validationResults) {
             "' references undefined model parameter sets: ",
             paste(invalidSets, collapse = ", "),
             .suggestSuffixMulti(invalidSets, parameterSetKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1187,7 +1398,8 @@ validationSummary <- function(validationResults) {
             "' references undefined initial-condition sets: ",
             paste(invalidICs, collapse = ", "),
             .suggestSuffixMulti(invalidICs, initialConditionKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1205,7 +1417,8 @@ validationSummary <- function(validationResults) {
           sc$application,
           "'",
           .suggestSuffix(sc$application, applicationKeys)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1224,7 +1437,8 @@ validationSummary <- function(validationResults) {
             "' references undefined outputPaths: ",
             paste(invalidOutputPaths, collapse = ", "),
             .suggestSuffixMulti(invalidOutputPaths, outputPathKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1237,6 +1451,7 @@ validationSummary <- function(validationResults) {
     individuals,
     if (inScope("individuals")) names(individuals) else NULL,
     parameterSetKeys,
+    "individuals",
     "Individual",
     result
   )
@@ -1246,6 +1461,7 @@ validationSummary <- function(validationResults) {
     applications,
     if (inScope("applications")) names(applications) else NULL,
     parameterSetKeys,
+    "applications",
     "Application",
     result
   )
@@ -1266,13 +1482,25 @@ validationSummary <- function(validationResults) {
     }))
     invalidScenarios <- .danglingRefs(referencedScenarios, scenarioNames)
     if (length(invalidScenarios) > 0) {
+      owners <- character()
+      for (dcId in names(dataCombined)) {
+        dcScenarios <- vapply(
+          dataCombined[[dcId]]$simulated %||% list(),
+          function(e) e$scenario %||% NA_character_,
+          character(1)
+        )
+        if (any(dcScenarios %in% invalidScenarios)) {
+          owners <- c(owners, dcId)
+        }
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "dataCombined references undefined scenarios: ",
           paste(invalidScenarios, collapse = ", "),
           .suggestSuffixMulti(invalidScenarios, scenarioNames)
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", owners)
       )
     }
 
@@ -1333,7 +1561,8 @@ validationSummary <- function(validationResults) {
           "' references undefined scenarios: ",
           paste(badTaskScenarios, collapse = ", "),
           .suggestSuffixMulti(badTaskScenarios, scenarioNames)
-        )
+        ),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
 
@@ -1350,7 +1579,8 @@ validationSummary <- function(validationResults) {
             "' references undefined scenarios: ",
             paste(bad, collapse = ", "),
             .suggestSuffixMulti(bad, scenarioNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }
@@ -1368,7 +1598,8 @@ validationSummary <- function(validationResults) {
             "' references undefined scenarios: ",
             paste(badScenarios, collapse = ", "),
             .suggestSuffixMulti(badScenarios, scenarioNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       # An absent `outputPathId` is a missing required field, which `.validatePI()`
@@ -1389,7 +1620,8 @@ validationSummary <- function(validationResults) {
             m$outputPathId,
             "'",
             .suggestSuffix(m$outputPathId, outputPathIds)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       # `observedData` names a data set inside an observed-data source, not a
@@ -1413,7 +1645,8 @@ validationSummary <- function(validationResults) {
             m$observedDataId,
             "'",
             .suggestSuffix(m$observedDataId, observedDataNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }

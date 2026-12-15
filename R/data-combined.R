@@ -15,13 +15,15 @@
 #'   several are given.
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
-#' @param stopIfNotFound If `TRUE` (default), the function stops when the
-#'   check of the project's DataCombined definitions finds a critical error,
-#'   or when a referenced simulated path or observed dataSet cannot be
-#'   resolved. If `FALSE`, the check's errors are shown as a warning, and an
-#'   entry that cannot be resolved is skipped with a warning. An id in
-#'   `plotGrids` or `plots` that is not defined in the project always stops
-#'   with an error.
+#' @param stopIfNotFound If `TRUE` (default), the function stops before
+#'   building anything when a requested DataCombined has a critical error
+#'   (for example a missing required field, or a scenario the project does not
+#'   define), and it stops when a simulated path or observed dataSet cannot be
+#'   found in `scenarioResults` or in the observed data. If `FALSE`, a
+#'   DataCombined with a critical error is left out whole and named in a
+#'   warning, and a curve that cannot be found is skipped with a warning. An
+#'   id in `dataCombined`, `plotGrids` or `plots` that is not defined in the
+#'   project always stops with an error.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
@@ -51,8 +53,8 @@ createDataCombined <- function(
 }
 
 # Body of `createDataCombined()`, shared with `createPlots()`. `checkProject =
-# FALSE` skips the `dataCombined` section check, for a caller that has run it
-# already. Errors are attributed to `call`.
+# FALSE` skips the check of the DataCombined definitions, for a caller that has
+# checked them already. Errors are attributed to `call`.
 # @keywords internal
 # @noRd
 .createDataCombinedFromProject <- function(
@@ -99,18 +101,6 @@ createDataCombined <- function(
     .dataCombinedNamesForPlots(project, plotIds)
   )
 
-  # Pre-flight the dataCombined shape so a hand-edited definition file with a
-  # missing required field (`label` / `scenario` / `path` / `dataSet`) aborts
-  # with a clean message here, rather than crashing mid-build on a NULL field.
-  if (checkProject) {
-    project$ensureValid(
-      sections = "dataCombined",
-      opName = "createDataCombined",
-      stopOnError = stopIfNotFound,
-      argName = "stopIfNotFound"
-    )
-  }
-
   allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
     list()
   missingNames <- setdiff(
@@ -119,6 +109,38 @@ createDataCombined <- function(
   )
   if (length(missingNames) > 0) {
     cli::cli_abort(messages$dataCombinedNamesNotFound(missingNames))
+  }
+
+  # Check the requested DataCombined before any is built, so a hand-edited
+  # definition file with a missing required field (`label` / `scenario` /
+  # `path` / `dataSet`) stops with a clear message instead of failing
+  # mid-build. Under `stopIfNotFound = FALSE` a broken one is left out whole:
+  # building only its valid curves would show a figure that does not match
+  # its definition.
+  if (checkProject) {
+    dataCombined <- intersect(dataCombined, names(allSpecs))
+    uses <- lapply(dataCombined, function(id) {
+      .dataCombinedUses(project, id)
+    })
+    names(uses) <- dataCombined
+    problems <- project$ensureValid(
+      sections = c("dataCombined", "crossReferences"),
+      opName = "createDataCombined",
+      used = .mergeDefinitions(uses),
+      stopOnError = stopIfNotFound
+    )
+    if (!is.null(problems)) {
+      dropped <- .idsUsingBroken(uses, problems$broken)
+      .warnDroppedDefinitions(
+        opName = "createDataCombined",
+        argName = "stopIfNotFound",
+        lines = problems$lines,
+        droppedKind = "DataCombined definition",
+        dropped = dropped,
+        otherCount = problems$otherCount
+      )
+      dataCombined <- setdiff(dataCombined, dropped)
+    }
   }
 
   # An output-path id used in a simulated entry's `path` resolves to its literal
@@ -495,7 +517,12 @@ createDataCombined <- function(
     return(result)
   }
 
-  result <- .checkNoDuplicates(names(dataCombined), "id", result)
+  result <- .checkNoDuplicates(
+    names(dataCombined),
+    "id",
+    result,
+    section = "dataCombined"
+  )
 
   for (id in names(dataCombined)) {
     dc <- dataCombined[[id]]
@@ -514,7 +541,8 @@ createDataCombined <- function(
           id,
           "' has several curves with the same label: ",
           paste(duplicated, collapse = ", ")
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", id)
       )
     }
   }
@@ -541,7 +569,8 @@ createDataCombined <- function(
           dataType,
           " entry missing required field: ",
           field
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", id)
       )
     }
   }

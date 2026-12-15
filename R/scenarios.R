@@ -503,7 +503,8 @@ print.Scenario <- function(x, ...) {
     if (is.null(sc$modelFile) || sc$modelFile == "") {
       result$addCriticalError(
         "Missing Fields",
-        paste0("Scenario '", name, "' has no modelFile")
+        paste0("Scenario '", name, "' has no modelFile"),
+        definitions = .definitionsOf("scenarios", name)
       )
     } else if (!is.null(simulationsFolder)) {
       # A relative `modelFile` that escapes the simulations folder is a
@@ -522,7 +523,8 @@ print.Scenario <- function(x, ...) {
             name,
             "' references a modelFile outside the project folder: ",
             sc$modelFile
-          )
+          ),
+          definitions = .definitionsOf("scenarios", name)
         )
       } else {
         modelFilePath <- file.path(simulationsFolder, sc$modelFile)
@@ -550,7 +552,8 @@ print.Scenario <- function(x, ...) {
           "' has invalid simulationType '",
           simType,
           "'"
-        )
+        ),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -566,7 +569,8 @@ print.Scenario <- function(x, ...) {
     if (simType == "Population" && !hasPopulationId) {
       result$addCriticalError(
         "Missing Fields",
-        paste0("Population scenario '", name, "' has no population")
+        paste0("Population scenario '", name, "' has no population"),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -611,7 +615,8 @@ print.Scenario <- function(x, ...) {
               name,
               "' reads a population file outside the project folder: ",
               fileName
-            )
+            ),
+            definitions = .definitionsOf("scenarios", name)
           )
         } else if (!file.exists(file.path(populationsFolder, fileName))) {
           result$addWarning(
@@ -638,7 +643,8 @@ print.Scenario <- function(x, ...) {
           "Scenario '",
           name,
           "' has a label that is not a single non-empty string"
-        )
+        ),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -648,7 +654,8 @@ print.Scenario <- function(x, ...) {
     for (problem in .checkSolverSettings(sc$solverSettings)) {
       result$addCriticalError(
         "Validation",
-        paste0("Scenario '", name, "': ", problem)
+        paste0("Scenario '", name, "': ", problem),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
   }
@@ -851,14 +858,14 @@ print.Scenario <- function(x, ...) {
 #'   sets, of its initial conditions, and of `customParams`. Set to `FALSE` to
 #'   skip such paths and apply the others. Each skipped path is reported in a
 #'   printed line, not as an R warning.
-#' @param stopIfFails Logical. If `TRUE` (default), a critical error in the
-#'   project check that runs first stops the run before any scenario is built,
-#'   and a scenario that fails to build (e.g. a missing model parameter path)
-#'   or whose simulation produced no results aborts the run with an error
-#'   naming that scenario. Set to `FALSE` to go on anyway: the check's errors
-#'   are shown as a warning, and a scenario that fails is skipped with a
-#'   warning, its `results` and `outputValues` left `NULL`, while the other
-#'   scenarios are still built, run, and returned.
+#' @param stopIfFails Logical. If `TRUE` (default), the run stops before any
+#'   scenario is built when a requested scenario, or a definition it uses, has
+#'   a critical error, and it stops when a scenario fails to build (e.g. a
+#'   missing model parameter path) or its simulation produced no results. Set
+#'   to `FALSE` to run the other scenarios anyway: a scenario that uses a
+#'   definition with a critical error is left out without being built, and a
+#'   scenario that fails is skipped. Both are named in a warning, and their
+#'   `results` and `outputValues` are `NULL`.
 #'
 #' @returns A named list keyed by scenario name. Each entry is a list
 #'   with `simulation` (the initialized [ospsuite::Simulation]),
@@ -873,15 +880,18 @@ print.Scenario <- function(x, ...) {
 #'   Select the ones that ran with
 #'   `Filter(\(x) !is.null(x$results), results)` before reaching into them.
 #'
-#' @details Before any scenario is built, `runScenarios()` checks the parts of
-#'   the project that scenarios use (scenarios, individuals, populations,
-#'   applications, parameter sets, initial conditions, output paths, and the
-#'   references between them). The check covers every definition of these
-#'   kinds, not only the scenarios you ask for. With `stopIfFails = TRUE`
+#' @details Before any scenario is built, `runScenarios()` checks the
+#'   requested scenarios and the definitions they use: their individual,
+#'   population and application, the parameter sets of the scenario, its
+#'   individual and its application, its initial conditions and its output
+#'   paths. A problem in a definition no requested scenario uses does not stop
+#'   the run; a message says how many there are. With `stopIfFails = TRUE`
 #'   (default), a critical error stops the run and lists every problem found.
-#'   With `stopIfFails = FALSE`, the problems are shown as a warning and the
-#'   run goes on. Run [validateProject()] to see every problem in the project,
-#'   warnings included.
+#'   With `stopIfFails = FALSE`, a warning lists the problems and the
+#'   scenarios left out because of them, and the other scenarios run. A
+#'   scenario with a problem is never run, because its results would not match
+#'   its definition. Run [validateProject()] to see every problem in the
+#'   project, warnings included.
 #'
 #'   If a scenario fails, either at build time or because its
 #'   simulation produced no results, `runScenarios()` aborts by default
@@ -951,11 +961,21 @@ runScenarios <- function(
 #'   sets, of its initial conditions, and of `customParams`. Set to `FALSE` to
 #'   skip such paths and apply the others. Each skipped path is reported in a
 #'   printed line, not as an R warning.
+#' @param stopIfFails Logical. If `TRUE` (default), the build stops when a
+#'   requested scenario, or a definition it uses, has a critical error, or
+#'   when a scenario fails to build. Set to `FALSE` to build the other
+#'   scenarios anyway: a scenario with a problem is named in a warning and
+#'   its entry is `NULL`.
+#'
+#' @details Before any scenario is built, `buildSimulations()` checks the
+#'   requested scenarios and the definitions they use, as [runScenarios()]
+#'   does.
 #'
 #' @returns A named list keyed by scenario name. Each entry is a list
 #'   with `simulation` (the initialized, not-yet-run
 #'   [ospsuite::Simulation]) and `population` (an [ospsuite::Population]
-#'   for population scenarios, or `NULL` for individual scenarios). Pass
+#'   for population scenarios, or `NULL` for individual scenarios), or `NULL`
+#'   for a scenario left out under `stopIfFails = FALSE`. Pass
 #'   the result to [ospsuite::runSimulations()], or inspect and edit the
 #'   `Simulation` first. This is not the shape [saveScenarioResults()]
 #'   expects; use [runScenarios()] for that.
@@ -969,7 +989,8 @@ buildSimulations <- function(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  stopIfFails = TRUE
 ) {
   if (!inherits(project, "Project")) {
     cli::cli_abort(
@@ -983,7 +1004,8 @@ buildSimulations <- function(
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
-    stopIfParameterNotFound = stopIfParameterNotFound
+    stopIfParameterNotFound = stopIfParameterNotFound,
+    stopIfFails = stopIfFails
   )
 }
 

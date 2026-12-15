@@ -30,15 +30,26 @@
       x solverSettings has unknown setting 'reltol'; the settings are absTol, checkForNegativeValues, h0, hMax, hMin, mxStep, relTol, useJacobian
       x solverSettings$mxStep must be a single whole number between 1 and 2147483647
 
-# runScenarios stops on another scenario's undefined individual
+# runScenarios stops on a requested scenario's undefined individual
 
     Code
-      runScenarios(project, scenarios = "testscenario")
+      runScenarios(project, scenarios = "populationscenario")
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot runScenarios: project has 1 critical validation error.
       x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
       i Run `validateProject(project)` for a full report.
+
+# buildSimulations(stopIfFails = FALSE) leaves out a scenario with an undefined individual
+
+    Code
+      built <- buildSimulations(project, scenarios = c("testscenario",
+        "populationscenario"), stopIfFails = FALSE)
+    Condition
+      Warning:
+      ! `buildSimulations()` leaves out 1 scenario that uses a definition with a critical error: "populationscenario".
+      x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
+      i The other scenarios are built. Fix the definitions above, or set `stopIfFails = TRUE` to stop on these errors instead.
 
 # a parameter-set and an initial-condition path the model lacks are named
 
@@ -82,6 +93,7 @@
     Condition
       Error in `buildSimulations()`:
       ! Could not build scenario "testscenario".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `initializeSimulation()`:
       ! The model of simulation "testscenario" has no parameter or molecule at this path: "Organism|NoSuchContainer|NoSuchParameter".
       i Pass `stopIfParameterNotFound = FALSE` to skip it.

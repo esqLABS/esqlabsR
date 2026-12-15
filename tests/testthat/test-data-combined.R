@@ -298,6 +298,34 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
   )
 })
 
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "dc1",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = "Organism|A"
+    ))
+  )
+  # `dc1` loses its scenario as a hand edit could; `dc_empty` has no curve
+  # and builds as an empty DataCombined.
+  dc <- .getSection(project, "dataCombined")
+  dc$dc1$simulated[[1]]$scenario <- NULL
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
 test_that("createDataCombined errors when dataCombined is not a string", {
   project <- testProject()
   # The leading call-context in the validator message is context-dependent,

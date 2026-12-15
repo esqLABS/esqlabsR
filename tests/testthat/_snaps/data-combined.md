@@ -33,6 +33,17 @@
       x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
       i Run `validateProject(project)` for a full report.
 
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc1".
+      x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
 # createDataCombined reports a failed scenario run distinctly
 
     Code
@@ -47,8 +58,9 @@
       createDataCombined(project, dataCombined = "aciclovir_pk")
     Condition
       Error in `.abortValidationErrors()`:
-      ! Cannot createDataCombined: project has 1 critical validation error.
+      ! Cannot createDataCombined: project has 2 critical validation errors.
       x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv
       i Run `validateProject(project)` for a full report.
 
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read

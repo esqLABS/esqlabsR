@@ -174,7 +174,8 @@
           "'. Must be one of: ",
           paste(.populationSourceTypes, collapse = ", "),
           " (or omitted for a demographics spec)."
-        )
+        ),
+        definitions = .definitionsOf("populations", id)
       )
       next
     }
@@ -183,7 +184,8 @@
       pop,
       .populationEntryRequiredFields(pop$type),
       paste0("population '", id, "'"),
-      result
+      result,
+      definitions = .definitionsOf("populations", id)
     )
 
     if (!is.null(pop$proportionOfFemales)) {

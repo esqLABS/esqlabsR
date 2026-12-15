@@ -229,7 +229,8 @@ print.DataCombined <- function(x, ...) {
       for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("Plot '", plotId, "' is missing required field '", field, "'")
+          paste0("Plot '", plotId, "' is missing required field '", field, "'"),
+          definitions = .definitionsOf("plots", plotId)
         )
       }
     }
@@ -239,11 +240,15 @@ print.DataCombined <- function(x, ...) {
       function(p) p$id %||% NA_character_,
       character(1)
     )
-    result <- .checkNoDuplicates(plotIds, "id", result)
+    result <- .checkNoDuplicates(plotIds, "id", result, section = "plots")
 
     plotTypes <- unlist(lapply(plotConfig, function(p) p$plotType))
     invalidTypes <- setdiff(plotTypes, .validPlotTypes)
     if (length(invalidTypes) > 0) {
+      typeOwners <- names(Filter(
+        function(p) any(p$plotType %in% invalidTypes),
+        plotConfig
+      ))
       result$addCriticalError(
         "Invalid Reference",
         paste0(
@@ -251,7 +256,8 @@ print.DataCombined <- function(x, ...) {
           paste(unique(invalidTypes), collapse = ", "),
           ". Must be one of: ",
           paste(.validPlotTypes, collapse = ", ")
-        )
+        ),
+        definitions = .definitionsOf("plots", typeOwners)
       )
     }
 
@@ -270,21 +276,30 @@ print.DataCombined <- function(x, ...) {
       dataCombinedKeys
     )
     if (length(invalidDataCombinedRefs) > 0) {
+      dataCombinedOwners <- names(Filter(
+        function(p) any(unlist(p$dataCombined) %in% invalidDataCombinedRefs),
+        plotConfig
+      ))
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "plotConfiguration references unknown dataCombined: ",
           paste(invalidDataCombinedRefs, collapse = ", "),
           .suggestSuffixMulti(invalidDataCombinedRefs, dataCombinedKeys)
-        )
+        ),
+        definitions = .definitionsOf("plots", dataCombinedOwners)
       )
     }
 
     # Unknown fields and invalid values stop the build, so they are critical
     # here too.
-    for (entry in plotConfig) {
-      for (message in .plotEntryFieldErrors(entry)) {
-        result$addCriticalError("Invalid Field", message)
+    for (plotId in names(plotConfig)) {
+      for (message in .plotEntryFieldErrors(plotConfig[[plotId]])) {
+        result$addCriticalError(
+          "Invalid Field",
+          message,
+          definitions = .definitionsOf("plots", plotId)
+        )
       }
     }
 
@@ -315,7 +330,8 @@ print.DataCombined <- function(x, ...) {
           gridId,
           "' names no plots: set its 'plots' field to the ids of the plots it ",
           "shows"
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
 
@@ -332,13 +348,20 @@ print.DataCombined <- function(x, ...) {
     allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
+      gridOwners <- character()
+      for (gridId in names(plotGrids)[!withoutPlots]) {
+        if (any(.plotIdsOfGrids(plotGrids[gridId]) %in% invalidGridRefs)) {
+          gridOwners <- c(gridOwners, gridId)
+        }
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "plotGrids references unknown plots: ",
           paste(invalidGridRefs, collapse = ", "),
           .suggestSuffixMulti(invalidGridRefs, knownPlotIds)
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridOwners)
       )
     }
   }

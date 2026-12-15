@@ -1188,17 +1188,59 @@ test_that("ensureValid() aborts with a formatted summary on critical errors", {
   )
 })
 
-test_that("ensureValid(stopOnError = FALSE) warns with the summary and goes on", {
-  sc <- Scenario(id = "s1")
-  sc$modelFile <- ""
-  project <- .fakeProject(scenarios = list(s1 = sc))
+test_that("ensureValid() counts only the errors of the definitions in use", {
+  # `s1` has no model file; a call that uses only `s2` is told how many such
+  # problems it leaves aside, and goes on.
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  intact <- Scenario(id = "s2")
+  intact$modelFile <- "Aciclovir.pkml"
+  project <- .fakeProject(scenarios = list(s1 = broken, s2 = intact))
   expect_snapshot(
-    project$ensureValid(
-      sections = c("scenarios"),
+    problems <- project$ensureValid(
+      sections = "scenarios",
       opName = "runScenarios",
-      stopOnError = FALSE,
-      argName = "stopIfFails"
+      used = list(scenarios = "s2")
     )
+  )
+  expect_null(problems)
+})
+
+test_that("ensureValid(stopOnError = FALSE) returns the broken definitions in use", {
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  project <- .fakeProject(scenarios = list(s1 = broken))
+  problems <- project$ensureValid(
+    sections = "scenarios",
+    opName = "runScenarios",
+    used = list(scenarios = "s1"),
+    stopOnError = FALSE
+  )
+  expect_equal(
+    problems,
+    list(
+      broken = list(scenarios = "s1"),
+      lines = "[scenarios] Scenario 's1' has no modelFile",
+      otherCount = 0L
+    )
+  )
+})
+
+test_that("a critical error names every definition it belongs to", {
+  # One error lists two dangling references; each DataCombined that holds one
+  # owns it, and the one that holds none does not.
+  project <- .fakeProject(
+    scenarios = list(iv = Scenario(id = "iv")),
+    dataCombined = list(
+      dc_iv = list(simulated = list(list(label = "IV", scenario = "iv"))),
+      dc_po = list(simulated = list(list(label = "PO", scenario = "po"))),
+      dc_sc = list(simulated = list(list(label = "SC", scenario = "sc")))
+    )
+  )
+  result <- .validateCrossReferences(project, "dataCombined")
+  expect_equal(
+    result$critical_errors[[1]]$definitions,
+    list(dataCombined = c("dc_po", "dc_sc"))
   )
 })
 
@@ -1210,6 +1252,7 @@ test_that("the run gate validates the initial conditions a scenario build applie
   # a copy of it.
   sc <- Scenario(id = "s1")
   sc$modelFile <- "m.pkml"
+  sc$initialConditions <- "presysset"
   project <- .fakeProject(
     scenarios = list(s1 = sc),
     initialConditions = list(
