@@ -764,3 +764,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-15 11:09: Regenerated the help pages for the request-scoped check. (#1451)
 - 2026-12-15 10:32: Merged v6, which removes the validate argument of the run functions, into the seed branch. (#1330)
 - 2026-12-15 13:58: Merged v6, and the seed errors of individuals and populations name the definition they belong to. (#1451)
+- 2026-12-15 14:09: Count the output paths and observed-data sources a DataCombined names as part of it, and describe the per-request check in the simulation vignette. (#1451)

@@ -101,6 +101,7 @@ createPlots <- function(
       "dataCombined",
       "scenarios",
       "observedDataSources",
+      "outputPaths",
       "crossReferences"
     ),
     opName = "createPlots",

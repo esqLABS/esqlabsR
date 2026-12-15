@@ -326,6 +326,33 @@ test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined 
   expect_named(result, "dc_empty")
 })
 
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken", {
+  project <- .fakeProject(
+    scenarios = list(testscenario = list(modelFile = "Aciclovir.pkml")),
+    outputPaths = list(plasma = "Organism|A")
+  )
+  addDataCombined(
+    project,
+    id = "dc_plasma",
+    simulated = list(list(scenario = "testscenario", path = "plasma"))
+  )
+  # A hand edit empties the `plasma` output path that `dc_plasma` names;
+  # `dc_empty` has no curve and builds as an empty DataCombined.
+  .setSection(project, "outputPaths", list(plasma = ""))
+  dc <- .getSection(project, "dataCombined")
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
 test_that("createDataCombined errors when dataCombined is not a string", {
   project <- testProject()
   # The leading call-context in the validator message is context-dependent,

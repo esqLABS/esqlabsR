@@ -44,6 +44,17 @@
       x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
       i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
 
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc_plasma".
+      x [outputPaths] Empty output path values for IDs: plasma
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
 # createDataCombined reports a failed scenario run distinctly
 
     Code

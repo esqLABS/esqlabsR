@@ -124,7 +124,12 @@ createDataCombined <- function(
     })
     names(uses) <- dataCombined
     problems <- project$ensureValid(
-      sections = c("dataCombined", "crossReferences"),
+      sections = c(
+        "dataCombined",
+        "observedDataSources",
+        "outputPaths",
+        "crossReferences"
+      ),
       opName = "createDataCombined",
       used = .mergeDefinitions(uses),
       stopOnError = stopIfNotFound

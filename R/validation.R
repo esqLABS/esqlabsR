@@ -608,8 +608,8 @@ validationSummary <- function(validationResults) {
   if (length(match) == 0L) NULL else match[[1]]
 }
 
-# What a DataCombined uses: itself, and every observed-data source when it has
-# an observed curve. Which source holds a data set is only known once the data
+# What a DataCombined uses: itself, the output paths its simulated curves name
+# by id, and every observed-data source when it has an observed curve. Which source holds a data set is only known once the data
 # is read, so a broken source counts as used by every DataCombined that shows
 # observed data. The scenarios it names are not included: its simulated curves
 # come from the results handed to `createDataCombined()`, not from the
@@ -623,9 +623,18 @@ validationSummary <- function(validationResults) {
   sources <- if (length(dc$observed) > 0L) {
     names(project$definitions$observedDataSources %||% list())
   }
+  outputPathDefs <- project$definitions$outputPaths %||% list()
+  outputPathIds <- character(0)
+  for (entry in dc$simulated %||% list()) {
+    outputPathIds <- c(
+      outputPathIds,
+      .matchOutputPathIds(entry$path, outputPathDefs)
+    )
+  }
   .mergeDefinitions(list(list(
     dataCombined = dataCombinedId,
-    observedDataSources = sources
+    observedDataSources = sources,
+    outputPaths = unique(outputPathIds)
   )))
 }
 
