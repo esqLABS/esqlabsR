@@ -1192,6 +1192,8 @@ runPI <- function(
     sections = c(
       "parameterIdentification",
       "scenarios",
+      "individuals",
+      "populations",
       "outputPaths",
       "observedDataSources",
       "crossReferences"

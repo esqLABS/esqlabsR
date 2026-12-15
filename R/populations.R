@@ -20,7 +20,8 @@
     "ageMin",
     "ageMax",
     "BMIMin",
-    "BMIMax"
+    "BMIMax",
+    "seed"
   )
   result <- list()
   for (entry in populationsData) {
@@ -188,6 +189,21 @@
       definitions = .definitionsOf("populations", id)
     )
 
+    # A seed the parser could not read as a number is stored as `NA`; it is a
+    # mistake in the file, not an unset field.
+    if (
+      !is.null(pop$seed) && (anyNA(pop$seed) || .isInvalidSeedField(pop$seed))
+    ) {
+      result$addCriticalError(
+        "Data",
+        paste0(
+          "Field 'seed' in population '",
+          id,
+          "' must be a whole number"
+        )
+      )
+    }
+
     if (!is.null(pop$proportionOfFemales)) {
       pof <- as.numeric(pop$proportionOfFemales)
       if (!is.na(pof) && (pof < 0 || pof > 100)) {
@@ -242,7 +258,8 @@ print.Population <- function(x, ...) {
       "Proportion of Females" = x$proportionOfFemales %||% "",
       "Age Range" = .formatRange(x$ageMin, x$ageMax),
       "Weight Range" = .formatRange(x$weightMin, x$weightMax),
-      "Height Range" = .formatRange(x$heightMin, x$heightMax)
+      "Height Range" = .formatRange(x$heightMin, x$heightMax),
+      "Seed" = x$seed %||% ""
     ),
     print_empty = TRUE
   )
@@ -495,19 +512,31 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   [ospsuite::Population] object to inject (single id only).
 #' @param numberOfIndividuals Positive number, scalar (recycled) or the same
 #'   length as `id`. Omit when injecting a `Population` object.
-#' @param ... Optional named fields. Accepted: `proportionOfFemales`,
-#'   `weightMin`, `weightMax`, `heightMin`, `heightMax`, `ageMin`,
-#'   `ageMax`, `BMIMin`, `BMIMax`, `gender`, `weightUnit`, `heightUnit`,
-#'   `ageUnit`, `BMIUnit`, `population`, `diseaseState`, `proteinOntogenies`,
-#'   and `overwrite`. Numeric range fields are coerced via `as.double()`.
-#'   `proteinOntogenies` is a character vector of `"Protein:Ontogeny"` entries,
-#'   one per ontogeny (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
-#'   pairs as one comma-joined string as the Excel sheets spell it; the ontogeny
-#'   name must be a key of [ospsuite::StandardOntogeny], checked when the
-#'   scenario runs.
-#'   `overwrite` is a logical scalar (default `FALSE`): an id that already
-#'   exists aborts unless `overwrite = TRUE`, which replaces it
-#'   (last-write-wins).
+#' @param ... Optional named fields:
+#'   - `population`: the PK-Sim population to draw from, e.g.
+#'     `"European_ICRP_2002"`.
+#'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
+#'   - `ageMin`, `ageMax`, `weightMin`, `weightMax`, `heightMin`, `heightMax`,
+#'     `BMIMin`, `BMIMax`: the ranges the individuals are drawn from. A range
+#'     you leave out is not restricted.
+#'   - `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit`: the units of these
+#'     ranges. Without them, the PK-Sim default units are used.
+#'   - `gender`, `diseaseState`: stored with the definition but not used yet:
+#'     a scenario whose population sets either one stops with an error.
+#'   - `seed`: a whole number given to the random number generator that PK-Sim
+#'     uses to draw the individuals of the population. With a seed, every run
+#'     draws the same individuals; without one, each run draws a new
+#'     population, so results differ slightly from run to run. `set.seed()` has
+#'     no effect on this draw, because PK-Sim draws the population, not R.
+#'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
+#'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
+#'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
+#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
+#'     the scenario runs.
+#'   - `overwrite`: `TRUE` to replace a population with the same id. By
+#'     default (`FALSE`), adding an id that already exists is an error.
+#'
+#'   Any other field is an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population
@@ -664,7 +693,8 @@ addPopulation <- function(
   "ageMin",
   "ageMax",
   "BMIMin",
-  "BMIMax"
+  "BMIMax",
+  "seed"
 )
 
 .populationStringFields <- c(
@@ -731,6 +761,11 @@ addPopulation <- function(
     if (.isInvalidNumericField(fields[[field]])) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
+  }
+  if (
+    !.isInvalidNumericField(fields$seed) && .isInvalidSeedField(fields$seed)
+  ) {
+    errors <- c(errors, "seed must be a whole number")
   }
 
   if (length(errors) > 0L) {
@@ -816,11 +851,8 @@ removePopulation <- function(project, id) {
 #'   is the way to revise an existing population in place.
 #'
 #'   Only the arguments you pass via `...` are changed; every other field
-#'   keeps its current value (partial update). Validation matches
-#'   [addPopulation()]: the numeric range fields are coerced via
-#'   `as.double()` and `numberOfIndividuals` (if supplied) must be a
-#'   positive number. The required `species` field, if supplied, must be a
-#'   non-empty string.
+#'   keeps its current value. The values are checked as in
+#'   [addPopulation()].
 #'
 #' @inherit vectorizedAuthoring details
 #'
@@ -828,15 +860,10 @@ removePopulation <- function(project, id) {
 #' @param id Character vector. Ids of the populations to modify. Each is
 #'   canonicalized the same way [addPopulation()] canonicalizes it, and must
 #'   already exist in `populations` definitions.
-#' @param ... Named fields to change. Accepted: `species`,
-#'   `numberOfIndividuals`, `proportionOfFemales`, `weightMin`,
-#'   `weightMax`, `heightMin`, `heightMax`, `ageMin`, `ageMax`, `BMIMin`,
-#'   `BMIMax`, `gender`, `weightUnit`, `heightUnit`, `ageUnit`, `BMIUnit`,
-#'   `population`, `diseaseState`, `proteinOntogenies`. Scalar-per-definition
-#'   fields recycle/align across `id`; `proteinOntogenies` is applied whole (or
-#'   one vector per population via a length-`id` list) and takes the same
-#'   `"Protein:Ontogeny"` entries as [addPopulation()]. Numeric fields are
-#'   coerced via `as.double()`. Unknown fields trigger an error.
+#' @param ... Named fields to change: `species`, `numberOfIndividuals`, and
+#'   the optional fields of [addPopulation()], with the same meaning. Set an
+#'   optional field to `NULL` to remove it; for `seed`, each run then draws a
+#'   new population again. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -939,6 +966,9 @@ setPopulation <- function(project, id, ...) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
+  }
+  if (.isInvalidSeedField(fields$seed)) {
+    cli::cli_abort("seed must be a whole number", call = call)
   }
 
   if ("proteinOntogenies" %in% names(fields)) {

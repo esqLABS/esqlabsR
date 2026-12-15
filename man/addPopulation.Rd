@@ -20,19 +20,33 @@ be a single value.}
 \item{numberOfIndividuals}{Positive number, scalar (recycled) or the same
 length as \code{id}. Omit when injecting a \code{Population} object.}
 
-\item{...}{Optional named fields. Accepted: \code{proportionOfFemales},
-\code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax}, \code{ageMin},
-\code{ageMax}, \code{BMIMin}, \code{BMIMax}, \code{gender}, \code{weightUnit}, \code{heightUnit},
-\code{ageUnit}, \code{BMIUnit}, \code{population}, \code{diseaseState}, \code{proteinOntogenies},
-and \code{overwrite}. Numeric range fields are coerced via \code{as.double()}.
-\code{proteinOntogenies} is a character vector of \code{"Protein:Ontogeny"} entries,
-one per ontogeny (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
-pairs as one comma-joined string as the Excel sheets spell it; the ontogeny
-name must be a key of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}, checked when the
-scenario runs.
-\code{overwrite} is a logical scalar (default \code{FALSE}): an id that already
-exists aborts unless \code{overwrite = TRUE}, which replaces it
-(last-write-wins).}
+\item{...}{Optional named fields:
+\itemize{
+\item \code{population}: the PK-Sim population to draw from, e.g.
+\code{"European_ICRP_2002"}.
+\item \code{proportionOfFemales}: the percentage of women, from 0 to 100.
+\item \code{ageMin}, \code{ageMax}, \code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax},
+\code{BMIMin}, \code{BMIMax}: the ranges the individuals are drawn from. A range
+you leave out is not restricted.
+\item \code{ageUnit}, \code{weightUnit}, \code{heightUnit}, \code{BMIUnit}: the units of these
+ranges. Without them, the PK-Sim default units are used.
+\item \code{gender}, \code{diseaseState}: stored with the definition but not used yet:
+a scenario whose population sets either one stops with an error.
+\item \code{seed}: a whole number given to the random number generator that PK-Sim
+uses to draw the individuals of the population. With a seed, every run
+draws the same individuals; without one, each run draws a new
+population, so results differ slightly from run to run. \code{set.seed()} has
+no effect on this draw, because PK-Sim draws the population, not R.
+\item \code{proteinOntogenies}: the ontogenies to apply, one \code{"Protein:Ontogeny"}
+entry each (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
+pairs as one comma-separated string, as in the Excel sheets. The ontogeny
+name must be one of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}; this is checked when
+the scenario runs.
+\item \code{overwrite}: \code{TRUE} to replace a population with the same id. By
+default (\code{FALSE}), adding an id that already exists is an error.
+}
+
+Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
