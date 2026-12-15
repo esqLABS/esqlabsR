@@ -758,11 +758,11 @@
 
 # Shared entry guard for `.runScenariosFromProject` / `.buildSimulationsFromProject`:
 # validate `project`, `customParams` and the two settings arguments, resolve
-# them through `.resolveRunOptions()`, and, when `validate`, run the section
-# validators the scenario build depends on. Returns `.resolveRunOptions()`'s
-# `list(runOptions, solverDefaults, solverOverrides)` plus `customParams`, with
-# its `values` and `units` recycled to the length of its `paths`. `opName` names
-# the calling entrypoint in any validation abort.
+# them through `.resolveRunOptions()`, and run the section validators the
+# scenario build depends on. Returns `.resolveRunOptions()`'s `list(runOptions,
+# solverDefaults, solverOverrides)` plus `customParams`, with its `values` and
+# `units` recycled to the length of its `paths`. `opName` names the calling
+# entrypoint in any validation abort.
 # @keywords internal
 # @noRd
 .scenarioBuildPreflight <- function(
@@ -770,7 +770,6 @@
   customParams,
   simulationRunOptions,
   solverSettings = NULL,
-  validate,
   opName,
   .call = rlang::caller_env()
 ) {
@@ -802,21 +801,19 @@
     simulationRunOptions,
     solverSettings
   )
-  if (isTRUE(validate)) {
-    project$ensureValid(
-      sections = c(
-        "outputPaths",
-        "scenarios",
-        "individuals",
-        "populations",
-        "applications",
-        "parameterSets",
-        "initialConditions",
-        "crossReferences"
-      ),
-      opName = opName
-    )
-  }
+  project$ensureValid(
+    sections = c(
+      "outputPaths",
+      "scenarios",
+      "individuals",
+      "populations",
+      "applications",
+      "parameterSets",
+      "initialConditions",
+      "crossReferences"
+    ),
+    opName = opName
+  )
   resolved$customParams <- customParams
   resolved
 }
@@ -1026,7 +1023,6 @@
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE,
   stopIfFails = TRUE,
   .call = rlang::caller_env()
@@ -1037,7 +1033,6 @@
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
-    validate = validate,
     opName = "runScenarios",
     .call = .call
   )
@@ -1130,7 +1125,6 @@
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE,
   .call = rlang::caller_env()
 ) {
@@ -1140,7 +1134,6 @@
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
-    validate = validate,
     opName = "buildSimulations",
     .call = .call
   )

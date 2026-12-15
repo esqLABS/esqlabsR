@@ -19,9 +19,6 @@
 #'   referenced simulated path or observed dataSet cannot be resolved. If
 #'   `FALSE`, a warning is shown and the entry is skipped. An id in `plotGrids` or
 #'   `plots` that is not defined in the project always stops with an error.
-#' @param validate If `TRUE` (default), the `dataCombined` section is validated
-#'   before any DataCombined is built, so a definition missing a required field
-#'   aborts with a clear message instead of failing mid-build.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
@@ -34,8 +31,7 @@ createDataCombined <- function(
   plotGrids = NULL,
   plots = NULL,
   scenarioResults = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
   ospsuite.utils::validateIsString(dataCombined, nullAllowed = TRUE)
@@ -78,12 +74,10 @@ createDataCombined <- function(
   # Pre-flight the dataCombined shape so a hand-edited definition file with a
   # missing required field (`label` / `scenario` / `path` / `dataSet`) aborts
   # with a clean message here, rather than crashing mid-build on a NULL field.
-  if (isTRUE(validate)) {
-    project$ensureValid(
-      sections = "dataCombined",
-      opName = "createDataCombined"
-    )
-  }
+  project$ensureValid(
+    sections = "dataCombined",
+    opName = "createDataCombined"
+  )
 
   allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
     list()
@@ -207,17 +201,6 @@ createDataCombined <- function(
     }
   )
   observedEntriesRaw <- spec$observed %||% list()
-
-  duplicated <- .duplicateDataCombinedLabels(
-    simulatedEntries,
-    observedEntriesRaw
-  )
-  if (length(duplicated) > 0L) {
-    cli::cli_abort(
-      messages$duplicateDataCombinedLabels(name, duplicated),
-      call = call
-    )
-  }
 
   for (entry in simulatedEntries) {
     scenarioName <- entry$scenario

@@ -23,6 +23,16 @@
       x Plot "p_standalone" draws from DataCombined "aciclovir_iv_standalone", which is not defined in the project.
       i Correct the plot's dataCombined, or add the DataCombined with `addDataCombined()`.
 
+# createDataCombined aborts cleanly on a dataCombined missing a required field
+
+    Code
+      createDataCombined(project, dataCombined = "dc1")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
+      i Run `validateProject(project)` for a full report.
+
 # createDataCombined reports a failed scenario run distinctly
 
     Code
@@ -30,6 +40,16 @@
     Condition
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
+
+# createDataCombined aborts on a repeated label in a hand-written definition
+
+    Code
+      createDataCombined(project, dataCombined = "aciclovir_pk")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      i Run `validateProject(project)` for a full report.
 
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read
 

@@ -1177,21 +1177,6 @@ messages$nrOfColorsShouldBePositive <- function(nrOfColors) {
   )
 }
 
-messages$plotIDsMustBeUnique <- function(duplicated_plotIDs = "") {
-  ospsuite.utils::cliFormat(
-    "Plot ids must be unique, but the following ids are used more than once: {.val {cli::cli_vec(duplicated_plotIDs, list('vec-trunc' = Inf))}}"
-  )
-}
-
-messages$plotGridsNamesMustBeUnique <- function(
-  duplicated_plotGridsNames = ""
-) {
-  ospsuite.utils::cliFormat(
-    "Plot grid ids must be unique, but the following ids are used more than once:
-    {.val {cli::cli_vec(duplicated_plotGridsNames, list('vec-trunc' = Inf))}}"
-  )
-}
-
 messages$unknownPlotConfigurationNames <- function(names) {
   ospsuite.utils::cliFormat(paste(
     "{.arg defaultPlotConfiguration} has unknown name{?s} {.field {names}}.",
@@ -1587,43 +1572,8 @@ messages$tickLabelsWithoutTicks <- function(
   ))
 }
 
-messages$invalidPlotID <- function(plotIDs) {
-  ospsuite.utils::cliFormat(
-    "The plots with ids {.val {cli::cli_vec(plotIDs, list('vec-trunc' = Inf))}} are used in the sheet
-    {.field plotGrids} but are not defined in the sheet {.var plotConfiguration}."
-  )
-}
-
-messages$missingPlotIDs <- function() {
-  ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val plots} of sheet {.field plotGrids}. Fill in values to proceed."
-  )
-}
-
-messages$missingPlotGridId <- function() {
-  ospsuite.utils::cliFormat("Every plot grid must declare an {.field id}.")
-}
-
-messages$missingPlotId <- function() {
-  ospsuite.utils::cliFormat("Every plot must declare an {.field id}.")
-}
-
-messages$missingPlotType <- function(plotIds) {
-  ospsuite.utils::cliFormat(
-    "Every plot must set its {.field plotType}. Plots without one:
-    {.val {cli::cli_vec(plotIds, list('vec-trunc' = Inf))}}"
-  )
-}
-
-messages$missingDataCombinedName <- function(plotIds) {
-  ospsuite.utils::cliFormat(
-    "Every plot must name the DataCombined it draws from in its {.field dataCombined} field. Plots without one:
-    {.val {cli::cli_vec(plotIds, list('vec-trunc' = Inf))}}"
-  )
-}
-
 messages$invalidDataCombinedName <- function(dataCombinedNames) {
-  ospsuite.utils::cliFormat(
+  cliBullets(
     "The requested plots draw from DataCombined {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}, but {?it is/they are} not in {.arg dataCombinedList}. Include every DataCombined these plots use, or leave {.arg dataCombinedList} as {.code NULL} to build them from the project."
   )
 }
