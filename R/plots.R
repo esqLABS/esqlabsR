@@ -1720,6 +1720,7 @@ addDataCombined <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
   n <- length(id)
