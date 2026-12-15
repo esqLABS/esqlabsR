@@ -110,7 +110,7 @@ addDataCombined(
 
 ## Loading observed data
 
-By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name (to load only some sources, see [Load only some sources](#load-only-some-sources) below). `createDataCombined()` (and therefore `createPlots()`) calls it internally to evaluate the observed side of a figure, so you rarely call it yourself.
+By default, `loadObservedData()` resolves every declared source into a named list of `DataSet` objects, keyed by DataSet name . `createDataCombined()` (and therefore `createPlots()`) and `runPI()` load the observed data of a figure or a parameter identification task themselves, so you rarely call it yourself.
 
 ```{r}
 observed <- loadObservedData(project)
@@ -138,6 +138,32 @@ addObservedDataSource(
 ```
 
 The importer configuration is an OSPS data-importer XML that describes how the columns map to time, value, and metadata; the `sheets` field lists which sheets to import. With `sheets` left out or empty, every sheet of the workbook is imported. Sheets listed in the importer configuration file are not used: the `sheets` field alone decides. When every sheet is imported, each one has to fit the importer configuration: a sheet that does not, such as a sheet of notes or one with differently named columns, makes loading the observed data fail, so list the sheets to import in `sheets` instead. The file paths are relative to the project's data folder (`project$paths$dataFolder`).
+
+### Set the error type of each data set
+
+The `Error` column holds the variability of each measurement. By default, these values are read as an arithmetic standard deviation. When some studies report a geometric standard deviation instead, set the error type per data set in the `Error type` column of the workbook:
+
+| `Error type` cell | Error type of the data set |
+| --- | --- |
+| `ASD` | Arithmetic standard deviation, in the unit the importer configuration gives the `Error` column (the `Measurement unit` column in the example project). |
+| `GSD` | Geometric standard deviation, a factor without a unit, such as `1.4`. |
+| empty | The error type of the importer configuration (arithmetic in the example project). |
+
+`ArithmeticStdDev` and `Arithmetic Standard Deviation` work as well as `ASD`, and `GeometricStdDev` and `Geometric Standard Deviation` as well as `GSD`.
+
+The filled `Error type` cells of one data set must all give the same error type.
+
+For a `GSD` data set, write the geometric mean in the `Measurement` column and the factor itself in the `Error` column. If a study reports a geometric coefficient of variation (CV) instead, convert it with `GSD = exp(sqrt(log(1 + CV^2)))`, the CV as a fraction: a CV of 0.35 gives a GSD of about 1.40. A geometric standard deviation is at least 1, so a smaller value counts as missing.
+
+For a `pkml` source, or a `DataSet` you add with `addObservedDataSource()`, set the error type on the `DataSet` itself before saving or adding it, for example `dataSet$yErrorType <- ospsuite::DataErrorType$GeometricStdDev`. The error values are then used as given, so make sure each factor is at least 1, or set it to `NA`.
+
+### Record the number of subjects
+
+For mean values, write in the `Subject count` column how many subjects they come from, a positive whole number such as `12`. The loaded data set holds it as `dataSet$subjectCount`. Leave the column empty for the data of one individual: `dataSet$subjectCount` is then `NULL`. The placeholder sheet `<Study Id 1>` of the example workbook shows a filled `Subject count`.
+
+Write the same count in every row of a data set. Rows with different counts are loaded as separate data set.
+
+The example workbook also has a `Females [%]` column for the share of female subjects. The importer configuration of the example project does not read it.
 
 ## Source type 2: PKML
 
@@ -215,6 +241,13 @@ names(observed)
 ```{r}
 getObservedDataNames(project, sources = "extra_cohort")
 ```
+
+Figures and parameter identification choose the sources for you. `createDataCombined()`, `createPlots()` and `runPI()` use only the sources that provide the data sets their DataCombined or output mappings name, so a source whose file is missing or cannot be read, or whose data set has the same name as one from another source, does not stop them as long as they use none of its data. Two things still stop them:
+
+- a data set they use is provided by two sources (therefore, it is not uniquely identifiable);
+- a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
+
+`runPI()` given its own `observedData` list loads no observed data from the project.
 
 ## Remove a source
 

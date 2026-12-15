@@ -8,46 +8,23 @@
 #' Generate plots from a Project
 #'
 #' @description
-#' **Returns plot grids, not standalone plots.** By default `createPlots()`
-#' builds every plot grid declared in `plotGrids` definitions and no standalone
-#' plots, and hands back a **named list of plot grids keyed by Plot Grid name**
-#' (the `plots` argument opts individual standalone plots into that same list).
+#' Creates plots (defined as plot grids or standalone plots in the project) and returns them as `{ggplot2}` objects.
 #'
-#' Reads `plots` definitions and `plotGrids` definitions (both keyed lists, one entry
-#' per plot / grid) to build the requested plot grids and, optionally,
-#' standalone single plots. DataCombined objects are resolved via
-#' [createDataCombined()] internally unless supplied via `dataCombinedList`.
-#'
-#' With neither `plotGrids` nor `plots`, all plot grids declared in
-#' `plotGrids` definitions are built (the default). The two arguments are
-#' independent selectors: `plotGrids` selects plot grids (keyed by their
-#' `id` in the result), `plots` selects standalone single plots (keyed by
-#' their `id`). A plot that is also part of a requested grid still gets its
-#' own standalone entry.
 #'
 #' @param project A `Project` (see [loadProject()]).
-#' @param plotGrids Names of plot grids to build. If `NULL` (default) and
-#'   `plots` is also `NULL`, all grids declared in `plotGrids` definitions are
-#'   built.
-#' @param plots Ids of standalone single plots to render directly (not laid
-#'   out in a grid), each resolved against `plots` definitions. `NULL` (default)
-#'   renders no standalone plots; standalone plots are opt-in.
+#' @param plotGrids Character vector of plot grid ids to build. If `NULL`
+#'   (default) and `plots` is also `NULL`, all grids declared in `plotGrids`
+#'   definitions of the project are built. If `NULL`, and `plots` is given, only single plots are returned.
+#' @param plots Ids of standalone single plots, defined in `project$definitions$plots`. `NULL` (default)
+#'   renders no standalone plots.
 #' @param scenarioResults Named list of Scenario Results from
 #'   [runScenarios()] (each entry has `simulation`, `results`,
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional pre-built named list of `DataCombined`
 #'   objects. If `NULL`, the function builds them via [createDataCombined()].
-#' @param stopIfNotFound If `TRUE`, errors when a referenced DataCombined or
-#'   simulated/observed entry cannot be resolved, or when a requested
+#' @param stopIfNotFound If `TRUE`, errors when a requested
 #'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
-#'   requested `plotGrids` / `plots` id that is not defined is skipped. This
-#'   differs from [createDataCombined()], which always stops on such an id
-#'   because it returns exactly the DataCombined asked for.
-#' @param validate Logical. If `TRUE` (default), runs the relevant
-#'   section validators via [validateProject()] before building the
-#'   plots and aborts with a formatted summary on critical errors. Set
-#'   to `FALSE` to skip the pre-flight check (e.g. when the caller has
-#'   already validated the project).
+#'   requested `plotGrids` / `plots` id that is not defined is skipped.
 #'
 #' @returns A named list of **plot grids** keyed by Plot Grid name: one entry
 #'   per requested plot grid (keyed by its `id`), unioned with one entry
@@ -65,22 +42,19 @@ createPlots <- function(
   plots = NULL,
   scenarioResults = NULL,
   dataCombinedList = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  if (isTRUE(validate)) {
-    project$ensureValid(
-      sections = c(
-        "plots",
-        "dataCombined",
-        "scenarios",
-        "observedDataSources",
-        "crossReferences"
-      ),
-      opName = "createPlots"
-    )
-  }
+  project$ensureValid(
+    sections = c(
+      "plots",
+      "dataCombined",
+      "scenarios",
+      "observedDataSources",
+      "crossReferences"
+    ),
+    opName = "createPlots"
+  )
   allPlotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
   allPlotGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
     list()
@@ -107,7 +81,7 @@ createPlots <- function(
 
   # Filter to only the requested grids and the plot configs they reference,
   # plus the explicitly requested standalone plots. Scoping the build to what
-  # is asked for keeps validation and DataCombined building from touching plots
+  # is asked for keeps the DataCombined check and build from touching plots
   # whose DataCombined is not built (which would abort).
   selectedGrids <- allPlotGrids[intersect(names(allPlotGrids), plotGrids)]
   selectedPlotIds <- intersect(plots, names(allPlotConfig))
@@ -138,7 +112,8 @@ createPlots <- function(
     plotConfigurations = plotConfig,
     plotGrids = selectedGrids,
     standalonePlotIds = selectedPlotIds,
-    dataCombinedList = dataCombinedList
+    dataCombinedList = dataCombinedList,
+    call = rlang::current_env()
   )
 }
 
@@ -354,114 +329,32 @@ createPlots <- function(
   return(TRUE)
 }
 
-#' Validate the plotConfiguration sheet read from Excel
-#' Validate the keyed-list plot configurations before building.
-#'
-#' Mirrors the checks the lazy `.validatePlots()` runs (and so is redundant
-#' when `createPlots(validate = TRUE)`), but guards the build path itself:
-#' every plot must declare `dataCombined` and `plotType`, `id` must be
-#' unique, and every referenced `dataCombined` must be in the built list.
-#'
-#' @param plotConfigurations Keyed list (one entry per plot).
-#' @param dataCombinedNames Ids of the DataCombined that are built and
-#'   available to reference.
-#' @keywords internal
-#' @noRd
-.assertPlotConfigurationsBuildable <- function(
+# Stop when a plot draws from a DataCombined that is not in the list the plots
+# are built from. The section check `createPlots()` runs first compares each
+# plot's `dataCombined` with the project's definitions, so this matters when the
+# caller passes its own `dataCombinedList`.
+#
+# @param plotConfigurations Keyed list (one entry per plot).
+# @param dataCombinedNames Ids of the DataCombined in the list.
+# @param call The frame the error is reported from (`createPlots()`).
+# @keywords internal
+# @noRd
+.abortOnMissingDataCombined <- function(
   plotConfigurations,
-  dataCombinedNames
+  dataCombinedNames,
+  call = rlang::caller_env()
 ) {
-  ids <- vapply(
-    plotConfigurations,
-    function(p) p$id %||% NA_character_,
-    character(1)
-  )
-  dataCombinedIds <- lapply(plotConfigurations, function(p) p$dataCombined)
-  plotTypes <- lapply(plotConfigurations, function(p) p$plotType)
-
-  # Reject any plot missing its `id` up front. The duplicate check below
-  # only catches two-or-more missing ids (`duplicated(c(NA, NA))` flags the
-  # second); a single id-less entry would otherwise slip through and fail
-  # opaquely at `configPlotIds <- vapply(..., function(p) p$id, ...)` in
-  # `.createPlotGridsFromEntries()`. Mirrors the `id` guard in
-  # `.assertPlotGridsBuildable()`.
-  if (any(vapply(plotConfigurations, function(p) is.null(p$id), logical(1)))) {
-    msg <- messages$missingPlotId()
-    cli::cli_abort("{msg}")
-  }
-  if (any(vapply(dataCombinedIds, is.null, logical(1)))) {
-    msg <- messages$missingDataCombinedName()
-    cli::cli_abort("{msg}")
-  }
-  duplicatedPlotIds <- ids[duplicated(ids)]
-  if (length(duplicatedPlotIds) > 0) {
-    msg <- messages$plotIDsMustBeUnique(duplicatedPlotIds)
-    cli::cli_abort("{msg}")
-  }
-  if (any(vapply(plotTypes, is.null, logical(1)))) {
-    msg <- messages$missingPlotType()
-    cli::cli_abort("{msg}")
-  }
-  # Reject any plotType that is not one of the supported kinds. The build
-  # `switch()` has no default arm, so an unknown type would otherwise return
-  # NULL invisibly (silently dropped from a grid). Aborting here runs before
-  # the build regardless of `validate`, naming the offending plot and type.
-  invalidTypeIdx <- which(!(unlist(plotTypes) %in% .validPlotTypes))
-  if (length(invalidTypeIdx) > 0) {
-    badId <- ids[[invalidTypeIdx[[1]]]]
-    badType <- plotTypes[[invalidTypeIdx[[1]]]]
-    cli::cli_abort(c(
-      "Invalid {.field plotType} {.val {badType}} for plot {.val {badId}}.",
-      "i" = "Must be one of: {.val {(.validPlotTypes)}}."
-    ))
-  }
-  .abortOnPlotEntryFieldErrors(plotConfigurations)
   missingDataCombined <- setdiff(
-    unlist(dataCombinedIds),
+    unlist(lapply(plotConfigurations, function(p) p$dataCombined)),
     dataCombinedNames
   )
   if (length(missingDataCombined) != 0) {
-    msg <- messages$invalidDataCombinedName(missingDataCombined)
-    cli::cli_abort("{msg}")
+    cli::cli_abort(
+      messages$invalidDataCombinedName(missingDataCombined),
+      call = call
+    )
   }
   invisible(plotConfigurations)
-}
-
-#' Validate the keyed-list plot grids before building.
-#'
-#' Every grid must declare `plots`, `id` must be unique, and every
-#' referenced plot id must be defined.
-#'
-#' @param plotGrids Keyed list (one entry per grid).
-#' @param plotIDs Ids of the plots that are referenced in the plot grids.
-#' @keywords internal
-#' @noRd
-.assertPlotGridsBuildable <- function(plotGrids, plotIDs) {
-  if (any(vapply(plotGrids, function(g) is.null(g$plots), logical(1)))) {
-    msg <- messages$missingPlotIDs()
-    cli::cli_abort("{msg}")
-  }
-  if (any(vapply(plotGrids, function(g) is.null(g$id), logical(1)))) {
-    msg <- messages$missingPlotGridId()
-    cli::cli_abort("{msg}")
-  }
-  gridIds <- vapply(
-    plotGrids,
-    function(g) g$id %||% NA_character_,
-    character(1)
-  )
-  duplicatedGridIds <- gridIds[duplicated(gridIds)]
-  if (length(duplicatedGridIds) > 0) {
-    msg <- messages$plotGridsNamesMustBeUnique(duplicatedGridIds)
-    cli::cli_abort("{msg}")
-  }
-  referencedPlotIds <- .plotIdsOfGrids(plotGrids)
-  missingPlots <- setdiff(referencedPlotIds, plotIDs)
-  if (length(missingPlots) != 0) {
-    msg <- messages$invalidPlotID(missingPlots)
-    cli::cli_abort("{msg}")
-  }
-  invisible(plotGrids)
 }
 
 #' Build named list of plot-grid (and optionally standalone plot) objects from
@@ -473,32 +366,34 @@ createPlots <- function(
 #'   named list with `id`, `dataCombined`, `plotType`, plus the fields of
 #'   `.plotFields`. Callers must pass only plots whose
 #'   `dataCombined` is built in `dataCombinedList`;
-#'   `.assertPlotConfigurationsBuildable()` aborts on any `dataCombined`
-#'   missing from the list.
+#'   `.abortOnMissingDataCombined()` aborts on any `dataCombined` missing from
+#'   the list.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
 #'   with `id`, `plots` (comma-separated string), `title`.
 #' @param standalonePlotIds Character vector of plot ids to additionally
 #'   return as standalone single plots (each keyed by its `id` in the
 #'   result).
 #' @param dataCombinedList named list of DataCombined objects keyed by name.
+#' @param call The frame errors are reported from (`createPlots()`).
 #'
 #' @noRd
 .createPlotGridsFromEntries <- function(
   plotConfigurations,
   plotGrids,
   standalonePlotIds = character(),
-  dataCombinedList
+  dataCombinedList,
+  call = rlang::caller_env()
 ) {
-  .assertPlotConfigurationsBuildable(
+  .abortOnMissingDataCombined(
     plotConfigurations,
-    names(dataCombinedList)
+    names(dataCombinedList),
+    call = call
   )
   configPlotIds <- vapply(
     plotConfigurations,
     function(p) p$id,
     character(1)
   )
-  .assertPlotGridsBuildable(plotGrids, unique(configPlotIds))
 
   plotList <- lapply(plotConfigurations, function(entry) {
     .validateLogScaleAxisLimits(entry, entry$id)
