@@ -74,6 +74,16 @@
       ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
       x Entry "PeakConcentration" is a <character>, not a <function>.
 
+---
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = list(PeakConcentration = list(max)))
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x Entry "PeakConcentration" is a <list>, not a <function>.
+
 # sensitivityCalculation errors on absolute variation with zero initial value
 
     Code

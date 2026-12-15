@@ -1146,6 +1146,34 @@ test_that("createPlots(dataCombinedList = ) builds only the DataCombined the lis
   )
 })
 
+test_that("createPlots(dataCombinedList = list()) builds every DataCombined like NULL", {
+  project <- .projectWithTwoAciclovirFigures()
+  simulated <- runScenarios(project, scenarios = "testscenario")
+  .markValidated(project)
+  record <- .localRecordedPlotBuilds()
+
+  result <- createPlots(
+    project,
+    scenarioResults = simulated,
+    dataCombinedList = list()
+  )
+
+  expect_named(result, "grid_aciclovir")
+  calls <- record()$createDataCombined
+  expect_identical(
+    lapply(calls, \(call) call$plots),
+    list(c("p_laskin", "p_digitized"))
+  )
+  expect_named(calls[[1]]$result, c("dc_laskin", "dc_digitized"))
+  expect_identical(
+    record()$drawnFrom,
+    list(
+      p_laskin = calls[[1]]$result$dc_laskin,
+      p_digitized = calls[[1]]$result$dc_digitized
+    )
+  )
+})
+
 test_that("createPlots(dataCombinedList = ) with every DataCombined reads no observed data", {
   # No simulation results are given: they are needed only for a DataCombined
   # the function builds.

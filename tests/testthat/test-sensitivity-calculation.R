@@ -345,11 +345,18 @@ test_that("sensitivityCalculation restores the caller's output selections", {
 
 # Validate customOutputFunctions ------------------------------------------
 
-# The check runs before any simulation, so these calls simulate nothing.
+# The check runs before any simulation: a simulation run would stop these calls
+# with another error.
 test_that("sensitivityCalculation() aborts on customOutputFunctions that is not a named list of functions", {
   simulation <- sensFixture()$simulation
   meanConcentration <- function(y) mean(y)
   peakConcentration <- function(y) max(y)
+  local_mocked_bindings(
+    runSimulationBatches = function(...) {
+      cli::cli_abort("Simulations were run before the check.")
+    },
+    .package = "ospsuite"
+  )
 
   expect_snapshot(
     error = TRUE,
@@ -403,6 +410,16 @@ test_that("sensitivityCalculation() aborts on customOutputFunctions that is not 
         MeanConcentration = meanConcentration,
         PeakConcentration = "max"
       )
+    )
+  )
+  # A list nested in the list gets no hint to pass another function's list.
+  expect_snapshot(
+    error = TRUE,
+    sensitivityCalculation(
+      simulation,
+      outputPaths,
+      parameterPaths,
+      customOutputFunctions = list(PeakConcentration = list(max))
     )
   )
 })
