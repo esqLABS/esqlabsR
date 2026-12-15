@@ -36,8 +36,8 @@ referenced simulated path or observed dataSet cannot be resolved. If
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
-DataCombined, named by its id. An empty list when none of \code{dataCombined},
-\code{plotGrids} and \code{plots} is given.
+DataCombined, named by DataCombined id. An empty list when none of
+\code{dataCombined}, \code{plotGrids} and \code{plots} is given.
 }
 \description{
 #' Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.

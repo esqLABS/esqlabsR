@@ -19,18 +19,9 @@
 #'   renders no standalone plots.
 #' @param scenarioResults Named list of Scenario Results from
 #'   [runScenarios()] (each entry has `simulation`, `results`,
-#'   `outputValues`, `population`). Not the OSPS `SimulationResults`. Only the
-#'   DataCombined the function builds use them, not those given in
-#'   `dataCombinedList`.
+#'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional named list of `DataCombined` objects, named
-#'   by DataCombined id, as [createDataCombined()] returns them. A name is
-#'   matched like a DataCombined id written in a plot definition, so
-#'   `DC_Laskin` names the DataCombined `dc_laskin`, with a warning that names
-#'   the id it matched. A DataCombined in the list is drawn instead of the
-#'   project's DataCombined of the same id, which is then not built, so the list
-#'   may hold only the DataCombined you changed. Each id may appear only once.
-#'   The others the plots draw from are built with [createDataCombined()], as
-#'   with `NULL` (default).
+#'   by DataCombined id, as [createDataCombined()] returns them. `DataCombined` provided in this list are used instead of the project's definitions. Remaining `DataCombined` are built from the project definitions.
 #' @param stopIfNotFound If `TRUE`, errors when a requested
 #'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
 #'   requested `plotGrids` / `plots` id that is not defined is skipped.

@@ -27,8 +27,8 @@ renders no standalone plots.}
 \code{\link[=runScenarios]{runScenarios()}} (each entry has \code{simulation}, \code{results},
 \code{outputValues}, \code{population}). Not the OSPS \code{SimulationResults}.}
 
-\item{dataCombinedList}{Optional pre-built named list of \code{DataCombined}
-objects. If \code{NULL}, the function builds them via \code{\link[=createDataCombined]{createDataCombined()}}.}
+\item{dataCombinedList}{Optional named list of \code{DataCombined} objects, named
+by DataCombined id, as \code{\link[=createDataCombined]{createDataCombined()}} returns them. \code{DataCombined} provided in this list are used instead of the project's definitions. Remaining \code{DataCombined} are built from the project definitions.}
 
 \item{stopIfNotFound}{If \code{TRUE}, errors when a requested
 \code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, a

@@ -29,7 +29,7 @@
 #'   `NULL`, all available PK-parameters (including the user-defined) will be
 #'   calculated.
 #' @param customOutputFunctions A named list of functions for custom output
-#'   calculations, each name used once. User-defined functions should have
+#'   calculations. User-defined functions should have
 #'   either 'x', 'y', or both 'x' and 'y' as parameters which correspond to
 #'   x-Dimension (time) or y-Dimension values from simulation results. The
 #'   output of the function is a single numerical value for each output and
