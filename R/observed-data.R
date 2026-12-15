@@ -728,15 +728,6 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' adding a `DataSet` under that id is then refused until you move or delete the
 #' file.
 #'
-#' With `overwrite = TRUE`, a `DataSet` replaces the source with that id
-#' whatever it reads, an Excel workbook or another PKML file. A list likewise
-#' replaces a `DataSet`. The file the replaced source read stays in the data
-#' folder, as after [removeObservedDataSource()]. DataCombined entries and
-#' parameter identification tasks that use a data set of the replaced source
-#' are not changed, and, unlike [removeObservedDataSource()], the replacement
-#' gives no warning about them. [validateProject()] reports such a parameter
-#' identification task, and [createDataCombined()] such a DataCombined.
-#'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that
 #'   type's fields (see the table above).
@@ -744,8 +735,7 @@ getObservedDataNames <- function(project, sources = NULL) {
 #'   the `id` field of a list `entry`, or else takes the id from the source (see
 #'   Description).
 #' @param overwrite Logical. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the source with that id is replaced, whatever
-#'   kind of source it is (see Details).
+#'   exists aborts. When `TRUE`, the source with that id is replaced.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' \dontrun{
