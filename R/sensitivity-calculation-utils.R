@@ -168,13 +168,8 @@
 #' @keywords internal
 #' @noRd
 .calculateCustomPK <- function(simulationResults, customOutputFunctions) {
-  # validate customOutputFunctions
-  .validateIsNamedList(customOutputFunctions, nullAllowed = TRUE)
-  ospsuite.utils::validateIsOfType(
-    customOutputFunctions,
-    "function",
-    nullAllowed = TRUE
-  )
+  # `sensitivityCalculation()` checked `customOutputFunctions` before running
+  # any simulation.
 
   # extract all output paths
   outputPaths <- simulationResults$allQuantityPaths
@@ -544,32 +539,6 @@
     ]
 
     cli::cli_inform(messages$nonStandardPKParametersNotCalculated(nsPKNames))
-  }
-}
-
-#' Validate Named List
-#'
-#' Check if the object is a named list. Allows NULL if `nullAllowed` is TRUE.
-#'
-#' @param object The object to validate.
-#' @param nullAllowed Logical. If TRUE, allows NULL. Default is FALSE.
-#' @keywords internal
-#' @noRd
-.validateIsNamedList <- function(
-  object,
-  nullAllowed = FALSE,
-  call = rlang::caller_env()
-) {
-  ospsuite.utils::validateIsOfType(object, "list", nullAllowed = nullAllowed)
-
-  if (!is.null(object)) {
-    listNames <- names(object)
-    argName <- deparse(substitute(object))
-    if (ospsuite.utils::hasEmptyStrings(listNames)) {
-      # `call` attributes the abort to the public function the user called,
-      # rather than to this internal validator.
-      cli::cli_abort(messages$notNamedList(argName), call = call)
-    }
   }
 }
 

@@ -268,13 +268,17 @@ messages$unsupportedSchemaVersion <- function(version) {
   )
 }
 
-# Raised from `.assertNamedListOf()`, for `runPI(observedData = )` and
-# `createPlots(dataCombinedList = )`. Give one of `valueClass` (the value is not
-# a list), `unnamedEntries` (positions of the entries with no name),
-# `wrongEntries` (names of the entries of another class, with their classes in
-# `wrongClasses`) and `duplicateNames` (names used by more than one entry).
-# `listSource` names the function whose list the argument takes, for the hint
-# on an entry that is itself a plain list.
+# Raised from `.assertNamedListOf()`, for `runPI(observedData = )`,
+# `createPlots(dataCombinedList = )` and
+# `sensitivityCalculation(customOutputFunctions = )`. Give one of `valueClass`
+# (the value is not a list), `unnamedEntries` (positions of the entries with no
+# name), `wrongEntries` (names of the entries of another class, with their
+# classes in `wrongClasses`) and `duplicateNames` (names used by more than one
+# entry). `listSource` names the function whose list the argument takes, for
+# the hint on an entry that is itself a plain list. `nameUse` says what a name
+# is for, in the hints on a missing or repeated name: `"project"`, an entry
+# replaces the project's entry of its name; `"results"`, the results of an
+# entry are reported under its name.
 messages$notNamedListOf <- function(
   argName,
   className,
@@ -283,8 +287,10 @@ messages$notNamedListOf <- function(
   wrongEntries = character(0),
   wrongClasses = character(0),
   duplicateNames = character(0),
-  listSource = NULL
+  listSource = NULL,
+  nameUse = c("project", "results")
 ) {
+  nameUse <- match.arg(nameUse)
   if (!is.null(valueClass)) {
     problem <- c("x" = "It is a {.cls {valueClass}}, not a list.")
   } else if (length(unnamedEntries) > 0L) {
@@ -292,15 +298,25 @@ messages$notNamedListOf <- function(
     problem <- c(
       "x" = "{cli::qty(n)}Entr{?y/ies} {unnamedEntries} {cli::qty(n)}ha{?s/ve} \\
       no name.",
-      "i" = "Name each entry by the name the project uses for it, as in \\
-      {.code list(\"<name>\" = <object>)}."
+      "i" = switch(
+        nameUse,
+        project = "Name each entry by the name the project uses for it, as in \\
+        {.code list(\"<name>\" = <object>)}.",
+        results = "Name each entry by the name its results are reported \\
+        under, as in {.code list(\"<name>\" = <{className}>)}."
+      )
     )
   } else if (length(duplicateNames) > 0L) {
     problem <- c(
       "x" = "Entry name{?s} {.val {duplicateNames}} {?is/are} used more than \\
       once.",
-      "i" = "Give each name once; an entry replaces the project's entry of \\
-      that name."
+      "i" = switch(
+        nameUse,
+        project = "Give each name once; an entry replaces the project's entry \\
+        of that name.",
+        results = "Give each name once; the results of an entry are reported \\
+        under its name."
+      )
     )
   } else {
     # One bullet per class, naming its entries. Each class and its entries are
@@ -1804,12 +1820,6 @@ messages$invalidCustomFunctionParameters <- function(providedParams) {
   ospsuite.utils::cliFormat(
     "The user-defined function must have either {.var x}, {.var y}, or both {.var x} and {.var y} as parameters.
     Provided parameters are: {.val {providedParams}}"
-  )
-}
-
-messages$notNamedList <- function(objectName, optionalMessage = "") {
-  ospsuite.utils::cliFormat(
-    "Argument {.arg {objectName}} is not a named list! {optionalMessage}"
   )
 }
 

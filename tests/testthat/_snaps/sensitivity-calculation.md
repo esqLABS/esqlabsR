@@ -18,6 +18,62 @@
       Error in `.validateCharVector()`:
       ! Object has duplicated values; only unique values are allowed.
 
+# sensitivityCalculation() aborts on customOutputFunctions that is not a named list of functions
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = meanConcentration)
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x It is a <function>, not a list.
+
+---
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = list(meanConcentration, peakConcentration))
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x Entries 1 and 2 have no name.
+      i Name each entry by the name its results are reported under, as in `list("<name>" = <function>)`.
+
+---
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = list(MeanConcentration = meanConcentration,
+          peakConcentration))
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x Entry 2 has no name.
+      i Name each entry by the name its results are reported under, as in `list("<name>" = <function>)`.
+
+---
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = list(Concentration = meanConcentration,
+          Concentration = peakConcentration))
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x Entry name "Concentration" is used more than once.
+      i Give each name once; the results of an entry are reported under its name.
+
+---
+
+    Code
+      sensitivityCalculation(simulation, outputPaths, parameterPaths,
+        customOutputFunctions = list(MeanConcentration = meanConcentration,
+          PeakConcentration = "max"))
+    Condition
+      Error in `sensitivityCalculation()`:
+      ! `customOutputFunctions` must be `NULL` or a named list of <function> objects.
+      x Entry "PeakConcentration" is a <character>, not a <function>.
+
 # sensitivityCalculation errors on absolute variation with zero initial value
 
     Code

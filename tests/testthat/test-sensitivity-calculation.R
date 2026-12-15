@@ -345,69 +345,70 @@ test_that("sensitivityCalculation restores the caller's output selections", {
 
 # Validate customOutputFunctions ------------------------------------------
 
-test_that("sensitivityCalculation fails with invalid `customOutputFunctions`", {
+# The check runs before any simulation, so these calls simulate nothing.
+test_that("sensitivityCalculation() aborts on customOutputFunctions that is not a named list of functions", {
   simulation <- sensFixture()$simulation
-  expect_error(
-    sensitivityCalculation(
-      simulation = simulation,
-      outputPaths = outputPaths,
-      parameterPaths = parameterPaths,
-      variationRange = c(0.1, 2, 20),
-      customOutputFunctions = "invalid"
-    ),
-    regexp = messages$errorWrongType(
-      "customOutputFunctions",
-      "character",
-      "list"
-    ),
-    fixed = TRUE
-  )
+  meanConcentration <- function(y) mean(y)
+  peakConcentration <- function(y) max(y)
 
-  expect_error(
+  expect_snapshot(
+    error = TRUE,
     sensitivityCalculation(
-      simulation = simulation,
-      outputPaths = outputPaths,
-      parameterPaths = parameterPaths,
-      variationRange = c(0.1, 2, 20),
-      customOutputFunctions = list("invalid" = "function")
-    ),
-    regexp = messages$errorWrongType(
-      "customOutputFunctions",
-      "list",
-      "function"
-    ),
-    fixed = TRUE
+      simulation,
+      outputPaths,
+      parameterPaths,
+      customOutputFunctions = meanConcentration
+    )
   )
-
-  expect_error(
+  expect_snapshot(
+    error = TRUE,
     sensitivityCalculation(
-      simulation = simulation,
-      outputPaths = outputPaths,
-      parameterPaths = parameterPaths,
-      variationRange = c(0.1, 2, 20),
+      simulation,
+      outputPaths,
+      parameterPaths,
+      customOutputFunctions = list(meanConcentration, peakConcentration)
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    sensitivityCalculation(
+      simulation,
+      outputPaths,
+      parameterPaths,
       customOutputFunctions = list(
-        function(x) x,
-        function(y) y
+        MeanConcentration = meanConcentration,
+        peakConcentration
       )
-    ),
-    "`customOutputFunctions` is not a named list"
+    )
   )
-
-  expect_error(
+  expect_snapshot(
+    error = TRUE,
     sensitivityCalculation(
-      simulation = simulation,
-      outputPaths = outputPaths,
-      parameterPaths = parameterPaths,
-      variationRange = c(0.1, 2, 20),
+      simulation,
+      outputPaths,
+      parameterPaths,
       customOutputFunctions = list(
-        "funA" = function(x) x,
-        function(y) y,
-        "funC" = function(x) x^2
+        Concentration = meanConcentration,
+        Concentration = peakConcentration
       )
-    ),
-    "`customOutputFunctions` is not a named list"
+    )
   )
+  expect_snapshot(
+    error = TRUE,
+    sensitivityCalculation(
+      simulation,
+      outputPaths,
+      parameterPaths,
+      customOutputFunctions = list(
+        MeanConcentration = meanConcentration,
+        PeakConcentration = "max"
+      )
+    )
+  )
+})
 
+test_that("sensitivityCalculation fails with a custom output function whose arguments are not x or y", {
+  simulation <- sensFixture()$simulation
   expect_error(
     sensitivityCalculation(
       simulation = simulation,
@@ -584,6 +585,21 @@ test_that("sensitivityCalculation returns expected results with single custom fu
     PKParameter %in% names(customFunctions)
   )
   expect_snapshot(customPKData)
+})
+
+test_that("sensitivityCalculation treats an empty customOutputFunctions list like NULL", {
+  simulation <- sensFixture()$simulation
+  withr::local_seed(123)
+
+  results <- sensitivityCalculation(
+    simulation = simulation,
+    outputPaths = outputPaths,
+    parameterPaths = parameterPaths,
+    variationRange = variationRange,
+    customOutputFunctions = list()
+  )
+
+  expect_equal(results$pkData, sensFixture()$results$pkData)
 })
 
 test_that("sensitivityCalculation returns expected results with multiple custom functions", {
