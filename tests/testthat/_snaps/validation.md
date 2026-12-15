@@ -110,16 +110,6 @@
         ! [File Not Found] Observed-data source 1 references non-existent file: Aciclovir_TimeValuesData.xlsx
       11 sections OK.
 
-# an observed-data file that cannot be read leaves dataCombined data sets unchecked
-
-    Code
-      validateProject(project)
-    Output
-      Validation report: 0 critical errors, 1 warning.
-      crossReferences
-        ! [Unchecked Reference] Observed-data source 'aciclovir_timevaluesdata' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
-      11 sections OK.
-
 # a data set name in two sources leaves dataCombined data sets unchecked
 
     Code

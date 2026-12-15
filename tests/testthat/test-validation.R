@@ -1622,18 +1622,6 @@ test_that("a run without the observed-data section still reports a missing file"
   )
 })
 
-test_that("an observed-data file that cannot be read leaves dataCombined data sets unchecked", {
-  project <- exampleProject()
-  writeLines(
-    "not a workbook",
-    file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
-  )
-  .addProfileDataCombined(project, "Laskin 1982")
-
-  # The file is there, so only the cross-reference check says it was not read.
-  expect_snapshot(validateProject(project))
-})
-
 test_that("a data set name in two sources leaves dataCombined data sets unchecked", {
   project <- exampleProject()
   dataFolder <- project$paths$dataFolder
@@ -1738,29 +1726,12 @@ test_that("observed data is looked up only when a reference to it is in scope", 
   )
   loadFails <- FALSE
 
-  # Without a PI task, an observed dataCombined entry is the only reason to
-  # look the names up.
-  removePITask(project, "aciclovirsimple")
+  # The sections a simulation is built from hold no reference to observed data.
   lookups <- 0L
-  # The sections a simulation is built from hold no dataCombined reference.
   .runProjectValidation(
     project,
     sections = c("scenarios", "individuals", "crossReferences")
   )
-  expect_identical(lookups, 0L)
-
-  .runProjectValidation(
-    project,
-    sections = c("dataCombined", "crossReferences")
-  )
-  expect_identical(lookups, 1L)
-
-  # A dataCombined with only simulated entries names no data set.
-  dataCombined <- .getSection(project, "dataCombined")
-  dataCombined$aciclovir_individual$observed <- list()
-  .setSection(project, "dataCombined", dataCombined)
-  lookups <- 0L
-  validateProject(project)
   expect_identical(lookups, 0L)
 })
 

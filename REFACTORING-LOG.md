@@ -772,3 +772,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 16:08: A validation run that leaves out the observed-data section still warns that observed data sets were not checked when a source file is missing. (#1340)
 - 2026-12-12 19:17: The validateProject() help says that it reads the observed-data files to check the data sets DataCombined entries and PI output mappings name. (#1340)
 - 2026-12-15 15:29: Merged v6 into the branch that checks the observed data sets of DataCombined entries. (#1340)
+- 2026-12-15 15:36: Removed a DataCombined data set test and two parts of the lookup test that other tests already cover. (#1340)
