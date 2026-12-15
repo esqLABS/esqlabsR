@@ -172,9 +172,9 @@ print.DataCombined <- function(x, ...) {
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
 #'   * plotGrids entries reference plot ids via a comma-separated `plots`
-#'     string; unknown ids are a critical error, mirroring the hard failure
-#'     in `createPlots()`. This check also runs when the plot list is empty
-#'     (every referenced id is then unknown).
+#'     string; a grid that names no plot (no `plots`, or only blank names) is
+#'     a critical error, and so are unknown ids. This check also runs when the
+#'     plot list is empty (every referenced id is then unknown).
 #'
 #' Both reference checks match a reference to its definition exactly, the same
 #' way `createPlots()` resolves it, and report an unresolved reference with the
@@ -226,10 +226,10 @@ print.DataCombined <- function(x, ...) {
         function(p) is.null(p[[field]]),
         plotConfig
       )
-      if (length(missingField) > 0) {
+      for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("plotConfiguration is missing required field '", field, "'")
+          paste0("Plot '", plotId, "' is missing required field '", field, "'")
         )
       }
     }
@@ -294,11 +294,31 @@ print.DataCombined <- function(x, ...) {
     result <- .warnPlotTypeIrrelevantFields(plotConfig, result)
   }
 
-  # plotGrid plot id references are a hard failure in createPlots(), so flag
-  # unknown ids as critical here too. The check runs even when the plot list
+  # A plot grid is built from the plots it names, so a grid that names none
+  # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
+  # an unknown plot are both critical. The checks run even when the plot list
   # is empty (the state after removing the last plot): every referenced id is
   # then unknown.
   if (length(plotGrids) > 0) {
+    withoutPlots <- vapply(
+      plotGrids,
+      function(g) {
+        length(g$plots) == 0L || !any(nzchar(.splitPlotIDs(g$plots)))
+      },
+      logical(1)
+    )
+    for (gridId in names(plotGrids)[withoutPlots]) {
+      result$addCriticalError(
+        "Missing Fields",
+        paste0(
+          "Plot grid '",
+          gridId,
+          "' names no plots: set its 'plots' field to the ids of the plots it ",
+          "shows"
+        )
+      )
+    }
+
     # A plot with no `id` already raised its own critical error above; drop
     # it here so it cannot be offered as a `did you mean 'NA'` suggestion.
     knownPlotIds <- vapply(
@@ -307,7 +327,9 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- .plotIdsOfGrids(plotGrids)
+    # The grids reported just above are left out, so their blank names are not
+    # also reported as unknown plots.
+    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(
@@ -513,8 +535,8 @@ print.DataCombined <- function(x, ...) {
 # `{tlf}` gave esqlabsR 5.x (the "configuration fields", also the names
 # `createEsqlabsPlotConfiguration()` may hold) plus five Plot-only fields. Each
 # field has a value rule and the plot types that apply it. This one table is
-# read by the validator, `addPlot()`, the build guard in `createPlots()`, the
-# Excel import, the plot builder, and the sensitivity name check.
+# read by the validator, `addPlot()`, the Excel import, the plot builder, and
+# the sensitivity name check.
 
 .timeProfilePlotTypes <- c("individual", "population")
 .residualPlotTypes <- c("residualsVsSimulated", "residualsVsTime")
@@ -925,8 +947,8 @@ print.DataCombined <- function(x, ...) {
 # different scales on an `observedVsSimulated` plot (it has one scale for both
 # axes), an `lloqDirection` that the plot type cannot draw or that contradicts
 # `lloqOnBothAxes`, and tick label texts without matching ticks. Shared by the
-# validator (critical errors) and the two aborting gates, `addPlot()` and
-# `.assertPlotConfigurationsBuildable()`, so they can never disagree.
+# validator (critical errors) and `addPlot()`, which aborts on them, so the two
+# can never disagree.
 #
 # @param entry One Plot definition (a named list).
 # @returns A character vector of messages, empty when the fields are valid.

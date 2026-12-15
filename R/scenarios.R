@@ -845,11 +845,6 @@ print.Scenario <- function(x, ...) {
 #'   over each scenario's own `solverSettings`. A setting you leave out keeps
 #'   whichever of those applies, or the value stored in the model file where
 #'   neither gives one. `NULL` (default) leaves every setting to those two.
-#' @param validate Logical. If `TRUE` (default), runs the relevant
-#'   section validators via [validateProject()] before simulating and
-#'   aborts with a formatted summary on critical errors. Set to
-#'   `FALSE` to skip the pre-flight check (e.g. when the caller has
-#'   already validated the project).
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the run, with an error that
 #'   names every such path. This covers the paths of the scenario's parameter
@@ -891,7 +886,6 @@ runScenarios <- function(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE,
   stopIfFails = TRUE
 ) {
@@ -902,14 +896,13 @@ runScenarios <- function(
     )
   }
   .runScenariosFromProject(
-    project,
-    scenarios,
-    customParams,
-    simulationRunOptions,
-    solverSettings,
-    validate,
-    stopIfParameterNotFound,
-    stopIfFails
+    project = project,
+    scenarioNames = scenarios,
+    customParams = customParams,
+    simulationRunOptions = simulationRunOptions,
+    solverSettings = solverSettings,
+    stopIfParameterNotFound = stopIfParameterNotFound,
+    stopIfFails = stopIfFails
   )
 }
 
@@ -939,10 +932,6 @@ runScenarios <- function(
 #'   a scenario with `steadyState` set. Takes the same form as in
 #'   [runScenarios()]. The simulations returned here are not run, so it has no
 #'   other effect.
-#' @param validate Logical. If `TRUE` (default), runs the relevant
-#'   section validators via [validateProject()] before building and
-#'   aborts with a formatted summary on critical errors. Set to
-#'   `FALSE` to skip the pre-flight check.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the build, with an error that
 #'   names every such path. This covers the paths of the scenario's parameter
@@ -967,7 +956,6 @@ buildSimulations <- function(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE
 ) {
   if (!inherits(project, "Project")) {
@@ -977,13 +965,12 @@ buildSimulations <- function(
     )
   }
   .buildSimulationsFromProject(
-    project,
-    scenarios,
-    customParams,
-    simulationRunOptions,
-    solverSettings,
-    validate,
-    stopIfParameterNotFound
+    project = project,
+    scenarioNames = scenarios,
+    customParams = customParams,
+    simulationRunOptions = simulationRunOptions,
+    solverSettings = solverSettings,
+    stopIfParameterNotFound = stopIfParameterNotFound
   )
 }
 

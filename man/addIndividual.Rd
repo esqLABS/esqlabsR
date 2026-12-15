@@ -16,20 +16,31 @@ warning names the result if it changed).}
 \item{species}{Character scalar (recycled) or the same length as \code{id},
 species name.}
 
-\item{...}{Optional named fields: \code{population}, \code{gender}, \code{weight},
-\code{height}, \code{age}, \code{proteinOntogenies}, \code{parameterSets}, and \code{overwrite}.
-\code{gender} defaults to \code{UNKNOWN} when omitted (the only valid PK-Sim gender
-for some animal species); when supplied it must be a valid \code{GenderInt}
-token. Numeric fields are coerced via \code{as.double()}. \code{parameterSets} is a
-character vector of ids referencing \code{parameterSets} definitions.
-\code{proteinOntogenies} is a character vector of \code{"Protein:Ontogeny"} entries,
-one per ontogeny (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
-pairs as one comma-joined string as the Excel sheets spell it; the ontogeny
-name must be a key of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}, checked when the
-scenario runs.
-\code{overwrite} is a logical scalar (default \code{FALSE}): an id that already
-exists aborts unless \code{overwrite = TRUE}, which replaces it
-(last-write-wins). Unknown fields trigger an error.}
+\item{...}{Optional named fields:
+\itemize{
+\item \code{population}: the PK-Sim population the individual belongs to, e.g.
+\code{"European_ICRP_2002"}.
+\item \code{gender}: one of \link[ospsuite:Gender]{ospsuite::Gender}. Without it, the gender is
+\code{"UNKNOWN"}, the only valid gender for some animal species.
+\item \code{weight}, \code{height}, \code{age}: numbers, in kg, cm and years. Without them,
+PK-Sim uses the values of its default individual for the species and
+population.
+\item \code{seed}: a whole number given to the random number generator that PK-Sim
+uses to draw some organ parameters of the individual (for example organ
+volumes). With a seed, the individual is identical on every run; without
+one, these values differ very slightly from run to run.
+\item \code{proteinOntogenies}: the ontogenies to apply, one \code{"Protein:Ontogeny"}
+entry each (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
+pairs as one comma-separated string, as in the Excel sheets. The ontogeny
+name must be one of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}; this is checked when
+the scenario runs.
+\item \code{parameterSets}: the ids of the parameter sets applied to this
+individual.
+\item \code{overwrite}: \code{TRUE} to replace an individual with the same id. By
+default (\code{FALSE}), adding an id that already exists is an error.
+}
+
+Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -37,10 +48,10 @@ The \code{project} object, invisibly.
 \description{
 Add individuals to \code{individuals} definitions, vectorizing over a vector of ids
 (see the recycling rule under Details). Scalar-per-definition fields (\code{species}
-and the \code{...} fields \code{population}, \code{gender}, \code{weight}, \code{height}, \code{age}) follow
-the recycle/align rule; \code{parameterSets} and \code{proteinOntogenies} are
-vector-valued-per-definition (applied whole to every individual, or one vector
-per individual via a length-\code{id} list).
+and the \code{...} fields \code{population}, \code{gender}, \code{weight}, \code{height}, \code{age},
+\code{seed}) follow the recycle/align rule; \code{parameterSets} and
+\code{proteinOntogenies} are vector-valued-per-definition (applied whole to every
+individual, or one vector per individual via a length-\code{id} list).
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot
