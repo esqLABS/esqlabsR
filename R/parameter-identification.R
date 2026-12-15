@@ -1433,6 +1433,7 @@ addPITask <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   errors <- character()
   if (!.isNonEmptyString(id)) {
     errors <- c(errors, "id must be a non-empty string")
@@ -1848,6 +1849,7 @@ addPIParameter <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   task <- .requirePITask(self, task)
   scenarios <- .canonicalizeIdRef(scenarios)
   unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
@@ -2025,6 +2027,7 @@ addPIOutputMapping <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   task <- .requirePITask(self, task)
   # Accept either an output-path id or the literal model path of a defined
   # output path; store the resolved id.
