@@ -69,3 +69,11 @@
       x No name on field 2.
       i Pass each field as `name = value`.
 
+# an invalid overwrite names the add*() function in the error
+
+    Code
+      addParameterSet(project, "aciclovir", overwrite = NA)
+    Condition
+      Error in `addParameterSet()`:
+      ! `overwrite` must be a single `TRUE` or `FALSE`.
+

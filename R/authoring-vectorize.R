@@ -186,13 +186,13 @@ NULL
   invisible(value)
 }
 
-# Validate and normalise the `overwrite` flag pulled out of `...` by the
-# authoring functions that take their per-definition fields through `...`
-# (addIndividual / addPopulation / addPlot / addPlotGrid). The functions that
-# take `overwrite` as a direct formal get R's own type error on a malformed
-# value; this gives the `...`-based ones the same strictness (a non-scalar or
-# non-logical `overwrite` aborts) rather than silently coercing to `FALSE`.
-# Returns the validated logical scalar; an absent flag defaults to `FALSE`.
+# Validate and normalise the `overwrite` flag of every `add*` authoring
+# function, before the value is used. Called with the formal `overwrite`, or
+# with the value pulled out of `...` by the functions that take their fields
+# through `...` (addIndividual / addPopulation / addPlot / addPlotGrid). A
+# non-scalar, missing or non-logical value aborts with one message, rather than
+# a bare R condition error or a silent coercion. Returns the validated logical
+# scalar; an absent flag (`NULL`) defaults to `FALSE`.
 #
 # @keywords internal
 # @noRd
@@ -201,10 +201,7 @@ NULL
     return(FALSE)
   }
   if (!is.logical(value) || length(value) != 1L || is.na(value)) {
-    cli::cli_abort(
-      "{.arg overwrite} must be a single {.code TRUE} or {.code FALSE}.",
-      call = call
-    )
+    cli::cli_abort(messages$invalidOverwriteFlag(), call = call)
   }
   value
 }
