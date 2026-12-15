@@ -695,6 +695,33 @@ Project <- R6::R6Class(
       private$.isModified()
     },
 
+    #' @description Package-internal loader of the observed data sets named
+    #'   `dataSetNames`, reading only the observed-data sources that can provide
+    #'   them. A source whose data is not named cannot stop the load. Used by
+    #'   [createDataCombined()] and [runPI()]; not intended for end users, who
+    #'   load observed data with [loadObservedData()].
+    #' @param dataSetNames Character vector of observed data set names. `NA`
+    #'   values are ignored.
+    #' @returns A named list of the `DataSet` objects found, in the order the
+    #'   project declares their sources. A name no source provides is left out.
+    #' @keywords internal
+    loadObservedDataSets = function(dataSetNames) {
+      private$.impl(.loadObservedDataSets_impl, dataSetNames)
+    },
+
+    #' @description Package-internal reader of the observed data set names known
+    #'   without reading a file: those of the sources read so far, and those of
+    #'   the `DataSet`s added in this session. Used for the hint of an error
+    #'   about a missing data set; not intended for end users, who list the
+    #'   names with [getObservedDataNames()].
+    #' @keywords internal
+    knownObservedDataNames = function() {
+      unique(unlist(
+        lapply(private$.observedDataNamesCache, `[[`, "names"),
+        use.names = FALSE
+      ))
+    },
+
     #' @description Print a summary of the Project. Each section is rendered by
     #'   the same per-group block method the field groups (`project$info`,
     #'   `project$paths`, `project$definitions`, `project$excel`) print, so the

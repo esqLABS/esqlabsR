@@ -30,6 +30,39 @@
       Error in `loadObservedData()`:
       ! Observed-data source 1 (type "excel") is missing required field importerConfiguration.
 
+# loadObservedData errors when a pkml source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
+
+# loadObservedData errors when an excel source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
+
+# loadObservedData errors when the importer configuration of an excel source is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/esqlabs_dataImporter_configuration.xml'.
+
+# loadObservedData rejects an observed-data file that escapes the data folder
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x file "../../../../etc/passwd" resolves outside the project folder.
+      i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
+
 # addObservedDataSource rejects an entry that is neither a DataSet nor a list with a type
 
     Code
@@ -72,7 +105,7 @@
     Code
       loadObservedData(project)
     Condition
-      Error in `.resolveDataPath()`:
+      Error in `loadObservedData()`:
       ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
 
 # addObservedDataSource rejects an under-specified config entry, naming every gap at once
@@ -205,7 +238,7 @@
       getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
         "cohort_b_export"))
     Condition
-      Error in `.resolveDataPath()`:
+      Error in `getObservedDataNames()`:
       ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # getObservedDataNames canonicalizes a source id as loadObservedData does
@@ -312,6 +345,38 @@
         * Output Paths: 2
         * Observed Data Sources: 2 (1 unsaved)
         * Parameter Identification: 1
+
+# loadObservedDataSets aborts on a named data set two sources provide
+
+    Code
+      project$loadObservedDataSets("Digitized plasma")
+    Condition
+      Error:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
+# loadObservedDataSets aborts on a data set not found while a source cannot be read
+
+    Code
+      project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma"))
+    Condition
+      Error:
+      x Observed data set "Cohort B plasma" not found.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      Caused by error:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+---
+
+    Code
+      project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma"))
+    Condition
+      Error:
+      x Observed data sets "Cohort B plasma" and "Cohort C plasma" not found.
+      ! Observed-data sources "cohort_b_export" and "cohort_c_export" could not be read, and these data sets may be in them.
+      i The error below is from "cohort_b_export".
+      Caused by error:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # addObservedDataSource rejects a duplicate declared id
 

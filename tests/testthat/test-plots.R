@@ -386,6 +386,63 @@ test_that(".validatePlots reports field problems as critical errors", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that(".validatePlots names the plots missing a required field", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(id = "pk_iv", plotType = "individual"),
+    pk_oral = list(id = "pk_oral", plotType = "individual"),
+    pk_po = list(id = "pk_po", dataCombined = "aciclovir_iv"),
+    # A hand-edited file filed under a key whose record lost its `id`.
+    pk_iv_log = list(dataCombined = "aciclovir_iv", plotType = "individual")
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, list())
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
+test_that(".validatePlots reports the plot grids that name no plots", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    )
+  )
+  # No `plots` field, an empty JSON array, a blank string and only blank names
+  # all leave the grid with no plot to show; `diagnostics` is well formed.
+  plotGrids <- list(
+    no_field = list(id = "no_field", title = "Aciclovir"),
+    empty_array = list(id = "empty_array", plots = list()),
+    blank = list(id = "blank", plots = ""),
+    only_commas = list(id = "only_commas", plots = " , "),
+    diagnostics = list(id = "diagnostics", plots = "pk_iv")
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -766,7 +823,8 @@ test_that(".validatePlots names the closest existing id for a dangling reference
 
 test_that(".validatePlots reports an empty reference, which the missing-field loop lets through", {
   # `""` is not `NULL`, so the required-field loop accepts it. It must still be
-  # reported here: `createPlots()` aborts on it, and nothing else flags it.
+  # reported here: the section check `createPlots()` runs is the only thing
+  # that stops it.
   result <- .validatePlots(
     dataCombined = list(aciclovir_pvb = list()),
     plotConfig = list(
