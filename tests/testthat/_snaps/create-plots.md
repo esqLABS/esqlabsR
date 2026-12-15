@@ -1,11 +1,3 @@
-# createPlots names a DataCombined missing from dataCombinedList
-
-    Code
-      createPlots(project, dataCombinedList = list())
-    Condition
-      Error in `createPlots()`:
-      ! The requested plots draw from DataCombined "aciclovir_individual", but it is not in `dataCombinedList`. Include every DataCombined these plots use, or leave `dataCombinedList` as `NULL` to build them from the project.
-
 # createPlots stops on a plot grid file without plots
 
     Code
@@ -33,4 +25,42 @@
     Condition
       Error in `createPlots()`:
       ! The following plots are not defined in the project: "ghost_plot"
+
+# createPlots(stopIfNotFound = FALSE) skips what it cannot resolve in a DataCombined it builds
+
+    Code
+      result <- createPlots(project, dataCombinedList = dataCombinedList,
+        stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      The DataCombined "dc_digitized" references scenario <testscenario>, but that scenario is not present in `scenarioResults`. Check the scenario name and that it was included in the `runScenarios()` call.
+
+# createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects
+
+    Code
+      createPlots(project, dataCombinedList = laskin)
+    Condition
+      Error in `createPlots()`:
+      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
+      x It is of class <DataCombined>.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      createPlots(project, dataCombinedList = list(laskin))
+    Condition
+      Error in `createPlots()`:
+      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
+      x Entry 1 has no name.
+      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
+
+---
+
+    Code
+      createPlots(project, dataCombinedList = list(dc_laskin = correctedLaskinDataSet()))
+    Condition
+      Error in `createPlots()`:
+      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
+      x Entry "dc_laskin" is not of class <DataCombined>.
 

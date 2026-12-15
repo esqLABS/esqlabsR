@@ -461,6 +461,8 @@ head(curveTable[, c(
 
 Each curve keeps its own units in this table: here the simulated curve is in minutes and µmol/l, and the observed data in hours and mg/l.
 
+If you change a DataCombined in R, for example with `$setDataTransformations()`, draw it with `createPlots()` by passing it in `dataCombinedList`, a list named by DataCombined id, such as `list(aciclovir_report = dataCombined)`. The figures use it instead of the project's DataCombined of that id, and `createPlots()` builds the other DataCombined they need from the project as usual.
+
 ### Calculate residuals without a plot
 
 `ospsuite::calculateResiduals()` pairs every observed point with the simulated value at the same time, within each group that holds both, and returns the residuals as a table. Use it when you need the residuals as numbers, for example for a goodness-of-fit summary or a table in a report, rather than as a chart. `scaling` sets how a residual is calculated:
