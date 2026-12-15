@@ -48,6 +48,18 @@
       x [scenarios] Scenario 's1' has no modelFile
       i Run `validateProject(project)` for a full report.
 
+# ensureValid(stopOnError = FALSE) warns with the summary and goes on
+
+    Code
+      project$ensureValid(sections = c("scenarios"), opName = "runScenarios",
+      stopOnError = FALSE, argName = "stopIfFails")
+    Condition
+      Warning:
+      ! `runScenarios()` goes on although the project has 1 critical validation error:
+      x [scenarios] Scenario 's1' has no modelFile
+      i What cannot be resolved is skipped with a warning where possible, so the results can be incomplete.
+      i Set `stopIfFails = TRUE` to stop on these errors instead, or run `validateProject(project)` for a full report.
+
 # the run gate validates the initial conditions a scenario build applies
 
     Code

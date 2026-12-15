@@ -30,6 +30,16 @@
       x solverSettings has unknown setting 'reltol'; the settings are absTol, checkForNegativeValues, h0, hMax, hMin, mxStep, relTol, useJacobian
       x solverSettings$mxStep must be a single whole number between 1 and 2147483647
 
+# runScenarios stops on another scenario's undefined individual
+
+    Code
+      runScenarios(project, scenarios = "testscenario")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot runScenarios: project has 1 critical validation error.
+      x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
+      i Run `validateProject(project)` for a full report.
+
 # a parameter-set and an initial-condition path the model lacks are named
 
     Code

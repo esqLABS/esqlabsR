@@ -2432,3 +2432,23 @@ messages$definitionAlreadyExists <- function(label) {
     "i" = "Pass {.code overwrite = TRUE} to replace it."
   )
 }
+
+# Warned by `.warnValidationErrors()` when a run or plot function goes on past
+# the critical errors of its pre-run check because the user set `argName`
+# (`stopIfNotFound` or `stopIfFails`) to `FALSE`. `lines` holds one
+# "[section] message" line per error.
+messages$validationErrorsIgnored <- function(opName, argName, lines) {
+  errorBullets <- stats::setNames(
+    sprintf("{lines[[%d]]}", seq_along(lines)),
+    rep("x", length(lines))
+  )
+  cliBullets(
+    "!" = "{.fn {opName}} goes on although the project has {length(lines)} \\
+    critical validation error{?s}:",
+    errorBullets,
+    "i" = "What cannot be resolved is skipped with a warning where \\
+    possible, so the results can be incomplete.",
+    "i" = "Set {.code {argName} = TRUE} to stop on these errors instead, or \\
+    run {.code validateProject(project)} for a full report."
+  )
+}

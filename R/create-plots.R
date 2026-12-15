@@ -22,9 +22,12 @@
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional pre-built named list of `DataCombined`
 #'   objects. If `NULL`, the function builds them via [createDataCombined()].
-#' @param stopIfNotFound If `TRUE`, errors when a requested
-#'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, a
-#'   requested `plotGrids` / `plots` id that is not defined is skipped.
+#' @param stopIfNotFound If `TRUE` (default), the function stops when the
+#'   project check that runs first finds a critical error, or when a requested
+#'   `plotGrids` / `plots` id is not defined in the project. If `FALSE`, the
+#'   check's errors are shown as a warning, a requested id that is not defined
+#'   is skipped, and the plots are built from what can be resolved, as
+#'   described for [createDataCombined()]. The plots can then be incomplete.
 #'
 #' @returns A named list of **plot grids** keyed by Plot Grid name: one entry
 #'   per requested plot grid (keyed by its `id`), unioned with one entry
@@ -53,7 +56,9 @@ createPlots <- function(
       "observedDataSources",
       "crossReferences"
     ),
-    opName = "createPlots"
+    opName = "createPlots",
+    stopOnError = stopIfNotFound,
+    argName = "stopIfNotFound"
   )
   allPlotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
   allPlotGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
@@ -99,12 +104,15 @@ createPlots <- function(
   # `selectedGrids` and `selectedPlotIds` hold only defined ids, so with
   # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here.
   if (is.null(dataCombinedList)) {
-    dataCombinedList <- createDataCombined(
+    # The check above already covers the `dataCombined` section, so it is not
+    # run (and reported) a second time.
+    dataCombinedList <- .createDataCombinedFromProject(
       project,
       plotGrids = if (length(selectedGrids) > 0) names(selectedGrids),
       plots = selectedPlotIds,
       scenarioResults = scenarioResults,
-      stopIfNotFound = stopIfNotFound
+      stopIfNotFound = stopIfNotFound,
+      checkProject = FALSE
     )
   }
 

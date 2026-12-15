@@ -557,6 +557,41 @@ test_that("runScenarios(stopIfFails = FALSE) skips a build-time failure and coll
   expect_null(out$second$outputValues)
 })
 
+# Point the fixture's population scenario at an individual the project does
+# not define, a misspelling a hand edit of its definition file could leave.
+.misspellPopulationScenarioIndividual <- function(project) {
+  scenarios <- .getSection(project, "scenarios")
+  scenarios$populationscenario$individual <- "indiv_1"
+  .setSection(project, "scenarios", scenarios)
+}
+
+test_that("runScenarios stops on another scenario's undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "testscenario")
+  )
+})
+
+test_that("runScenarios(stopIfFails = FALSE) runs a scenario next to one with an undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  expect_warning(
+    out <- runScenarios(
+      project,
+      scenarios = "testscenario",
+      stopIfFails = FALSE
+    ),
+    "undefined individual"
+  )
+  expect_false(is.null(out$testscenario$results))
+})
+
 test_that("runScenarios(stopIfFails = FALSE) closes by naming every scenario that produced no results", {
   # Every scenario gets an entry whatever happened to it, so the run has to say
   # which ones to leave out: the per-scenario warnings are easy to lose in a

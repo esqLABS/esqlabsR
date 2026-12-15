@@ -15,10 +15,13 @@
 #'   several are given.
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
-#' @param stopIfNotFound If `TRUE` (default), the function errors when a
-#'   referenced simulated path or observed dataSet cannot be resolved. If
-#'   `FALSE`, a warning is shown and the entry is skipped. An id in `plotGrids` or
-#'   `plots` that is not defined in the project always stops with an error.
+#' @param stopIfNotFound If `TRUE` (default), the function stops when the
+#'   check of the project's DataCombined definitions finds a critical error,
+#'   or when a referenced simulated path or observed dataSet cannot be
+#'   resolved. If `FALSE`, the check's errors are shown as a warning, and an
+#'   entry that cannot be resolved is skipped with a warning. An id in
+#'   `plotGrids` or `plots` that is not defined in the project always stops
+#'   with an error.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
@@ -37,7 +40,32 @@ createDataCombined <- function(
   ospsuite.utils::validateIsString(dataCombined, nullAllowed = TRUE)
   ospsuite.utils::validateIsString(plotGrids, nullAllowed = TRUE)
   ospsuite.utils::validateIsString(plots, nullAllowed = TRUE)
+  .createDataCombinedFromProject(
+    project,
+    dataCombined = dataCombined,
+    plotGrids = plotGrids,
+    plots = plots,
+    scenarioResults = scenarioResults,
+    stopIfNotFound = stopIfNotFound
+  )
+}
 
+# Body of `createDataCombined()`, shared with `createPlots()`. `checkProject =
+# FALSE` skips the `dataCombined` section check, for a caller that has run it
+# already. Errors are attributed to `call`.
+# @keywords internal
+# @noRd
+.createDataCombinedFromProject <- function(
+  project,
+  dataCombined = NULL,
+  plotGrids = NULL,
+  plots = NULL,
+  scenarioResults = NULL,
+  stopIfNotFound = TRUE,
+  checkProject = TRUE,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
   if (is.null(dataCombined) && is.null(plotGrids) && is.null(plots)) {
     return(list())
   }
@@ -74,10 +102,14 @@ createDataCombined <- function(
   # Pre-flight the dataCombined shape so a hand-edited definition file with a
   # missing required field (`label` / `scenario` / `path` / `dataSet`) aborts
   # with a clean message here, rather than crashing mid-build on a NULL field.
-  project$ensureValid(
-    sections = "dataCombined",
-    opName = "createDataCombined"
-  )
+  if (checkProject) {
+    project$ensureValid(
+      sections = "dataCombined",
+      opName = "createDataCombined",
+      stopOnError = stopIfNotFound,
+      argName = "stopIfNotFound"
+    )
+  }
 
   allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
     list()
@@ -100,8 +132,8 @@ createDataCombined <- function(
   )
 
   # Capture this frame before the loop so a build-time abort attributes to
-  # `createDataCombined()`, not the anonymous `lapply()` closure.
-  call <- rlang::current_env()
+  # the calling entry point, not the anonymous `lapply()` closure.
+  buildCall <- rlang::current_env()
   dataCombinedList <- lapply(names(selectedSpecs), function(name) {
     .buildDataCombined(
       name = name,
@@ -110,7 +142,7 @@ createDataCombined <- function(
       scenarioResults = scenarioResults,
       observedData = observedData,
       stopIfNotFound = stopIfNotFound,
-      call = call
+      call = buildCall
     )
   })
   names(dataCombinedList) <- names(selectedSpecs)

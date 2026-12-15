@@ -25,6 +25,16 @@
       Error in `createPlots()`:
       ! The following plot grids are not defined in the project: "DoesNotExist"
 
+# createPlots stops on a DataCombined with an undefined scenario
+
+    Code
+      createPlots(project, plotGrids = "individual_diagnostics")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_po (did you mean 'aciclovir_iv'?)
+      i Run `validateProject(project)` for a full report.
+
 # createPlots(plots) aborts on an unknown plot id when stopIfNotFound
 
     Code

@@ -179,6 +179,58 @@ test_that("createPlots builds the known grid next to an unknown one when not sto
   expect_named(result, "individual_diagnostics")
 })
 
+# A DataCombined that names a scenario the project does not define. The check
+# covers the whole `dataCombined` section, so it reports this one even when the
+# requested grid does not use it.
+.addDataCombinedWithUndefinedScenario <- function(project) {
+  dataCombined <- .getSection(project, "dataCombined")
+  dataCombined$dc_oral <- list(
+    simulated = list(list(
+      label = "Aciclovir oral",
+      scenario = "aciclovir_po",
+      path = "aciclovir_pvb"
+    ))
+  )
+  .setSection(project, "dataCombined", dataCombined)
+}
+
+test_that("createPlots stops on a DataCombined with an undefined scenario", {
+  project <- exampleProject()
+  .addDataCombinedWithUndefinedScenario(project)
+
+  expect_snapshot(
+    error = TRUE,
+    createPlots(project, plotGrids = "individual_diagnostics")
+  )
+})
+
+test_that("createPlots(stopIfNotFound = FALSE) builds a grid next to a DataCombined with an undefined scenario", {
+  project <- exampleProject()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+  .addDataCombinedWithUndefinedScenario(project)
+
+  warnings <- character()
+  result <- withCallingHandlers(
+    createPlots(
+      project,
+      plotGrids = "individual_diagnostics",
+      scenarioResults = simulated,
+      stopIfNotFound = FALSE
+    ),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_named(result, "individual_diagnostics")
+  expect_match(
+    warnings,
+    "undefined scenarios: aciclovir_po",
+    fixed = TRUE,
+    all = FALSE
+  )
+})
+
 test_that("createPlots builds every plot type end to end", {
   project <- testProject()
   path <- project$definitions$outputPaths$aciclovir_pvb

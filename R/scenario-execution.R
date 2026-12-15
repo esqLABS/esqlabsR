@@ -755,7 +755,8 @@
 # scenario build depends on. Returns `.resolveRunOptions()`'s `list(runOptions,
 # solverDefaults, solverOverrides)` plus `customParams`, with its `values` and
 # `units` recycled to the length of its `paths`. `opName` names the calling
-# entrypoint in any validation abort.
+# entrypoint in any validation abort. With `stopOnError = FALSE` the validation
+# errors are a warning naming `argName`, and the build goes on.
 # @keywords internal
 # @noRd
 .scenarioBuildPreflight <- function(
@@ -764,6 +765,8 @@
   simulationRunOptions,
   solverSettings = NULL,
   opName,
+  stopOnError = TRUE,
+  argName = NULL,
   .call = rlang::caller_env()
 ) {
   rlang::local_error_call(.call)
@@ -805,7 +808,9 @@
       "initialConditions",
       "crossReferences"
     ),
-    opName = opName
+    opName = opName,
+    stopOnError = stopOnError,
+    argName = argName
   )
   resolved$customParams <- customParams
   resolved
@@ -1027,6 +1032,8 @@
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
     opName = "runScenarios",
+    stopOnError = stopIfFails,
+    argName = "stopIfFails",
     .call = .call
   )
   simulationRunOptions <- resolved$runOptions

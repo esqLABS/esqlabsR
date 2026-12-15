@@ -435,16 +435,7 @@ validationSummary <- function(validationResults) {
 #' @keywords internal
 #' @noRd
 .abortValidationErrors <- function(results, opName) {
-  lines <- character()
-  for (section in names(results)) {
-    r <- results[[section]]
-    if (!inherits(r, "validationResult") || !r$hasCriticalErrors()) {
-      next
-    }
-    for (e in r$critical_errors) {
-      lines <- c(lines, paste0("[", section, "] ", e$message))
-    }
-  }
+  lines <- .criticalErrorLines(results)
   # Validation messages embed user-controlled ids (scenario names, paths)
   # that may contain glue metacharacters. Double the braces so cli treats
   # them literally instead of trying to evaluate `{...}` expressions.
@@ -455,6 +446,36 @@ validationSummary <- function(validationResults) {
     error{?s}.",
     bullets,
     "i" = "Run {.code validateProject(project)} for a full report."
+  ))
+}
+
+# One line per critical error in `results`, prefixed with its section, in the
+# order the sections were validated.
+# @keywords internal
+# @noRd
+.criticalErrorLines <- function(results) {
+  lines <- character()
+  for (section in names(results)) {
+    r <- results[[section]]
+    if (!inherits(r, "validationResult") || !r$hasCriticalErrors()) {
+      next
+    }
+    for (e in r$critical_errors) {
+      lines <- c(lines, paste0("[", section, "] ", e$message))
+    }
+  }
+  lines
+}
+
+# Warn about the critical errors in `results` instead of aborting, for an entry
+# point whose `argName` argument (`stopIfNotFound`, `stopIfFails`) is `FALSE`.
+# @keywords internal
+# @noRd
+.warnValidationErrors <- function(results, opName, argName) {
+  cli::cli_warn(messages$validationErrorsIgnored(
+    opName,
+    argName,
+    .criticalErrorLines(results)
   ))
 }
 

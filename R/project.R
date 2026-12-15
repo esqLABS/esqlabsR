@@ -658,9 +658,18 @@ Project <- R6::R6Class(
     #'   operation requires.
     #' @param opName Short label used in the abort message (e.g.
     #'   `"runScenarios"`).
+    #' @param stopOnError If `TRUE` (default), critical errors abort. If
+    #'   `FALSE`, they are reported as one warning and the operation goes on.
+    #' @param argName Name of the calling entry point's argument that set
+    #'   `stopOnError`, named in the warning.
     #' @keywords internal
-    ensureValid = function(sections, opName) {
-      private$.ensureValid(sections, opName)
+    ensureValid = function(
+      sections,
+      opName,
+      stopOnError = TRUE,
+      argName = NULL
+    ) {
+      private$.ensureValid(sections, opName, stopOnError, argName)
     },
 
     #' @description Package-internal reader for the raw `filePaths` block: a
@@ -1325,14 +1334,20 @@ Project <- R6::R6Class(
 
     # Pre-op validation gate. Runs targeted validation for the sections an
     # operation depends on and aborts with a formatted multi-error message if
-    # any critical errors are found, short-circuiting when the project has been
+    # any critical errors are found (or warns with it when `stopOnError` is
+    # `FALSE`, so the operation can go on), short-circuiting when the project has been
     # fully validated since its last mutation (`.isValidated()`). Does not flip
     # the cache flag itself, because it only runs a subset of validators; only a
     # full `validateProject()` marks the project validated. Lives on the class
     # (not as a free function) so it can read the private validation-cache flag
     # without a public binding; the run/plot/PI entry points reach it through
     # the `ensureValid()` public forwarder.
-    .ensureValid = function(sections, opName) {
+    .ensureValid = function(
+      sections,
+      opName,
+      stopOnError = TRUE,
+      argName = NULL
+    ) {
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
@@ -1341,9 +1356,13 @@ Project <- R6::R6Class(
         sections = sections,
         pendingIds = private$.getPendingObservedDataIds()
       )
-      if (isAnyCriticalErrors(results)) {
+      if (!isAnyCriticalErrors(results)) {
+        return(invisible(NULL))
+      }
+      if (isTRUE(stopOnError)) {
         .abortValidationErrors(results, opName)
       }
+      .warnValidationErrors(results, opName, argName)
       invisible(NULL)
     },
 

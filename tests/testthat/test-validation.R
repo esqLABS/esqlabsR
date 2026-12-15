@@ -1188,6 +1188,20 @@ test_that("ensureValid() aborts with a formatted summary on critical errors", {
   )
 })
 
+test_that("ensureValid(stopOnError = FALSE) warns with the summary and goes on", {
+  sc <- Scenario(id = "s1")
+  sc$modelFile <- ""
+  project <- .fakeProject(scenarios = list(s1 = sc))
+  expect_snapshot(
+    project$ensureValid(
+      sections = c("scenarios"),
+      opName = "runScenarios",
+      stopOnError = FALSE,
+      argName = "stopIfFails"
+    )
+  )
+})
+
 test_that("the run gate validates the initial conditions a scenario build applies", {
   # A scenario build folds its referenced sets into the simulation
   # (`.mergeScenarioInitialConditions()`), so a set the validator grades
