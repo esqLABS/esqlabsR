@@ -131,6 +131,7 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 | `weight` | no | numeric | Taken from the PK-Sim individual for the species and demographics. |
 | `height` | no | numeric | Taken from the PK-Sim individual. |
 | `age` | no | numeric | Taken from the PK-Sim individual. |
+| `seed` | no | whole number | PK-Sim varies some organ parameters (for example organ volumes) very slightly each time the individual is created, so they differ from run to run. With a seed they are the same on every run. |
 | `proteinOntogenies` | no | character vector of `"Protein:Ontogeny"` | No ontogenies applied. The ontogeny name must be a key of `ospsuite::StandardOntogeny`, checked when the scenario runs. |
 | `parameterSets` | no | character vector of ids | No individual-specific parameter sets. Validated at add time. |
 
@@ -166,6 +167,7 @@ Fields of a demographics spec:
 | `population` | no | string | PK-Sim default. |
 | `diseaseState` | no | string | Healthy. |
 | `proteinOntogenies` | no | character vector | No ontogenies applied. |
+| `seed` | no | whole number | Each run draws a new population, so results differ from run to run. With a seed, every run draws the same individuals. `set.seed()` has no effect, because PK-Sim draws the population, not R. |
 
 A `csv` population must name its `file`; omitting it is a validation error, not a fallback.
 
