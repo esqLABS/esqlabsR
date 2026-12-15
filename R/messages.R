@@ -1177,21 +1177,6 @@ messages$nrOfColorsShouldBePositive <- function(nrOfColors) {
   )
 }
 
-messages$plotIDsMustBeUnique <- function(duplicated_plotIDs = "") {
-  ospsuite.utils::cliFormat(
-    "Plot {.field id} must be unique in plotConfiguration, but the following ids are duplicated: {.val {cli::cli_vec(duplicated_plotIDs, list('vec-trunc' = Inf))}}"
-  )
-}
-
-messages$plotGridsNamesMustBeUnique <- function(
-  duplicated_plotGridsNames = ""
-) {
-  ospsuite.utils::cliFormat(
-    "PlotGrids names must be unique in PlotGridConfiguration, but the following names are duplicated:
-    {.val {cli::cli_vec(duplicated_plotGridsNames, list('vec-trunc' = Inf))}}"
-  )
-}
-
 messages$unknownPlotConfigurationNames <- function(names) {
   ospsuite.utils::cliFormat(paste(
     "{.arg defaultPlotConfiguration} has unknown name{?s} {.field {names}}.",
@@ -1587,49 +1572,15 @@ messages$tickLabelsWithoutTicks <- function(
   ))
 }
 
-messages$invalidPlotID <- function(plotIDs) {
-  ospsuite.utils::cliFormat(
-    "The plots with ids {.val {cli::cli_vec(plotIDs, list('vec-trunc' = Inf))}} are used in the sheet
-    {.field plotGrids} but are not defined in the sheet {.var plotConfiguration}."
-  )
-}
-
-messages$missingPlotIDs <- function() {
-  ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val plots} of sheet {.field plotGrids}. Fill in values to proceed."
-  )
-}
-
-messages$missingPlotGridId <- function() {
-  ospsuite.utils::cliFormat("Every plot grid must declare an {.field id}.")
-}
-
-messages$missingPlotId <- function() {
-  ospsuite.utils::cliFormat("Every plot must declare an {.field id}.")
-}
-
-messages$missingPlotType <- function() {
-  ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val plotType} of sheet {.var plotConfiguration}. Fill in values to proceed."
-  )
-}
-
-messages$missingDataCombinedName <- function() {
-  ospsuite.utils::cliFormat(
-    "Missing values found in mandatory column {.val dataCombined} of sheet {.var plotConfiguration}. Fill in values to proceed."
-  )
-}
-
 messages$invalidDataCombinedName <- function(dataCombinedNames) {
-  ospsuite.utils::cliFormat(
-    "The following DataCombined are used in {.var plotConfiguration} sheet but are not present in {.var DataCombined} sheet:
-    {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}"
+  cliBullets(
+    "The requested plots draw from DataCombined {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}, but {?it is/they are} not in {.arg dataCombinedList}. Include every DataCombined these plots use, or leave {.arg dataCombinedList} as {.code NULL} to build them from the project."
   )
 }
 
 messages$dataCombinedNamesNotFound <- function(dataCombinedNames) {
   ospsuite.utils::cliFormat(
-    "The following DataCombined names are not defined in the project:
+    "The following DataCombined ids are not defined in the project:
     {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}"
   )
 }
@@ -2402,6 +2353,24 @@ messages$observedDataNameCollision <- function(duplicates) {
     "x" = "Duplicate observed-data set name{?s} across sources: {.val {duplicates}}.",
     "i" = "Each loaded {.cls DataSet} must have a unique name; rename the source or the data set."
   )
+}
+
+# The read error of the first unreadable source is attached as the parent
+# condition, which rlang prints below the message; with several such sources,
+# the message says which one it is from.
+messages$observedDataSetsInUnreadableSources <- function(
+  dataSetNames,
+  sourceIds
+) {
+  bullets <- c(
+    "x" = "{cli::qty(dataSetNames)}Observed data set{?s} {.val {dataSetNames}} not found.",
+    "!" = "{cli::qty(sourceIds)}Observed-data source{?s} {.val {sourceIds}} could not be read, and {cli::qty(dataSetNames)}{?this data set/these data sets} may be in {cli::qty(sourceIds)}{?it/them}."
+  )
+  if (length(sourceIds) > 1L) {
+    firstId <- sourceIds[[1]]
+    bullets <- c(bullets, "i" = "The error below is from {.val {firstId}}.")
+  }
+  cliBullets(bullets)
 }
 
 # Observed-data messages surfaced by the project validator (`validateProject()`)
