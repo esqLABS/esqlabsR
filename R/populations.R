@@ -200,7 +200,8 @@
           "Field 'seed' in population '",
           id,
           "' must be a whole number"
-        )
+        ),
+        definitions = .definitionsOf("populations", id)
       )
     }
 

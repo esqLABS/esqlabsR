@@ -138,7 +138,8 @@
           "Field 'seed' in individual '",
           id,
           "' must be a whole number"
-        )
+        ),
+        definitions = .definitionsOf("individuals", id)
       )
     }
 
