@@ -747,3 +747,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-14 18:24: Five run and DataCombined error tests snapshot the whole message through runScenarios(), buildSimulations() or createDataCombined() instead of matching a word, with the temporary project folder left out of the snapshot. (#1451)
 - 2026-12-14 18:24: The plot validation tests cover a plot without an id and use real output paths, and the createPlots() test for a grid without plots no longer repeats the validator snapshot. (#1451)
 - 2026-12-15 10:31: runScenarios(stopIfFails = FALSE), createDataCombined(stopIfNotFound = FALSE) and createPlots(stopIfNotFound = FALSE) show the critical errors of their pre-run check as a warning and go on, instead of stopping. (#1451)
+- 2026-12-15 10:35: Regenerated the help pages for stopIfFails, stopIfNotFound and the project check. (#1451)

@@ -29,10 +29,13 @@ several are given.}
 \item{scenarioResults}{A named list of Scenario Results (as
 returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{SimulationResults}.}
 
-\item{stopIfNotFound}{If \code{TRUE} (default), the function errors when a
-referenced simulated path or observed dataSet cannot be resolved. If
-\code{FALSE}, a warning is shown and the entry is skipped. An id in \code{plotGrids} or
-\code{plots} that is not defined in the project always stops with an error.}
+\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when the
+check of the project's DataCombined definitions finds a critical error,
+or when a referenced simulated path or observed dataSet cannot be
+resolved. If \code{FALSE}, the check's errors are shown as a warning, and an
+entry that cannot be resolved is skipped with a warning. An id in
+\code{plotGrids} or \code{plots} that is not defined in the project always stops
+with an error.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected

@@ -1250,7 +1250,7 @@ when the project is already validated. Called by the run/plot/parameter-
 identification entry points; not intended for end users.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$ensureValid(sections, opName)}
+    \preformatted{Project$ensureValid(sections, opName, stopOnError = TRUE, argName = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1260,6 +1260,10 @@ identification entry points; not intended for end users.
 operation requires.}
       \item{\code{opName}}{Short label used in the abort message (e.g.
 \code{"runScenarios"}).}
+      \item{\code{stopOnError}}{If \code{TRUE} (default), critical errors abort. If
+\code{FALSE}, they are reported as one warning and the operation goes on.}
+      \item{\code{argName}}{Name of the calling entry point's argument that set
+\code{stopOnError}, named in the warning.}
     }
     \if{html}{\out{</div>}}
   }

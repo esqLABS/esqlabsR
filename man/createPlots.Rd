@@ -30,9 +30,12 @@ renders no standalone plots.}
 \item{dataCombinedList}{Optional pre-built named list of \code{DataCombined}
 objects. If \code{NULL}, the function builds them via \code{\link[=createDataCombined]{createDataCombined()}}.}
 
-\item{stopIfNotFound}{If \code{TRUE}, errors when a requested
-\code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, a
-requested \code{plotGrids} / \code{plots} id that is not defined is skipped.}
+\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when the
+project check that runs first finds a critical error, or when a requested
+\code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, the
+check's errors are shown as a warning, a requested id that is not defined
+is skipped, and the plots are built from what can be resolved, as
+described for \code{\link[=createDataCombined]{createDataCombined()}}. The plots can then be incomplete.}
 }
 \value{
 A named list of \strong{plot grids} keyed by Plot Grid name: one entry
