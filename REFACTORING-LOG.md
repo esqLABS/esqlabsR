@@ -749,3 +749,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-15 10:31: runScenarios(stopIfFails = FALSE), createDataCombined(stopIfNotFound = FALSE) and createPlots(stopIfNotFound = FALSE) show the critical errors of their pre-run check as a warning and go on, instead of stopping. (#1451)
 - 2026-12-15 10:35: Regenerated the help pages for stopIfFails, stopIfNotFound and the project check. (#1451)
 - 2026-12-15 11:09: runScenarios(), buildSimulations(), createDataCombined() and createPlots() check only what the call uses; with stopIfFails / stopIfNotFound = FALSE they leave out, unbuilt, whatever uses a definition with a critical error, and build the rest. Every critical error now names the definitions it belongs to. (#1451)
+- 2026-12-15 11:09: Regenerated the help pages for the request-scoped check. (#1451)

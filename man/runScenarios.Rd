@@ -53,14 +53,14 @@ sets, of its initial conditions, and of \code{customParams}. Set to \code{FALSE}
 skip such paths and apply the others. Each skipped path is reported in a
 printed line, not as an R warning.}
 
-\item{stopIfFails}{Logical. If \code{TRUE} (default), a critical error in the
-project check that runs first stops the run before any scenario is built,
-and a scenario that fails to build (e.g. a missing model parameter path)
-or whose simulation produced no results aborts the run with an error
-naming that scenario. Set to \code{FALSE} to go on anyway: the check's errors
-are shown as a warning, and a scenario that fails is skipped with a
-warning, its \code{results} and \code{outputValues} left \code{NULL}, while the other
-scenarios are still built, run, and returned.}
+\item{stopIfFails}{Logical. If \code{TRUE} (default), the run stops before any
+scenario is built when a requested scenario, or a definition it uses, has
+a critical error, and it stops when a scenario fails to build (e.g. a
+missing model parameter path) or its simulation produced no results. Set
+to \code{FALSE} to run the other scenarios anyway: a scenario that uses a
+definition with a critical error is left out without being built, and a
+scenario that fails is skipped. Both are named in a warning, and their
+\code{results} and \code{outputValues} are \code{NULL}.}
 }
 \value{
 A named list keyed by scenario name. Each entry is a list
@@ -83,15 +83,18 @@ defined on a parsed \link{Project}. The project must already have been
 loaded with \code{\link[=loadProject]{loadProject()}}.
 }
 \details{
-Before any scenario is built, \code{runScenarios()} checks the parts of
-the project that scenarios use (scenarios, individuals, populations,
-applications, parameter sets, initial conditions, output paths, and the
-references between them). The check covers every definition of these
-kinds, not only the scenarios you ask for. With \code{stopIfFails = TRUE}
+Before any scenario is built, \code{runScenarios()} checks the
+requested scenarios and the definitions they use: their individual,
+population and application, the parameter sets of the scenario, its
+individual and its application, its initial conditions and its output
+paths. A problem in a definition no requested scenario uses does not stop
+the run; a message says how many there are. With \code{stopIfFails = TRUE}
 (default), a critical error stops the run and lists every problem found.
-With \code{stopIfFails = FALSE}, the problems are shown as a warning and the
-run goes on. Run \code{\link[=validateProject]{validateProject()}} to see every problem in the project,
-warnings included.
+With \code{stopIfFails = FALSE}, a warning lists the problems and the
+scenarios left out because of them, and the other scenarios run. A
+scenario with a problem is never run, because its results would not match
+its definition. Run \code{\link[=validateProject]{validateProject()}} to see every problem in the
+project, warnings included.
 
 If a scenario fails, either at build time or because its
 simulation produced no results, \code{runScenarios()} aborts by default

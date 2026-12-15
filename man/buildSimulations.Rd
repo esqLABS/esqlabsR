@@ -10,7 +10,8 @@ buildSimulations(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  stopIfFails = TRUE
 )
 }
 \arguments{
@@ -49,12 +50,19 @@ names every such path. This covers the paths of the scenario's parameter
 sets, of its initial conditions, and of \code{customParams}. Set to \code{FALSE} to
 skip such paths and apply the others. Each skipped path is reported in a
 printed line, not as an R warning.}
+
+\item{stopIfFails}{Logical. If \code{TRUE} (default), the build stops when a
+requested scenario, or a definition it uses, has a critical error, or
+when a scenario fails to build. Set to \code{FALSE} to build the other
+scenarios anyway: a scenario with a problem is named in a warning and
+its entry is \code{NULL}.}
 }
 \value{
 A named list keyed by scenario name. Each entry is a list
 with \code{simulation} (the initialized, not-yet-run
 \link[ospsuite:Simulation]{ospsuite::Simulation}) and \code{population} (an \link[ospsuite:Population]{ospsuite::Population}
-for population scenarios, or \code{NULL} for individual scenarios). Pass
+for population scenarios, or \code{NULL} for individual scenarios), or \code{NULL}
+for a scenario left out under \code{stopIfFails = FALSE}. Pass
 the result to \code{\link[ospsuite:runSimulations]{ospsuite::runSimulations()}}, or inspect and edit the
 \code{Simulation} first. This is not the shape \code{\link[=saveScenarioResults]{saveScenarioResults()}}
 expects; use \code{\link[=runScenarios]{runScenarios()}} for that.
@@ -67,6 +75,11 @@ Loads and fully parameterizes (but does not run) the
 it yourself, to save the configured simulation to PKML, or to hand it
 to another OSP-suite routine. To simulate and collect results in one
 step, use \code{\link[=runScenarios]{runScenarios()}}.
+}
+\details{
+Before any scenario is built, \code{buildSimulations()} checks the
+requested scenarios and the definitions they use, as \code{\link[=runScenarios]{runScenarios()}}
+does.
 }
 \seealso{
 \code{\link[=runScenarios]{runScenarios()}} to build and run in one step.

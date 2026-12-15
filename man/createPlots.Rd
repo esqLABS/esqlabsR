@@ -30,12 +30,16 @@ renders no standalone plots.}
 \item{dataCombinedList}{Optional pre-built named list of \code{DataCombined}
 objects. If \code{NULL}, the function builds them via \code{\link[=createDataCombined]{createDataCombined()}}.}
 
-\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when the
-project check that runs first finds a critical error, or when a requested
-\code{plotGrids} / \code{plots} id is not defined in the project. If \code{FALSE}, the
-check's errors are shown as a warning, a requested id that is not defined
-is skipped, and the plots are built from what can be resolved, as
-described for \code{\link[=createDataCombined]{createDataCombined()}}. The plots can then be incomplete.}
+\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when a
+requested \code{plotGrids} / \code{plots} id is not defined in the project, or when
+a requested figure uses a definition with a critical error (the figure
+itself, its plots, their DataCombined, or the observed-data sources).
+Nothing is built then. If \code{FALSE}, a warning names the problems and the
+figures left out because of them, and the other figures are built. A
+figure with a problem is never drawn in part: a grid is left out whole
+when one of its plots has a problem. Curves that cannot be found in
+\code{scenarioResults} or in the observed data are skipped as described for
+\code{\link[=createDataCombined]{createDataCombined()}}.}
 }
 \value{
 A named list of \strong{plot grids} keyed by Plot Grid name: one entry

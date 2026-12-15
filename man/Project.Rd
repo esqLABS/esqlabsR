@@ -1250,7 +1250,7 @@ when the project is already validated. Called by the run/plot/parameter-
 identification entry points; not intended for end users.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$ensureValid(sections, opName, stopOnError = TRUE, argName = NULL)}
+    \preformatted{Project$ensureValid(sections, opName, used = NULL, stopOnError = TRUE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1260,12 +1260,22 @@ identification entry points; not intended for end users.
 operation requires.}
       \item{\code{opName}}{Short label used in the abort message (e.g.
 \code{"runScenarios"}).}
-      \item{\code{stopOnError}}{If \code{TRUE} (default), critical errors abort. If
-\code{FALSE}, they are reported as one warning and the operation goes on.}
-      \item{\code{argName}}{Name of the calling entry point's argument that set
-\code{stopOnError}, named in the warning.}
+      \item{\code{used}}{Optional named list of the definitions the operation uses,
+keyed by section (e.g. \code{list(scenarios = "iv", individuals = "adult")}).
+Only critical errors that belong to one of them, or to no definition,
+count. \code{NULL} (default) counts every critical error.}
+      \item{\code{stopOnError}}{If \code{TRUE} (default), counted critical errors abort.
+If \code{FALSE}, they are returned so the operation can leave out what uses
+them, except an error that belongs to no definition, which still
+aborts.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly, \code{NULL} when no critical error counts, otherwise
+\code{list(broken, lines, otherCount)}: the definitions with counted
+errors, one line per counted error, and the number of errors that
+were not counted.
   }
 }
 
