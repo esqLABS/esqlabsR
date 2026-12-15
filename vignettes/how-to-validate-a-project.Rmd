@@ -149,8 +149,6 @@ The report is clean: every reference points to an existing definition, and no re
 - a protein ontogeny that cannot be applied
 - a human individual used with a model built for an animal
 
-The observed-data files are different: validation reads them, to check that every observed data set a DataCombined or a parameter identification task names is provided by one of the project's observed-data sources. A misspelled data set name is therefore a critical error under `crossReferences`. `getObservedDataNames()` lists the names the project has. When an observed-data file cannot be read, these names are not checked. A missing file is then reported under `observedDataSources`; for a file that is there but cannot be read, a warning under `crossReferences` names the source, and `loadObservedData()` shows the error.
-
 ## Stop a script when the project has a blocking problem
 
 In a script that runs without you watching it, for example overnight, validate the project first. If it has a critical error, print the report and stop:

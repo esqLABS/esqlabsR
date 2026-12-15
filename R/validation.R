@@ -220,16 +220,6 @@ format.ValidationResults <- function(x, ...) {
 #' subsequent `runScenarios()` / `createPlots()` calls can skip a
 #' redundant validation pass until the next edit.
 #'
-#' @details
-#' To check the observed data sets that DataCombined entries and
-#' parameter-identification output mappings name, `validateProject()` reads
-#' the names of the data sets in the project's Excel and PKML observed-data
-#' files. A name no source provides is a critical error. When the files cannot
-#' be read, these names are not checked: the report shows an
-#' "Unchecked Reference" warning, and `loadObservedData()` shows why the files
-#' could not be read. A project with no such references reads no observed-data
-#' file.
-#'
 #' @param project A `Project` object (typically produced by
 #'   [loadProject()]). Path inputs are not accepted here; load the
 #'   project first.
