@@ -770,3 +770,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-15 12:08: Merged v6 into the overwrite validation branch again; no conflict in the code. (#1432)
 - 2026-12-15 14:40: Merged v6 into the overwrite validation branch before merging it. (#1432)
 - 2026-12-15 14:11: Merged v6 again; no conflict in the code. (#1451)
+- 2026-12-15 14:12: Say in the simulation vignette that buildSimulations() stops on a broken scenario by default. (#1451)

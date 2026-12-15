@@ -236,7 +236,7 @@ results <- Filter(\(x) !is.null(x$results), results)
 - sets the output paths, the time grid, and the solver settings,
 - for a steady-state scenario, runs the steady-state simulation and applies its end values as the start values.
 
-Use it to check or change a simulation before you run it yourself, or to pass it to another `ospsuite` function. It takes the same arguments as `runScenarios()`. With `stopIfFails = FALSE`, a scenario that has a critical error or cannot be built is left out, a warning names it, and its entry is `NULL`.
+Use it to check or change a simulation before you run it yourself, or to pass it to another `ospsuite` function. It takes the same arguments as `runScenarios()`. By default (`stopIfFails = TRUE`), a scenario that has a critical error or cannot be built stops the call. With `stopIfFails = FALSE`, a scenario that has a critical error or cannot be built is left out, a warning names it, and its entry is `NULL`.
 
 `buildSimulations()` returns a named list with one entry per scenario. Each entry has two fields, `simulation` and `population` (`NULL` for an individual scenario). Here we check a parameter value, change it, and run the simulation with `ospsuite::runSimulations()`:
 
