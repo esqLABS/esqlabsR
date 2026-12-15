@@ -113,28 +113,24 @@ createPlots <- function(
   }
 
   # Build the DataCombined of the plots to draw that `dataCombinedList` lacks.
-  # A listed DataCombined replaces the project's of that name, which is then
-  # not built. `plotConfig` holds only defined plot ids, so with
+  # A listed DataCombined replaces the project's of that id, which is then not
+  # built. `plotConfig` holds only defined plot ids, so with
   # `stopIfNotFound = FALSE` an unknown grid or plot id stays skipped here. A
   # plot naming no DataCombined is stopped by the project check that runs
   # first.
-  suppliedNames <- names(dataCombinedList)
-  isSupplied <- vapply(
-    plotConfig,
-    \(p) length(p$dataCombined) > 0 && all(p$dataCombined %in% suppliedNames),
-    logical(1)
-  )
-  plotsToBuild <- names(plotConfig)[!isSupplied]
+  plotsToBuild <- names(Filter(
+    \(p) !isTRUE(p$dataCombined %in% names(dataCombinedList)),
+    plotConfig
+  ))
   if (length(plotsToBuild) > 0) {
-    built <- createDataCombined(
-      project,
-      plots = plotsToBuild,
-      scenarioResults = scenarioResults,
-      stopIfNotFound = stopIfNotFound
-    )
     dataCombinedList <- c(
       dataCombinedList,
-      built[setdiff(names(built), suppliedNames)]
+      createDataCombined(
+        project,
+        plots = plotsToBuild,
+        scenarioResults = scenarioResults,
+        stopIfNotFound = stopIfNotFound
+      )
     )
   }
 
