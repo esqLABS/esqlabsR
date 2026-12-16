@@ -76,6 +76,26 @@
       Plot "p_lloq_ovs" has lloqDirection "both" and lloqOnBothAxes FALSE, which disagree. "both" draws the LLOQ on both axes, "vertical" only on the observed axis: set one of the two fields.
       Plot "p_ticks" has 3 tick labels in xAxisTicksLabels but not the same number of ticks in xAxisTicks. Label texts need one tick each.
 
+# .validatePlots names the plots missing a required field
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot 'pk_iv_log' is missing required field 'id'
+      Plot 'pk_iv' is missing required field 'dataCombined'
+      Plot 'pk_oral' is missing required field 'dataCombined'
+      Plot 'pk_po' is missing required field 'plotType'
+
+# .validatePlots reports the plot grids that name no plots
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot grid 'no_field' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'empty_array' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'only_commas' names no plots: set its 'plots' field to the ids of the plots it shows
+
 # .validatePlots warns about plot fields that have no effect
 
     Code

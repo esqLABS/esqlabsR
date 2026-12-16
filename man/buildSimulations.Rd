@@ -10,7 +10,6 @@ buildSimulations(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  validate = TRUE,
   stopIfParameterNotFound = TRUE
 )
 }
@@ -43,11 +42,6 @@ A setting given here wins over the project's \code{defaultSolverSettings} and
 over each scenario's own \code{solverSettings}. A setting you leave out keeps
 whichever of those applies, or the value stored in the model file where
 neither gives one. \code{NULL} (default) leaves every setting to those two.}
-
-\item{validate}{Logical. If \code{TRUE} (default), runs the relevant
-section validators via \code{\link[=validateProject]{validateProject()}} before building and
-aborts with a formatted summary on critical errors. Set to
-\code{FALSE} to skip the pre-flight check.}
 
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
 the model of a scenario does not have stops the build, with an error that
