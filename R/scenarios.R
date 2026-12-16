@@ -854,14 +854,15 @@ print.Scenario <- function(x, ...) {
 #'   whose model does not have a path it sets fails to build; `stopIfFails`
 #'   decides whether that stops the call or skips the scenario. Set to `FALSE`
 #'   to skip such paths and apply the others.
-#' @param stopIfFails Logical. If `TRUE` (default), the run stops when:
+#' @param stopIfFails Logical. If `TRUE` (default), the call stops when:
 #'   - a scenario requested in `scenarios` is not defined in the project;
 #'   - a requested scenario, or a definition it uses, has a critical error;
 #'   - a scenario fails to build, for example because its model does not have
 #'     a parameter path and `stopIfParameterNotFound` is `TRUE`;
 #'   - the simulation of a scenario produced no results.
 #'
-#'   If `FALSE`, such scenarios are skipped and the other scenarios are run.
+#'   If `FALSE`, the other scenarios are run, and a warning names each
+#'   scenario that is skipped.
 #'
 #' @returns A named list keyed by scenario id. Each entry is a list
 #'   with `simulation` (the initialized [ospsuite::Simulation]),
@@ -920,16 +921,14 @@ runScenarios <- function(
 #'   a scenario with `steadyState` set. Takes the same form as in
 #'   [runScenarios()]. The simulations returned here are not run, so it has no
 #'   other effect.
-#' @param stopIfFails Logical. If `TRUE` (default), the build stops when:
+#' @param stopIfFails Logical. If `TRUE` (default), the call stops when:
 #'   - a scenario requested in `scenarios` is not defined in the project;
 #'   - a requested scenario, or a definition it uses, has a critical error;
 #'   - a scenario fails to build, for example because its model does not have
 #'     a parameter path and `stopIfParameterNotFound` is `TRUE`.
 #'
 #'   If `FALSE`, the other scenarios are built, and a warning names each
-#'   scenario that is not. A scenario the project does not define is skipped
-#'   and gets no entry in the result. A scenario with a critical error or one
-#'   that fails to build has the entry `NULL`.
+#'   scenario that is skipped.
 #'
 #' @details Before any scenario is built, `buildSimulations()` checks the
 #'   requested scenarios and the definitions they use, as [runScenarios()]
@@ -938,12 +937,13 @@ runScenarios <- function(
 #' @returns A named list keyed by scenario id. Each entry is a list
 #'   with `simulation` (the initialized, not-yet-run
 #'   [ospsuite::Simulation]) and `population` (an [ospsuite::Population]
-#'   for population scenarios, or `NULL` for individual scenarios), or `NULL`
-#'   for a scenario left out under `stopIfFails = FALSE`. A scenario the
-#'   project does not define gets no entry. Pass the result to
-#'   [ospsuite::runSimulations()], or inspect and edit the
+#'   for population scenarios, or `NULL` for individual scenarios). Pass the
+#'   result to [ospsuite::runSimulations()], or inspect and edit the
 #'   `Simulation` first. This is not the shape [saveScenarioResults()]
 #'   expects; use [runScenarios()] for that.
+#'
+#'   Under `stopIfFails = FALSE`, a scenario the project does not define gets
+#'   no entry. A scenario that was not built has the entry `NULL`.
 #'
 #' @seealso [runScenarios()] to build and run in one step.
 #'
