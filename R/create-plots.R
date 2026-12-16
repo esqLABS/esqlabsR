@@ -21,7 +21,11 @@
 #'   [runScenarios()] (each entry has `simulation`, `results`,
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional named list of `DataCombined` objects, named
-#'   by DataCombined id, as [createDataCombined()] returns them. `DataCombined` provided in this list are used instead of the project's definitions. Remaining `DataCombined` are built from the project definitions.
+#'   by DataCombined id, as [createDataCombined()] returns them. `DataCombined`
+#'   provided in this list are used instead of the project's definitions.
+#'   Remaining `DataCombined` are built from the project definitions. The
+#'   project's definition of a DataCombined in this list is neither built nor
+#'   checked.
 #' @param stopIfNotFound If `TRUE` (default), the function stops when:
 #'   - an id requested in `plotGrids` or `plots` is not defined in the project;
 #'   - a requested figure uses a definition with a critical error: the figure
@@ -102,12 +106,16 @@ createPlots <- function(
   # Check what the requested figures use (`.plotGridUses()`, `.plotUses()`)
   # before anything is built. Under `stopIfNotFound = FALSE` a figure that uses
   # a broken definition is left out whole: a grid with a missing panel, or a
-  # plot missing a curve, would not match its definition.
+  # plot missing a curve, would not match its definition. A listed DataCombined
+  # replaces the project's definition of that id, which is then not checked.
+  suppliedIds <- names(dataCombinedList)
   gridUses <- lapply(names(selectedGrids), function(id) {
-    .plotGridUses(project, id)
+    .plotGridUses(project, id, suppliedIds)
   })
   names(gridUses) <- names(selectedGrids)
-  plotUses <- lapply(selectedPlotIds, function(id) .plotUses(project, id))
+  plotUses <- lapply(selectedPlotIds, function(id) {
+    .plotUses(project, id, suppliedIds)
+  })
   names(plotUses) <- selectedPlotIds
   problems <- project$ensureValid(
     sections = c(

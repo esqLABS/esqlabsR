@@ -1372,6 +1372,130 @@ test_that("createPlots(stopIfNotFound = FALSE) skips what it cannot resolve in a
   expect_s3_class(result[["grid_aciclovir"]], "patchwork")
 })
 
+# Replace the project's definition of `dc_laskin` with one whose observed curve
+# names `dataSet` and whose simulated curve comes from `scenario`.
+.redefineLaskinDataCombined <- function(
+  project,
+  dataSet = testObservedDataId,
+  scenario = "testscenario"
+) {
+  addDataCombined(
+    project,
+    "dc_laskin",
+    simulated = list(list(
+      label = "Simulated",
+      scenario = scenario,
+      path = "aciclovir_pvb"
+    )),
+    observed = list(list(label = "Laskin 1982", dataSet = dataSet)),
+    overwrite = TRUE
+  )
+}
+
+test_that("createPlots(dataCombinedList = ) draws a listed DataCombined whose project definition names an unknown data set", {
+  # The project's `dc_laskin` names a misspelled data set that no source
+  # provides. The list replaces it, so it neither stops the call nor leaves the
+  # figure out; only the count of errors the call does not use mentions it.
+  project <- .projectWithTwoAciclovirFigures()
+  .redefineLaskinDataCombined(project, dataSet = "Laskin 1982 Group A")
+  laskin <- .dataCombinedOf(correctedLaskinDataSet())
+  record <- .localRecordedPlotBuilds()
+
+  expect_snapshot({
+    stopped <- createPlots(
+      project,
+      plots = "p_laskin",
+      dataCombinedList = list(dc_laskin = laskin)
+    )
+    notStopped <- createPlots(
+      project,
+      plots = "p_laskin",
+      dataCombinedList = list(dc_laskin = laskin),
+      stopIfNotFound = FALSE
+    )
+  })
+
+  expect_named(stopped, "p_laskin")
+  expect_named(notStopped, "p_laskin")
+  expect_identical(record()$createDataCombined, list())
+  expect_identical(record()$drawnFrom, list(p_laskin = laskin))
+})
+
+test_that("createPlots(dataCombinedList = ) draws a listed DataCombined whose project definition names an undefined scenario", {
+  project <- .projectWithTwoAciclovirFigures()
+  .redefineLaskinDataCombined(project, scenario = "aciclovir_iv_child")
+  laskin <- .dataCombinedOf(correctedLaskinDataSet())
+
+  result <- suppressMessages(createPlots(
+    project,
+    plots = "p_laskin",
+    dataCombinedList = list(dc_laskin = laskin)
+  ))
+
+  expect_named(result, "p_laskin")
+})
+
+test_that("createPlots(dataCombinedList = ) still checks a DataCombined it builds", {
+  # `dc_digitized` is not listed and names an undefined scenario: it stops the
+  # call, or its figure is left out under `stopIfNotFound = FALSE`, while
+  # `p_laskin` is drawn from the list.
+  project <- .projectWithTwoAciclovirFigures()
+  addDataCombined(
+    project,
+    "dc_digitized",
+    simulated = list(list(
+      label = "Simulated",
+      scenario = "aciclovir_iv_child",
+      path = "aciclovir_pvb"
+    )),
+    overwrite = TRUE
+  )
+  dataCombinedList <- list(
+    dc_laskin = .dataCombinedOf(correctedLaskinDataSet())
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    createPlots(
+      project,
+      plots = c("p_laskin", "p_digitized"),
+      dataCombinedList = dataCombinedList
+    )
+  )
+  expect_snapshot(
+    result <- createPlots(
+      project,
+      plots = c("p_laskin", "p_digitized"),
+      dataCombinedList = dataCombinedList,
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "p_laskin")
+})
+
+test_that("createPlots(dataCombinedList = ) checks an output path a DataCombined it builds uses", {
+  # Both DataCombined draw the `aciclovir_pvb` output path, which a hand edit
+  # empties. It is checked while `dc_digitized` is built from the project, and
+  # not once the list holds both DataCombined.
+  project <- .projectWithTwoAciclovirFigures()
+  outputPaths <- .getSection(project, "outputPaths")
+  outputPaths$aciclovir_pvb <- ""
+  .setSection(project, "outputPaths", outputPaths)
+  dataCombinedList <- list(
+    dc_laskin = .dataCombinedOf(correctedLaskinDataSet()),
+    dc_digitized = .dataCombinedOf(digitizedPlasmaDataSet())
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    createPlots(project, dataCombinedList = dataCombinedList["dc_laskin"])
+  )
+  expect_snapshot(
+    result <- createPlots(project, dataCombinedList = dataCombinedList)
+  )
+  expect_named(result, "grid_aciclovir")
+})
+
 test_that("createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects", {
   project <- .projectWithTwoAciclovirFigures()
   laskin <- .dataCombinedOf(correctedLaskinDataSet())

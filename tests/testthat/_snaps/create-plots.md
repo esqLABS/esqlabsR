@@ -65,6 +65,57 @@
       Warning:
       The DataCombined "dc_digitized" references scenario <testscenario>, but that scenario is not present in `scenarioResults`. Check the scenario name and that it was included in the `runScenarios()` call.
 
+# createPlots(dataCombinedList = ) draws a listed DataCombined whose project definition names an unknown data set
+
+    Code
+      stopped <- createPlots(project, plots = "p_laskin", dataCombinedList = list(
+        dc_laskin = laskin))
+    Message
+      `validateProject(project)` reports 1 more critical error in definitions this call does not use.
+    Code
+      notStopped <- createPlots(project, plots = "p_laskin", dataCombinedList = list(
+        dc_laskin = laskin), stopIfNotFound = FALSE)
+    Message
+      `validateProject(project)` reports 1 more critical error in definitions this call does not use.
+
+# createPlots(dataCombinedList = ) still checks a DataCombined it builds
+
+    Code
+      createPlots(project, plots = c("p_laskin", "p_digitized"), dataCombinedList = dataCombinedList)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv_child
+      i Run `validateProject(project)` for a full report.
+
+---
+
+    Code
+      result <- createPlots(project, plots = c("p_laskin", "p_digitized"),
+      dataCombinedList = dataCombinedList, stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createPlots()` leaves out 1 figure that uses a definition with a critical error: "p_digitized".
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv_child
+      i The other figures are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
+# createPlots(dataCombinedList = ) checks an output path a DataCombined it builds uses
+
+    Code
+      createPlots(project, dataCombinedList = dataCombinedList["dc_laskin"])
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [outputPaths] Empty output path values for IDs: aciclovir_pvb
+      i Run `validateProject(project)` for a full report.
+
+---
+
+    Code
+      result <- createPlots(project, dataCombinedList = dataCombinedList)
+    Message
+      `validateProject(project)` reports 1 more critical error in definitions this call does not use.
+
 # createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects
 
     Code
