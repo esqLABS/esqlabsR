@@ -1598,6 +1598,18 @@ messages$ambiguousOutputPathRef <- function(path, ids) {
   )
 }
 
+messages$dataCombinedEntryMissingField <- function(
+  dataCombinedName,
+  dataType,
+  field
+) {
+  ospsuite.utils::cliFormat(
+    "The DataCombined {.val {dataCombinedName}} has an entry in {.arg {dataType}}
+    without {.field {field}}. Give every entry in {.arg {dataType}} a
+    {.field {field}}."
+  )
+}
+
 messages$duplicateDataCombinedLabels <- function(dataCombinedName, labels) {
   ospsuite.utils::cliFormat(
     "The DataCombined {.val {dataCombinedName}} has several curves with the label
@@ -2095,6 +2107,18 @@ messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
     "*" = "{dataCombinedIds}",
     "i" = "Update or remove {cli::qty(length(dataCombinedIds))}{?this/these} \\
     dataCombined definition{?s}."
+  )
+}
+
+# The leading `cli::qty()` gives the first `{?s}` its quantity: the line holds
+# two (the plots and the grid count), so cli cannot infer it.
+messages$plotRemovedStillListedInPlotGrids <- function(plotIds, gridIds) {
+  cliBullets(
+    "Removed {cli::qty(length(plotIds))}plot{?s} {.val {plotIds}} \\
+    {?is/are} still listed in {length(gridIds)} plot grid{?s}:",
+    "*" = "{cli::cli_vec(gridIds, list('vec-trunc' = Inf))}",
+    "i" = "Update or remove {cli::qty(length(gridIds))}{?this/these} \\
+    plot grid{?s}."
   )
 }
 
