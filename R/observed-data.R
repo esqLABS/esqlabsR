@@ -717,16 +717,6 @@ getObservedDataNames <- function(project, sources = NULL) {
 #' `list(id = <id>, type = "pkml", file = "<id>.pkml")`, and [saveProject()]
 #' saves the `DataSet` as a `pkml` in the data folder.
 #'
-#' Saving never overwrites a file that no source of the project reads, such as
-#' a `DataSet` you exported yourself or the data of another project that uses
-#' the same data folder. So adding a `DataSet` is refused when the data folder
-#' already holds `<id>.pkml`, with the name compared ignoring case, unless the
-#' source it replaces reads exactly that file. [saveProject()] checks again
-#' before it writes anything. To replace the data of a source, add the new
-#' `DataSet` with the same `id` and `overwrite = TRUE`. Do not remove the source
-#' first: [removeObservedDataSource()] leaves its file in the data folder, and
-#' adding a `DataSet` under that id is then refused until you move or delete the
-#' file.
 #'
 #' @param project A `Project` object.
 #' @param entry An [`ospsuite::DataSet`], or a list with a `type` and that

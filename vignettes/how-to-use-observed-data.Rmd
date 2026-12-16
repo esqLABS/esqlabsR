@@ -214,8 +214,6 @@ addObservedDataSource(
 
 This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. With `overwrite = TRUE`, a `DataSet` also replaces an Excel or PKML source with the same id; the file that source read stays in the data folder.
 
-Saving never overwrites a file in the data folder that no source of the project reads, for example a `DataSet` you exported yourself, or the data of another project that uses the same data folder. So adding a `DataSet` is refused when the data folder already holds a file named `<id>.pkml` and the source it replaces does not read that file. Names that differ only in case count as the same file, because Windows and macOS treat them as one. Pass another `id`, or move or delete the file. `saveProject()` checks again before it writes anything, in case such a file was put in the data folder after you added the `DataSet`.
-
 ## Data you compute in R
 
 Sometimes the observed data is not a fixed set of numbers but the result of a calculation: digitized points that need transforming, a unit conversion applied to a raw file, a combination of several inputs. A project never runs R code to produce its data, so the calculation stays in your own R code and the project receives its result. Build the `DataSet` in your code, save it to a PKML file in the data folder, and declare a `pkml` source, as in Source type 2. When the inputs change, run your code again and save the `DataSet` to the same PKML file: the project reads the new values the next time it resolves observed data.
