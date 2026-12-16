@@ -96,8 +96,8 @@
     Output
       Validation report: 2 critical errors, 0 warnings.
       crossReferences
-        x [Invalid Reference] DataCombined 'profile' references undefined observed data 'Laskin 1983.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
-        x [Invalid Reference] DataCombined 'profile' references undefined observed data 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
+        x [Invalid Reference] DataCombined 'profile' references undefined data set 'Laskin 1983.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
+        x [Invalid Reference] DataCombined 'profile' references undefined data set 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
       11 sections OK.
 
 # a missing observed-data file leaves dataCombined data sets unchecked
@@ -149,7 +149,7 @@
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot createPlots: project has 1 critical validation error.
-      x [crossReferences] DataCombined 'profile' references undefined observed data 'Laskin 1982'
+      x [crossReferences] DataCombined 'profile' references undefined data set 'Laskin 1982'
       i Run `validateProject(project)` for a full report.
 
 # print.ValidationResults renders a grouped summary with glyphs

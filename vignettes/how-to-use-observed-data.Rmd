@@ -212,7 +212,7 @@ addObservedDataSource(
 )
 ```
 
-This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. If you remove the source, the file a save already wrote stays in the data folder.
+This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`.
 
 ## Data you compute in R
 
@@ -257,6 +257,8 @@ getObservedDataNames(project)
 ```
 
 If a DataCombined or a parameter identification output mapping still uses a DataSet of the removed source, the source is removed anyway and `removeObservedDataSource()` warns you, naming those DataSets and the DataCombined and parameter identification tasks that use them. Update those definitions, or remove the DataCombined; otherwise `createPlots()` or `runPI()` stops because the DataSet is missing.
+
+Saving the project deletes the source's definition file, but never the data file it reads: the Excel workbook or PKML file stays in the data folder.
 
 If the source's file cannot be read, for example because it was deleted, `removeObservedDataSource()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a DataCombined or a parameter identification task that still uses one of those DataSets.
 

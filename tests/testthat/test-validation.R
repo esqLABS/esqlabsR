@@ -1580,7 +1580,7 @@ test_that("a dataCombined observed data set resolves against saved and added dat
   expect_identical(
     vapply(results$crossReferences$critical_errors, \(e) e$message, ""),
     paste0(
-      "DataCombined 'profile' references undefined observed data ",
+      "DataCombined 'profile' references undefined data set ",
       "'Aciclovir plasma, study 3' (did you mean 'Aciclovir plasma, study 2'?)"
     )
   )
