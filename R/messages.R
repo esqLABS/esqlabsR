@@ -2311,29 +2311,60 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
   "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite {cli::qty(files)}{?it/them} on Windows and macOS, which do not tell file names apart by case."
 }
 
+# What to do about the files of `.observedDataFileExistsProblem()`, as templates
+# that interpolate `files`, so the add and the save give the same advice in the
+# same order. `unreadFile`: some file is read by no source; `newId` says how the
+# user gives the `DataSet` another id from where they are. `caseOfOwnFile`: some
+# file differs only in case from the file its source reads; `renameTo` names
+# that file.
+#
+# @keywords internal
+# @noRd
+.observedDataFileExistsAdvice <- function(
+  unreadFile,
+  caseOfOwnFile,
+  newId,
+  renameTo
+) {
+  c(
+    "i" = if (unreadFile) {
+      paste0(
+        "Move or delete {cli::qty(files)}{?the file/the files}, or ",
+        newId,
+        "."
+      )
+    },
+    "i" = if (caseOfOwnFile) {
+      paste0(
+        "If {cli::qty(files)}{?the file holds/a file holds} the data of its source, rename it to ",
+        renameTo,
+        ". Otherwise move or delete it."
+      )
+    }
+  )
+}
+
 # `replacing`: the add replaces a source, so the advice to replace instead of
-# removing is left out.
+# removing is left out. The save gives no such advice: a file found then came
+# after the add, so adding again with `overwrite = TRUE` would be refused too.
 messages$observedDataAddFileExists <- function(
   files,
   savedFile,
   readByReplaced,
   replacing
 ) {
-  bullets <- c(
+  cliBullets(
     "x" = .observedDataFileExistsProblem(files, savedFile, readByReplaced),
-    "i" = if (readByReplaced) {
-      "If it holds the data of this source, rename it to {.file {savedFile}}. Otherwise move or delete it."
-    } else {
-      "Pass another {.arg id}, or move or delete {cli::qty(files)}{?the file/the files}."
+    .observedDataFileExistsAdvice(
+      unreadFile = !readByReplaced,
+      caseOfOwnFile = readByReplaced,
+      newId = "pass another {.arg id}",
+      renameTo = "{.file {savedFile}}"
+    ),
+    "i" = if (!replacing) {
+      "To replace the data of a source, add the new {.cls DataSet} with {.code overwrite = TRUE} while the source is still in the project: removing a source leaves its file in the data folder."
     }
   )
-  if (!replacing) {
-    bullets <- c(
-      bullets,
-      "i" = "To replace the data of a source, add the new {.cls DataSet} with {.code overwrite = TRUE} while the source is still in the project: removing a source leaves its file in the data folder."
-    )
-  }
-  cliBullets(bullets)
 }
 
 # `existing` is named by source id; each element holds the `files`, the
@@ -2360,17 +2391,20 @@ messages$observedDataPersistFileExists <- function(existing) {
       })
     )
   }
-  anyCaseOfOwnFile <- any(vapply(existing, `[[`, TRUE, "readByReplaced"))
+  files <- unlist(lapply(existing, `[[`, "files"), use.names = FALSE)
+  caseOfOwnFile <- vapply(existing, `[[`, TRUE, "readByReplaced")
   c(
     cliBullets(
       "x" = "Saving the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} would overwrite a file in the data folder."
     ),
     problems,
     cliBullets(
-      "i" = "Move or delete the file, or remove the source and add its {.cls DataSet} again under another {.arg id}.",
-      "i" = if (anyCaseOfOwnFile) {
-        "A file that holds the data of its source can instead be renamed to the file name the source reads."
-      }
+      .observedDataFileExistsAdvice(
+        unreadFile = any(!caseOfOwnFile),
+        caseOfOwnFile = any(caseOfOwnFile),
+        newId = "remove the source and add its {.cls DataSet} again under another {.arg id}",
+        renameTo = "the file name the source reads"
+      )
     )
   )
 }
