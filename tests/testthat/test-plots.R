@@ -891,6 +891,30 @@ test_that("removePlot removes a vector of ids in one pass and warns on misses", 
   ))
 })
 
+test_that("removePlot warns when a plot grid still lists the removed plot", {
+  project <- exampleProject()
+  # The example grid "individual_diagnostics" lists plot p1.
+  expect_snapshot(removePlot(project, "p1"))
+  expect_false("p1" %in% names(project$definitions$plots))
+})
+
+test_that("removePlot warning counts plots and plot grids separately", {
+  project <- exampleProject()
+  addPlotGrid(project, "p1_again", plots = "p1")
+  # One plot listed in two grids: "individual_diagnostics" and "p1_again".
+  expect_snapshot(removePlot(project, "p1"))
+
+  project <- exampleProject()
+  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p2", "p3"))
+  # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
+  # out.
+  expect_snapshot(removePlot(project, c("p2", "p3", "p4")))
+  expect_false(any(
+    c("p2", "p3", "p4") %in% names(project$definitions$plots)
+  ))
+})
+
 test_that("addDataCombined vectorizes with per-id entry lists", {
   project <- exampleProject()
   addDataCombined(
