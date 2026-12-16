@@ -1446,7 +1446,8 @@ validationSummary <- function(validationResults) {
   # parameterIdentification cross-references -----------------------
   # `scenarioNames` / `outputPathIds` keep the original spellings for the
   # "did you mean" suffix; membership is tested canonically via `.danglingRefs()`
-  # / `.refResolves()`, which canonicalize both sides internally.
+  # / `.refResolves()`, which canonicalize both sides internally. A mapping's
+  # observed data set name is not an id and is matched exactly.
   outputPathIds <- names(project$definitions$outputPaths %||% list())
 
   for (taskId in piHolders) {
@@ -1522,14 +1523,16 @@ validationSummary <- function(validationResults) {
         )
       }
       # `observedData` names a data set inside an observed-data source, not a
-      # declaration, so it resolves against the loaded data-set names. A `NULL`
+      # definition, so it is matched exactly against the loaded data set
+      # names, as `runPI()` looks it up: a name differing only in letter case
+      # is reported, and the suffix suggests the correctly cased name. A `NULL`
       # name set means a source could not be read (see
       # `.observedDataNamesForCrossReference()`), which leaves the reference
       # unresolved rather than reported as dangling.
       if (
         !is.null(observedDataNames) &&
           !.isMissingField(m$observedDataId) &&
-          !.refResolves(m$observedDataId, observedDataNames)
+          !m$observedDataId %in% observedDataNames
       ) {
         result$addCriticalError(
           "Invalid Reference",
