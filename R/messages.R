@@ -1671,9 +1671,9 @@ messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
 }
 
 # One bullet per plot grid that cannot be built, grouped by what to fix: first
-# the grids whose `plots` names no plot ids ("noPlots"), then the grids naming
-# plots the project does not define ("undefinedPlots"), each group followed by
-# its hint.
+# the grids whose `plots` names no plot ids ("noPlots", or "unreadable" when it
+# is not a list of plot ids), then the grids naming plots the project does not
+# define ("undefinedPlots"), each group followed by its hint.
 # `undefinedPlotIds` holds, per grid, the plot ids it names that the project
 # does not define. The values are interpolated by index, so a brace in an id is
 # printed as it is.
@@ -1683,6 +1683,7 @@ messages$plotGridsNotBuildable <- function(
   undefinedPlotIds
 ) {
   templates <- c(
+    unreadable = "Plot grid {.val {gridIds[[%d]]}} has a {.field plots} field that is not a list of plot ids.",
     noPlots = "Plot grid {.val {gridIds[[%d]]}} names no plots.",
     undefinedPlots = "Plot grid {.val {gridIds[[%d]]}} names plots that are not defined in the project: {.val {cli::cli_vec(undefinedPlotIds[[%d]], list('vec-trunc' = Inf))}}."
   )
@@ -1700,7 +1701,7 @@ messages$plotGridsNotBuildable <- function(
   }
   cliBullets(c(
     group(
-      which(problems == "noPlots"),
+      which(problems %in% c("noPlots", "unreadable")),
       "Set its {.field plots} field to the ids of the plots it shows.",
       "Set the {.field plots} field of these grids to the ids of the plots they show."
     ),

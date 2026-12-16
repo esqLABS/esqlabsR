@@ -19,8 +19,9 @@
 #'   referenced simulated path or observed dataSet cannot be resolved. If
 #'   `FALSE`, a warning is shown and the entry is skipped. An id in `plotGrids` or
 #'   `plots` that is not defined in the project always stops with an error. So
-#'   does a plot grid in `plotGrids` that names no plots or names a plot the
-#'   project does not define.
+#'   does a plot grid in `plotGrids` that names no plots, names a plot the
+#'   project does not define, or has a `plots` field that cannot be read as a
+#'   list of plot ids.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
@@ -154,10 +155,11 @@ createDataCombined <- function(
   invisible(NULL)
 }
 
-# Stop when a selected plot grid cannot be built: it names no plots, or it
-# names a plot the project does not define. Of the functions that build, only `createPlots()` checks the
-# `plots` section, so without this the grid would add no DataCombined, or fewer
-# than it shows, and the result would silently lack them. One bullet per grid.
+# Stop when a selected plot grid cannot be built: its `plots` is not a list of
+# plot ids, it names no plots, or it names a plot the project does not define.
+# Of the functions that build, only `createPlots()` checks the `plots` section,
+# so without this the grid would add no DataCombined, or fewer than it shows,
+# and the result would silently lack them. One bullet per grid.
 #
 # @keywords internal
 # @noRd
@@ -171,7 +173,9 @@ createDataCombined <- function(
   for (gridId in names(plotGrids)) {
     ids <- .plotIdsOfGrids(plotGrids[gridId])
     undefined <- setdiff(ids, plotIds)
-    if (length(ids) == 0) {
+    if (!.isGridPlotIds(plotGrids[[gridId]]$plots)) {
+      problems[[gridId]] <- "unreadable"
+    } else if (length(ids) == 0) {
       problems[[gridId]] <- "noPlots"
     } else if (length(undefined) > 0) {
       problems[[gridId]] <- "undefinedPlots"

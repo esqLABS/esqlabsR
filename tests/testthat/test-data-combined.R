@@ -191,12 +191,13 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
 
 # The example project plus plot grids that cannot be built, as loaded from
 # their grid files: `empty` (`[]` or `""` in the file) names no plots,
-# `ghost_only` names only the plot `ghost` the project does not define, and
-# `mixed` names `p1` and `ghost`.
+# `unreadable` holds `["p1", 250]`, `ghost_only` names only the plot `ghost` the
+# project does not define, and `mixed` names `p1` and `ghost`.
 exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
   project <- exampleProject(envir = envir)
   grids <- .getSection(project, "plotGrids")
   grids$empty <- list(id = "empty", plots = character())
+  grids$unreadable <- list(id = "unreadable", plots = list("p1", 250L))
   grids$ghost_only <- list(id = "ghost_only", plots = "ghost")
   grids$mixed <- list(id = "mixed", plots = c("p1", "ghost"))
   .setSection(project, "plotGrids", grids)
@@ -233,6 +234,7 @@ test_that("createDataCombined stops on every selected plot grid it cannot build 
       plotGrids = c(
         "individual_diagnostics",
         "empty",
+        "unreadable",
         "ghost_only",
         "mixed"
       ),
