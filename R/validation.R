@@ -1433,7 +1433,7 @@ validationSummary <- function(validationResults) {
           paste0(
             "DataCombined '",
             dcId,
-            "' references undefined observed data '",
+            "' references undefined data set '",
             dataSet,
             "'",
             .suggestSuffix(dataSet, observedDataNames)
