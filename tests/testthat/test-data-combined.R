@@ -476,7 +476,7 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry w
   expect_null(result$dc_wrong$toDataFrame())
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet observed entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined naming a missing data set", {
   project <- testProject()
   addDataCombined(
     project,
@@ -491,8 +491,8 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
-  # The missing dataSet is dropped (warn), and its label must not reach the
-  # transform step, which would otherwise convert offsets against an absent row.
+  # The DataCombined is left out whole: building it without the missing curve
+  # would show a figure that does not match its definition.
   expect_warning(
     result <- createDataCombined(
       project,
@@ -500,10 +500,9 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
       scenarioResults = simulated,
       stopIfNotFound = FALSE
     ),
-    "not present in"
+    "undefined data set 'NotARealDataSet'"
   )
-  expect_s3_class(result$dc_obs_wrong, "DataCombined")
-  expect_null(result$dc_obs_wrong$toDataFrame())
+  expect_length(result, 0)
 })
 
 test_that("createDataCombined reports a scenario absent from results distinctly", {

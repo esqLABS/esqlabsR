@@ -1695,7 +1695,8 @@ validationSummary <- function(validationResults) {
             dataSet,
             "'",
             .suggestSuffix(dataSet, observedDataNames)
-          )
+          ),
+          definitions = .definitionsOf("dataCombined", dcId)
         )
       }
     }
