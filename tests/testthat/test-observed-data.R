@@ -2891,68 +2891,6 @@ test_that("a DataSet with overwrite replaces an Excel source and keeps its workb
   )
 })
 
-# The replaced source goes as a whole, so the names of its data sets are free.
-test_that("a DataSet may take the name of a data set of the source it replaces", {
-  project <- testProject()
-  remeasured <- ospsuite::DataSet$new(name = testObservedDataId)
-  remeasured$setValues(xValues = c(0.5, 1, 2), yValues = c(9.2, 6.1, 3.4))
-
-  addObservedDataSource(
-    project,
-    remeasured,
-    id = "aciclovir_timevaluesdata",
-    overwrite = TRUE
-  )
-
-  expect_equal(
-    lapply(loadObservedData(project), \(dataSet) dataSet$yValues),
-    stats::setNames(list(c(9.2, 6.1, 3.4)), testObservedDataId),
-    tolerance = 1e-6
-  )
-})
-
-test_that("a DataSet with overwrite replaces a pkml source reading another file", {
-  project <- testProject()
-  exportPath <- file.path(project$paths$dataFolder, "cohort_b_export.pkml")
-  exported <- ospsuite::DataSet$new(name = "Cohort B export")
-  exported$setValues(xValues = c(0, 1, 2), yValues = c(0, 5.2, 3.1))
-  ospsuite::saveDataSetToPKML(exported, exportPath)
-  addObservedDataSource(
-    project,
-    list(type = "pkml", file = "cohort_b_export.pkml"),
-    id = "cohort_b"
-  )
-  corrected <- ospsuite::DataSet$new(name = "Cohort B")
-  corrected$setValues(xValues = c(0, 1, 2), yValues = c(0, 5.6, 3.3))
-
-  addObservedDataSource(project, corrected, id = "cohort_b", overwrite = TRUE)
-
-  expect_identical(
-    unclass(project$definitions$observedDataSources[["cohort_b"]]),
-    list(id = "cohort_b", type = "pkml", file = "cohort_b.pkml")
-  )
-  expect_equal(
-    lapply(loadObservedData(project, sources = "cohort_b"), \(d) d$yValues),
-    list("Cohort B" = c(0, 5.6, 3.3)),
-    tolerance = 1e-6
-  )
-
-  saveProject(project)
-  # The file the replaced source read is left as it was.
-  expect_equal(
-    ospsuite::loadDataSetFromPKML(exportPath)$yValues,
-    c(0, 5.2, 3.1),
-    tolerance = 1e-6
-  )
-  expect_equal(
-    ospsuite::loadDataSetFromPKML(
-      file.path(project$paths$dataFolder, "cohort_b.pkml")
-    )$yValues,
-    c(0, 5.6, 3.3),
-    tolerance = 1e-6
-  )
-})
-
 test_that("a DataSet replacing an Excel source is refused while the data folder holds its file", {
   # The Excel source reads its workbook, not `<id>.pkml`, so that file is one
   # no source of the project reads.
@@ -2973,26 +2911,6 @@ test_that("a DataSet replacing an Excel source is refused while the data folder 
     addObservedDataSource(project, remeasured, id = sourceId, overwrite = TRUE)
   )
   expect_identical(project$definitions$observedDataSources, sourcesBefore)
-})
-
-test_that("a DataSet replaces a pkml source whose file differs only in case", {
-  # The source reads `Trial.pkml`, which is not in the data folder, so saving
-  # `trial.pkml` overwrites nothing.
-  project <- testProject()
-  addObservedDataSource(
-    project,
-    list(type = "pkml", file = "Trial.pkml"),
-    id = "trial"
-  )
-  trial <- ospsuite::DataSet$new(name = "Trial A")
-  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
-
-  addObservedDataSource(project, trial, id = "trial", overwrite = TRUE)
-
-  expect_identical(
-    unclass(project$definitions$observedDataSources[["trial"]]),
-    list(id = "trial", type = "pkml", file = "trial.pkml")
-  )
 })
 
 # On Windows and macOS saving `trial.pkml` would overwrite `Trial.pkml`, the

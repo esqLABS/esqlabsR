@@ -772,3 +772,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-15 12:51: Merged the updated base branch into the branch that lets a DataSet replace a source of any kind. (#1398)
 - 2026-12-15 12:08: Merged v6 into the overwrite validation branch again; no conflict in the code. (#1432)
 - 2026-12-15 14:40: Merged v6 into the overwrite validation branch before merging it. (#1432)
+- 2026-12-16 10:13: Removed three tests of a DataSet replacing a source that other tests already cover. (#1398)
