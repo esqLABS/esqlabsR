@@ -858,14 +858,17 @@ print.Scenario <- function(x, ...) {
 #'   sets, of its initial conditions, and of `customParams`. Set to `FALSE` to
 #'   skip such paths and apply the others. Each skipped path is reported in a
 #'   printed line, not as an R warning.
-#' @param stopIfFails Logical. If `TRUE` (default), the run stops before any
-#'   scenario is built when a requested scenario, or a definition it uses, has
-#'   a critical error, and it stops when a scenario fails to build (e.g. a
-#'   missing model parameter path) or its simulation produced no results. Set
-#'   to `FALSE` to run the other scenarios anyway: a scenario that uses a
-#'   definition with a critical error is left out without being built, and a
-#'   scenario that fails is skipped. Both are named in a warning, and their
-#'   `results` and `outputValues` are `NULL`.
+#' @param stopIfFails Logical. If `TRUE` (default), the run stops when:
+#'   - a requested scenario, or a definition it uses, has a critical error
+#'     (checked before any scenario is built);
+#'   - a scenario fails to build, for example because of a missing model
+#'     parameter path;
+#'   - the simulation of a scenario produced no results.
+#'
+#'   If `FALSE`, the other scenarios are run. A scenario that uses a definition
+#'   with a critical error is left out without being built, and a scenario that
+#'   fails is skipped. A warning names both, and their `results` and
+#'   `outputValues` are `NULL`.
 #'
 #' @returns A named list keyed by scenario name. Each entry is a list
 #'   with `simulation` (the initialized [ospsuite::Simulation]),
