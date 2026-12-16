@@ -32,7 +32,7 @@
         stopIfNotFound = FALSE)
     Condition
       Warning:
-      ! Skipping requested figures the project does not define.
+      ! Skipping requested ids the project does not define.
       x Plot grid: "DoesNotExist".
 
 # createPlots stops on a requested plot whose DataCombined names an undefined scenario

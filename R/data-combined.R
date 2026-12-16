@@ -23,7 +23,8 @@
 #'   DataCombined with a critical error is left out whole and named in a
 #'   warning, and a curve that cannot be found is skipped with a warning. An
 #'   id in `dataCombined`, `plotGrids` or `plots` that is not defined in the
-#'   project always stops with an error.
+#'   project stops the call under `TRUE`; under `FALSE` it is skipped and named
+#'   in a warning.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
@@ -72,44 +73,51 @@ createDataCombined <- function(
     return(list())
   }
 
-  # The requested plot grids and plots are checked before any file is read,
-  # so a mistyped id stops at once. Both resolve to plot ids, and each plot
-  # adds the DataCombined it draws from.
-  plotIds <- NULL
-  if (!is.null(plotGrids)) {
-    allGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
-      list()
-    missingGrids <- setdiff(plotGrids[!is.na(plotGrids)], names(allGrids))
+  # The requested ids are checked before any file is read, so a mistyped id
+  # stops at once, or is skipped with one warning under
+  # `stopIfNotFound = FALSE`. Plot grids and plots resolve to plot ids, and
+  # each plot adds the DataCombined it draws from.
+  allGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||% list()
+  allPlotIds <- names(
+    .unwrapDefinitionList(project$definitions$plots) %||% list()
+  )
+  allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
+    list()
+  missingGrids <- setdiff(plotGrids[!is.na(plotGrids)], names(allGrids))
+  missingPlots <- setdiff(plots[!is.na(plots)], allPlotIds)
+  missingNames <- setdiff(dataCombined[!is.na(dataCombined)], names(allSpecs))
+  if (isTRUE(stopIfNotFound)) {
     if (length(missingGrids) > 0) {
       cli::cli_abort(messages$plotGridNamesNotFound(missingGrids))
     }
-    plotIds <- .plotIdsOfGrids(allGrids[intersect(names(allGrids), plotGrids)])
-  }
-  if (!is.null(plots)) {
-    allPlotIds <- names(
-      .unwrapDefinitionList(project$definitions$plots) %||% list()
-    )
-    missingPlots <- setdiff(plots[!is.na(plots)], allPlotIds)
     if (length(missingPlots) > 0) {
       cli::cli_abort(messages$plotIdsNotFound(missingPlots))
     }
-    plotIds <- union(plotIds, plots)
+    if (length(missingNames) > 0) {
+      cli::cli_abort(messages$dataCombinedNamesNotFound(missingNames))
+    }
+  } else if (
+    length(missingGrids) + length(missingPlots) + length(missingNames) > 0
+  ) {
+    cli::cli_warn(messages$requestedIdsSkipped(
+      gridIds = missingGrids,
+      plotIds = missingPlots,
+      dataCombinedIds = missingNames
+    ))
+  }
+
+  plotIds <- NULL
+  if (!is.null(plotGrids)) {
+    plotIds <- .plotIdsOfGrids(allGrids[intersect(names(allGrids), plotGrids)])
+  }
+  if (!is.null(plots)) {
+    plotIds <- union(plotIds, intersect(plots, allPlotIds))
   }
   .abortOnUndefinedPlotDataCombined(project, plotIds)
   dataCombined <- union(
-    dataCombined,
+    intersect(dataCombined, names(allSpecs)),
     .dataCombinedNamesForPlots(project, plotIds)
   )
-
-  allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
-    list()
-  missingNames <- setdiff(
-    dataCombined[!is.na(dataCombined)],
-    names(allSpecs)
-  )
-  if (length(missingNames) > 0) {
-    cli::cli_abort(messages$dataCombinedNamesNotFound(missingNames))
-  }
 
   # Check the requested DataCombined before any is built, so a hand-edited
   # definition file with a missing required field (`label` / `scenario` /

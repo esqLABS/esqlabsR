@@ -9,10 +9,22 @@
 # createDataCombined errors when a requested plots id is unknown
 
     Code
-      createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+      createDataCombined(project, plots = "ghost")
     Condition
       Error in `createDataCombined()`:
       ! The following plots are not defined in the project: "ghost"
+
+# createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo", plots = "plot_typo", stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! Skipping requested ids the project does not define.
+      x Plot grid: "grid_typo".
+      x Plot: "plot_typo".
+      x DataCombined: "dc_typo".
 
 # createDataCombined names the plot whose DataCombined is not defined
 

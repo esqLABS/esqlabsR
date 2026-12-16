@@ -167,12 +167,24 @@ test_that("createDataCombined errors when a requested plotGrids name is unknown"
 
 test_that("createDataCombined errors when a requested plots id is unknown", {
   project <- exampleProject()
-  # An unknown plot id aborts like an unknown plot grid, also when a missing
-  # simulated path or observed dataSet would only be skipped.
   expect_snapshot(
     error = TRUE,
-    createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+    createDataCombined(project, plots = "ghost")
   )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
+  project <- .fakeProject(dataCombined = list(dc_empty = list()))
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo",
+      plots = "plot_typo",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
 })
 
 test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {

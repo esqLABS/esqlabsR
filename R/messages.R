@@ -2474,12 +2474,20 @@ messages$otherValidationErrors <- function(otherCount) {
   )
 }
 
-# Warned by `createPlots(stopIfNotFound = FALSE)` for requested plot grid and
-# plot ids the project does not define.
-messages$requestedPlotIdsSkipped <- function(gridIds, plotIds) {
+# Warned by `createPlots(stopIfNotFound = FALSE)` and
+# `createDataCombined(stopIfNotFound = FALSE)` for requested plot grid, plot
+# and DataCombined ids the project does not define.
+messages$requestedIdsSkipped <- function(
+  gridIds = NULL,
+  plotIds = NULL,
+  dataCombinedIds = NULL
+) {
   cliBullets(
-    "!" = "Skipping requested figures the project does not define.",
+    "!" = "Skipping requested ids the project does not define.",
     "x" = if (length(gridIds) > 0L) "Plot grid{?s}: {.val {gridIds}}.",
-    "x" = if (length(plotIds) > 0L) "Plot{?s}: {.val {plotIds}}."
+    "x" = if (length(plotIds) > 0L) "Plot{?s}: {.val {plotIds}}.",
+    "x" = if (length(dataCombinedIds) > 0L) {
+      "DataCombined: {.val {dataCombinedIds}}."
+    }
   )
 }

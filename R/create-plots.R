@@ -75,7 +75,10 @@ createPlots <- function(
       cli::cli_abort(messages$plotIdsNotFound(unknownPlots))
     }
   } else if (length(unknownGrids) > 0 || length(unknownPlots) > 0) {
-    cli::cli_warn(messages$requestedPlotIdsSkipped(unknownGrids, unknownPlots))
+    cli::cli_warn(messages$requestedIdsSkipped(
+      gridIds = unknownGrids,
+      plotIds = unknownPlots
+    ))
   }
 
   # Filter to only the requested grids and the plot configs they reference,

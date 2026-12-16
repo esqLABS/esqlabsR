@@ -37,7 +37,8 @@ found in \code{scenarioResults} or in the observed data. If \code{FALSE}, a
 DataCombined with a critical error is left out whole and named in a
 warning, and a curve that cannot be found is skipped with a warning. An
 id in \code{dataCombined}, \code{plotGrids} or \code{plots} that is not defined in the
-project always stops with an error.}
+project stops the call under \code{TRUE}; under \code{FALSE} it is skipped and named
+in a warning.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
