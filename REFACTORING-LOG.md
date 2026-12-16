@@ -783,3 +783,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-15 15:29: Merged v6 into the branch that checks the observed data sets of DataCombined entries. (#1340)
 - 2026-12-15 15:36: Removed a DataCombined data set test and two parts of the lookup test that other tests already cover. (#1340)
 - 2026-12-16 11:14: Merged v6; a DataCombined naming a missing data set is now left out whole under stopIfNotFound = FALSE, and the tests use the data-set wording of the message. (#1451)
+- 2026-12-16 12:28: runScenarios() and buildSimulations() with stopIfFails = FALSE skip a requested scenario the project does not define, with a warning. (#1451)

@@ -631,6 +631,27 @@ test_that("runScenarios(stopIfFails = FALSE) never builds a scenario with an und
   expect_false(is.null(out$testscenario$results))
 })
 
+test_that("runScenarios() stops on a requested scenario the project does not define", {
+  project <- .testProject()
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = c("testscenario", "testscenari"))
+  )
+})
+
+test_that("buildSimulations(stopIfFails = FALSE) skips a requested scenario the project does not define", {
+  project <- .testProject()
+  expect_snapshot(
+    built <- buildSimulations(
+      project,
+      scenarios = c("testscenario", "testscenari"),
+      stopIfFails = FALSE
+    )
+  )
+  expect_named(built, "testscenario")
+  expect_s3_class(built$testscenario$simulation, "Simulation")
+})
+
 test_that("runScenarios(stopIfFails = FALSE) closes by naming every scenario that produced no results", {
   # Every scenario gets an entry whatever happened to it, so the run has to say
   # which ones to leave out: the per-scenario warnings are easy to lose in a

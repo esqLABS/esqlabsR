@@ -51,6 +51,23 @@
       x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
       i The other scenarios are built. Fix the definitions above, or set `stopIfFails = TRUE` to stop on these errors instead.
 
+# runScenarios() stops on a requested scenario the project does not define
+
+    Code
+      runScenarios(project, scenarios = c("testscenario", "testscenari"))
+    Condition
+      Error in `runScenarios()`:
+      ! Unknown scenario names: "testscenari".
+
+# buildSimulations(stopIfFails = FALSE) skips a requested scenario the project does not define
+
+    Code
+      built <- buildSimulations(project, scenarios = c("testscenario", "testscenari"),
+      stopIfFails = FALSE)
+    Condition
+      Warning:
+      Skipping requested scenario the project does not define: "testscenari".
+
 # a parameter-set and an initial-condition path the model lacks are named
 
     Code
