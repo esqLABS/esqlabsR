@@ -387,9 +387,10 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedDataSources` also receives the ids of the pending
-#' observed-data sources, which only a caller with the project's private state
-#' can read; without them, a pending source gets a "File Not Found" warning.
+#' sections hold. `observedDataSources` and `crossReferences` also receive the
+#' ids of the pending observed-data sources, which only a caller with the
+#' project's private state can read; without them, a pending source gets a
+#' "File Not Found" warning.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
@@ -415,7 +416,11 @@ validationSummary <- function(validationResults) {
   results <- list()
   for (section in sections) {
     if (section == "crossReferences") {
-      results[[section]] <- .validateCrossReferences(project, sections)
+      results[[section]] <- .validateCrossReferences(
+        project,
+        sections,
+        pendingIds
+      )
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
@@ -1019,7 +1024,13 @@ validationSummary <- function(validationResults) {
 #' `scenario.application`, and `scenario.outputPaths` against
 #' their respective lookups, `individual.parameterSets` and
 #' `application.parameterSets` against the corresponding parameter-set
-#' sections, and `dataCombined.simulated.scenario` against scenarios.
+#' sections, `dataCombined.simulated.scenario` against scenarios, and
+#' `dataCombined.observed.dataSet` against the data set names the observed-data
+#' sources hold. Those names are read from the sources only when a reference to
+#' them is in scope. When a source cannot be read, those references are left
+#' unchecked and one warning says so, naming the sources that failed, unless
+#' the observedDataSources section already reports each of them (a missing
+#' file, for example).
 #'
 #' The phase always evaluates. A critical error in some other section does not
 #' suppress it, because it is the phase the `runScenarios()` / `createPlots()` /
@@ -1043,6 +1054,9 @@ validationSummary <- function(validationResults) {
 #' @param sections Character vector of the section names in scope, or `NULL` for
 #'   every one of them. A vector naming no reference-holding section resolves
 #'   nothing.
+#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
+#'   added with `addObservedDataSource()` and not saved yet, so a source read
+#'   from its staged copy is not taken for one with a missing file.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -1081,7 +1095,74 @@ validationSummary <- function(validationResults) {
   }
 }
 
-.validateCrossReferences <- function(project, sections = NULL) {
+# Record a warning that the observed data sets the `holders` reference
+# (e.g. "dataCombined entries") were not checked, because the observed data
+# could not be loaded. `unreadable` holds the ids of the sources that failed.
+# When the observedDataSources section is part of the same run
+# (`sourcesInRun`), a source it already reports (a missing file, an unknown
+# type) is left out, so the same cause is not shown twice; when every failing
+# source is reported there, nothing is added. A run without that section
+# reports every failing source here, as nothing else does. `result` is mutated
+# in place.
+#
+# @keywords internal
+# @noRd
+.reportUncheckedObservedData <- function(
+  project,
+  unreadable,
+  holders,
+  pendingIds,
+  sourcesInRun,
+  result
+) {
+  declarations <- project$definitions$observedDataSources %||% list()
+  reportedBySection <- rep(FALSE, length(unreadable))
+  if (sourcesInRun) {
+    reportedBySection <- vapply(
+      unreadable,
+      function(id) {
+        sectionResult <- .validateObservedData(
+          declarations[id],
+          project$paths$dataFolder,
+          pendingIds = pendingIds
+        )
+        sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
+      },
+      logical(1)
+    )
+  }
+  if (length(unreadable) > 0L && all(reportedBySection)) {
+    return(invisible(NULL))
+  }
+  unreported <- unreadable[!reportedBySection]
+  cause <- if (length(unreported) == 0L) {
+    "The observed data could not be loaded"
+  } else {
+    paste0(
+      "Observed-data source",
+      if (length(unreported) > 1L) "s",
+      " '",
+      paste(unreported, collapse = "', '"),
+      "' could not be loaded"
+    )
+  }
+  result$addWarning(
+    "Unchecked Reference",
+    paste0(
+      cause,
+      ", so the observed data sets named by ",
+      paste(holders, collapse = " and "),
+      " were not checked; run loadObservedData(project) to see the error"
+    )
+  )
+  invisible(NULL)
+}
+
+.validateCrossReferences <- function(
+  project,
+  sections = NULL,
+  pendingIds = character()
+) {
   result <- validationResult$new()
   inScope <- function(section) is.null(sections) || section %in% sections
 
@@ -1235,7 +1316,54 @@ validationSummary <- function(validationResults) {
   scenarioNames <- names(scenarioList)
 
   dataCombined <- .unwrapDefinitionList(project$definitions$dataCombined)
-  if (inScope("dataCombined") && length(dataCombined) > 0) {
+  dataCombinedHolders <- if (inScope("dataCombined")) names(dataCombined)
+  piTasks <- project$definitions$parameterIdentification %||% list()
+  piHolders <- if (inScope("parameterIdentification")) names(piTasks) else NULL
+
+  # The observed data set names are read once, and only when a reference to
+  # them is in scope (an observed dataCombined entry, or a PI output mapping
+  # naming observed data), since answering means loading the observed data.
+  dcNamesObservedData <- function(dc) {
+    any(vapply(
+      dc$observed %||% list(),
+      \(e) .isNonEmptyString(e$dataSet),
+      TRUE
+    ))
+  }
+  piNamesObservedData <- function(task) {
+    any(vapply(
+      task$outputMappings %||% list(),
+      \(m) !.isMissingField(m$observedDataId),
+      TRUE
+    ))
+  }
+  observedDataHolders <- c(
+    if (
+      any(vapply(dataCombined[dataCombinedHolders], dcNamesObservedData, TRUE))
+    ) {
+      "dataCombined entries"
+    },
+    if (any(vapply(piTasks[piHolders], piNamesObservedData, TRUE))) {
+      "PI output mappings"
+    }
+  )
+  observedDataNames <- NULL
+  if (length(observedDataHolders) > 0L) {
+    lookup <- .observedDataNamesForCrossReference(project)
+    observedDataNames <- lookup$names
+    if (is.null(observedDataNames)) {
+      .reportUncheckedObservedData(
+        project,
+        lookup$unreadable,
+        observedDataHolders,
+        pendingIds,
+        sourcesInRun = inScope("observedDataSources"),
+        result = result
+      )
+    }
+  }
+
+  if (length(dataCombinedHolders) > 0L) {
     referencedScenarios <- unlist(lapply(dataCombined, function(dc) {
       vapply(
         dc$simulated %||% list(),
@@ -1284,21 +1412,43 @@ validationSummary <- function(validationResults) {
         }
       }
     }
+
+    # An observed entry names a data set inside a source, matched exactly as
+    # `createDataCombined()` matches it, and reported once per DataCombined
+    # however many of its curves name it. `NULL` names mean a source could not
+    # be read, which is reported above as a warning.
+    observedHolders <- if (!is.null(observedDataNames)) dataCombinedHolders
+    for (dcId in observedHolders) {
+      dataSets <- vapply(
+        dataCombined[[dcId]]$observed %||% list(),
+        \(e) if (.isNonEmptyString(e$dataSet)) e$dataSet else NA_character_,
+        character(1)
+      )
+      undefined <- unique(dataSets[
+        !is.na(dataSets) & !dataSets %in% observedDataNames
+      ])
+      for (dataSet in undefined) {
+        result$addCriticalError(
+          "Invalid Reference",
+          paste0(
+            "DataCombined '",
+            dcId,
+            "' references undefined data set '",
+            dataSet,
+            "'",
+            .suggestSuffix(dataSet, observedDataNames)
+          )
+        )
+      }
+    }
   }
 
   # parameterIdentification cross-references -----------------------
   # `scenarioNames` / `outputPathIds` keep the original spellings for the
   # "did you mean" suffix; membership is tested canonically via `.danglingRefs()`
   # / `.refResolves()`, which canonicalize both sides internally.
-  piTasks <- project$definitions$parameterIdentification %||% list()
   outputPathIds <- names(project$definitions$outputPaths %||% list())
 
-  piHolders <- if (inScope("parameterIdentification")) names(piTasks) else NULL
-  # Resolved only when there is a task to check, since answering means loading
-  # the observed data.
-  observedDataNames <- if (length(piHolders) > 0L) {
-    .observedDataNamesForCrossReference(project)
-  }
   for (taskId in piHolders) {
     task <- piTasks[[taskId]]
 
