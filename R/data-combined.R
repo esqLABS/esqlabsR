@@ -513,8 +513,9 @@ createDataCombined <- function(
 #' `label` and `dataSet`; and the curve labels within one DataCombined must be
 #' distinct. An empty section is valid. Cross-section
 #' reference resolution (a simulated entry's `scenario` against defined
-#' scenarios) is handled by the `crossReferences` phase, not here; runtime
-#' resolution against scenario results and observed data happens in
+#' scenarios, an observed entry's `dataSet` against the project's observed data
+#' set names) is handled by the `crossReferences` phase, not here; runtime
+#' resolution against scenario results and the loaded observed data happens in
 #' [createDataCombined()].
 #'
 #' @param dataCombined Named list of DataCombined specs (from `dataCombined`

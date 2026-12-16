@@ -2163,9 +2163,8 @@ messages$observedDataRemovedNotChecked <- function(id) {
     "!" = "Could not read the data of removed observed-data source {.val {id}}, so it \\
     was not checked whether a dataCombined entry or a parameter \\
     identification task still uses it.",
-    "i" = "{.fn validateProject} reports a parameter identification task that \\
-    uses a DataSet no longer in the project, and {.fn createDataCombined} \\
-    such a dataCombined entry."
+    "i" = "{.fn validateProject} reports a dataCombined entry or a parameter \\
+    identification task that uses a DataSet no longer in the project."
   )
 }
 

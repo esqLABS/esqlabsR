@@ -508,7 +508,7 @@
       Observed-data source "ghost" not found; no-op.
     Message
       ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource warns about the DataCombined and PI task using a removed Excel source
 
@@ -550,7 +550,7 @@
       removeObservedDataSource(project, "aciclovir_plasma")
     Message
       ! Could not read the data of removed observed-data source "aciclovir_plasma", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource reports each removed source of a batch in the order given
 
@@ -567,7 +567,7 @@
       i Update the output mappings of this task.
     Message
       ! Could not read the data of removed observed-data source "aciclovir_urine", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # the removeObservedDataSource warnings agree in number with the DataSets they name
 
@@ -637,7 +637,7 @@
       removeObservedDataSource(project, "cohort_b")
     Message
       ! Could not read the data of removed observed-data source "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # a DataSet renamed after the add is matched by the name it was added with
 

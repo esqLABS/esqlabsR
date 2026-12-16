@@ -1173,28 +1173,44 @@ removeObservedDataSource <- function(project, id) {
 
 # Internal helpers ----
 
-# The data-set names a cross-reference can resolve against, or `NULL` when the
-# project cannot be asked.
+# The data-set names a cross-reference can resolve against.
 #
-# A declaration's id names the declaration; what a parameter-identification
-# output mapping references is the name of a data set INSIDE the source, which
-# only the source knows, so answering means loading it. Reading an Excel or PKML
-# source is the same kind of filesystem access the section validators already
-# do. A load that fails returns `NULL`, since an unreadable source is the
-# observedDataSources section's own finding rather than a dangling reference. `NULL`
-# therefore means "unresolved", not "nothing defined".
+# A declaration's id names the declaration; what a dataCombined observed entry
+# or a parameter-identification output mapping references is the name of a data
+# set INSIDE a source, which only the source knows, so answering means loading
+# it. Reading an Excel or PKML source is the same kind of filesystem access the
+# section validators already do.
+#
+# Returns a list of `names`, the data-set names, and `unreadable`, the ids of
+# the sources that could not be read. When the load fails, `names` is `NULL`:
+# the names of the sources that could be read are incomplete, so a reference
+# missing from them may well be in a source that failed, and is "unresolved",
+# not dangling. `unreadable` is then found by asking each source on its own; it
+# can be empty when every source reads alone and the load still fails (a data
+# set name in two sources, for example).
 #
 # @keywords internal
 # @noRd
 .observedDataNamesForCrossReference <- function(project) {
   declarations <- project$definitions$observedDataSources %||% list()
   if (length(declarations) == 0L) {
-    return(character(0))
+    return(list(names = character(0), unreadable = character(0)))
   }
-  tryCatch(
-    suppressMessages(suppressWarnings(project$getObservedDataNames())),
-    error = function(cnd) NULL
-  )
+  lookUp <- function(sources = NULL) {
+    tryCatch(
+      suppressMessages(suppressWarnings(project$getObservedDataNames(sources))),
+      error = function(cnd) NULL
+    )
+  }
+  dataSetNames <- lookUp()
+  if (!is.null(dataSetNames)) {
+    return(list(names = dataSetNames, unreadable = character(0)))
+  }
+  # The sources read before the failing one are in the names cache, so this
+  # reads again only the failing source and those after it.
+  ids <- names(declarations)
+  unreadable <- ids[vapply(ids, \(id) is.null(lookUp(id)), logical(1))]
+  list(names = NULL, unreadable = unreadable)
 }
 
 # The id an observed-data source takes from its data file: the basename without
