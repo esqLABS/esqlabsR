@@ -780,3 +780,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 12:22: The add and save messages about a data file in the way give the same advice in the same order. (#1388)
 - 2026-12-16 12:26: Merged v6 into the branch that refuses to overwrite an unread PKML file, bringing in the DataCombined data set check. (#1388)
 - 2026-12-16 12:26: The observed-data article says that saving deletes a removed source's definition file but never its data file, and no longer repeats a paragraph. (#1388)
+- 2026-12-16 12:30: The DataCombined validation tests expect the reworded message for a data set no source provides. (#1388)
