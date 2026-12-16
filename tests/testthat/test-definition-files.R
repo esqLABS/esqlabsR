@@ -132,6 +132,7 @@ test_that("writing a project as a tree and loading it back is a fixed point", {
 })
 
 test_that("saving the example project writes its definition files as shipped", {
+  # Guards the shipped files against any change to how a definition is saved.
   project <- exampleProject()
   .markModified(project)
   saveProject(project)
