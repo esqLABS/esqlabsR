@@ -1,7 +1,7 @@
 #' Generate DataCombined objects from a Project
 #'
 #' @description
-#' #' Creates [`ospsuite::DataCombined`] defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
+#' Creates [`ospsuite::DataCombined`] defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 #'
 #' The observed data is loaded from the project.
 #'
@@ -15,16 +15,16 @@
 #'   several are given.
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
-#' @param stopIfNotFound If `TRUE` (default), the function stops before
-#'   building anything when a requested DataCombined has a critical error
-#'   (for example a missing required field, or a scenario the project does not
-#'   define), and it stops when a simulated path or observed dataSet cannot be
-#'   found in `scenarioResults` or in the observed data. If `FALSE`, a
-#'   DataCombined with a critical error is left out whole and named in a
-#'   warning, and a curve that cannot be found is skipped with a warning. An
-#'   id in `dataCombined`, `plotGrids` or `plots` that is not defined in the
-#'   project stops the call under `TRUE`; under `FALSE` it is skipped and named
-#'   in a warning.
+#' @param stopIfNotFound If `TRUE` (default), the function stops when:
+#'   - an id requested in `dataCombined`, `plotGrids` or `plots` is not defined
+#'     in the project;
+#'   - a requested DataCombined has a critical error, for example a missing
+#'     required field or a scenario the project does not define;
+#'   - a simulated path or observed data set required in a DataCombined cannot
+#'     be found.
+#'
+#'   If `FALSE`, a DataCombined with a critical error is left out, and data
+#'   that cannot be found is skipped.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,

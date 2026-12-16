@@ -29,16 +29,18 @@ several are given.}
 \item{scenarioResults}{A named list of Scenario Results (as
 returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{SimulationResults}.}
 
-\item{stopIfNotFound}{If \code{TRUE} (default), the function stops before
-building anything when a requested DataCombined has a critical error
-(for example a missing required field, or a scenario the project does not
-define), and it stops when a simulated path or observed dataSet cannot be
-found in \code{scenarioResults} or in the observed data. If \code{FALSE}, a
-DataCombined with a critical error is left out whole and named in a
-warning, and a curve that cannot be found is skipped with a warning. An
-id in \code{dataCombined}, \code{plotGrids} or \code{plots} that is not defined in the
-project stops the call under \code{TRUE}; under \code{FALSE} it is skipped and named
-in a warning.}
+\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
+\itemize{
+\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} is not defined
+in the project;
+\item a requested DataCombined has a critical error, for example a missing
+required field or a scenario the project does not define;
+\item a simulated path or observed data set required in a DataCombined cannot
+be found.
+}
+
+If \code{FALSE}, a DataCombined with a critical error is left out, and data
+that cannot be found is skipped.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
@@ -46,7 +48,7 @@ DataCombined, named by its id. An empty list when none of \code{dataCombined},
 \code{plotGrids} and \code{plots} is given.
 }
 \description{
-#' Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
+Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 
 The observed data is loaded from the project.
 }

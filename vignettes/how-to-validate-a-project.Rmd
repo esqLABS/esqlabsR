@@ -163,7 +163,7 @@ if (isAnyCriticalErrors(results)) {
 
 ## Run what is correct when part of the project is broken
 
-`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined, and the output paths and observed-data sources they name belong to it. A problem anywhere else does not stop the call: a message says how many such problems `validateProject()` reports.
+`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined, and the output paths and observed-data sources they name belong to it.
 
 By default, a problem in something the call uses stops it before anything is built, with the list of problems. To run what is correct anyway, set `stopIfFails = FALSE` in `runScenarios()` and `buildSimulations()`, or `stopIfNotFound = FALSE` in `createDataCombined()` and `createPlots()`:
 
@@ -171,7 +171,7 @@ By default, a problem in something the call uses stops it before anything is bui
 results <- runScenarios(project, stopIfFails = FALSE)
 ```
 
-A warning then lists the problems and what is left out because of them, and the rest runs. What is left out is never built in part: a scenario whose individual is misspelled is not run on another individual, and a plot grid with a broken plot is left out whole. This way, every result you get matches its definition. A left-out scenario has `results = NULL`. A requested scenario, DataCombined, plot or plot grid id that the project does not define is skipped the same way, with a warning that names it.
+A warning then lists the problems and what is left out because of them, and the rest runs.
 
 Some problems belong to no single definition, for example an error in the project file itself. Such a problem still stops the call, even with `stopIfFails = FALSE` or `stopIfNotFound = FALSE`, because nothing could be left out to avoid it.
 

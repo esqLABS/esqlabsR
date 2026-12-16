@@ -22,16 +22,18 @@
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional pre-built named list of `DataCombined`
 #'   objects. If `NULL`, the function builds them via [createDataCombined()].
-#' @param stopIfNotFound If `TRUE` (default), the function stops when a
-#'   requested `plotGrids` / `plots` id is not defined in the project, or when
-#'   a requested figure uses a definition with a critical error (the figure
-#'   itself, its plots, their DataCombined, or the observed-data sources).
-#'   Nothing is built then. If `FALSE`, a warning names the problems and the
-#'   figures left out because of them, and the other figures are built. A
-#'   figure with a problem is never drawn in part: a grid is left out whole
-#'   when one of its plots has a problem. Curves that cannot be found in
-#'   `scenarioResults` or in the observed data are skipped as described for
-#'   [createDataCombined()].
+#' @param stopIfNotFound If `TRUE` (default), the function stops when:
+#'   - an id requested in `plotGrids` or `plots` is not defined in the project;
+#'   - a requested figure uses a definition with a critical error: the figure
+#'     itself, its plots, their DataCombined, or the observed-data sources.
+#'
+#'   If `FALSE`, a warning names the problems and the figures left out because
+#'   of them, and the other figures are built. A figure with a problem is never
+#'   drawn in part: a grid is left out whole when one of its plots has a
+#'   problem.
+#'
+#'   Either way, curves that cannot be found in `scenarioResults` or in the
+#'   observed data are handled as described for [createDataCombined()].
 #'
 #' @returns A named list of **plot grids** keyed by Plot Grid name: one entry
 #'   per requested plot grid (keyed by its `id`), unioned with one entry

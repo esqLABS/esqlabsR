@@ -200,7 +200,7 @@ Solver settings can also be stored in the project, so everyone who runs it gets 
 
 ## When a scenario fails
 
-`runScenarios()` first checks the scenarios you asked for and the definitions they use: their individuals, populations, applications, parameter sets, initial conditions and output paths. A critical error there stops the run before anything is simulated, with a message such as `Cannot runScenarios: project has 1 critical validation error.` A problem in a scenario you did not ask for does not stop the run; a message says how many such problems `validateProject()` reports. With `stopIfFails = FALSE`, a scenario with a critical error is left out, a warning names it, and the others run. `vignette("how-to-validate-a-project")` shows how to read and fix these errors.
+`runScenarios()` first checks the scenarios you asked for and the definitions they use: their individuals, populations, applications, parameter sets, initial conditions and output paths. A critical error there stops the run by default. With `stopIfFails = FALSE`, a scenario with a critical error is left out, and the others run. `vignette("how-to-validate-a-project")` shows how to read and fix the errors.
 
 A project that passes the check can still fail when a scenario is built. For example, a parameter set, an initial condition, or `customParams` can name a path that does not exist in the model. By default, such a scenario stops the whole run with an error that names the scenario and every missing path:
 
@@ -236,7 +236,7 @@ results <- Filter(\(x) !is.null(x$results), results)
 - sets the output paths, the time grid, and the solver settings,
 - for a steady-state scenario, runs the steady-state simulation and applies its end values as the start values.
 
-Use it to check or change a simulation before you run it yourself, or to pass it to another `ospsuite` function. It takes the same arguments as `runScenarios()`. By default (`stopIfFails = TRUE`), a scenario that has a critical error or cannot be built stops the call. With `stopIfFails = FALSE`, a scenario that has a critical error or cannot be built is left out, a warning names it, and its entry is `NULL`.
+Use it to check or change a simulation before you run it yourself, or to pass it to another `ospsuite` function. It takes the same arguments as `runScenarios()`. By default (`stopIfFails = TRUE`), a scenario that has a critical error or cannot be built stops the call. With `stopIfFails = FALSE`, such scenario is left out, and its entry is `NULL`.
 
 `buildSimulations()` returns a named list with one entry per scenario. Each entry has two fields, `simulation` and `population` (`NULL` for an individual scenario). Here we check a parameter value, change it, and run the simulation with `ospsuite::runSimulations()`:
 
