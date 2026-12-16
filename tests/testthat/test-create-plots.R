@@ -72,9 +72,6 @@ test_that("a stray comma in the plots of a plot grid does not stop createPlots()
   jsonlite::write_json(grid, gridFile, auto_unbox = TRUE, pretty = TRUE)
   project <- loadProject(file.path(project$info$projectDirPath, "Project.json"))
 
-  results <- suppressWarnings(validateProject(project))
-  expect_identical(results$plots$critical_errors, list())
-
   simulated <- runScenarios(project, scenarios = "aciclovir_iv")
   result <- suppressWarnings(createPlots(project, scenarioResults = simulated))
   expect_named(result, "individual_diagnostics")

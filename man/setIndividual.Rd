@@ -13,13 +13,11 @@ setIndividual(project, id, ...)
 canonicalized the same way \code{\link[=addIndividual]{addIndividual()}} canonicalizes it, and must
 already exist in \code{individuals} definitions.}
 
-\item{...}{Named fields to change. Accepted: \code{species}, \code{population},
-\code{gender}, \code{weight}, \code{height}, \code{age}, \code{proteinOntogenies},
-\code{parameterSets}. Scalar-per-definition fields recycle/align across \code{id};
-\code{parameterSets} and \code{proteinOntogenies} are applied whole (or one vector per
-individual via a length-\code{id} list). \code{proteinOntogenies} takes the same
-\code{"Protein:Ontogeny"} entries as \code{\link[=addIndividual]{addIndividual()}}. Unknown fields trigger an
-error.}
+\item{...}{Named fields to change: \code{species}, and the optional fields of
+\code{\link[=addIndividual]{addIndividual()}} (\code{population}, \code{gender}, \code{weight}, \code{height}, \code{age},
+\code{seed}, \code{proteinOntogenies}, \code{parameterSets}), with the same meaning.
+Set an optional field to \code{NULL} to remove it; for \code{seed}, the individual
+then varies slightly from run to run again. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -31,12 +29,8 @@ Changes one or more fields of the individual identified by
 is the way to revise an existing individual in place.
 
 Only the arguments you pass via \code{...} are changed; every other field
-keeps its current value (partial update). Validation matches
-\code{\link[=addIndividual]{addIndividual()}}: numeric fields (\code{weight}, \code{height}, \code{age}) are
-coerced via \code{as.double()}, \code{gender} (if supplied) must be a non-empty
-string, and \code{parameterSets} (if supplied) must be a character vector of
-ids that resolve in \code{parameterSets} definitions. The required
-\code{species} field, if supplied, must be a non-empty string.
+keeps its current value. The values are checked as in
+\code{\link[=addIndividual]{addIndividual()}}.
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot

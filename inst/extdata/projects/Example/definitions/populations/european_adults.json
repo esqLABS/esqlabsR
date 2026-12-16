@@ -9,5 +9,6 @@
   "ageMin": 18,
   "ageMax": 65,
   "BMIUnit": "kg/m²",
+  "seed": 2024,
   "proteinOntogenies": "CYP3A4:CYP3A4"
 }

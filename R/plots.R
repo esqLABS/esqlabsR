@@ -348,7 +348,10 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- .plotIdsOfGrids(plotGrids)
+    # The grids reported just above name no plot, so they are left out; this
+    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
+    # which reads only a single string.
+    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(
@@ -1769,6 +1772,7 @@ addDataCombined <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
   n <- length(id)
