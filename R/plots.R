@@ -1262,14 +1262,16 @@ print.DataCombined <- function(x, ...) {
 # Read a grid's `plots` field as loaded from its file or from the inline
 # `plotGrids` section. A list of single strings becomes the vector of plot ids,
 # each trimmed, with the blank entries dropped (`[]` names no plots). One string
-# is the comma-separated form and is split. Anything else is returned as it is,
-# for `.validatePlots()` to report.
+# is the comma-separated form and is split the way an Excel list cell is read
+# (a comma escaped as `\,` or inside double quotes stays part of the id, and the
+# blank names a stray comma leaves are dropped). Anything else is returned as
+# it is, for `.validatePlots()` to report.
 #
 # @keywords internal
 # @noRd
 .normalizeGridPlots <- function(plots) {
   if (is.character(plots) && length(plots) == 1L && !is.na(plots)) {
-    return(.splitPlotIDs(plots))
+    return(.parseCommaListToArray(plots) %||% character())
   }
   if (!.isPlotIdList(plots)) {
     return(plots)
@@ -1313,56 +1315,6 @@ print.DataCombined <- function(x, ...) {
     grid$plots <- as.list(grid$plots)
   }
   grid
-}
-
-# Join plot ids into the comma-separated `plots` cell of the Excel `plotGrids`
-# sheet. A plot id may contain a comma or a backslash, so a literal backslash is
-# written as `\\` and a literal comma as `\,`; the import reads the cell with
-# `.parseCommaListToArray()`, which reverses both.
-#
-# @keywords internal
-# @noRd
-.joinPlotIDs <- function(plotIds) {
-  if (length(plotIds) == 0L) {
-    return("")
-  }
-  escaped <- gsub("\\", "\\\\", plotIds, fixed = TRUE)
-  escaped <- gsub(",", "\\,", escaped, fixed = TRUE)
-  paste(escaped, collapse = ", ")
-}
-
-# Split the comma-separated string a grid file may hold in `plots` into plot
-# ids. Splits on unescaped commas only and turns `\\` into `\` and `\,` into `,`,
-# reversing `.joinPlotIDs()`. Blank names, such as the one a stray comma leaves
-# (`"p1, "`), are dropped: a plot id is never empty.
-#
-# @keywords internal
-# @noRd
-.splitPlotIDs <- function(plotIdsStr) {
-  if (is.null(plotIdsStr) || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
-    return(character())
-  }
-  # Walk the string tracking escape state: split on unescaped commas only, then
-  # collapse `\\` to `\` and `\,` to `,`.
-  chars <- strsplit(as.character(plotIdsStr), "", fixed = TRUE)[[1]]
-  parts <- character()
-  current <- ""
-  escape <- FALSE
-  for (ch in chars) {
-    if (escape) {
-      current <- paste0(current, ch)
-      escape <- FALSE
-    } else if (ch == "\\") {
-      escape <- TRUE
-    } else if (ch == ",") {
-      parts <- c(parts, current)
-      current <- ""
-    } else {
-      current <- paste0(current, ch)
-    }
-  }
-  parts <- trimws(c(parts, current))
-  parts[nzchar(parts)]
 }
 
 # The plot ids the given plot grids include, each id once. A grid whose `plots`

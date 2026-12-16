@@ -1030,9 +1030,11 @@ exportProjectToExcel <- function(
     }
     # A grid's plot ids share one comma-separated cell. Join them with the
     # escapes the import reads back, so a comma inside an id does not split it.
+    # A grid that names no plots keeps an empty cell.
     for (gridId in names(plotGrids)) {
-      if (is.character(plotGrids[[gridId]]$plots)) {
-        plotGrids[[gridId]]$plots <- .joinPlotIDs(plotGrids[[gridId]]$plots)
+      gridPlots <- plotGrids[[gridId]]$plots
+      if (is.character(gridPlots) && length(gridPlots) > 0L) {
+        plotGrids[[gridId]]$plots <- .formatArrayToCommaList(gridPlots)
       }
     }
     pgSheet <- .plotEntriesToExcelDf(plotGrids, "plotGridId")

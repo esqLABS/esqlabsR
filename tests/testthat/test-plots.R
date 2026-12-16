@@ -830,23 +830,6 @@ test_that("a plot id with a comma or backslash is written to the grid file as it
   )
 })
 
-test_that(".joinPlotIDs / .splitPlotIDs round-trip delimiter-bearing ids", {
-  ids <- c("plain", "has,comma", "has\\backslash", "trailing,")
-  expect_identical(
-    .splitPlotIDs(.joinPlotIDs(ids)),
-    ids
-  )
-  expect_identical(.joinPlotIDs(character()), "")
-  expect_identical(.splitPlotIDs(""), character())
-})
-
-test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
-  expect_identical(.splitPlotIDs("pk_iv, "), "pk_iv")
-  expect_identical(.splitPlotIDs(", pk_iv"), "pk_iv")
-  expect_identical(.splitPlotIDs("pk_iv, , pk_po"), c("pk_iv", "pk_po"))
-  expect_identical(.splitPlotIDs(" , "), character())
-})
-
 test_that(".normalizeGridPlots reads a grid file's plots as a list of plot ids", {
   # A list of ids, with the blank entries dropped and each id trimmed.
   expect_identical(
