@@ -117,6 +117,36 @@
       plotConfiguration references unknown dataCombined: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
       plotGrids references unknown plots: p2 (did you mean 'p1'?)
 
+# removePlot warns when a plot grid still lists the removed plot
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 1 plot grid:
+      * individual_diagnostics
+      i Update or remove this plot grid.
+
+# removePlot warning counts plots and plot grids separately
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 2 plot grids:
+      * individual_diagnostics and p1_again
+      i Update or remove these plot grids.
+
+---
+
+    Code
+      removePlot(project, c("p2", "p3", "p4"))
+    Condition
+      Warning:
+      Removed plots "p2" and "p3" are still listed in 1 plot grid:
+      * pair
+      i Update or remove this plot grid.
+
 # print.Plot renders a single plot configuration
 
     Code

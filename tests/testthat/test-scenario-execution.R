@@ -557,6 +557,101 @@ test_that("runScenarios(stopIfFails = FALSE) skips a build-time failure and coll
   expect_null(out$second$outputValues)
 })
 
+# Point the fixture's population scenario at an individual the project does
+# not define, a misspelling a hand edit of its definition file could leave.
+.misspellPopulationScenarioIndividual <- function(project) {
+  scenarios <- .getSection(project, "scenarios")
+  scenarios$populationscenario$individual <- "indiv_1"
+  .setSection(project, "scenarios", scenarios)
+}
+
+test_that("runScenarios stops on a requested scenario's undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "populationscenario")
+  )
+})
+
+test_that("buildSimulations(stopIfFails = FALSE) leaves out a scenario with an undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  expect_snapshot(
+    built <- buildSimulations(
+      project,
+      scenarios = c("testscenario", "populationscenario"),
+      stopIfFails = FALSE
+    )
+  )
+  expect_null(built$populationscenario)
+  expect_s3_class(built$testscenario$simulation, "Simulation")
+})
+
+test_that("runScenarios runs a scenario next to one with an undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  expect_message(
+    out <- runScenarios(project, scenarios = "testscenario"),
+    "1 more critical error in definitions this call does not use"
+  )
+  expect_false(is.null(out$testscenario$results))
+})
+
+test_that("runScenarios(stopIfFails = FALSE) never builds a scenario with an undefined individual", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  .misspellPopulationScenarioIndividual(project)
+
+  warnings <- character()
+  out <- withCallingHandlers(
+    runScenarios(
+      project,
+      scenarios = c("testscenario", "populationscenario"),
+      stopIfFails = FALSE
+    ),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(
+    warnings[[1]],
+    "leaves out 1 scenario that uses a definition with a critical",
+    fixed = TRUE
+  )
+  expect_null(out$populationscenario$simulation)
+  expect_null(out$populationscenario$results)
+  expect_false(is.null(out$testscenario$results))
+})
+
+test_that("runScenarios() stops on a requested scenario the project does not define", {
+  project <- .testProject()
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = c("testscenario", "testscenari"))
+  )
+})
+
+test_that("buildSimulations(stopIfFails = FALSE) skips a requested scenario the project does not define", {
+  project <- .testProject()
+  expect_snapshot(
+    built <- buildSimulations(
+      project,
+      scenarios = c("testscenario", "testscenari"),
+      stopIfFails = FALSE
+    )
+  )
+  expect_named(built, "testscenario")
+  expect_s3_class(built$testscenario$simulation, "Simulation")
+})
+
 test_that("runScenarios(stopIfFails = FALSE) closes by naming every scenario that produced no results", {
   # Every scenario gets an entry whatever happened to it, so the run has to say
   # which ones to leave out: the per-scenario warnings are easy to lose in a
