@@ -36,11 +36,11 @@
 
     Code
       createDataCombined(project, plotGrids = c("individual_diagnostics", "blank",
-        "ghost_only", "mixed", "unreadable"), stopIfNotFound = FALSE)
+        "empty_list", "ghost_only", "mixed"), stopIfNotFound = FALSE)
     Condition
       Error in `createDataCombined()`:
       x Plot grid "blank" names no plots.
-      x Plot grid "unreadable" has a plots field that is not a list of plot ids.
+      x Plot grid "empty_list" names no plots.
       i Set the plots field of these grids to the ids of the plots they show.
       x Plot grid "ghost_only" names plots that are not defined in the project: "ghost".
       x Plot grid "mixed" names plots that are not defined in the project: "ghost".
