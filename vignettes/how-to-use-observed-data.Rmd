@@ -212,7 +212,7 @@ addObservedDataSource(
 )
 ```
 
-This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. With `overwrite = TRUE`, a `DataSet` also replaces an Excel or PKML source with the same id; the file that source read stays in the data folder. A DataCombined or parameter identification task that uses a data set of the replaced source is not changed, and, unlike `removeObservedDataSource()`, the replacement gives no warning about it: `validateProject()` reports such a parameter identification task, and `createDataCombined()` such a DataCombined.
+This works the same before and after you save, and also after you load the project again. The next `saveProject()` writes the new data over `scratch_measurement.pkml`. With `overwrite = TRUE`, a `DataSet` also replaces an Excel or PKML source with the same id; the file that source read stays in the data folder.
 
 Saving never overwrites a file in the data folder that no source of the project reads, for example a `DataSet` you exported yourself, or the data of another project that uses the same data folder. So adding a `DataSet` is refused when the data folder already holds a file named `<id>.pkml` and the source it replaces does not read that file. Names that differ only in case count as the same file, because Windows and macOS treat them as one. Pass another `id`, or move or delete the file. `saveProject()` checks again before it writes anything, in case such a file was put in the data folder after you added the `DataSet`.
 
