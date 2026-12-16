@@ -131,6 +131,21 @@ test_that("writing a project as a tree and loading it back is a fixed point", {
   expect_identical(.projectToJson(reloaded), .projectToJson(project))
 })
 
+test_that("saving the example project writes its definition files as shipped", {
+  project <- exampleProject()
+  .markModified(project)
+  saveProject(project)
+
+  shippedDir <- file.path(dirname(exampleProjectPath()), "definitions")
+  savedDir <- file.path(project$info$projectDirPath, "definitions")
+  files <- list.files(shippedDir, recursive = TRUE)
+  readAll <- function(dir) {
+    lapply(stats::setNames(file.path(dir, files), files), readLines)
+  }
+  expect_identical(list.files(savedDir, recursive = TRUE), files)
+  expect_identical(readAll(savedDir), readAll(shippedDir))
+})
+
 test_that("a write-back plus saveProject() preserves the sibling scenarios", {
   # The save rewrites the whole scenarios folder from memory, so changing one
   # scenario must leave every other scenario's file in place.

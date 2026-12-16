@@ -17,10 +17,10 @@
 # createDataCombined names a selected plot grid that names no plots
 
     Code
-      createDataCombined(project, plotGrids = "blank")
+      createDataCombined(project, plotGrids = "empty")
     Condition
       Error in `createDataCombined()`:
-      x Plot grid "blank" names no plots.
+      x Plot grid "empty" names no plots.
       i Set its plots field to the ids of the plots it shows.
 
 # createDataCombined names the undefined plots of a selected plot grid
@@ -35,13 +35,12 @@
 # createDataCombined stops on every selected plot grid it cannot build before reading observed data
 
     Code
-      createDataCombined(project, plotGrids = c("individual_diagnostics", "blank",
-        "empty_list", "ghost_only", "mixed"), stopIfNotFound = FALSE)
+      createDataCombined(project, plotGrids = c("individual_diagnostics", "empty",
+        "ghost_only", "mixed"), stopIfNotFound = FALSE)
     Condition
       Error in `createDataCombined()`:
-      x Plot grid "blank" names no plots.
-      x Plot grid "empty_list" names no plots.
-      i Set the plots field of these grids to the ids of the plots they show.
+      x Plot grid "empty" names no plots.
+      i Set its plots field to the ids of the plots it shows.
       x Plot grid "ghost_only" names plots that are not defined in the project: "ghost".
       x Plot grid "mixed" names plots that are not defined in the project: "ghost".
       i Correct these grids' plots, or add the plots with `addPlot()`.

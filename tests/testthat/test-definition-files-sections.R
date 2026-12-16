@@ -520,6 +520,53 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
   expect_true(any(grepl("ghost_plot", msgs)))
 })
 
+test_that("a plot grid file holding its plots as one string loads as a list of plot ids", {
+  # The comma-separated form: a comma inside an id escaped as `\,`, a backslash
+  # as `\\`, and a stray comma at the end.
+  project <- exampleProjectWithGridFiles(list(
+    legacy = "p1, dose\\, 250 mg, c:\\\\plots, "
+  ))
+  ids <- c("p1", "dose, 250 mg", "c:\\plots")
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "legacy.json"
+  )
+
+  # Reading the file is not an edit.
+  expect_identical(project$definitions$plotGrids$legacy$plots, ids)
+  expect_false(.isModified(project))
+
+  # The next save that writes files writes the grid as a list.
+  .markModified(project)
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
+})
+
+test_that("a plot grid in Project.json holding its plots as one string loads as a list of plot ids", {
+  path <- file.path(withr::local_tempdir("Inline_"), "Project.json")
+  .saveProjectJson(exampleProject(), path)
+  json <- jsonlite::read_json(path)
+  json$plotGrids[[1]]$plots <- "p1, dose\\, 250 mg"
+  jsonlite::write_json(
+    json,
+    path,
+    auto_unbox = TRUE,
+    null = "null",
+    pretty = TRUE,
+    digits = NA
+  )
+
+  project <- loadProject(path)
+
+  expect_identical(
+    project$definitions$plotGrids$individual_diagnostics$plots,
+    c("p1", "dose, 250 mg")
+  )
+  expect_false(.isModified(project))
+})
+
 test_that("an emptied plots part clears its folder's files on save", {
   project <- exampleProject()
   gridsDir <- file.path(

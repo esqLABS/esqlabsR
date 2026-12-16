@@ -30,8 +30,9 @@
 #   * plots        : named list keyed by `id`; each entry classed
 #                    `c("Plot", "list")`, fields verbatim.
 #   * plotGrids    : named list keyed by `id`; each entry classed
-#                    `c("PlotGrid", "list")`, fields verbatim (a grid's
-#                    `plots` is a comma-separated string).
+#                    `c("PlotGrid", "list")`, fields verbatim except a
+#                    grid's `plots`, read into a character vector of plot
+#                    ids (see `.normalizeGridPlots()`).
 
 # Drop the redundant `id` field (it becomes the list key) and
 # re-key the list by id. Per-entry sub-lists (`simulated`, `observed`) pass
@@ -122,7 +123,7 @@ print.PlotGrid <- function(x, ...) {
   ospsuite.utils::ospPrintItems(
     list(
       "Plot Grid Id" = x$id %||% "",
-      "Plot Ids" = x$plots %||% "",
+      "Plot Ids" = paste(.plotIdsOfGrids(list(x)), collapse = ", "),
       "Title" = x$title %||% ""
     ),
     print_empty = TRUE
@@ -171,8 +172,8 @@ print.DataCombined <- function(x, ...) {
 #'     and `plotType`; `id` must be unique; `dataCombined` must
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
-#'   * plotGrids entries reference plot ids via a comma-separated `plots`
-#'     string; a grid that names no plot (no `plots`, or only blank names) is
+#'   * plotGrids entries reference plot ids via `plots`, a character vector of
+#'     plot ids. A grid that names no plot (no `plots`, or an empty vector) is
 #'     a critical error, and so are unknown ids. This check also runs when the
 #'     plot list is empty (every referenced id is then unknown).
 #'
@@ -295,17 +296,13 @@ print.DataCombined <- function(x, ...) {
   }
 
   # A plot grid is built from the plots it names, so a grid that names none
-  # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
-  # an unknown plot are both critical. A blank name next to real ones (a stray
-  # comma, as in `"p1, "`) is ignored, as the build ignores it. The checks run
-  # even when the plot list is empty (the state after removing the last plot):
-  # every referenced id is then unknown.
+  # (no `plots`, or `[]`) and a grid naming an unknown plot are both critical.
+  # The checks run even when the plot list is empty (the state after removing
+  # the last plot): every referenced id is then unknown.
   if (length(plotGrids) > 0) {
     withoutPlots <- vapply(
       plotGrids,
-      function(g) {
-        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
-      },
+      function(g) length(.plotIdsOfGrids(list(g))) == 0L,
       logical(1)
     )
     for (gridId in names(plotGrids)[withoutPlots]) {
@@ -328,10 +325,7 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above name no plot, so they are left out; this
-    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
-    # which reads only a single string.
-    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
+    allGridIds <- .plotIdsOfGrids(plotGrids)
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(
@@ -477,7 +471,7 @@ print.DataCombined <- function(x, ...) {
   if (is.null(plotGrids) || length(plotGrids) == 0) {
     return(NULL)
   }
-  .plotEntriesToJson(plotGrids)
+  lapply(.plotEntriesToJson(plotGrids), .gridPlotsToJson)
 }
 
 # Inverts .parseNestedDataCombined: re-adds the `id` field from the
@@ -1230,20 +1224,70 @@ print.DataCombined <- function(x, ...) {
   invisible(TRUE)
 }
 
-# Encode / decode a grid's plot-id set as its stored comma-separated string.
+# A grid's plot ids.
 #
-# A plot id may legally contain a comma (id canonicalization deliberately keeps
-# commas). Grid membership is stored as one comma-separated string, so a bare
-# `paste(collapse = ", ")` / `strsplit(",")` round-trip shreds a comma-bearing
-# id into several. The pair below escapes a literal backslash as `\\` and a
-# literal comma as `\,` on the way in, and reverses it on the way out, so any
-# id (comma-bearing or not) survives the round trip. This is the sole in-memory
-# contract for the stored `plots` string; `addPlotGrid()` encodes with
-# `.joinPlotIDs()` and every reader decodes with `.splitPlotIDs()`.
+# A grid holds its plots as a character vector of plot ids, and its file as a
+# JSON list (`"plots": ["pk_iv", "pk_po"]`). `NULL` means the field is absent,
+# `character(0)` that the grid names no plots. A value of any other shape read
+# from a file is kept as it is, so that `.validatePlots()` can report it; every
+# reader goes through `.plotIdsOfGrids()`, which reads such a value as no ids
+# rather than stopping on it.
 #
-# Decoding drops blank names, such as the one a stray leading or trailing comma
-# in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
-# loses nothing on the round trip: a plot id is never empty.
+# A grid file may also hold its plots as one comma-separated string
+# (`"pk_iv, pk_po"`). `.normalizeGridPlots()` turns that into the vector on
+# load, so the next save that writes files writes the list.
+
+# Read a grid's `plots` field as loaded from its file or from the inline
+# `plotGrids` section. A list of single strings becomes the vector of plot ids,
+# each trimmed, with the blank entries dropped (`[]` names no plots). One string
+# is the comma-separated form and is split. Anything else is returned as it is,
+# for `.validatePlots()` to report.
+#
+# @keywords internal
+# @noRd
+.normalizeGridPlots <- function(plots) {
+  if (is.character(plots) && length(plots) == 1L && !is.na(plots)) {
+    return(.splitPlotIDs(plots))
+  }
+  if (!.isPlotIdList(plots)) {
+    return(plots)
+  }
+  ids <- trimws(as.character(unlist(plots)))
+  ids[nzchar(ids)]
+}
+
+# Whether `plots` is a JSON list of plot ids as read from a file: an unnamed
+# list (possibly empty) whose every entry is one string.
+#
+# @keywords internal
+# @noRd
+.isPlotIdList <- function(plots) {
+  is.list(plots) &&
+    is.null(names(plots)) &&
+    all(vapply(
+      plots,
+      function(p) is.character(p) && length(p) == 1L && !is.na(p),
+      logical(1)
+    ))
+}
+
+# A grid's `plots` as the file writes it: a character vector becomes a list, so
+# a grid of one plot is written as `["p1"]`, not as the string `"p1"`. Any
+# other value is written back as it was read.
+#
+# @keywords internal
+# @noRd
+.gridPlotsToJson <- function(grid) {
+  if (is.character(grid$plots)) {
+    grid$plots <- as.list(grid$plots)
+  }
+  grid
+}
+
+# Join plot ids into the comma-separated `plots` cell of the Excel `plotGrids`
+# sheet. A plot id may contain a comma or a backslash, so a literal backslash is
+# written as `\\` and a literal comma as `\,`; the import reads the cell with
+# `.parseCommaListToArray()`, which reverses both.
 #
 # @keywords internal
 # @noRd
@@ -1256,12 +1300,19 @@ print.DataCombined <- function(x, ...) {
   paste(escaped, collapse = ", ")
 }
 
+# Split the comma-separated string a grid file may hold in `plots` into plot
+# ids. Splits on unescaped commas only and turns `\\` into `\` and `\,` into `,`,
+# reversing `.joinPlotIDs()`. Blank names, such as the one a stray comma leaves
+# (`"p1, "`), are dropped: a plot id is never empty.
+#
+# @keywords internal
+# @noRd
 .splitPlotIDs <- function(plotIdsStr) {
   if (is.null(plotIdsStr) || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
     return(character())
   }
   # Walk the string tracking escape state: split on unescaped commas only, then
-  # collapse `\\` to `\` and `\,` to `,`. Reverses `.joinPlotIDs()` exactly.
+  # collapse `\\` to `\` and `\,` to `,`.
   chars <- strsplit(as.character(plotIdsStr), "", fixed = TRUE)[[1]]
   parts <- character()
   current <- ""
@@ -1283,12 +1334,20 @@ print.DataCombined <- function(x, ...) {
   parts[nzchar(parts)]
 }
 
-# The plot ids the given plot grids include, each id once.
+# The plot ids the given plot grids include, each id once. A grid whose `plots`
+# is not a character vector includes none; blank and missing entries are
+# skipped.
 #
 # @keywords internal
 # @noRd
 .plotIdsOfGrids <- function(plotGrids) {
-  unique(unlist(lapply(plotGrids, function(g) .splitPlotIDs(g$plots))))
+  ids <- lapply(plotGrids, function(g) {
+    if (!is.character(g$plots)) {
+      return(character())
+    }
+    g$plots[!is.na(g$plots) & nzchar(g$plots)]
+  })
+  unique(unlist(ids, use.names = FALSE)) %||% character()
 }
 
 #' Add a plot configuration to a Project
@@ -1467,7 +1526,7 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
-    listedByGrid <- lapply(grids, function(g) .splitPlotIDs(g$plots))
+    listedByGrid <- lapply(grids, function(g) .plotIdsOfGrids(list(g)))
     referencingGrids <- names(grids)[vapply(
       listedByGrid,
       function(ids) any(toRemove %in% ids),
@@ -1500,10 +1559,11 @@ removePlot <- function(project, id) {
 #' @param id Character vector of unique plot-grid ids (the number of grids to
 #'   add). Each is canonicalized to a safe, lowercase id (a warning names the
 #'   result if it changed). Stored in the `id` field.
-#' @param plots The plot ids each grid includes (stored internally as a
-#'   comma-separated string). A character vector is applied whole to every
-#'   grid; to give a different set of plot ids per grid, pass a list of the
-#'   same length as `id` (one character vector per grid).
+#' @param plots The plot ids each grid includes, in the order of its panels.
+#'   The grid's file lists them, for example `"plots": ["p1", "p2"]`. A
+#'   character vector is applied whole to every grid; to give a different set
+#'   of plot ids per grid, pass a list of the same length as `id` (one
+#'   character vector per grid).
 #' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. A scalar
 #'   field is recycled to every grid; to set one differently per grid, pass a
 #'   list of the same length as `id`.
@@ -1588,7 +1648,7 @@ addPlotGrid <- function(project, id, plots, ...) {
     entry <- c(
       list(
         id = id[[i]],
-        plots = .joinPlotIDs(canonPlotIds[[i]])
+        plots = unname(canonPlotIds[[i]])
       ),
       perGridFields[[i]]
     )

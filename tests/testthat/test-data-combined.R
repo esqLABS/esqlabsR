@@ -189,17 +189,16 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
   expect_identical(reads(), character(0))
 })
 
-# The example project plus plot grids that cannot be built: `blank` and
-# `empty_list` (`[]` in the grid file) name no plots, `ghost_only` names only
-# the plot `ghost` the project does not define, and `mixed` names `p1` and
-# `ghost`.
+# The example project plus plot grids that cannot be built, as loaded from
+# their grid files: `empty` (`[]` or `""` in the file) names no plots,
+# `ghost_only` names only the plot `ghost` the project does not define, and
+# `mixed` names `p1` and `ghost`.
 exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
   project <- exampleProject(envir = envir)
   grids <- .getSection(project, "plotGrids")
-  grids$blank <- list(id = "blank", plots = "")
-  grids$empty_list <- list(id = "empty_list", plots = list())
+  grids$empty <- list(id = "empty", plots = character())
   grids$ghost_only <- list(id = "ghost_only", plots = "ghost")
-  grids$mixed <- list(id = "mixed", plots = "p1, ghost")
+  grids$mixed <- list(id = "mixed", plots = c("p1", "ghost"))
   .setSection(project, "plotGrids", grids)
   project
 }
@@ -207,7 +206,7 @@ exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
 test_that("createDataCombined names a selected plot grid that names no plots", {
   project <- exampleProjectWithUnbuildableGrids()
   expect_snapshot(
-    createDataCombined(project, plotGrids = "blank"),
+    createDataCombined(project, plotGrids = "empty"),
     error = TRUE
   )
 })
@@ -233,8 +232,7 @@ test_that("createDataCombined stops on every selected plot grid it cannot build 
       project,
       plotGrids = c(
         "individual_diagnostics",
-        "blank",
-        "empty_list",
+        "empty",
         "ghost_only",
         "mixed"
       ),
@@ -243,22 +241,6 @@ test_that("createDataCombined stops on every selected plot grid it cannot build 
     error = TRUE
   )
   expect_identical(reads(), character(0))
-})
-
-test_that("createDataCombined ignores a stray comma in a plot grid's plots", {
-  project <- exampleProject()
-  grids <- .getSection(project, "plotGrids")
-  grids$individual_diagnostics$plots <- "p1, "
-  .setSection(project, "plotGrids", grids)
-  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
-
-  result <- createDataCombined(
-    project,
-    plotGrids = "individual_diagnostics",
-    scenarioResults = simulated
-  )
-
-  expect_identical(names(result), "aciclovir_individual")
 })
 
 test_that("createDataCombined names the plot whose DataCombined is not defined", {

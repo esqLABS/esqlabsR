@@ -292,10 +292,8 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
 test_that("Excel round-trip preserves a grid whose plot id had a comma canonicalized out", {
   project <- exampleProject()
 
-  # A comma is canonicalized to `_` in every id (#1158), so no plot id ever
-  # reaches the Excel boundary with a comma to be shredded. The grid membership
-  # still round-trips because the canonical `cmax__ss` survives the comma-
-  # escaping join/split the grid uses to store its members.
+  # A comma is canonicalized to `_` in every id (#1158), so the canonical
+  # `cmax__ss` is what the grid's `plots` cell holds and reads back.
   suppressWarnings(addPlot(
     project,
     id = "cmax, ss",
@@ -313,7 +311,46 @@ test_that("Excel round-trip preserves a grid whose plot id had a comma canonical
     "grid_comma"
   ]]
 
-  expect_identical(.splitPlotIDs(grid$plots), c("p1", "cmax__ss"))
+  expect_identical(grid$plots, c("p1", "cmax__ss"))
+})
+
+test_that("exportProjectToExcel writes a grid's plots as one cell that imports back unchanged", {
+  project <- exampleProject()
+  # Plot ids made by `addPlot()` never hold a comma, but a hand-edited grid
+  # file may name one. The cell escapes it so it is not read as two ids.
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$plots <- c("p1", "dose, 250 mg")
+  .setSection(project, "plotGrids", grids)
+  suppressMessages(saveProject(project))
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+
+  sheet <- readExcel(
+    file.path(project$info$projectDirPath, "Configurations", "Plots.xlsx"),
+    sheet = "plotGrids"
+  )
+  expect_identical(sheet$plots, "p1, dose\\, 250 mg")
+  status <- suppressWarnings(suppressMessages(
+    projectStatus(project, silent = TRUE)
+  ))
+  expect_false("plotGrids" %in% names(status$details$excel$data_changes))
+})
+
+test_that("id canonicalization leaves a grid's plots of another shape as they are", {
+  jsonData <- list(
+    plotGrids = list(
+      list(id = "Diagnostics", plots = list("PK_IV", "PK_PO")),
+      # Not a list of ids: left for validateProject() to report.
+      list(id = "Broken", plots = list("PK_IV", 250L))
+    )
+  )
+
+  expect_identical(
+    .canonicalizeProjectJsonIds(jsonData)$plotGrids,
+    list(
+      list(id = "diagnostics", plots = list("pk_iv", "pk_po")),
+      list(id = "broken", plots = list("PK_IV", 250L))
+    )
+  )
 })
 
 # Regression (#1184): a grid's `plotIDs` cell is a multi-value Excel cell, and
@@ -347,11 +384,8 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
   project <- suppressWarnings(loadProject(jsonPath))
 
   grids <- .unwrapDefinitionList(project$definitions$plotGrids)
-  expect_identical(
-    .splitPlotIDs(grids[["aciclovir"]]$plots),
-    c("p1", "p2", "p3")
-  )
-  expect_identical(.splitPlotIDs(grids[["aciclovir2"]]$plots), "p2")
+  expect_identical(grids[["aciclovir"]]$plots, c("p1", "p2", "p3"))
+  expect_identical(grids[["aciclovir2"]]$plots, "p2")
 
   # The whole point: the imported project no longer reports the grid members as
   # unknown plot ids.

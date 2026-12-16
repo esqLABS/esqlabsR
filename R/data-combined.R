@@ -169,14 +169,7 @@ createDataCombined <- function(
   problems <- character(0)
   undefinedPlotIds <- list()
   for (gridId in names(plotGrids)) {
-    gridPlots <- plotGrids[[gridId]]$plots
-    # An empty list (`[]` in the file) names no plots, as `.validatePlots()`
-    # reads it; `.splitPlotIDs()` reads only a single string.
-    ids <- if (length(gridPlots) == 0L) {
-      character()
-    } else {
-      .splitPlotIDs(gridPlots)
-    }
+    ids <- .plotIdsOfGrids(plotGrids[gridId])
     undefined <- setdiff(ids, plotIds)
     if (length(ids) == 0) {
       problems[[gridId]] <- "noPlots"

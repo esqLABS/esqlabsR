@@ -369,7 +369,7 @@ createPlots <- function(
 #'   `.abortOnMissingDataCombined()` aborts on any `dataCombined` missing from
 #'   the list.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
-#'   with `id`, `plots` (comma-separated string), `title`.
+#'   with `id`, `plots` (character vector of plot ids), `title`.
 #' @param standalonePlotIds Character vector of plot ids to additionally
 #'   return as standalone single plots (each keyed by its `id` in the
 #'   result).
@@ -419,7 +419,7 @@ createPlots <- function(
       plotGridConfiguration$subtitle <- entry$subtitle
     }
     plotsToAdd <- plotList[intersect(
-      .splitPlotIDs(entry$plots),
+      .plotIdsOfGrids(list(entry)),
       configPlotIds
     )]
     plotsToAdd <- plotsToAdd[lengths(plotsToAdd) != 0]
