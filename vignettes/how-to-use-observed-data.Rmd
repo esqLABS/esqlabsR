@@ -261,6 +261,7 @@ If a DataCombined or a parameter identification output mapping still uses a Data
 Removing a source does not delete its file from the data folder. If you added the source as a `DataSet` and saved it, its PKML file stays, and adding a new `DataSet` under the same id is refused while the file is there. To replace the data of a source, add the new `DataSet` with the same id and `overwrite = TRUE` instead of removing the source first.
 
 If the source's file cannot be read, for example because it was deleted, `removeObservedDataSource()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a parameter identification task that still uses one of those DataSets, and `createDataCombined()` reports such a DataCombined.
+If the source's file cannot be read, for example because it was deleted, `removeObservedDataSource()` cannot tell which DataSets it held. It removes the source anyway and says that it could not check for uses. `validateProject()` then reports a DataCombined or a parameter identification task that still uses one of those DataSets.
 
 ## Where to go next
 
