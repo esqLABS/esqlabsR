@@ -1242,6 +1242,16 @@ messages$unknownScenarioNames <- function(unknownNames) {
   )
 }
 
+# Warned by `runScenarios()` and `buildSimulations()` under
+# `stopIfFails = FALSE` for requested scenario names the project does not
+# define.
+messages$unknownScenarioNamesSkipped <- function(unknownNames) {
+  ospsuite.utils::cliFormat(
+    "Skipping requested scenario{?s} the project does not define: \\
+    {.val {unknownNames}}."
+  )
+}
+
 # Raised when a `Scenario` record is passed where an id goes, together with field
 # arguments. The record carries every field, so an accompanying one would be
 # quietly overruled by it; the message names the two ways forward instead.

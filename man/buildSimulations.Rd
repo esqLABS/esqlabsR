@@ -22,7 +22,9 @@ build. \code{NULL} (default) builds all scenarios in the project. Each name is
 canonicalized (the same lowercasing and character-substitution ids get)
 and matched against the canonical ids scenarios were authored under, so
 the name you passed to \code{\link[=addScenario]{addScenario()}} resolves; a name that canonicalizes
-to a different form warns, naming the id it resolved to.}
+to a different form warns, naming the id it resolved to. A name the
+project does not define stops the call, or is skipped with a warning
+under \code{stopIfFails = FALSE}.}
 
 \item{customParams}{A list with vectors \code{paths}, \code{values}, and
 \code{units}, applied to every selected scenario after all its parameter

@@ -810,7 +810,13 @@
     simulationRunOptions,
     solverSettings
   )
-  scenarioNames <- .resolveScenarioNames(project, scenarioNames)
+  # A requested name the project does not define stops the call, or is skipped
+  # with a warning under `stopIfFails = FALSE`.
+  scenarioNames <- .resolveScenarioNames(
+    project,
+    scenarioNames,
+    stopIfNotFound = stopIfFails
+  )
   uses <- lapply(scenarioNames, function(name) .scenarioUses(project, name))
   names(uses) <- scenarioNames
   problems <- project$ensureValid(
@@ -851,7 +857,12 @@
 # name aborts.
 # @keywords internal
 # @noRd
-.resolveScenarioNames <- function(project, scenarioNames) {
+.resolveScenarioNames <- function(
+  project,
+  scenarioNames,
+  stopIfNotFound = TRUE,
+  call = rlang::caller_env()
+) {
   allNames <- names(project$definitions$scenarios)
   if (is.null(scenarioNames)) {
     return(allNames)
@@ -867,9 +878,12 @@
   scenarioNames <- .canonicalizeIdRef(scenarioNames)
   unknownNames <- setdiff(scenarioNames, allNames)
   if (length(unknownNames) > 0) {
-    cli::cli_abort(messages$unknownScenarioNames(unknownNames))
+    if (stopIfNotFound) {
+      cli::cli_abort(messages$unknownScenarioNames(unknownNames), call = call)
+    }
+    cli::cli_warn(messages$unknownScenarioNamesSkipped(unknownNames))
   }
-  scenarioNames
+  intersect(scenarioNames, allNames)
 }
 
 # .buildScenarioSimulations ----
