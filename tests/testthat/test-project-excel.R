@@ -332,7 +332,15 @@ test_that("exportProjectToExcel writes a grid's plots as one cell that imports b
   status <- suppressWarnings(suppressMessages(
     projectStatus(project, silent = TRUE)
   ))
-  expect_identical(status$details$excel$file_status$plotGrids, "in-sync")
+  # The comparison ran, and plotGrids is in sync whether or not other sections
+  # differ (details are filled in only when something differs).
+  expect_false(is.na(status$excel_in_sync))
+  plotGridsStatus <- if (isTRUE(status$excel_in_sync)) {
+    "in-sync"
+  } else {
+    status$details$excel$file_status$plotGrids
+  }
+  expect_identical(plotGridsStatus, "in-sync")
 })
 
 test_that("projectStatus compares a grid whose plots are not a list of plot ids", {
