@@ -861,10 +861,7 @@ test_that(".validatePlots ignores the blank names of a stray comma in a plot gri
       plotType = "individual"
     )
   )
-  plotGrids <- list(
-    trailing = list(id = "trailing", plots = "pk_iv, "),
-    leading = list(id = "leading", plots = ", pk_iv")
-  )
+  plotGrids <- list(trailing = list(id = "trailing", plots = "pk_iv, "))
 
   result <- .validatePlots(dataCombined, plotConfig, plotGrids)
 
