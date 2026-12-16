@@ -91,6 +91,7 @@
     Code
       cat(msgs, sep = "\n")
     Output
+      Plot grid 'empty_object': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
       Plot grid 'flag': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
       Plot grid 'nested': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
       Plot grid 'null_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]

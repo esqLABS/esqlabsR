@@ -523,8 +523,9 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
 test_that("a plot grid file holding its plots as one string loads as a list of plot ids", {
   # The comma-separated form: a comma inside an id escaped as `\,`, a backslash
   # as `\\`, and a stray comma at the end.
-  project <- exampleProjectWithGridFiles(list(
-    legacy = "p1, dose\\, 250 mg, c:\\\\plots, "
+  project <- expect_no_warning(exampleProjectWithGridFiles(
+    list(legacy = "p1, dose\\, 250 mg, c:\\\\plots, "),
+    envir = environment()
   ))
   ids <- c("p1", "dose, 250 mg", "c:\\plots")
   gridFile <- file.path(
@@ -538,10 +539,21 @@ test_that("a plot grid file holding its plots as one string loads as a list of p
   expect_identical(project$definitions$plotGrids$legacy$plots, ids)
   expect_false(.isModified(project))
 
-  # The next save that writes files writes the grid as a list.
+  # The next save that writes files writes the grid as a list, each id as it
+  # is, and the project file and the definition files read it back unchanged.
   .markModified(project)
   saveProject(project)
   expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
+  expect_identical(
+    loadProject(
+      project$info$projectFilePath
+    )$definitions$plotGrids$legacy$plots,
+    ids
+  )
+  expect_identical(
+    .reloadThroughInlineFile(project)$definitions$plotGrids$legacy$plots,
+    ids
+  )
 })
 
 test_that("a plot grid in Project.json holding its plots as one string loads as a list of plot ids", {
@@ -558,7 +570,7 @@ test_that("a plot grid in Project.json holding its plots as one string loads as 
     digits = NA
   )
 
-  project <- loadProject(path)
+  project <- expect_no_warning(loadProject(path))
 
   expect_identical(
     project$definitions$plotGrids$individual_diagnostics$plots,

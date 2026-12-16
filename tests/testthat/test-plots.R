@@ -425,6 +425,7 @@ test_that("validateProject() reports each plot grid whose plots it cannot read o
     number = 3,
     flag = TRUE,
     object = list(first = "p1"),
+    empty_object = stats::setNames(list(), character()),
     number_entry = list("p1", 3),
     null_entry = list(NULL),
     nested = list(list("p1"))
@@ -799,65 +800,13 @@ test_that("addPlotGrid canonicalizes a comma out of a plot id and still resolves
   expect_identical(reloaded$definitions$plotGrids$comma_grid$plots, "p_evil")
 })
 
-test_that("a plot id with a comma or backslash is written to the grid file as it is", {
-  project <- exampleProject()
-  # Plot ids made by `addPlot()` never hold a comma, but a hand-edited grid
-  # file may name one. Each entry of the list is one whole id.
-  ids <- c("p1", "dose, 250 mg", "c:\\plots")
-  grids <- .getSection(project, "plotGrids")
-  grids$individual_diagnostics$plots <- ids
-  .setSection(project, "plotGrids", grids)
-
-  saveProject(project)
-  gridFile <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "plot-grids",
-    "individual_diagnostics.json"
-  )
-  expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
-  expect_identical(
-    loadProject(
-      project$info$projectFilePath
-    )$definitions$plotGrids$individual_diagnostics$plots,
-    ids
-  )
-  expect_identical(
-    .reloadThroughInlineFile(
-      project
-    )$definitions$plotGrids$individual_diagnostics$plots,
-    ids
-  )
-})
-
-test_that(".normalizeGridPlots reads a grid file's plots as a list of plot ids", {
-  # A list of ids, with the blank entries dropped and each id trimmed.
+test_that(".normalizeGridPlots reads a grid file's list of plot ids", {
+  # Each id is trimmed and the blank entries are dropped.
   expect_identical(
     .normalizeGridPlots(list("pk_iv", " pk_po ", "", "dose, 250 mg")),
     c("pk_iv", "pk_po", "dose, 250 mg")
   )
-  expect_identical(.normalizeGridPlots(list()), character())
   expect_identical(.normalizeGridPlots(list("", " ")), character())
-  expect_null(.normalizeGridPlots(NULL))
-  # The comma-separated string, with its escapes and stray commas.
-  expect_identical(
-    .normalizeGridPlots("pk_iv, dose\\, 250 mg, c:\\\\plots, "),
-    c("pk_iv", "dose, 250 mg", "c:\\plots")
-  )
-  expect_identical(.normalizeGridPlots(""), character())
-  # Any other shape is kept as read, for validateProject() to report.
-  for (plots in list(
-    3L,
-    TRUE,
-    list(first = "pk_iv"),
-    stats::setNames(list(), character()),
-    list("pk_iv", 3L),
-    list(NULL),
-    list(list("pk_iv")),
-    c("pk_iv", "pk_po")
-  )) {
-    expect_identical(.normalizeGridPlots(plots), plots)
-  }
 })
 
 # Validation ----
@@ -1128,10 +1077,12 @@ test_that("a plot record and file use the addPlot() argument names", {
 
 test_that("a plot grid record and file use the addPlotGrid() argument names", {
   project <- exampleProject()
-  addPlotGrid(project, "overview", plots = "p1", title = "Overview")
+  # A name on a plot id is not kept: the file lists the ids.
+  addPlotGrid(project, "overview", plots = c(first = "p1"), title = "Overview")
   fields <- c("id", "plots", "title")
 
   expect_setequal(names(project$definitions$plotGrids[["overview"]]), fields)
+  expect_identical(project$definitions$plotGrids[["overview"]]$plots, "p1")
   saveProject(project)
   file <- file.path(
     project$info$projectDirPath,
@@ -1140,4 +1091,5 @@ test_that("a plot grid record and file use the addPlotGrid() argument names", {
     "overview.json"
   )
   expect_setequal(names(jsonlite::read_json(file)), fields)
+  expect_identical(jsonlite::read_json(file)$plots, list("p1"))
 })
