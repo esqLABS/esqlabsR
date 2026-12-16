@@ -311,14 +311,15 @@ print.DataCombined <- function(x, ...) {
 
   # A plot grid is built from the plots it names, so a grid that names none
   # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
-  # an unknown plot are both critical. The checks run even when the plot list
-  # is empty (the state after removing the last plot): every referenced id is
-  # then unknown.
+  # an unknown plot are both critical. A blank name next to real ones (a stray
+  # comma, as in `"p1, "`) is ignored, as the build ignores it. The checks run
+  # even when the plot list is empty (the state after removing the last plot):
+  # every referenced id is then unknown.
   if (length(plotGrids) > 0) {
     withoutPlots <- vapply(
       plotGrids,
       function(g) {
-        length(g$plots) == 0L || !any(nzchar(.splitPlotIDs(g$plots)))
+        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
       },
       logical(1)
     )
@@ -343,8 +344,9 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above are left out, so their blank names are not
-    # also reported as unknown plots.
+    # The grids reported just above name no plot, so they are left out; this
+    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
+    # which reads only a single string.
     allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
@@ -1262,6 +1264,10 @@ print.DataCombined <- function(x, ...) {
 # contract for the stored `plots` string; `addPlotGrid()` encodes with
 # `.joinPlotIDs()` and every reader decodes with `.splitPlotIDs()`.
 #
+# Decoding drops blank names, such as the one a stray leading or trailing comma
+# in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
+# loses nothing on the round trip: a plot id is never empty.
+#
 # @keywords internal
 # @noRd
 .joinPlotIDs <- function(plotIds) {
@@ -1296,8 +1302,8 @@ print.DataCombined <- function(x, ...) {
       current <- paste0(current, ch)
     }
   }
-  parts <- c(parts, current)
-  trimws(parts)
+  parts <- trimws(c(parts, current))
+  parts[nzchar(parts)]
 }
 
 # The plot ids the given plot grids include, each id once.
