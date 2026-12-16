@@ -419,7 +419,7 @@ createPlots <- function(
       plotGridConfiguration$subtitle <- entry$subtitle
     }
     plotsToAdd <- plotList[intersect(
-      .plotIdsOfGrids(list(entry)),
+      .gridPlotIds(entry),
       configPlotIds
     )]
     plotsToAdd <- plotsToAdd[lengths(plotsToAdd) != 0]

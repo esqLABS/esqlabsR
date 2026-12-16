@@ -159,7 +159,7 @@
     Output
       <PlotGrid>
         * Plot Grid Id: number_entry
-        * Plot Ids: <empty string>
+        * Plot Ids: <empty vector>
         * Title: <empty string>
 
 ---
@@ -186,12 +186,12 @@
 # print.PlotGrid renders a single plot grid
 
     Code
-      print(project$definitions$plotGrids[["individual_diagnostics"]])
+      print(project$definitions$plotGrids[["pair"]])
     Output
       <PlotGrid>
-        * Plot Grid Id: individual_diagnostics
-        * Plot Ids: p1
-        * Title: Aciclovir - Individual Diagnostics
+        * Plot Grid Id: pair
+        * Plot Ids: p1, p2
+        * Title: Aciclovir
 
 # print.DataCombined renders simulated and observed counts
 

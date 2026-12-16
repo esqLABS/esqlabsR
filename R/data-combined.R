@@ -171,11 +171,15 @@ createDataCombined <- function(
   problems <- character(0)
   undefinedPlotIds <- list()
   for (gridId in names(plotGrids)) {
-    ids <- .plotIdsOfGrids(plotGrids[gridId])
-    undefined <- setdiff(ids, plotIds)
-    if (!.isGridPlotIds(plotGrids[[gridId]]$plots)) {
+    grid <- plotGrids[[gridId]]
+    if (!.isGridPlotIds(grid$plots)) {
       problems[[gridId]] <- "unreadable"
-    } else if (length(ids) == 0) {
+      undefinedPlotIds[[gridId]] <- character(0)
+      next
+    }
+    ids <- .gridPlotIds(grid)
+    undefined <- setdiff(ids, plotIds)
+    if (length(ids) == 0) {
       problems[[gridId]] <- "noPlots"
     } else if (length(undefined) > 0) {
       problems[[gridId]] <- "undefinedPlots"

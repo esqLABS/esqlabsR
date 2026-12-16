@@ -123,7 +123,7 @@ print.PlotGrid <- function(x, ...) {
   ospsuite.utils::ospPrintItems(
     list(
       "Plot Grid Id" = x$id %||% "",
-      "Plot Ids" = paste(.plotIdsOfGrids(list(x)), collapse = ", "),
+      "Plot Ids" = .gridPlotIds(x),
       "Title" = x$title %||% ""
     ),
     print_empty = TRUE
@@ -324,7 +324,7 @@ print.DataCombined <- function(x, ...) {
 
     withoutPlots <- vapply(
       plotGrids,
-      function(g) length(.plotIdsOfGrids(list(g))) == 0L,
+      function(g) length(.gridPlotIds(g)) == 0L,
       logical(1)
     )
     for (gridId in names(plotGrids)[withoutPlots]) {
@@ -1252,8 +1252,8 @@ print.DataCombined <- function(x, ...) {
 # JSON list (`"plots": ["pk_iv", "pk_po"]`). `NULL` means the field is absent,
 # `character(0)` that the grid names no plots. A value of any other shape read
 # from a file is kept as it is, so that `.validatePlots()` can report it; every
-# reader goes through `.plotIdsOfGrids()`, which reads such a value as no ids
-# rather than stopping on it.
+# reader that needs the ids goes through `.gridPlotIds()`, which reads such a
+# value as no ids rather than stopping on it.
 #
 # A grid file may also hold its plots as one comma-separated string
 # (`"pk_iv, pk_po"`). `.normalizeGridPlots()` turns that into the vector on
@@ -1301,7 +1301,16 @@ print.DataCombined <- function(x, ...) {
 # @keywords internal
 # @noRd
 .isGridPlotIds <- function(plots) {
-  is.null(plots) || (is.character(plots) && !anyNA(plots))
+  is.null(plots) || is.character(plots)
+}
+
+# The plot ids one grid includes; none when its `plots` is absent or has
+# another shape.
+#
+# @keywords internal
+# @noRd
+.gridPlotIds <- function(grid) {
+  if (is.character(grid$plots)) grid$plots else character()
 }
 
 # A grid's `plots` as the file writes it: a character vector becomes a list, so
@@ -1317,20 +1326,13 @@ print.DataCombined <- function(x, ...) {
   grid
 }
 
-# The plot ids the given plot grids include, each id once. A grid whose `plots`
-# is not a character vector includes none; blank and missing entries are
-# skipped.
+# The plot ids the given plot grids include, each id once.
 #
 # @keywords internal
 # @noRd
 .plotIdsOfGrids <- function(plotGrids) {
-  ids <- lapply(plotGrids, function(g) {
-    if (!is.character(g$plots)) {
-      return(character())
-    }
-    g$plots[!is.na(g$plots) & nzchar(g$plots)]
-  })
-  unique(unlist(ids, use.names = FALSE)) %||% character()
+  unique(unlist(lapply(plotGrids, .gridPlotIds), use.names = FALSE)) %||%
+    character()
 }
 
 #' Add a plot configuration to a Project
@@ -1509,7 +1511,7 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
-    listedByGrid <- lapply(grids, function(g) .plotIdsOfGrids(list(g)))
+    listedByGrid <- lapply(grids, .gridPlotIds)
     referencingGrids <- names(grids)[vapply(
       listedByGrid,
       function(ids) any(toRemove %in% ids),

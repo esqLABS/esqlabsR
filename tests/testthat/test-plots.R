@@ -1042,11 +1042,11 @@ test_that("print.Plot renders a single plot configuration", {
 
 test_that("print.PlotGrid renders a single plot grid", {
   project <- exampleProject()
+  addPlot(project, "p2", "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p1", "p2"), title = "Aciclovir")
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()
-  expect_snapshot(print(project$definitions$plotGrids[[
-    "individual_diagnostics"
-  ]]))
+  expect_snapshot(print(project$definitions$plotGrids[["pair"]]))
 })
 
 test_that("print.DataCombined renders simulated and observed counts", {
