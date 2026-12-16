@@ -930,17 +930,12 @@ runScenarios <- function(
 #'   If `FALSE`, the other scenarios are built, and a warning names each
 #'   scenario that is skipped.
 #'
-#' @details Before any scenario is built, `buildSimulations()` checks the
-#'   requested scenarios and the definitions they use, as [runScenarios()]
-#'   does.
-#'
 #' @returns A named list keyed by scenario id. Each entry is a list
 #'   with `simulation` (the initialized, not-yet-run
 #'   [ospsuite::Simulation]) and `population` (an [ospsuite::Population]
 #'   for population scenarios, or `NULL` for individual scenarios). Pass the
 #'   result to [ospsuite::runSimulations()], or inspect and edit the
-#'   `Simulation` first. This is not the shape [saveScenarioResults()]
-#'   expects; use [runScenarios()] for that.
+#'   `Simulation` first.
 #'
 #'   Under `stopIfFails = FALSE`, a scenario the project does not define gets
 #'   no entry. A scenario that was not built has the entry `NULL`.
