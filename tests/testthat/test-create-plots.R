@@ -81,6 +81,13 @@ test_that("a stray comma in the plots of a plot grid does not stop createPlots()
   expect_identical(grid$labels$title, project$definitions$plots$p1$title)
 })
 
+test_that("createPlots stops on a plot grid whose plots are not a list of plot ids", {
+  # `["p1", 3]` in the grid file.
+  project <- exampleProjectWithGridFiles(list(number_entry = list("p1", 3)))
+
+  expect_snapshot(error = TRUE, createPlots(project))
+})
+
 # createPlots(project, ...) tests ----
 
 test_that("createPlots errors on non-Project input", {

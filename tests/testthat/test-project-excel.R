@@ -335,6 +335,22 @@ test_that("exportProjectToExcel writes a grid's plots as one cell that imports b
   expect_false("plotGrids" %in% names(status$details$excel$data_changes))
 })
 
+test_that("exportProjectToExcel and projectStatus read past a grid whose plots are not a list of plot ids", {
+  # `["p1", 3]` and `{"first": "p1"}` in the grid files: validateProject()
+  # reports them, and the Excel bridge does not stop on them.
+  project <- exampleProjectWithGridFiles(list(
+    number_entry = list("p1", 3),
+    object = list(first = "p1")
+  ))
+
+  expect_no_error(suppressWarnings(
+    exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  ))
+  expect_no_error(suppressWarnings(suppressMessages(
+    projectStatus(project, silent = TRUE)
+  )))
+})
+
 test_that("id canonicalization leaves a grid's plots of another shape as they are", {
   jsonData <- list(
     plotGrids = list(

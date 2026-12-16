@@ -86,11 +86,17 @@
       Plot 'pk_oral' is missing required field 'dataCombined'
       Plot 'pk_po' is missing required field 'plotType'
 
-# validateProject() reports the plot grids that name no plots
+# validateProject() reports each plot grid whose plots it cannot read once
 
     Code
       cat(msgs, sep = "\n")
     Output
+      Plot grid 'flag': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      Plot grid 'nested': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      Plot grid 'null_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      Plot grid 'number': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      Plot grid 'number_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      Plot grid 'object': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
       Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
@@ -144,6 +150,26 @@
       Warning:
       Removed plots "p2" and "p3" are still listed in 1 plot grid:
       * pair
+      i Update or remove this plot grid.
+
+# print() and removePlot() read past a plot grid whose plots they cannot read
+
+    Code
+      print(project$definitions$plotGrids[["number_entry"]])
+    Output
+      <PlotGrid>
+        * Plot Grid Id: number_entry
+        * Plot Ids: <empty string>
+        * Title: <empty string>
+
+---
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 1 plot grid:
+      * individual_diagnostics
       i Update or remove this plot grid.
 
 # print.Plot renders a single plot configuration

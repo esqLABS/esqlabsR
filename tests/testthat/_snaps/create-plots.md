@@ -16,6 +16,16 @@
       x [plots] Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows
       i Run `validateProject(project)` for a full report.
 
+# createPlots stops on a plot grid whose plots are not a list of plot ids
+
+    Code
+      createPlots(project)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [plots] Plot grid 'number_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
+      i Run `validateProject(project)` for a full report.
+
 # createPlots aborts on unknown plotGrids when stopIfNotFound
 
     Code

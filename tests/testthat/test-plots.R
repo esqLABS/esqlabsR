@@ -410,16 +410,24 @@ test_that(".validatePlots names the plots missing a required field", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
-test_that("validateProject() reports the plot grids that name no plots", {
+test_that("validateProject() reports each plot grid whose plots it cannot read once", {
   # Each value is a grid file's `plots` as a modeller may write it. `[]`, `""`
   # and `null` name no plots. The comma-separated string, a stray comma in it
-  # and a blank entry in the list are read as the plot ids they hold.
+  # and a blank entry in the list are read as the plot ids they hold. Every
+  # other shape is reported as one error, not also as naming no plots or
+  # unknown plots.
   project <- exampleProjectWithGridFiles(list(
     empty_list = list(),
     blank = "",
     null_plots = NULL,
     stray_comma = "p1, ",
-    blank_entry = list("p1", "")
+    blank_entry = list("p1", ""),
+    number = 3,
+    flag = TRUE,
+    object = list(first = "p1"),
+    number_entry = list("p1", 3),
+    null_entry = list(NULL),
+    nested = list(list("p1"))
   ))
 
   results <- validateProject(project)
@@ -953,6 +961,17 @@ test_that("removePlot warning counts plots and plot grids separately", {
   expect_false(any(
     c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
+})
+
+test_that("print() and removePlot() read past a plot grid whose plots they cannot read", {
+  # `["p1", 3]` in the grid file: validateProject() reports the grid, and
+  # neither print() nor removePlot() counts it as listing `p1`.
+  project <- exampleProjectWithGridFiles(list(number_entry = list("p1", 3)))
+  withr::local_options(cli.unicode = FALSE)
+  local_reproducible_output()
+
+  expect_snapshot(print(project$definitions$plotGrids[["number_entry"]]))
+  expect_snapshot(removePlot(project, "p1"))
 })
 
 test_that("addDataCombined vectorizes with per-id entry lists", {
