@@ -7,12 +7,18 @@
       i The source lists no sheets, so every sheet of the workbook is imported, and each sheet must fit the importer configuration.
       i If a sheet does not fit, such as a sheet of notes, list only the sheets to import in the source's sheets field.
 
-# loadObservedData errors when an entry has invalid type
+# loadObservedData and getObservedDataNames error when an entry has invalid type
 
     Code
       loadObservedData(project)
     Condition
       Error in `loadObservedData()`:
+      x Invalid type "invalid_type" in an observed-data source.
+      i Must be one of: "excel" or "pkml".
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
       x Invalid type "invalid_type" in an observed-data source.
       i Must be one of: "excel" or "pkml".
 
@@ -23,6 +29,39 @@
     Condition
       Error in `loadObservedData()`:
       ! Observed-data source 1 (type "excel") is missing required field importerConfiguration.
+
+# loadObservedData errors when a pkml source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<dataFolder>/no-such-file.pkml'.
+
+# loadObservedData errors when an excel source file is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/Aciclovir_TimeValuesData.xlsx'.
+
+# loadObservedData errors when the importer configuration of an excel source is missing
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      ! Observed-data source file not found: '<data>/esqlabs_dataImporter_configuration.xml'.
+
+# loadObservedData rejects an observed-data file that escapes the data folder
+
+    Code
+      loadObservedData(project)
+    Condition
+      Error in `loadObservedData()`:
+      x file "../../../../etc/passwd" resolves outside the project folder.
+      i It must stay under '<project>/Data'. A project file cannot reference a path outside the project.
 
 # addObservedDataSource rejects an entry that is neither a DataSet nor a list with a type
 
@@ -66,7 +105,7 @@
     Code
       loadObservedData(project)
     Condition
-      Error in `.resolveDataPath()`:
+      Error in `loadObservedData()`:
       ! dataFolder is not declared in `filePaths`; cannot resolve 'x.pkml'.
 
 # addObservedDataSource rejects an under-specified config entry, naming every gap at once
@@ -135,7 +174,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
-      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
+      i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
 
 # loadObservedData aborts on an unknown source id, listing the ids
 
@@ -192,6 +231,46 @@
       ! Ids collide after canonicalization:
       x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# getObservedDataNames aborts on a named source that cannot be read
+
+    Code
+      getObservedDataNames(project, sources = c("aciclovir_timevaluesdata",
+        "cohort_b_export"))
+    Condition
+      Error in `getObservedDataNames()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# getObservedDataNames canonicalizes a source id as loadObservedData does
+
+    Code
+      dataSetNames <- getObservedDataNames(project, sources = "Laskin IV")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin IV" -> "laskin_iv"
+
+---
+
+    Code
+      getObservedDataNames(project, sources = c("Laskin_IV", "laskin_iv"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Laskin_IV" -> "laskin_iv"
+      Error in `getObservedDataNames()`:
+      ! Ids collide after canonicalization:
+      x "Laskin_IV" and "laskin_iv" -> "laskin_iv"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# names found by separate calls still abort on a name two sources provide
+
+    Code
+      getObservedDataNames(project)
+    Condition
+      Error in `getObservedDataNames()`:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
 
 # sources whose files share a name take one id, and the second add aborts
 
@@ -266,6 +345,38 @@
         * Output Paths: 2
         * Observed Data Sources: 2 (1 unsaved)
         * Parameter Identification: 1
+
+# loadObservedDataSets aborts on a named data set two sources provide
+
+    Code
+      project$loadObservedDataSets("Digitized plasma")
+    Condition
+      Error:
+      x Duplicate observed-data set name across sources: "Digitized plasma".
+      i Each loaded <DataSet> must have a unique name; rename the source or the data set.
+
+# loadObservedDataSets aborts on a data set not found while a source cannot be read
+
+    Code
+      project$loadObservedDataSets(c(testObservedDataId, "Cohort B plasma"))
+    Condition
+      Error:
+      x Observed data set "Cohort B plasma" not found.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      Caused by error:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+---
+
+    Code
+      project$loadObservedDataSets(c("Cohort B plasma", "Cohort C plasma"))
+    Condition
+      Error:
+      x Observed data sets "Cohort B plasma" and "Cohort C plasma" not found.
+      ! Observed-data sources "cohort_b_export" and "cohort_c_export" could not be read, and these data sets may be in them.
+      i The error below is from "cohort_b_export".
+      Caused by error:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
 
 # addObservedDataSource rejects a duplicate declared id
 
@@ -397,7 +508,7 @@
       Observed-data source "ghost" not found; no-op.
     Message
       ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource warns about the DataCombined and PI task using a removed Excel source
 
@@ -439,7 +550,7 @@
       removeObservedDataSource(project, "aciclovir_plasma")
     Message
       ! Could not read the data of removed observed-data source "aciclovir_plasma", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource reports each removed source of a batch in the order given
 
@@ -456,7 +567,7 @@
       i Update the output mappings of this task.
     Message
       ! Could not read the data of removed observed-data source "aciclovir_urine", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # the removeObservedDataSource warnings agree in number with the DataSets they name
 
@@ -526,7 +637,7 @@
       removeObservedDataSource(project, "cohort_b")
     Message
       ! Could not read the data of removed observed-data source "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # a DataSet renamed after the add is matched by the name it was added with
 
@@ -579,6 +690,81 @@
       x More than one observed-data source in the project file has the id "laskin_iv".
       i Each source needs its own id. Change the id of all but one of them.
 
+# a DataSet is refused when the data folder holds its file unread
+
+    Code
+      addObservedDataSource(project, scratch)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'cohort_b.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+    Code
+      addObservedDataSource(project, cohortC)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'Cohort_C.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'cohort_c.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a DataSet is refused when another project's file is in a shared data folder
+
+    Code
+      addObservedDataSource(project, rerun)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'phase_1_trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a removed DataSet source cannot be added again while its file is there
+
+    Code
+      addObservedDataSource(project, replacement, id = "trial")
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a refused DataSet overwrite leaves the unsaved DataSet in place
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+
+# a DataSet is refused when the file of the source it replaces differs in case
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder holds 'Trial.pkml', whose name differs only in case from 'trial.pkml', the file the source reads. Windows and macOS treat such names as one file, so saving the <DataSet> there would overwrite it.
+      i If the file holds the data of its source, rename it to 'trial.pkml'. Otherwise move or delete it.
+
+# saveProject refuses a DataSet whose data folder changed to one holding its file
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving the <DataSet> of source "trial" would overwrite a file in the data folder.
+      * The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or remove the source and add its <DataSet> again under another `id`.
+
+# saveProject writes nothing when a DataSet's file appears after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving the <DataSet> of source "trial" would overwrite a file in the data folder.
+      * The data folder already holds 'Trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'trial.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
+      i Move or delete the file, or remove the source and add its <DataSet> again under another `id`.
+
 # a DataSet overwrite is refused when another source provides its name
 
     Code
@@ -595,7 +781,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
-      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
+      i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
 
 # print.ObservedDataSource renders the source
 

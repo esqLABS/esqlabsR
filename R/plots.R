@@ -172,9 +172,9 @@ print.DataCombined <- function(x, ...) {
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
 #'   * plotGrids entries reference plot ids via a comma-separated `plots`
-#'     string; unknown ids are a critical error, mirroring the hard failure
-#'     in `createPlots()`. This check also runs when the plot list is empty
-#'     (every referenced id is then unknown).
+#'     string; a grid that names no plot (no `plots`, or only blank names) is
+#'     a critical error, and so are unknown ids. This check also runs when the
+#'     plot list is empty (every referenced id is then unknown).
 #'
 #' Both reference checks match a reference to its definition exactly, the same
 #' way `createPlots()` resolves it, and report an unresolved reference with the
@@ -226,10 +226,10 @@ print.DataCombined <- function(x, ...) {
         function(p) is.null(p[[field]]),
         plotConfig
       )
-      if (length(missingField) > 0) {
+      for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("plotConfiguration is missing required field '", field, "'")
+          paste0("Plot '", plotId, "' is missing required field '", field, "'")
         )
       }
     }
@@ -294,11 +294,32 @@ print.DataCombined <- function(x, ...) {
     result <- .warnPlotTypeIrrelevantFields(plotConfig, result)
   }
 
-  # plotGrid plot id references are a hard failure in createPlots(), so flag
-  # unknown ids as critical here too. The check runs even when the plot list
-  # is empty (the state after removing the last plot): every referenced id is
-  # then unknown.
+  # A plot grid is built from the plots it names, so a grid that names none
+  # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
+  # an unknown plot are both critical. A blank name next to real ones (a stray
+  # comma, as in `"p1, "`) is ignored, as the build ignores it. The checks run
+  # even when the plot list is empty (the state after removing the last plot):
+  # every referenced id is then unknown.
   if (length(plotGrids) > 0) {
+    withoutPlots <- vapply(
+      plotGrids,
+      function(g) {
+        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
+      },
+      logical(1)
+    )
+    for (gridId in names(plotGrids)[withoutPlots]) {
+      result$addCriticalError(
+        "Missing Fields",
+        paste0(
+          "Plot grid '",
+          gridId,
+          "' names no plots: set its 'plots' field to the ids of the plots it ",
+          "shows"
+        )
+      )
+    }
+
     # A plot with no `id` already raised its own critical error above; drop
     # it here so it cannot be offered as a `did you mean 'NA'` suggestion.
     knownPlotIds <- vapply(
@@ -307,7 +328,10 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- .plotIdsOfGrids(plotGrids)
+    # The grids reported just above name no plot, so they are left out; this
+    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
+    # which reads only a single string.
+    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
       result$addCriticalError(
@@ -513,8 +537,8 @@ print.DataCombined <- function(x, ...) {
 # `{tlf}` gave esqlabsR 5.x (the "configuration fields", also the names
 # `createEsqlabsPlotConfiguration()` may hold) plus five Plot-only fields. Each
 # field has a value rule and the plot types that apply it. This one table is
-# read by the validator, `addPlot()`, the build guard in `createPlots()`, the
-# Excel import, the plot builder, and the sensitivity name check.
+# read by the validator, `addPlot()`, the Excel import, the plot builder, and
+# the sensitivity name check.
 
 .timeProfilePlotTypes <- c("individual", "population")
 .residualPlotTypes <- c("residualsVsSimulated", "residualsVsTime")
@@ -925,8 +949,8 @@ print.DataCombined <- function(x, ...) {
 # different scales on an `observedVsSimulated` plot (it has one scale for both
 # axes), an `lloqDirection` that the plot type cannot draw or that contradicts
 # `lloqOnBothAxes`, and tick label texts without matching ticks. Shared by the
-# validator (critical errors) and the two aborting gates, `addPlot()` and
-# `.assertPlotConfigurationsBuildable()`, so they can never disagree.
+# validator (critical errors) and `addPlot()`, which aborts on them, so the two
+# can never disagree.
 #
 # @param entry One Plot definition (a named list).
 # @returns A character vector of messages, empty when the fields are valid.
@@ -1223,6 +1247,10 @@ print.DataCombined <- function(x, ...) {
 # contract for the stored `plots` string; `addPlotGrid()` encodes with
 # `.joinPlotIDs()` and every reader decodes with `.splitPlotIDs()`.
 #
+# Decoding drops blank names, such as the one a stray leading or trailing comma
+# in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
+# loses nothing on the round trip: a plot id is never empty.
+#
 # @keywords internal
 # @noRd
 .joinPlotIDs <- function(plotIds) {
@@ -1257,8 +1285,8 @@ print.DataCombined <- function(x, ...) {
       current <- paste0(current, ch)
     }
   }
-  parts <- c(parts, current)
-  trimws(parts)
+  parts <- trimws(c(parts, current))
+  parts[nzchar(parts)]
 }
 
 # The plot ids the given plot grids include, each id once.
@@ -1414,13 +1442,8 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 
 #' Remove one or more plot configurations from a Project
 #'
-#' Drop the entries with matching `id`s. Warns (and skips) any `id` not
-#' found, and warns when a removed plot is still referenced by any `plotGrids`
-#' entry. All removals are written through in a single pass.
-#'
 #' @param project A `Project` object.
-#' @param id Character vector of plot ids. Each is canonicalized the same way
-#'   [addPlot()] canonicalizes it.
+#' @param id Character vector of plot ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1450,15 +1473,18 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
+    listedByGrid <- lapply(grids, function(g) .splitPlotIDs(g$plots))
     referencingGrids <- names(grids)[vapply(
-      grids,
-      function(g) any(toRemove %in% .splitPlotIDs(g$plots)),
+      listedByGrid,
+      function(ids) any(toRemove %in% ids),
       logical(1)
     )]
     if (length(referencingGrids) > 0) {
-      cli::cli_warn(c(
-        "Removed plot{?s} {.val {toRemove}} still referenced by {length(referencingGrids)} plot grid{?s}:",
-        "*" = "{referencingGrids}"
+      # Name only the removed plots that a grid actually lists.
+      listedPlots <- intersect(toRemove, unlist(listedByGrid))
+      cli::cli_warn(messages$plotRemovedStillListedInPlotGrids(
+        listedPlots,
+        referencingGrids
       ))
     }
   }
@@ -1681,6 +1707,7 @@ addDataCombined <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
   n <- length(id)

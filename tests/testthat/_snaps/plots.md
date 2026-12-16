@@ -76,6 +76,26 @@
       Plot "p_lloq_ovs" has lloqDirection "both" and lloqOnBothAxes FALSE, which disagree. "both" draws the LLOQ on both axes, "vertical" only on the observed axis: set one of the two fields.
       Plot "p_ticks" has 3 tick labels in xAxisTicksLabels but not the same number of ticks in xAxisTicks. Label texts need one tick each.
 
+# .validatePlots names the plots missing a required field
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot 'pk_iv_log' is missing required field 'id'
+      Plot 'pk_iv' is missing required field 'dataCombined'
+      Plot 'pk_oral' is missing required field 'dataCombined'
+      Plot 'pk_po' is missing required field 'plotType'
+
+# .validatePlots reports the plot grids that name no plots
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot grid 'no_field' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'empty_array' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'only_commas' names no plots: set its 'plots' field to the ids of the plots it shows
+
 # .validatePlots warns about plot fields that have no effect
 
     Code
@@ -96,6 +116,36 @@
     Output
       plotConfiguration references unknown dataCombined: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
       plotGrids references unknown plots: p2 (did you mean 'p1'?)
+
+# removePlot warns when a plot grid still lists the removed plot
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 1 plot grid:
+      * individual_diagnostics
+      i Update or remove this plot grid.
+
+# removePlot warning counts plots and plot grids separately
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 2 plot grids:
+      * individual_diagnostics and p1_again
+      i Update or remove these plot grids.
+
+---
+
+    Code
+      removePlot(project, c("p2", "p3", "p4"))
+    Condition
+      Warning:
+      Removed plots "p2" and "p3" are still listed in 1 plot grid:
+      * pair
+      i Update or remove this plot grid.
 
 # print.Plot renders a single plot configuration
 

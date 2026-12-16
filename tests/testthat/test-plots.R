@@ -386,6 +386,63 @@ test_that(".validatePlots reports field problems as critical errors", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that(".validatePlots names the plots missing a required field", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(id = "pk_iv", plotType = "individual"),
+    pk_oral = list(id = "pk_oral", plotType = "individual"),
+    pk_po = list(id = "pk_po", dataCombined = "aciclovir_iv"),
+    # A hand-edited file filed under a key whose record lost its `id`.
+    pk_iv_log = list(dataCombined = "aciclovir_iv", plotType = "individual")
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, list())
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
+test_that(".validatePlots reports the plot grids that name no plots", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    )
+  )
+  # No `plots` field, an empty JSON array, a blank string and only blank names
+  # all leave the grid with no plot to show; `diagnostics` is well formed.
+  plotGrids <- list(
+    no_field = list(id = "no_field", title = "Aciclovir"),
+    empty_array = list(id = "empty_array", plots = list()),
+    blank = list(id = "blank", plots = ""),
+    only_commas = list(id = "only_commas", plots = " , "),
+    diagnostics = list(id = "diagnostics", plots = "pk_iv")
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -743,6 +800,13 @@ test_that(".joinPlotIDs / .splitPlotIDs round-trip delimiter-bearing ids", {
   expect_identical(.splitPlotIDs(""), character())
 })
 
+test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
+  expect_identical(.splitPlotIDs("pk_iv, "), "pk_iv")
+  expect_identical(.splitPlotIDs(", pk_iv"), "pk_iv")
+  expect_identical(.splitPlotIDs("pk_iv, , pk_po"), c("pk_iv", "pk_po"))
+  expect_identical(.splitPlotIDs(" , "), character())
+})
+
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {
@@ -766,13 +830,14 @@ test_that(".validatePlots names the closest existing id for a dangling reference
 
 test_that(".validatePlots reports an empty reference, which the missing-field loop lets through", {
   # `""` is not `NULL`, so the required-field loop accepts it. It must still be
-  # reported here: `createPlots()` aborts on it, and nothing else flags it.
+  # reported here: the section check `createPlots()` runs is the only thing
+  # that stops it.
   result <- .validatePlots(
     dataCombined = list(aciclovir_pvb = list()),
     plotConfig = list(
       p1 = list(id = "p1", dataCombined = "", plotType = "individual")
     ),
-    plotGrids = list(grid = list(id = "grid", plots = "p1, "))
+    plotGrids = list()
   )
 
   messages <- vapply(
@@ -781,7 +846,28 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     character(1)
   )
   expect_true(any(grepl("unknown dataCombined", messages)))
-  expect_true(any(grepl("unknown plots", messages)))
+})
+
+test_that(".validatePlots ignores the blank names of a stray comma in a plot grid", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(label = "IV", scenario = "iv", path = "P"))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    )
+  )
+  plotGrids <- list(trailing = list(id = "trailing", plots = "pk_iv, "))
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  # Blank names are ignored without a warning.
+  expect_identical(result$critical_errors, list())
+  expect_identical(result$warnings, list())
 })
 
 test_that("removePlot removes a vector of ids in one pass and warns on misses", {
@@ -802,6 +888,30 @@ test_that("removePlot removes a vector of ids in one pass and warns on misses", 
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(
     c("rp1", "rp2") %in% names(reloaded$definitions$plots)
+  ))
+})
+
+test_that("removePlot warns when a plot grid still lists the removed plot", {
+  project <- exampleProject()
+  # The example grid "individual_diagnostics" lists plot p1.
+  expect_snapshot(removePlot(project, "p1"))
+  expect_false("p1" %in% names(project$definitions$plots))
+})
+
+test_that("removePlot warning counts plots and plot grids separately", {
+  project <- exampleProject()
+  addPlotGrid(project, "p1_again", plots = "p1")
+  # One plot listed in two grids: "individual_diagnostics" and "p1_again".
+  expect_snapshot(removePlot(project, "p1"))
+
+  project <- exampleProject()
+  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p2", "p3"))
+  # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
+  # out.
+  expect_snapshot(removePlot(project, c("p2", "p3", "p4")))
+  expect_false(any(
+    c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
 })
 

@@ -73,8 +73,9 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedDataSource()].
-#' @param sources Character ids of the observed-data sources to load, or `NULL`
-#'   for all of them. See [loadObservedData()].
+#' @param sources Character ids of the observed-data sources to load or list,
+#'   or `NULL` for all of them. See [loadObservedData()] and
+#'   [getObservedDataNames()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].
 #' @param task Character id of the parameter-identification task a sub-item
@@ -531,8 +532,8 @@ Project <- R6::R6Class(
 
     #' @description Names of the project's observed data. See
     #'   [getObservedDataNames()].
-    getObservedDataNames = function() {
-      private$.impl(.getObservedDataNames_impl)
+    getObservedDataNames = function(sources = NULL) {
+      private$.impl(.getObservedDataNames_impl, sources)
     },
 
     #' @description Add a parameter-identification task. See [addPITask()].
@@ -694,6 +695,33 @@ Project <- R6::R6Class(
       private$.isModified()
     },
 
+    #' @description Package-internal loader of the observed data sets named
+    #'   `dataSetNames`, reading only the observed-data sources that can provide
+    #'   them. A source whose data is not named cannot stop the load. Used by
+    #'   [createDataCombined()] and [runPI()]; not intended for end users, who
+    #'   load observed data with [loadObservedData()].
+    #' @param dataSetNames Character vector of observed data set names. `NA`
+    #'   values are ignored.
+    #' @returns A named list of the `DataSet` objects found, in the order the
+    #'   project declares their sources. A name no source provides is left out.
+    #' @keywords internal
+    loadObservedDataSets = function(dataSetNames) {
+      private$.impl(.loadObservedDataSets_impl, dataSetNames)
+    },
+
+    #' @description Package-internal reader of the observed data set names known
+    #'   without reading a file: those of the sources read so far, and those of
+    #'   the `DataSet`s added in this session. Used for the hint of an error
+    #'   about a missing data set; not intended for end users, who list the
+    #'   names with [getObservedDataNames()].
+    #' @keywords internal
+    knownObservedDataNames = function() {
+      unique(unlist(
+        lapply(private$.observedDataNamesCache, `[[`, "names"),
+        use.names = FALSE
+      ))
+    },
+
     #' @description Print a summary of the Project. Each section is rendered by
     #'   the same per-group block method the field groups (`project$info`,
     #'   `project$paths`, `project$definitions`, `project$excel`) print, so the
@@ -744,7 +772,15 @@ Project <- R6::R6Class(
     # added with `addObservedDataSource()` and not saved yet, keyed by source id
     # (see the header of R/observed-data.R).
     .pendingObservedData = list(),
-    .observedDataNamesCache = NULL,
+    # The data file each pending observed-data source may overwrite on save,
+    # keyed by source id: the file the source it replaced read (see the header
+    # of R/observed-data.R). Only entries of pending sources are ever read, so
+    # dropping an entry with its staged copy only keeps the map tidy.
+    .pendingObservedDataOwnedFiles = list(),
+    # Data-set names of the observed-data sources read so far, named by source
+    # id, each with the checksums of the files they were read from (see
+    # `.observedDataNamesRecord()` in R/observed-data.R).
+    .observedDataNamesCache = list(),
     # Session-only store for `Population` objects injected via
     # `addPopulation(project, id, <Population>)`. Keyed by population id; the
     # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
@@ -932,7 +968,7 @@ Project <- R6::R6Class(
             # Observed-data file paths resolve against the data folder, so the
             # data-set names read from them are no longer known.
             if (identical(name, "dataFolder")) {
-              private$.observedDataNamesCache <- NULL
+              private$.observedDataNamesCache <- list()
             }
             private$.invalidateContainer()
           }
@@ -1267,10 +1303,9 @@ Project <- R6::R6Class(
         value <- .observedDataSectionById(value)
       }
       private[[field]] <- value
-      # Writing observed data invalidates the cached observed-data names, as the
-      # active-binding setter did.
+      # Writing observed data empties the cached observed-data names.
       if (identical(kind, "observedDataSources")) {
-        private$.observedDataNamesCache <- NULL
+        private$.observedDataNamesCache <- list()
       }
       private$.modified <- TRUE
       private$.invalidate()
@@ -1455,7 +1490,8 @@ Project <- R6::R6Class(
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
       private$.pendingObservedData <- list()
-      private$.observedDataNamesCache <- NULL
+      private$.pendingObservedDataOwnedFiles <- list()
+      private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()
 

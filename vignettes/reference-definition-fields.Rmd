@@ -32,7 +32,7 @@ Each table's **If omitted** column is the one to read when you are deciding what
 Two conventions run through all of it:
 
 - Every `add*`, `set*`, and `remove*` function takes `project` and the definition's `id`. Only the fields after those are listed below.
-- Every `add*` function accepts `overwrite`, a logical defaulting to `FALSE`. An id that already exists aborts unless you pass `overwrite = TRUE`, which replaces the definition (last write wins). It is omitted from the tables. The one carve-out is `addObservedDataSource()`: `overwrite = TRUE` replaces a source only when the new one is the same kind as the old, and a cross-kind replacement is refused, so remove the existing source with `removeObservedDataSource()` first. Adding a `DataSet` is refused when its id is the id of another source (such as a `DataSet` saved earlier under that id), when another source reads its data from `<id>.pkml`, or when its name is the name of a `DataSet` added in the session or of a data set inside an Excel or PKML source. To know those names, the add reads the sources it can; a source whose file is missing or does not read is skipped, and a clash with a data set inside it is reported the next time the observed data is loaded.
+- Every `add*` function accepts `overwrite`, a logical defaulting to `FALSE`. An id that already exists aborts unless you pass `overwrite = TRUE`, which replaces the definition (last write wins). It is omitted from the tables. The one carve-out is `addObservedDataSource()`: `overwrite = TRUE` replaces a source only when the new one is the same kind as the old, and a cross-kind replacement is refused, so remove the existing source with `removeObservedDataSource()` first. Adding a `DataSet` is refused when its id is the id of another source, unless `overwrite = TRUE` replaces a `DataSet` added in the session or a `pkml` source that reads `<id>.pkml` (such as a `DataSet` saved earlier under that id). It is also refused when another source reads its data from `<id>.pkml`, when the data folder already holds `<id>.pkml` (compared ignoring case) and the source it replaces does not read that file, or when its name is the name of a `DataSet` added in the session or of a data set inside an Excel or PKML source. To know those names, the add reads the sources it can; a source whose file is missing or does not read is skipped, and a clash with a data set inside it is reported the next time the observed data is loaded.
 
 For why definitions are shaped this way, see `vignette("about-the-project-model")` and `vignette("about-the-plotting-model")`. For the project file and folder layout, see `vignette("reference-project-file")`.
 
@@ -131,6 +131,7 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 | `weight` | no | numeric | Taken from the PK-Sim individual for the species and demographics. |
 | `height` | no | numeric | Taken from the PK-Sim individual. |
 | `age` | no | numeric | Taken from the PK-Sim individual. |
+| `seed` | no | whole number | PK-Sim varies some organ parameters (for example organ volumes) very slightly each time the individual is created, so they differ from run to run. With a seed they are the same on every run. |
 | `proteinOntogenies` | no | character vector of `"Protein:Ontogeny"` | No ontogenies applied. The ontogeny name must be a key of `ospsuite::StandardOntogeny`, checked when the scenario runs. |
 | `parameterSets` | no | character vector of ids | No individual-specific parameter sets. Validated at add time. |
 
@@ -166,6 +167,7 @@ Fields of a demographics spec:
 | `population` | no | string | PK-Sim default. |
 | `diseaseState` | no | string | Healthy. |
 | `proteinOntogenies` | no | character vector | No ontogenies applied. |
+| `seed` | no | whole number | Each run draws a new population, so results differ from run to run. With a seed, every run draws the same individuals. `set.seed()` has no effect, because PK-Sim draws the population, not R. |
 
 A `csv` population must name its `file`; omitting it is a validation error, not a fallback.
 
@@ -241,7 +243,19 @@ A `DataSet` you build in R is the third kind of source. Pass it as `entry`; the 
 
 A file that does not exist on disk is a warning rather than an error, so a project whose data lives elsewhere still loads. A path that escapes the data folder is a critical error, matching the abort the loader raises.
 
-An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. A `DataSet` is added as the `pkml` source `{id: <id>, type: "pkml", file: "<id>.pkml"}`, and `saveProject()` writes the file; the `DataSet` keeps its own name inside it. To replace it, pass the new `DataSet` with the same `id` and `overwrite = TRUE`, before or after you save.
+The workbook of an `excel` source can set the error type per data set in an `Error type` column:
+
+| `Error type` cell | Meaning |
+| --- | --- |
+| `ASD` | Arithmetic standard deviation, in the unit the importer configuration gives the `Error` column (the `Measurement unit` column in the example project). |
+| `GSD` | Geometric standard deviation, a factor without a unit. A value below 1 counts as missing. |
+| empty | The error type of the importer configuration. |
+
+`ASD` and `GSD` may be written in any letter case. With such a configuration, every sheet it loads needs the column, and the filled cells of one data set must all give the same error type. `vignette("how-to-use-observed-data")` lists the other accepted values.
+
+The workbook of the example project also has a `Subject count` column for the number of subjects behind mean values. The importer configuration of `initProject(type = "example")` reads it into `dataSet$subjectCount`; leave it empty for individual data. Its `Females [%]` column, the share of female subjects, is not read.
+
+An id of observed data source is passed as argument, or in the list, or derived from the source (`Aciclovir_TimeValuesData.xlsx` becomes `aciclovir_timevaluesdata`, a `DataSet` named `Scratch measurement` becomes `scratch_measurement`). Two files with the same name in different folders or with different extensions give the same id, so the second source is refused until you give it an `id` of its own. A `DataSet` is added as the `pkml` source `{id: <id>, type: "pkml", file: "<id>.pkml"}`, and `saveProject()` writes the file; the `DataSet` keeps its own name inside it. To replace it, pass the new `DataSet` with the same `id` and `overwrite = TRUE`, before or after you save. Do not remove the source first: its file stays in the data folder, and a `DataSet` added under that id is refused while the file is there.
 
 The source id and the DataSet name are different names; `vignette("about-the-plotting-model")` explains why. Read the DataSet name from `getObservedDataNames()`.
 
