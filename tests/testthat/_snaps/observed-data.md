@@ -174,7 +174,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
-      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
+      i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
 
 # loadObservedData aborts on an unknown source id, listing the ids
 
@@ -690,6 +690,81 @@
       x More than one observed-data source in the project file has the id "laskin_iv".
       i Each source needs its own id. Change the id of all but one of them.
 
+# a DataSet is refused when the data folder holds its file unread
+
+    Code
+      addObservedDataSource(project, scratch)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'cohort_b.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+    Code
+      addObservedDataSource(project, cohortC)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'Cohort_C.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'cohort_c.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a DataSet is refused when another project's file is in a shared data folder
+
+    Code
+      addObservedDataSource(project, rerun)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'phase_1_trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a removed DataSet source cannot be added again while its file is there
+
+    Code
+      addObservedDataSource(project, replacement, id = "trial")
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+      i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
+
+# a refused DataSet overwrite leaves the unsaved DataSet in place
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+
+# a DataSet is refused when the file of the source it replaces differs in case
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder holds 'Trial.pkml', whose name differs only in case from 'trial.pkml', the file the source reads. Windows and macOS treat such names as one file, so saving the <DataSet> there would overwrite it.
+      i If the file holds the data of its source, rename it to 'trial.pkml'. Otherwise move or delete it.
+
+# saveProject refuses a DataSet whose data folder changed to one holding its file
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving the <DataSet> of source "trial" would overwrite a file in the data folder.
+      * The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or remove the source and add its <DataSet> again under another `id`.
+
+# saveProject writes nothing when a DataSet's file appears after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving the <DataSet> of source "trial" would overwrite a file in the data folder.
+      * The data folder already holds 'Trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'trial.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
+      i Move or delete the file, or remove the source and add its <DataSet> again under another `id`.
+
 # a DataSet overwrite is refused when another source provides its name
 
     Code
@@ -706,7 +781,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
-      i Pass another `id`, or remove that source with `removeObservedDataSource()`.
+      i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
 
 # print.ObservedDataSource renders the source
 

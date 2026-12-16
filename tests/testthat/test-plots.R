@@ -800,6 +800,13 @@ test_that(".joinPlotIDs / .splitPlotIDs round-trip delimiter-bearing ids", {
   expect_identical(.splitPlotIDs(""), character())
 })
 
+test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
+  expect_identical(.splitPlotIDs("pk_iv, "), "pk_iv")
+  expect_identical(.splitPlotIDs(", pk_iv"), "pk_iv")
+  expect_identical(.splitPlotIDs("pk_iv, , pk_po"), c("pk_iv", "pk_po"))
+  expect_identical(.splitPlotIDs(" , "), character())
+})
+
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {
@@ -830,7 +837,7 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     plotConfig = list(
       p1 = list(id = "p1", dataCombined = "", plotType = "individual")
     ),
-    plotGrids = list(grid = list(id = "grid", plots = "p1, "))
+    plotGrids = list()
   )
 
   messages <- vapply(
@@ -839,7 +846,28 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     character(1)
   )
   expect_true(any(grepl("unknown dataCombined", messages)))
-  expect_true(any(grepl("unknown plots", messages)))
+})
+
+test_that(".validatePlots ignores the blank names of a stray comma in a plot grid", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(label = "IV", scenario = "iv", path = "P"))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    )
+  )
+  plotGrids <- list(trailing = list(id = "trailing", plots = "pk_iv, "))
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  # Blank names are ignored without a warning.
+  expect_identical(result$critical_errors, list())
+  expect_identical(result$warnings, list())
 })
 
 test_that("removePlot removes a vector of ids in one pass and warns on misses", {
