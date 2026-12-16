@@ -9,10 +9,22 @@
 # createDataCombined errors when a requested plots id is unknown
 
     Code
-      createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+      createDataCombined(project, plots = "ghost")
     Condition
       Error in `createDataCombined()`:
       ! The following plots are not defined in the project: "ghost"
+
+# createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo", plots = "plot_typo", stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! Skipping requested ids the project does not define.
+      x Plot grid: "grid_typo".
+      x Plot: "plot_typo".
+      x DataCombined: "dc_typo".
 
 # createDataCombined names the plot whose DataCombined is not defined
 
@@ -32,6 +44,28 @@
       ! Cannot createDataCombined: project has 1 critical validation error.
       x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
       i Run `validateProject(project)` for a full report.
+
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc1".
+      x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc_plasma".
+      x [outputPaths] Empty output path values for IDs: plasma
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
 
 # createDataCombined reports a failed scenario run distinctly
 
@@ -64,8 +98,10 @@
       createDataCombined(project, dataCombined = "aciclovir_pk")
     Condition
       Error in `.abortValidationErrors()`:
-      ! Cannot createDataCombined: project has 1 critical validation error.
+      ! Cannot createDataCombined: project has 3 critical validation errors.
       x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv
+      x [crossReferences] DataCombined 'aciclovir_pk' references undefined data set 'laskin_1982'
       i Run `validateProject(project)` for a full report.
 
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read

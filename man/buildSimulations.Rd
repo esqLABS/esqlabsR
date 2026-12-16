@@ -10,18 +10,17 @@ buildSimulations(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  stopIfFails = TRUE
 )
 }
 \arguments{
 \item{project}{A \link{Project} object loaded from a \code{Project.json} file.}
 
-\item{scenarios}{Optional character vector of scenario names to
-build. \code{NULL} (default) builds all scenarios in the project. Each name is
-canonicalized (the same lowercasing and character-substitution ids get)
-and matched against the canonical ids scenarios were authored under, so
-the name you passed to \code{\link[=addScenario]{addScenario()}} resolves; a name that canonicalizes
-to a different form warns, naming the id it resolved to.}
+\item{scenarios}{Optional character vector of scenario ids to use. \code{NULL}
+(default) uses all scenarios in the project. An id the project does not
+define stops the call, or is skipped with a warning under
+\code{stopIfFails = FALSE}.}
 
 \item{customParams}{A list with vectors \code{paths}, \code{values}, and
 \code{units}, applied to every selected scenario after all its parameter
@@ -43,21 +42,32 @@ over each scenario's own \code{solverSettings}. A setting you leave out keeps
 whichever of those applies, or the value stored in the model file where
 neither gives one. \code{NULL} (default) leaves every setting to those two.}
 
-\item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
-the model of a scenario does not have stops the build, with an error that
-names every such path. This covers the paths of the scenario's parameter
-sets, of its initial conditions, and of \code{customParams}. Set to \code{FALSE} to
-skip such paths and apply the others. Each skipped path is reported in a
-printed line, not as an R warning.}
+\item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a scenario
+whose model does not have a path it sets fails to build; \code{stopIfFails}
+decides whether that stops the call or skips the scenario. Set to \code{FALSE}
+to skip such paths and apply the others.}
+
+\item{stopIfFails}{Logical. If \code{TRUE} (default), the call stops when:
+\itemize{
+\item a scenario requested in \code{scenarios} is not defined in the project;
+\item a requested scenario, or a definition it uses, has a critical error;
+\item a scenario fails to build, for example because its model does not have
+a parameter path and \code{stopIfParameterNotFound} is \code{TRUE}.
+}
+
+If \code{FALSE}, the other scenarios are built, and a warning names each
+scenario that is skipped.}
 }
 \value{
-A named list keyed by scenario name. Each entry is a list
+A named list keyed by scenario id. Each entry is a list
 with \code{simulation} (the initialized, not-yet-run
 \link[ospsuite:Simulation]{ospsuite::Simulation}) and \code{population} (an \link[ospsuite:Population]{ospsuite::Population}
-for population scenarios, or \code{NULL} for individual scenarios). Pass
-the result to \code{\link[ospsuite:runSimulations]{ospsuite::runSimulations()}}, or inspect and edit the
-\code{Simulation} first. This is not the shape \code{\link[=saveScenarioResults]{saveScenarioResults()}}
-expects; use \code{\link[=runScenarios]{runScenarios()}} for that.
+for population scenarios, or \code{NULL} for individual scenarios). Pass the
+result to \code{\link[ospsuite:runSimulations]{ospsuite::runSimulations()}}, or inspect and edit the
+\code{Simulation} first.
+
+Under \code{stopIfFails = FALSE}, a scenario the project does not define gets
+no entry. A scenario that was not built has the entry \code{NULL}.
 }
 \description{
 Loads and fully parameterizes (but does not run) the

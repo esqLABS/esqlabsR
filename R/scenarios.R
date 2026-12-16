@@ -237,7 +237,7 @@ print.Scenario <- function(x, ...) {
 # Parse ----
 #
 # Internal: parse the JSON `scenarios` array into a named list of
-# `Scenario` objects, keyed by scenario name.
+# `Scenario` objects, keyed by scenario id.
 #
 # `scenariosData` is the raw `simplifyVector = FALSE` shape produced by
 # `jsonlite::fromJSON()`: a list of plain named lists.
@@ -503,7 +503,8 @@ print.Scenario <- function(x, ...) {
     if (is.null(sc$modelFile) || sc$modelFile == "") {
       result$addCriticalError(
         "Missing Fields",
-        paste0("Scenario '", name, "' has no modelFile")
+        paste0("Scenario '", name, "' has no modelFile"),
+        definitions = .definitionsOf("scenarios", name)
       )
     } else if (!is.null(simulationsFolder)) {
       # A relative `modelFile` that escapes the simulations folder is a
@@ -522,7 +523,8 @@ print.Scenario <- function(x, ...) {
             name,
             "' references a modelFile outside the project folder: ",
             sc$modelFile
-          )
+          ),
+          definitions = .definitionsOf("scenarios", name)
         )
       } else {
         modelFilePath <- file.path(simulationsFolder, sc$modelFile)
@@ -550,7 +552,8 @@ print.Scenario <- function(x, ...) {
           "' has invalid simulationType '",
           simType,
           "'"
-        )
+        ),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -566,7 +569,8 @@ print.Scenario <- function(x, ...) {
     if (simType == "Population" && !hasPopulationId) {
       result$addCriticalError(
         "Missing Fields",
-        paste0("Population scenario '", name, "' has no population")
+        paste0("Population scenario '", name, "' has no population"),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -611,7 +615,8 @@ print.Scenario <- function(x, ...) {
               name,
               "' reads a population file outside the project folder: ",
               fileName
-            )
+            ),
+            definitions = .definitionsOf("scenarios", name)
           )
         } else if (!file.exists(file.path(populationsFolder, fileName))) {
           result$addWarning(
@@ -638,7 +643,8 @@ print.Scenario <- function(x, ...) {
           "Scenario '",
           name,
           "' has a label that is not a single non-empty string"
-        )
+        ),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
 
@@ -648,7 +654,8 @@ print.Scenario <- function(x, ...) {
     for (problem in .checkSolverSettings(sc$solverSettings)) {
       result$addCriticalError(
         "Validation",
-        paste0("Scenario '", name, "': ", problem)
+        paste0("Scenario '", name, "': ", problem),
+        definitions = .definitionsOf("scenarios", name)
       )
     }
   }
@@ -820,12 +827,10 @@ print.Scenario <- function(x, ...) {
 #'   loaded with [loadProject()].
 #'
 #' @param project A [Project] object loaded from a `Project.json` file.
-#' @param scenarios Optional character vector of scenario names to
-#'   run. `NULL` (default) runs all scenarios in the project. Each name is
-#'   canonicalized (the same lowercasing and character-substitution ids get)
-#'   and matched against the canonical ids scenarios were authored under, so
-#'   the name you passed to [addScenario()] resolves; a name that canonicalizes
-#'   to a different form warns, naming the id it resolved to.
+#' @param scenarios Optional character vector of scenario ids to use. `NULL`
+#'   (default) uses all scenarios in the project. An id the project does not
+#'   define stops the call, or is skipped with a warning under
+#'   `stopIfFails = FALSE`.
 #' @param customParams A list with vectors `paths`, `values`, and
 #'   `units`, applied to every selected scenario after all its parameter
 #'   sets. `values` and `units` have one element per path, or one element
@@ -845,36 +850,31 @@ print.Scenario <- function(x, ...) {
 #'   over each scenario's own `solverSettings`. A setting you leave out keeps
 #'   whichever of those applies, or the value stored in the model file where
 #'   neither gives one. `NULL` (default) leaves every setting to those two.
-#' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
-#'   the model of a scenario does not have stops the run, with an error that
-#'   names every such path. This covers the paths of the scenario's parameter
-#'   sets, of its initial conditions, and of `customParams`. Set to `FALSE` to
-#'   skip such paths and apply the others. Each skipped path is reported in a
-#'   printed line, not as an R warning.
-#' @param stopIfFails Logical. If `TRUE` (default), a scenario that fails to
-#'   build (e.g. a missing model parameter path) or whose simulation produced
-#'   no results aborts the run with an error naming that scenario. Set to `FALSE`
-#'   to instead warn and leave that scenario's `results` and `outputValues`
-#'   `NULL` while the other scenarios are still built, run, and returned.
+#' @param stopIfParameterNotFound Logical. If `TRUE` (default), a scenario
+#'   whose model does not have a path it sets fails to build; `stopIfFails`
+#'   decides whether that stops the call or skips the scenario. Set to `FALSE`
+#'   to skip such paths and apply the others.
+#' @param stopIfFails Logical. If `TRUE` (default), the call stops when:
+#'   - a scenario requested in `scenarios` is not defined in the project;
+#'   - a requested scenario, or a definition it uses, has a critical error;
+#'   - a scenario fails to build, for example because its model does not have
+#'     a parameter path and `stopIfParameterNotFound` is `TRUE`;
+#'   - the simulation of a scenario produced no results.
 #'
-#' @returns A named list keyed by scenario name. Each entry is a list
+#'   If `FALSE`, the other scenarios are run, and a warning names each
+#'   scenario that is skipped.
+#'
+#' @returns A named list keyed by scenario id. Each entry is a list
 #'   with `simulation` (the initialized [ospsuite::Simulation]),
 #'   `results` ([ospsuite::SimulationResults]), `outputValues` (the
 #'   computed output values), and `population` (an [ospsuite::Population] for
 #'   population scenarios, or `NULL` for individual scenarios).
 #'
-#'   Every requested scenario gets an entry, including one that produced no
-#'   results under `stopIfFails = FALSE`. Such an entry carries `results = NULL`
-#'   (and `outputValues = NULL`), which is what tells a skipped scenario from one
-#'   that ran; a closing warning also names every scenario that produced none.
-#'   Select the ones that ran with
-#'   `Filter(\(x) !is.null(x$results), results)` before reaching into them.
-#'
-#' @details If a scenario fails, either at build time or because its
-#'   simulation produced no results, `runScenarios()` aborts by default
-#'   (`stopIfFails = TRUE`), naming the scenario. Set `stopIfFails = FALSE` to
-#'   instead produce a warning, skip the failing scenario, and leave its
-#'   `results` and `outputValues` `NULL`.
+#'   Under `stopIfFails = FALSE`, a scenario the project does not define gets
+#'   no entry. A scenario that was not built has `simulation`, `results`,
+#'   `outputValues` and `population` all `NULL`. A scenario that was built but
+#'   produced no results keeps its `simulation`, and its `results` and
+#'   `outputValues` are `NULL`.
 #'
 #' @seealso [buildSimulations()] to obtain the parameterized simulations
 #'   without running them.
@@ -916,36 +916,29 @@ runScenarios <- function(
 #'   to another OSP-suite routine. To simulate and collect results in one
 #'   step, use [runScenarios()].
 #'
-#' @param project A [Project] object loaded from a `Project.json` file.
-#' @param scenarios Optional character vector of scenario names to
-#'   build. `NULL` (default) builds all scenarios in the project. Each name is
-#'   canonicalized (the same lowercasing and character-substitution ids get)
-#'   and matched against the canonical ids scenarios were authored under, so
-#'   the name you passed to [addScenario()] resolves; a name that canonicalizes
-#'   to a different form warns, naming the id it resolved to.
-#' @param customParams A list with vectors `paths`, `values`, and
-#'   `units`, applied to every selected scenario after all its parameter
-#'   sets. `values` and `units` have one element per path, or one element
-#'   that is used for every path. Any other length stops with an error.
 #' @inheritParams runScenarios
 #' @param simulationRunOptions How the steady-state pre-solve is executed, for
 #'   a scenario with `steadyState` set. Takes the same form as in
 #'   [runScenarios()]. The simulations returned here are not run, so it has no
 #'   other effect.
-#' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
-#'   the model of a scenario does not have stops the build, with an error that
-#'   names every such path. This covers the paths of the scenario's parameter
-#'   sets, of its initial conditions, and of `customParams`. Set to `FALSE` to
-#'   skip such paths and apply the others. Each skipped path is reported in a
-#'   printed line, not as an R warning.
+#' @param stopIfFails Logical. If `TRUE` (default), the call stops when:
+#'   - a scenario requested in `scenarios` is not defined in the project;
+#'   - a requested scenario, or a definition it uses, has a critical error;
+#'   - a scenario fails to build, for example because its model does not have
+#'     a parameter path and `stopIfParameterNotFound` is `TRUE`.
 #'
-#' @returns A named list keyed by scenario name. Each entry is a list
+#'   If `FALSE`, the other scenarios are built, and a warning names each
+#'   scenario that is skipped.
+#'
+#' @returns A named list keyed by scenario id. Each entry is a list
 #'   with `simulation` (the initialized, not-yet-run
 #'   [ospsuite::Simulation]) and `population` (an [ospsuite::Population]
-#'   for population scenarios, or `NULL` for individual scenarios). Pass
-#'   the result to [ospsuite::runSimulations()], or inspect and edit the
-#'   `Simulation` first. This is not the shape [saveScenarioResults()]
-#'   expects; use [runScenarios()] for that.
+#'   for population scenarios, or `NULL` for individual scenarios). Pass the
+#'   result to [ospsuite::runSimulations()], or inspect and edit the
+#'   `Simulation` first.
+#'
+#'   Under `stopIfFails = FALSE`, a scenario the project does not define gets
+#'   no entry. A scenario that was not built has the entry `NULL`.
 #'
 #' @seealso [runScenarios()] to build and run in one step.
 #'
@@ -956,7 +949,8 @@ buildSimulations <- function(
   customParams = NULL,
   simulationRunOptions = NULL,
   solverSettings = NULL,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  stopIfFails = TRUE
 ) {
   if (!inherits(project, "Project")) {
     cli::cli_abort(
@@ -970,7 +964,8 @@ buildSimulations <- function(
     customParams = customParams,
     simulationRunOptions = simulationRunOptions,
     solverSettings = solverSettings,
-    stopIfParameterNotFound = stopIfParameterNotFound
+    stopIfParameterNotFound = stopIfParameterNotFound,
+    stopIfFails = stopIfFails
   )
 }
 

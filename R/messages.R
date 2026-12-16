@@ -1242,6 +1242,16 @@ messages$unknownScenarioNames <- function(unknownNames) {
   )
 }
 
+# Warned by `runScenarios()` and `buildSimulations()` under
+# `stopIfFails = FALSE` for requested scenario names the project does not
+# define.
+messages$unknownScenarioNamesSkipped <- function(unknownNames) {
+  ospsuite.utils::cliFormat(
+    "Skipping requested scenario{?s} the project does not define: \\
+    {.val {unknownNames}}."
+  )
+}
+
 # Raised when a `Scenario` record is passed where an id goes, together with field
 # arguments. The record carries every field, so an accompanying one would be
 # quietly overruled by it; the message names the two ways forward instead.
@@ -1380,16 +1390,11 @@ messages$scenarioBuildFailed <- function(scenarioName) {
 
 # The `stopIfFails = TRUE` counterpart of `scenarioBuildFailed()`, with the
 # underlying error attached the same way.
-messages$scenarioBuildFailedAbort <- function(scenarioName, canSkip) {
+messages$scenarioBuildFailedAbort <- function(scenarioName) {
   cliBullets(
     "Could not build scenario {.val {scenarioName}}.",
-    # `buildSimulations()` has no `stopIfFails`, so only name it where it exists.
-    if (canSkip) {
-      c(
-        "i" = "Pass {.code stopIfFails = FALSE} to skip it and build the other \\
-        scenarios."
-      )
-    }
+    "i" = "Pass {.code stopIfFails = FALSE} to skip it and build the other \\
+    scenarios."
   )
 }
 
@@ -2585,5 +2590,61 @@ messages$definitionAlreadyExists <- function(label) {
   c(
     paste0(label, " already exists."),
     "i" = "Pass {.code overwrite = TRUE} to replace it."
+  )
+}
+
+# Warned by `.warnDroppedDefinitions()` when a run or plot function goes on
+# past the critical errors of its pre-run check because the user set `argName`
+# (`stopIfNotFound` or `stopIfFails`) to `FALSE`. `lines` holds one
+# "[section] message" line per error, `dropped` the requested definitions (of
+# the kind `droppedKind`) left out because they use a broken definition, and
+# `otherCount` the errors in definitions the call does not use.
+messages$validationErrorsDropped <- function(
+  opName,
+  argName,
+  lines,
+  droppedKind,
+  dropped,
+  otherCount = 0L
+) {
+  errorBullets <- stats::setNames(
+    sprintf("{lines[[%d]]}", seq_along(lines)),
+    rep("x", length(lines))
+  )
+  cliBullets(
+    "!" = "{.fn {opName}} leaves out {length(dropped)} \\
+    {droppedKind}{cli::qty(length(dropped))}{?s} that use{?s/} a definition \\
+    with a critical error: {.val {dropped}}.",
+    errorBullets,
+    "i" = if (otherCount > 0L) messages$otherValidationErrors(otherCount),
+    "i" = "The other {droppedKind}s are built. Fix the definitions above, or \\
+    set {.code {argName} = TRUE} to stop on these errors instead."
+  )
+}
+
+# Added to the pre-run check's error or warning when definitions the call does
+# not use have critical errors too.
+messages$otherValidationErrors <- function(otherCount) {
+  ospsuite.utils::cliFormat(
+    "{.code validateProject(project)} reports {otherCount} more critical \\
+    error{?s} in definitions this call does not use."
+  )
+}
+
+# Warned by `createPlots(stopIfNotFound = FALSE)` and
+# `createDataCombined(stopIfNotFound = FALSE)` for requested plot grid, plot
+# and DataCombined ids the project does not define.
+messages$requestedIdsSkipped <- function(
+  gridIds = NULL,
+  plotIds = NULL,
+  dataCombinedIds = NULL
+) {
+  cliBullets(
+    "!" = "Skipping requested ids the project does not define.",
+    "x" = if (length(gridIds) > 0L) "Plot grid{?s}: {.val {gridIds}}.",
+    "x" = if (length(plotIds) > 0L) "Plot{?s}: {.val {plotIds}}.",
+    "x" = if (length(dataCombinedIds) > 0L) {
+      "DataCombined: {.val {dataCombinedIds}}."
+    }
   )
 }

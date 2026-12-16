@@ -161,6 +161,22 @@ if (isAnyCriticalErrors(results)) {
 }
 ```
 
+## Run what is correct when part of the project is broken
+
+`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined, and the output paths and observed-data sources they name belong to it.
+
+By default, a problem in something the call uses stops it before anything is built, with the list of problems. To run what is correct anyway, set `stopIfFails = FALSE` in `runScenarios()` and `buildSimulations()`, or `stopIfNotFound = FALSE` in `createDataCombined()` and `createPlots()`:
+
+```r
+results <- runScenarios(project, stopIfFails = FALSE)
+```
+
+A warning then lists the problems and what is left out because of them, and the rest runs.
+
+Some problems belong to no single definition, for example an error in the project file itself. Such a problem still stops the call, even with `stopIfFails = FALSE` or `stopIfNotFound = FALSE`, because nothing could be left out to avoid it.
+
+`runPI()` always stops on a critical error in the parts of the project it uses.
+
 ## Where to go next
 
 With a clean project in hand, see `vignette("how-to-run-simulations")` to execute the scenarios and `vignette("how-to-plot-results")` to turn the results into figures. To write or repair the definitions a validation problem points at, see `vignette("how-to-design-scenarios")`.

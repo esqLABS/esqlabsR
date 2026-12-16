@@ -210,7 +210,8 @@ print.ObservedDataSource <- function(x, ...) {
     if (is.null(entry$type)) {
       result$addCriticalError(
         "Missing Fields",
-        messages$observedDataMissingType(entryLabel)
+        messages$observedDataMissingType(entryLabel),
+        definitions = .definitionsOf("observedDataSources", entry$id)
       )
       next
     }
@@ -222,7 +223,8 @@ print.ObservedDataSource <- function(x, ...) {
           entryLabel,
           entry$type,
           validTypes
-        )
+        ),
+        definitions = .definitionsOf("observedDataSources", entry$id)
       )
       next
     }
@@ -238,7 +240,8 @@ print.ObservedDataSource <- function(x, ...) {
             entryLabel,
             entry$type,
             field
-          )
+          ),
+          definitions = .definitionsOf("observedDataSources", entry$id)
         )
       }
     }
@@ -252,7 +255,8 @@ print.ObservedDataSource <- function(x, ...) {
         if (.pathEscapesRoot(entry$file, dataFolder)) {
           result$addCriticalError(
             "Path Containment",
-            messages$observedDataPathEscapes(entryLabel, entry$file)
+            messages$observedDataPathEscapes(entryLabel, entry$file),
+            definitions = .definitionsOf("observedDataSources", entry$id)
           )
         } else {
           filePath <- file.path(dataFolder, entry$file)
@@ -276,7 +280,8 @@ print.ObservedDataSource <- function(x, ...) {
             messages$observedDataPathEscapes(
               entryLabel,
               entry$importerConfiguration
-            )
+            ),
+            definitions = .definitionsOf("observedDataSources", entry$id)
           )
         } else {
           importerPath <- file.path(dataFolder, entry$importerConfiguration)

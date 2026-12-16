@@ -167,12 +167,24 @@ test_that("createDataCombined errors when a requested plotGrids name is unknown"
 
 test_that("createDataCombined errors when a requested plots id is unknown", {
   project <- exampleProject()
-  # An unknown plot id aborts like an unknown plot grid, also when a missing
-  # simulated path or observed dataSet would only be skipped.
   expect_snapshot(
     error = TRUE,
-    createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+    createDataCombined(project, plots = "ghost")
   )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
+  project <- .fakeProject(dataCombined = list(dc_empty = list()))
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo",
+      plots = "plot_typo",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
 })
 
 test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
@@ -298,6 +310,61 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
   )
 })
 
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "dc1",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = "Organism|A"
+    ))
+  )
+  # `dc1` loses its scenario as a hand edit could; `dc_empty` has no curve
+  # and builds as an empty DataCombined.
+  dc <- .getSection(project, "dataCombined")
+  dc$dc1$simulated[[1]]$scenario <- NULL
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken", {
+  project <- .fakeProject(
+    scenarios = list(testscenario = list(modelFile = "Aciclovir.pkml")),
+    outputPaths = list(plasma = "Organism|A")
+  )
+  addDataCombined(
+    project,
+    id = "dc_plasma",
+    simulated = list(list(scenario = "testscenario", path = "plasma"))
+  )
+  # A hand edit empties the `plasma` output path that `dc_plasma` names;
+  # `dc_empty` has no curve and builds as an empty DataCombined.
+  .setSection(project, "outputPaths", list(plasma = ""))
+  dc <- .getSection(project, "dataCombined")
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
 test_that("createDataCombined errors when dataCombined is not a string", {
   project <- testProject()
   # The leading call-context in the validator message is context-dependent,
@@ -409,7 +476,7 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry w
   expect_null(result$dc_wrong$toDataFrame())
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet observed entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined naming a missing data set", {
   project <- testProject()
   addDataCombined(
     project,
@@ -424,8 +491,8 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
-  # The missing dataSet is dropped (warn), and its label must not reach the
-  # transform step, which would otherwise convert offsets against an absent row.
+  # The DataCombined is left out whole: building it without the missing curve
+  # would show a figure that does not match its definition.
   expect_warning(
     result <- createDataCombined(
       project,
@@ -433,10 +500,9 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
       scenarioResults = simulated,
       stopIfNotFound = FALSE
     ),
-    "not present in"
+    "undefined data set 'NotARealDataSet'"
   )
-  expect_s3_class(result$dc_obs_wrong, "DataCombined")
-  expect_null(result$dc_obs_wrong$toDataFrame())
+  expect_length(result, 0)
 })
 
 test_that("createDataCombined reports a scenario absent from results distinctly", {

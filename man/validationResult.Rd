@@ -47,7 +47,12 @@ R6 class for storing validation results
   Add a critical error
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{validationResult$addCriticalError(category, message, details = NULL)}
+    \preformatted{validationResult$addCriticalError(
+  category,
+  message,
+  details = NULL,
+  definitions = NULL
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -56,6 +61,9 @@ R6 class for storing validation results
       \item{\code{category}}{Error category (e.g., "Structure", "Missing Fields", "Uniqueness")}
       \item{\code{message}}{Error message}
       \item{\code{details}}{Optional list with additional details (sheet, row, column)}
+      \item{\code{definitions}}{Optional named list of the definitions the error
+belongs to, keyed by section (e.g. \code{list(scenarios = "iv")}). \code{NULL}
+when the error belongs to no single definition.}
     }
     \if{html}{\out{</div>}}
   }
