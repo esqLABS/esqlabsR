@@ -367,8 +367,8 @@ test_that("id canonicalization leaves a grid's plots of another shape as they ar
   jsonData <- list(
     plotGrids = list(
       list(id = "Diagnostics", plots = "PK_IV, PK_PO"),
-      # Not one string: left for validateProject() to report.
-      list(id = "Broken", plots = list("PK_IV", "PK_PO"))
+      # Not one string nor a list of ids: left for validateProject() to report.
+      list(id = "Broken", plots = list("PK_IV", 250L))
     )
   )
 
@@ -376,7 +376,7 @@ test_that("id canonicalization leaves a grid's plots of another shape as they ar
     .canonicalizeProjectJsonIds(jsonData)$plotGrids,
     list(
       list(id = "diagnostics", plots = "pk_iv, pk_po"),
-      list(id = "broken", plots = list("PK_IV", "PK_PO"))
+      list(id = "broken", plots = list("PK_IV", 250L))
     )
   )
 })
