@@ -1144,7 +1144,7 @@ print.PITask <- function(x, ...) {
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
 #' @param observedData Optional named list of `DataSet` objects that are used in the output mappings of the PI task, named by
-#'   data set name, as [loadObservedData()] returns them. Missing data sets are loaded from the Project's `observedDataSources` section.
+#'   data set name, as [loadObservedData()] returns them (case-sensitive). Missing data sets are loaded from the Project's `observedDataSources` section.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
