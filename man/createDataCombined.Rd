@@ -33,21 +33,24 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 \itemize{
 \item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} is not defined
 in the project;
-\item a requested DataCombined has a critical error, for example a missing
+\item a requested plot grid names a plot the project does not define, or a
+requested plot, or a plot of a requested grid, draws from a DataCombined
+the project does not define;
+\item a DataCombined to build has a critical error, for example a missing
 required field or a scenario the project does not define;
-\item a requested plot grid or plot uses a definition with a critical error:
-the grid itself, its plots, or their DataCombined, for example a plot
-grid that names no plots or names a plot the project does not define;
 \item a simulated path or observed data set required in a DataCombined cannot
 be found.
 }
 
-If \code{FALSE}, a warning names the problems and what is left out because of
-them, and the rest is built. A DataCombined with a critical error is left
-out. A plot grid or plot with a problem is left out whole, together with
-the DataCombined only it would add. Data that cannot be found is
-skipped. A critical error that does not belong to any one definition, for
-example an error in the project file itself, still stops the call.}
+If \code{FALSE}, a warning names what cannot be found, and only that is
+skipped: the other plots of a grid still add their DataCombined. A
+DataCombined with a critical error is left out, and the rest is built. A
+critical error that does not belong to any one definition, for example an
+error in the project file itself, still stops the call.
+
+The plot grids and plots are followed only to find their DataCombined, so
+their own settings are not checked, and a plot grid with no plots adds no
+DataCombined.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
