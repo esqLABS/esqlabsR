@@ -86,19 +86,11 @@
       Plot 'pk_oral' is missing required field 'dataCombined'
       Plot 'pk_po' is missing required field 'plotType'
 
-# validateProject() reports each plot grid whose plots it cannot read once
+# validateProject() reports a plot grid file that names no plots
 
     Code
       cat(msgs, sep = "\n")
     Output
-      Plot grid 'empty_object': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'flag': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'nested': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'null_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'number': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'number_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'object': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
 

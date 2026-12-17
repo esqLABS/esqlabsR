@@ -16,16 +16,6 @@
       x [plots] Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows
       i Run `validateProject(project)` for a full report.
 
-# createPlots(stopIfNotFound = FALSE) leaves out a plot grid whose plots are not a list of plot ids
-
-    Code
-      result <- createPlots(project, plotGrids = "number_entry", stopIfNotFound = FALSE)
-    Condition
-      Warning:
-      ! `createPlots()` leaves out 1 figure that uses a definition with a critical error: "number_entry".
-      x [plots] Plot grid 'number_entry': 'plots' must be a list of plot ids, for example ["pk_iv", "pk_po"]
-      i The other figures are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
-
 # createPlots aborts on unknown plotGrids when stopIfNotFound
 
     Code

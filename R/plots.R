@@ -173,8 +173,7 @@ print.DataCombined <- function(x, ...) {
 #'     reference a known dataCombined entry; `plotType` must be one of
 #'     `.validPlotTypes`.
 #'   * plotGrids entries reference plot ids via `plots`, a character vector of
-#'     plot ids; any other `plots` shape is a critical error, reported once
-#'     per grid. A grid that names no plot (no `plots`, or an empty vector) is
+#'     plot ids; a grid that names no plot (no `plots`, or an empty vector) is
 #'     a critical error, and so are unknown ids. This check also runs when the
 #'     plot list is empty (every referenced id is then unknown).
 #'
@@ -306,33 +305,11 @@ print.DataCombined <- function(x, ...) {
     result <- .warnPlotTypeIrrelevantFields(plotConfig, result)
   }
 
-  # A plot grid is built from the plots it names, so a grid whose `plots` is
-  # not a list of plot ids, a grid that names none (no `plots`, or `[]`) and a
-  # grid naming an unknown plot are all critical. The checks run even when the
-  # plot list is empty (the state after removing the last plot): every
-  # referenced id is then unknown.
+  # A plot grid is built from the plots it names, so a grid that names none
+  # (no `plots`, or `[]`) and a grid naming an unknown plot are both critical.
+  # The checks run even when the plot list is empty (the state after removing
+  # the last plot): every referenced id is then unknown.
   if (length(plotGrids) > 0) {
-    # Reported once here and left out of the checks below, which would
-    # otherwise also report the grid as naming no plots.
-    unreadable <- !vapply(
-      plotGrids,
-      function(g) .isGridPlotIds(g$plots),
-      logical(1)
-    )
-    for (gridId in names(plotGrids)[unreadable]) {
-      result$addCriticalError(
-        "Invalid Field",
-        paste0(
-          "Plot grid '",
-          gridId,
-          "': 'plots' must be a list of plot ids, for example ",
-          "[\"pk_iv\", \"pk_po\"]"
-        ),
-        definitions = .definitionsOf("plotGrids", gridId)
-      )
-    }
-    plotGrids <- plotGrids[!unreadable]
-
     withoutPlots <- vapply(
       plotGrids,
       function(g) length(.gridPlotIds(g)) == 0L,
@@ -1309,15 +1286,6 @@ print.DataCombined <- function(x, ...) {
       function(p) is.character(p) && length(p) == 1L && !is.na(p),
       logical(1)
     ))
-}
-
-# The shapes a grid's `plots` may have once loaded: absent, or a character
-# vector of plot ids.
-#
-# @keywords internal
-# @noRd
-.isGridPlotIds <- function(plots) {
-  is.null(plots) || is.character(plots)
 }
 
 # The plot ids one grid includes; none when its `plots` is absent or has

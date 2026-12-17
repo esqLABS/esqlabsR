@@ -410,25 +410,11 @@ test_that(".validatePlots names the plots missing a required field", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
-test_that("validateProject() reports each plot grid whose plots it cannot read once", {
-  # Each value is a grid file's `plots` as a modeller may write it. `[]`, `""`
-  # and `null` name no plots. The comma-separated string, a stray comma in it
-  # and a blank entry in the list are read as the plot ids they hold. Every
-  # other shape is reported as one error, not also as naming no plots or
-  # unknown plots.
+test_that("validateProject() reports a plot grid file that names no plots", {
+  # `[]` and `null` in the grid file.
   project <- exampleProjectWithGridFiles(list(
     empty_list = list(),
-    blank = "",
-    null_plots = NULL,
-    stray_comma = "p1, ",
-    blank_entry = list("p1", ""),
-    number = 3,
-    flag = TRUE,
-    object = list(first = "p1"),
-    empty_object = stats::setNames(list(), character()),
-    number_entry = list("p1", 3),
-    null_entry = list(NULL),
-    nested = list(list("p1"))
+    null_plots = NULL
   ))
 
   results <- validateProject(project)

@@ -57,21 +57,6 @@ test_that("createPlots stops on a plot grid file without plots", {
   expect_snapshot(error = TRUE, createPlots(project))
 })
 
-test_that("createPlots(stopIfNotFound = FALSE) leaves out a plot grid whose plots are not a list of plot ids", {
-  # `["p1", 3]` in the grid file. The error belongs to that grid, so the grid
-  # is left out with a warning instead of stopping the call.
-  project <- exampleProjectWithGridFiles(list(number_entry = list("p1", 3)))
-
-  expect_snapshot(
-    result <- createPlots(
-      project,
-      plotGrids = "number_entry",
-      stopIfNotFound = FALSE
-    )
-  )
-  expect_identical(result, list())
-})
-
 # createPlots(project, ...) tests ----
 
 test_that("createPlots errors on non-Project input", {
