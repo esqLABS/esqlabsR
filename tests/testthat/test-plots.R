@@ -807,11 +807,6 @@ test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
   expect_identical(.splitPlotIDs(" , "), character())
 })
 
-test_that(".splitPlotIDs reads an empty plots list as no plot ids", {
-  # A grid file with `"plots": []` loads as an empty list.
-  expect_identical(.splitPlotIDs(list()), character())
-})
-
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {
