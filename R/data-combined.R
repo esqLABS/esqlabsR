@@ -30,7 +30,8 @@
 #'   them, and the rest is built. A DataCombined with a critical error is left
 #'   out. A plot grid or plot with a problem is left out whole, together with
 #'   the DataCombined only it would add. Data that cannot be found is
-#'   skipped.
+#'   skipped. A critical error that does not belong to any one definition, for
+#'   example an error in the project file itself, still stops the call.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,

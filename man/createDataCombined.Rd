@@ -46,7 +46,8 @@ If \code{FALSE}, a warning names the problems and what is left out because of
 them, and the rest is built. A DataCombined with a critical error is left
 out. A plot grid or plot with a problem is left out whole, together with
 the DataCombined only it would add. Data that cannot be found is
-skipped.}
+skipped. A critical error that does not belong to any one definition, for
+example an error in the project file itself, still stops the call.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
