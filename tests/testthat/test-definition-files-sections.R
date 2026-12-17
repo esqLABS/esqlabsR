@@ -520,63 +520,38 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
   expect_true(any(grepl("ghost_plot", msgs)))
 })
 
-test_that("a plot grid file holding its plots as one string loads as a list of plot ids", {
-  # The comma-separated form: a comma inside an id escaped as `\,`, a backslash
-  # as `\\`, and a stray comma at the end.
-  project <- expect_no_warning(exampleProjectWithGridFiles(
-    list(legacy = "p1, dose\\, 250 mg, c:\\\\plots, "),
-    envir = environment()
-  ))
+test_that("a plot grid file keeps a plot id with a comma or a backslash as it is", {
   ids <- c("p1", "dose, 250 mg", "c:\\plots")
+  project <- exampleProjectWithGridFiles(
+    list(grid = as.list(ids)),
+    envir = environment()
+  )
   gridFile <- file.path(
     project$info$projectDirPath,
     "definitions",
     "plot-grids",
-    "legacy.json"
+    "grid.json"
   )
 
   # Reading the file is not an edit.
-  expect_identical(project$definitions$plotGrids$legacy$plots, ids)
+  expect_identical(project$definitions$plotGrids$grid$plots, ids)
   expect_false(.isModified(project))
 
-  # The next save that writes files writes the grid as a list, each id as it
-  # is, and the project file and the definition files read it back unchanged.
+  # Saving writes each id as it is, and the project file and the definition
+  # files read it back unchanged.
   .markModified(project)
   saveProject(project)
   expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
   expect_identical(
     loadProject(
       project$info$projectFilePath
-    )$definitions$plotGrids$legacy$plots,
+    )$definitions$plotGrids$grid$plots,
     ids
   )
   expect_identical(
-    .reloadThroughInlineFile(project)$definitions$plotGrids$legacy$plots,
+    .reloadThroughInlineFile(project)$definitions$plotGrids$grid$plots,
     ids
   )
-})
-
-test_that("a plot grid in Project.json holding its plots as one string loads as a list of plot ids", {
-  path <- file.path(withr::local_tempdir("Inline_"), "Project.json")
-  .saveProjectJson(exampleProject(), path)
-  json <- jsonlite::read_json(path)
-  json$plotGrids[[1]]$plots <- "p1, dose\\, 250 mg"
-  jsonlite::write_json(
-    json,
-    path,
-    auto_unbox = TRUE,
-    null = "null",
-    pretty = TRUE,
-    digits = NA
-  )
-
-  project <- expect_no_warning(loadProject(path))
-
-  expect_identical(
-    project$definitions$plotGrids$individual_diagnostics$plots,
-    c("p1", "dose, 250 mg")
-  )
-  expect_false(.isModified(project))
 })
 
 test_that("an emptied plots part clears its folder's files on save", {

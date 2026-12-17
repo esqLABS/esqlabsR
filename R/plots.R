@@ -32,7 +32,7 @@
 #   * plotGrids    : named list keyed by `id`; each entry classed
 #                    `c("PlotGrid", "list")`, fields verbatim except a
 #                    grid's `plots`, read into a character vector of plot
-#                    ids (see `.normalizeGridPlots()`).
+#                    ids.
 
 # Drop the redundant `id` field (it becomes the list key) and
 # re-key the list by id. Per-entry sub-lists (`simulated`, `observed`) pass
@@ -1242,20 +1242,6 @@ print.DataCombined <- function(x, ...) {
 # A grid holds its plots as a character vector of plot ids, and its file as a
 # JSON list (`"plots": ["pk_iv", "pk_po"]`). Both are read and written like a
 # scenario's lists of ids.
-
-# Read a grid's `plots` field as loaded from its file or from the inline
-# `plotGrids` section, as a scenario's lists of ids are read. One string is the
-# comma-separated form that development builds wrote, split as an Excel list
-# cell is, so the next save that writes files writes the list.
-#
-# @keywords internal
-# @noRd
-.normalizeGridPlots <- function(plots) {
-  if (is.character(plots) && length(plots) == 1L && !is.na(plots)) {
-    return(.parseCommaListToArray(plots) %||% character())
-  }
-  as.character(unlist(plots))
-}
 
 # A grid's `plots` as the file writes it: a list, so a grid of one plot is
 # written as `["p1"]`, as a scenario's lists of ids are.

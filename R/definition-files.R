@@ -1004,10 +1004,10 @@
   )
 }
 
-# A grid's `plots` is read into a character vector of plot ids, from a JSON list
-# or from the comma-separated string development builds wrote. The inline
-# `plotGrids` section of `Project.json`, the Excel import and the Excel
-# comparison of `projectStatus()` all load through here too.
+# A grid's `plots` (a JSON list) is read into a character vector of plot ids,
+# as a scenario's lists of ids are. The inline `plotGrids` section of
+# `Project.json`, the Excel import and the Excel comparison of
+# `projectStatus()` all load through here too.
 #
 # @keywords internal
 # @noRd
@@ -1015,7 +1015,7 @@
   grids <- .parsePlotEntryTree(records, "id", "plotGrid", "PlotGrid")
   for (id in names(grids)) {
     if (!is.null(grids[[id]]$plots)) {
-      grids[[id]]$plots <- .normalizeGridPlots(grids[[id]]$plots)
+      grids[[id]]$plots <- as.character(unlist(grids[[id]]$plots))
     }
   }
   grids
