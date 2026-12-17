@@ -807,3 +807,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 12:30: The DataCombined validation tests expect the reworded message for a data set no source provides. (#1388)
 - 2026-12-16 15:35: Merged v6 again; no conflict in the code. (#1451)
 - 2026-12-16 16:48: createPlots() no longer checks the project's definition of a DataCombined given in dataCombinedList, nor what only that definition uses, so a broken definition the list replaces neither stops the call nor leaves its figure out; a DataCombined it builds from the project is checked as before. (#1452)
+- 2026-12-17 09:53: Tests of the named-list error check every kind of wrong value once, through runPI(); createPlots() and sensitivityCalculation() keep only the cases whose message differs, and the undefined-scenario test checks which DataCombined is drawn. (#1452)

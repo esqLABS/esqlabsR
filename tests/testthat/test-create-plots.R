@@ -1425,6 +1425,7 @@ test_that("createPlots(dataCombinedList = ) draws a listed DataCombined whose pr
   project <- .projectWithTwoAciclovirFigures()
   .redefineLaskinDataCombined(project, scenario = "aciclovir_iv_child")
   laskin <- .dataCombinedOf(correctedLaskinDataSet())
+  record <- .localRecordedPlotBuilds()
 
   result <- suppressMessages(createPlots(
     project,
@@ -1433,6 +1434,8 @@ test_that("createPlots(dataCombinedList = ) draws a listed DataCombined whose pr
   ))
 
   expect_named(result, "p_laskin")
+  expect_identical(record()$createDataCombined, list())
+  expect_identical(record()$drawnFrom, list(p_laskin = laskin))
 })
 
 test_that("createPlots(dataCombinedList = ) still checks a DataCombined it builds", {
@@ -1497,21 +1500,11 @@ test_that("createPlots(dataCombinedList = ) checks an output path a DataCombined
 })
 
 test_that("createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects", {
+  # The runPI(observedData = ) tests cover every kind of wrong value; these are
+  # the two whose message differs for createPlots().
   project <- .projectWithTwoAciclovirFigures()
   laskin <- .dataCombinedOf(correctedLaskinDataSet())
 
-  expect_snapshot(error = TRUE, createPlots(project, dataCombinedList = laskin))
-  expect_snapshot(
-    error = TRUE,
-    createPlots(project, dataCombinedList = list(laskin))
-  )
-  expect_snapshot(
-    error = TRUE,
-    createPlots(
-      project,
-      dataCombinedList = list(dc_laskin = correctedLaskinDataSet())
-    )
-  )
   expect_snapshot(
     error = TRUE,
     createPlots(

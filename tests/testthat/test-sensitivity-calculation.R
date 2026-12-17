@@ -346,7 +346,8 @@ test_that("sensitivityCalculation restores the caller's output selections", {
 # Validate customOutputFunctions ------------------------------------------
 
 # The check runs before any simulation: a simulation run would stop these calls
-# with another error.
+# with another error. The runPI(observedData = ) tests cover every kind of wrong
+# value; these are the ones whose message differs for customOutputFunctions.
 test_that("sensitivityCalculation() aborts on customOutputFunctions that is not a named list of functions", {
   simulation <- sensFixture()$simulation
   meanConcentration <- function(y) mean(y)
@@ -364,28 +365,7 @@ test_that("sensitivityCalculation() aborts on customOutputFunctions that is not 
       simulation,
       outputPaths,
       parameterPaths,
-      customOutputFunctions = meanConcentration
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    sensitivityCalculation(
-      simulation,
-      outputPaths,
-      parameterPaths,
       customOutputFunctions = list(meanConcentration, peakConcentration)
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    sensitivityCalculation(
-      simulation,
-      outputPaths,
-      parameterPaths,
-      customOutputFunctions = list(
-        MeanConcentration = meanConcentration,
-        peakConcentration
-      )
     )
   )
   expect_snapshot(
@@ -397,18 +377,6 @@ test_that("sensitivityCalculation() aborts on customOutputFunctions that is not 
       customOutputFunctions = list(
         Concentration = meanConcentration,
         Concentration = peakConcentration
-      )
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    sensitivityCalculation(
-      simulation,
-      outputPaths,
-      parameterPaths,
-      customOutputFunctions = list(
-        MeanConcentration = meanConcentration,
-        PeakConcentration = "max"
       )
     )
   )

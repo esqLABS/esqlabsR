@@ -119,34 +119,6 @@
 # createPlots(dataCombinedList = ) aborts on a value that is not a named list of DataCombined objects
 
     Code
-      createPlots(project, dataCombinedList = laskin)
-    Condition
-      Error in `createPlots()`:
-      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
-      x It is a <DataCombined>, not a list.
-
----
-
-    Code
-      createPlots(project, dataCombinedList = list(laskin))
-    Condition
-      Error in `createPlots()`:
-      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
-      x Entry 1 has no name.
-      i Name each entry by the name the project uses for it, as in `list("<name>" = <object>)`.
-
----
-
-    Code
-      createPlots(project, dataCombinedList = list(dc_laskin = correctedLaskinDataSet()))
-    Condition
-      Error in `createPlots()`:
-      ! `dataCombinedList` must be `NULL` or a named list of <DataCombined> objects.
-      x Entry "dc_laskin" is a <DataSet>, not a <DataCombined>.
-
----
-
-    Code
       createPlots(project, dataCombinedList = list(dc_laskin = list(dc_laskin = laskin)))
     Condition
       Error in `createPlots()`:
