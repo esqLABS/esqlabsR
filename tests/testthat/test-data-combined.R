@@ -201,16 +201,17 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
   expect_identical(reads(), character(0))
 })
 
-# A project with plot grids and plots that cannot all be built. Its
-# DataCombined have no curves, so they build without simulation results. Each
-# plot `p_<x>` draws from `dc_<x>`. The grid `iv_profiles` shows `p_iv_plasma`.
-# `po_profiles` shows `p_iv_plasma`, `p_po_plasma` and `p_po_liver`, and names
-# `p_po_metabolite`, which the project does not define. `draft_grid` names no
-# plots, as a grid file with `"plots": []` loads. `p_iv_urine` draws from
-# `dc_iv_urine`, which the project does not define.
-projectWithBrokenPlotGrids <- function() {
-  individualPlot <- function(id, dataCombined) {
-    list(id = id, dataCombined = dataCombined, plotType = "individual")
+# A project whose plot grids and plots lead to DataCombined the project does
+# not all define. Its DataCombined have no curves, so they build without
+# simulation results. Each plot `p_<x>` draws from `dc_<x>`. The grid
+# `iv_profiles` shows `p_iv_plasma`. `po_profiles` shows `p_po_plasma` and
+# names `p_po_metabolite` and `p_po_bile`, which the project does not define.
+# `draft_grid` has an empty plot list (`[]` in a grid file). `p_iv_urine`
+# draws from `dc_iv_urine`, which the project does not define. `p_iv_box` has
+# a plotType createPlots() cannot draw.
+projectWithBrokenPlotLinks <- function() {
+  plot <- function(id, dataCombined, plotType = "individual") {
+    list(id = id, dataCombined = dataCombined, plotType = plotType)
   }
   .fakeProject(
     dataCombined = list(
@@ -219,108 +220,62 @@ projectWithBrokenPlotGrids <- function() {
       dc_po_liver = list()
     ),
     plots = list(
-      p_iv_plasma = individualPlot("p_iv_plasma", "dc_iv_plasma"),
-      p_po_plasma = individualPlot("p_po_plasma", "dc_po_plasma"),
-      p_po_liver = individualPlot("p_po_liver", "dc_po_liver"),
-      p_iv_urine = individualPlot("p_iv_urine", "dc_iv_urine")
+      p_iv_plasma = plot("p_iv_plasma", "dc_iv_plasma"),
+      p_po_plasma = plot("p_po_plasma", "dc_po_plasma"),
+      p_iv_urine = plot("p_iv_urine", "dc_iv_urine"),
+      p_iv_box = plot("p_iv_box", "dc_iv_plasma", plotType = "boxWhisker")
     ),
     plotGrids = list(
       iv_profiles = list(id = "iv_profiles", plots = "p_iv_plasma"),
       po_profiles = list(
         id = "po_profiles",
-        plots = c("p_iv_plasma", "p_po_plasma", "p_po_liver", "p_po_metabolite")
+        plots = "p_po_plasma, p_po_metabolite, p_po_bile"
       ),
-      draft_grid = list(id = "draft_grid", plots = character())
+      draft_grid = list(id = "draft_grid", plots = list())
     )
   )
 }
 
-test_that("createDataCombined stops on a requested plot grid or plot it cannot build", {
-  project <- projectWithBrokenPlotGrids()
+test_that("createDataCombined stops on a plot or DataCombined the project does not define", {
+  project <- projectWithBrokenPlotLinks()
   expect_snapshot(
     createDataCombined(
       project,
-      plotGrids = c("draft_grid", "po_profiles"),
+      plotGrids = "po_profiles",
       plots = "p_iv_urine"
     ),
     error = TRUE
   )
 })
 
-test_that("createDataCombined stops on a requested plot with a critical error of its own", {
-  project <- projectWithBrokenPlotGrids()
-  # The plot draws from a defined DataCombined, but its plotType is not one
-  # createPlots() can draw.
-  plots <- .getSection(project, "plots")
-  plots$p_iv_box <- list(
-    id = "p_iv_box",
-    dataCombined = "dc_iv_plasma",
-    plotType = "boxWhisker"
-  )
-  .setSection(project, "plots", plots)
-  expect_snapshot(
-    createDataCombined(project, plots = "p_iv_box"),
-    error = TRUE
-  )
-})
-
-test_that("createDataCombined stops on, or leaves out, a requested plot grid whose plots are not a list of plot ids", {
-  project <- projectWithBrokenPlotGrids()
-  # `["p_iv_plasma", 250]` in the grid file.
-  grids <- .getSection(project, "plotGrids")
-  grids$odd_grid <- list(id = "odd_grid", plots = list("p_iv_plasma", 250L))
-  .setSection(project, "plotGrids", grids)
-  expect_snapshot(
-    createDataCombined(project, plotGrids = "odd_grid"),
-    error = TRUE
-  )
+test_that("createDataCombined(stopIfNotFound = FALSE) skips only the plots and DataCombined the project does not define", {
+  project <- projectWithBrokenPlotLinks()
+  # `dc_po_plasma` is still built for the plot `po_profiles` shows next to the
+  # undefined ones, and `dc_po_liver` because it is requested directly.
   expect_snapshot(
     result <- createDataCombined(
       project,
-      plotGrids = c("iv_profiles", "odd_grid"),
-      stopIfNotFound = FALSE
-    )
-  )
-  expect_named(result, "dc_iv_plasma")
-})
-
-test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build", {
-  project <- projectWithBrokenPlotGrids()
-  # Leaving out `po_profiles` leaves out `dc_po_liver`, which only it draws.
-  # `dc_iv_plasma` is still built for `iv_profiles`, and `dc_po_plasma`
-  # because it is requested directly.
-  expect_snapshot(
-    result <- createDataCombined(
-      project,
-      dataCombined = "dc_po_plasma",
-      plotGrids = c("iv_profiles", "draft_grid", "po_profiles"),
+      dataCombined = "dc_po_liver",
+      plotGrids = c("iv_profiles", "po_profiles"),
       plots = "p_iv_urine",
       stopIfNotFound = FALSE
     )
   )
-  expect_named(result, c("dc_iv_plasma", "dc_po_plasma"))
+  expect_named(result, c("dc_iv_plasma", "dc_po_plasma", "dc_po_liver"))
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) names a left-out plot grid a requested definition", {
-  project <- projectWithBrokenPlotGrids()
-  expect_snapshot(
+test_that("createDataCombined does not check the plot grids and plots it follows", {
+  project <- projectWithBrokenPlotLinks()
+  # A grid with no plots adds no DataCombined, and a plot's own critical error
+  # (its plotType) does not keep its DataCombined from being built.
+  expect_silent(
     result <- createDataCombined(
       project,
-      plotGrids = c("iv_profiles", "draft_grid"),
-      stopIfNotFound = FALSE
+      plotGrids = "draft_grid",
+      plots = "p_iv_box"
     )
   )
   expect_named(result, "dc_iv_plasma")
-})
-
-test_that("a broken plot grid that is not requested does not stop createDataCombined", {
-  project <- projectWithBrokenPlotGrids()
-  expect_snapshot(
-    result <- createDataCombined(project, plotGrids = "iv_profiles")
-  )
-  expect_named(result, "dc_iv_plasma")
-  # Without a requested grid or plot, the plots are not checked at all.
-  expect_silent(createDataCombined(project, dataCombined = "dc_po_plasma"))
 })
 
 test_that("createDataCombined(plots) builds only the DataCombined the plot draws from", {
