@@ -1675,9 +1675,10 @@ messages$plotGridNamesNotFound <- function(plotGridNames) {
 # define, then one per plot that draws from DataCombined it does not define,
 # worded like the `plots` validator lines. `undefinedPlots` and
 # `undefinedDataCombined` are named lists: grid or plot id -> the ids it names
-# that are not defined. Raised by `createDataCombined()` as an error, or as a
-# warning with `skipped = TRUE` (`stopIfNotFound = FALSE`). The ids are
-# interpolated by index, so a brace in an id is printed as it is.
+# that are not defined. Raised by `createDataCombined()` as an error that ends
+# with what to correct, or as a warning with `skipped = TRUE`
+# (`stopIfNotFound = FALSE`). The ids are interpolated by index, so a brace in
+# an id is printed as it is.
 messages$plotReferencesNotFound <- function(
   undefinedPlots,
   undefinedDataCombined,
@@ -1715,12 +1716,42 @@ messages$plotReferencesNotFound <- function(
   )
   bullets <- c(gridBullets, plotBullets)
   names(bullets) <- rep("x", length(bullets))
-  cliBullets(c(
-    if (skipped) {
-      c("!" = "Skipping plots and DataCombined the project does not define.")
-    },
-    bullets
-  ))
+  if (skipped) {
+    return(cliBullets(c(
+      "!" = "Skipping references the project does not define.",
+      bullets
+    )))
+  }
+  gridFix <- paste(
+    if (length(gridIds) == 1L) "the grid's" else "the grids'",
+    "{.field plots}"
+  )
+  plotFix <- paste(
+    if (length(plotIds) == 1L) "the plot's" else "the plots'",
+    "{.field dataCombined}"
+  )
+  hint <- if (length(plotIds) == 0L) {
+    paste0(
+      "Correct ",
+      gridFix,
+      ", or add the missing plots with {.fn addPlot}."
+    )
+  } else if (length(gridIds) == 0L) {
+    paste0(
+      "Correct ",
+      plotFix,
+      ", or add the missing DataCombined with {.fn addDataCombined}."
+    )
+  } else {
+    paste0(
+      "Correct ",
+      gridFix,
+      " and ",
+      plotFix,
+      ", or add the missing definitions."
+    )
+  }
+  cliBullets(c(bullets, "i" = hint))
 }
 
 messages$plotIdsNotFound <- function(plotIds) {
