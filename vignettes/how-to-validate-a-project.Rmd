@@ -163,7 +163,7 @@ if (isAnyCriticalErrors(results)) {
 
 ## Run what is correct when part of the project is broken
 
-`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined, and the output paths and observed-data sources they name belong to it, also when you ask `createDataCombined()` for the DataCombined of a plot grid or plot.
+`runScenarios()`, `buildSimulations()`, `createDataCombined()` and `createPlots()` check only what you ask for and the definitions it uses. A scenario's individual, population, application, parameter sets, initial conditions and output paths belong to it; a figure's plots, DataCombined, and the output paths and observed-data sources they name belong to it. When you ask `createDataCombined()` for the DataCombined of a plot grid or plot, that grid or plot and everything it draws from are checked the same way.
 
 By default, a problem in something the call uses stops it before anything is built, with the list of problems. To run what is correct anyway, set `stopIfFails = FALSE` in `runScenarios()` and `buildSimulations()`, or `stopIfNotFound = FALSE` in `createDataCombined()` and `createPlots()`:
 

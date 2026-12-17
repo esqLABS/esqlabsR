@@ -20,15 +20,17 @@
 #'     in the project;
 #'   - a requested DataCombined has a critical error, for example a missing
 #'     required field or a scenario the project does not define;
-#'   - a requested plot grid or plot has a critical error, for example a plot
+#'   - a requested plot grid or plot uses a definition with a critical error:
+#'     the grid itself, its plots, or their DataCombined, for example a plot
 #'     grid that names no plots or names a plot the project does not define;
 #'   - a simulated path or observed data set required in a DataCombined cannot
 #'     be found.
 #'
-#'   If `FALSE`, a DataCombined, plot grid or plot with a critical error is left
-#'   out, together with the DataCombined only that plot grid or plot would
-#'   add, and data that cannot be found is skipped. A warning names what is
-#'   left out.
+#'   If `FALSE`, a warning names the problems and what is left out because of
+#'   them, and the rest is built. A DataCombined with a critical error is left
+#'   out. A plot grid or plot with a problem is left out whole, together with
+#'   the DataCombined only it would add. Data that cannot be found is
+#'   skipped.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
