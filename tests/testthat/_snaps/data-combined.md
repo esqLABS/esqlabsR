@@ -34,6 +34,7 @@
       Error in `createDataCombined()`:
       x Plot grid "po_profiles" names plots the project does not define: "p_po_metabolite" and "p_po_bile".
       x Plot "p_iv_urine" draws from a DataCombined the project does not define: "dc_iv_urine".
+      i Correct the grid's plots and the plot's dataCombined, or add the missing definitions.
 
 # createDataCombined(stopIfNotFound = FALSE) skips only the plots and DataCombined the project does not define
 
@@ -42,7 +43,7 @@
         "iv_profiles", "po_profiles"), plots = "p_iv_urine", stopIfNotFound = FALSE)
     Condition
       Warning:
-      ! Skipping plots and DataCombined the project does not define.
+      ! Skipping references the project does not define.
       x Plot grid "po_profiles" names plots the project does not define: "p_po_metabolite" and "p_po_bile".
       x Plot "p_iv_urine" draws from a DataCombined the project does not define: "dc_iv_urine".
 
