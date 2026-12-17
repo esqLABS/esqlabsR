@@ -848,8 +848,11 @@ test_that(".validatePlots reports an undefined reference once per plot and plot 
       )
     ),
     plotGrids = list(
-      iv_grid = list(id = "iv_grid", plots = "p_iv, p_iv_liver"),
-      po_grid = list(id = "po_grid", plots = "p_po, p_po_bile, p_po_feces")
+      iv_grid = list(id = "iv_grid", plots = c("p_iv", "p_iv_liver")),
+      po_grid = list(
+        id = "po_grid",
+        plots = c("p_po", "p_po_bile", "p_po_feces")
+      )
     )
   )
 

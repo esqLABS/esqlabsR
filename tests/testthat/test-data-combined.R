@@ -205,8 +205,8 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
 # DataCombined have no curves, so they build without simulation results. Each
 # plot `p_<x>` draws from `dc_<x>`. The grid `iv_profiles` shows `p_iv_plasma`.
 # `po_profiles` shows `p_iv_plasma`, `p_po_plasma` and `p_po_liver`, and names
-# `p_po_metabolite`, which the project does not define. `draft_grid` has an
-# empty plot list (`[]` in a grid file). `p_iv_urine` draws from
+# `p_po_metabolite`, which the project does not define. `draft_grid` names no
+# plots, as a grid file with `"plots": []` loads. `p_iv_urine` draws from
 # `dc_iv_urine`, which the project does not define.
 projectWithBrokenPlotGrids <- function() {
   individualPlot <- function(id, dataCombined) {
@@ -228,9 +228,9 @@ projectWithBrokenPlotGrids <- function() {
       iv_profiles = list(id = "iv_profiles", plots = "p_iv_plasma"),
       po_profiles = list(
         id = "po_profiles",
-        plots = "p_iv_plasma, p_po_plasma, p_po_liver, p_po_metabolite"
+        plots = c("p_iv_plasma", "p_po_plasma", "p_po_liver", "p_po_metabolite")
       ),
-      draft_grid = list(id = "draft_grid", plots = list())
+      draft_grid = list(id = "draft_grid", plots = character())
     )
   )
 }
