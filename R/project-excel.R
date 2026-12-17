@@ -1033,7 +1033,7 @@ exportProjectToExcel <- function(
     # A grid that names no plots keeps an empty cell.
     for (gridId in names(plotGrids)) {
       gridPlots <- plotGrids[[gridId]]$plots
-      if (is.character(gridPlots) && length(gridPlots) > 0L) {
+      if (length(gridPlots) > 0L) {
         plotGrids[[gridId]]$plots <- .formatArrayToCommaList(gridPlots)
       }
     }

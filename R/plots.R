@@ -123,7 +123,7 @@ print.PlotGrid <- function(x, ...) {
   ospsuite.utils::ospPrintItems(
     list(
       "Plot Grid Id" = x$id %||% "",
-      "Plot Ids" = .gridPlotIds(x),
+      "Plot Ids" = x$plots %||% "",
       "Title" = x$title %||% ""
     ),
     print_empty = TRUE
@@ -312,7 +312,7 @@ print.DataCombined <- function(x, ...) {
   if (length(plotGrids) > 0) {
     withoutPlots <- vapply(
       plotGrids,
-      function(g) length(.gridPlotIds(g)) == 0L,
+      function(g) length(g$plots) == 0L,
       logical(1)
     )
     for (gridId in names(plotGrids)[withoutPlots]) {
@@ -1257,23 +1257,13 @@ print.DataCombined <- function(x, ...) {
   as.character(unlist(plots))
 }
 
-# The plot ids one grid includes; none when its `plots` is absent or has
-# another shape.
-#
-# @keywords internal
-# @noRd
-.gridPlotIds <- function(grid) {
-  if (is.character(grid$plots)) grid$plots else character()
-}
-
-# A grid's `plots` as the file writes it: a character vector becomes a list, so
-# a grid of one plot is written as `["p1"]`, not as the string `"p1"`. Any
-# other value is written back as it was read.
+# A grid's `plots` as the file writes it: a list, so a grid of one plot is
+# written as `["p1"]`, as a scenario's lists of ids are.
 #
 # @keywords internal
 # @noRd
 .gridPlotsToJson <- function(grid) {
-  if (is.character(grid$plots)) {
+  if (!is.null(grid$plots)) {
     grid$plots <- as.list(grid$plots)
   }
   grid
@@ -1284,7 +1274,7 @@ print.DataCombined <- function(x, ...) {
 # @keywords internal
 # @noRd
 .plotIdsOfGrids <- function(plotGrids) {
-  unique(unlist(lapply(plotGrids, .gridPlotIds), use.names = FALSE)) %||%
+  unique(unlist(lapply(plotGrids, `[[`, "plots"), use.names = FALSE)) %||%
     character()
 }
 
@@ -1308,7 +1298,7 @@ print.DataCombined <- function(x, ...) {
   plotIds = names(plotConfig)
 ) {
   gridPlots <- lapply(plotGrids, function(grid) {
-    setdiff(.gridPlotIds(grid), names(plotConfig))
+    setdiff(grid$plots, names(plotConfig))
   })
   plotDataCombined <- lapply(
     plotConfig[intersect(plotIds, names(plotConfig))],
@@ -1498,7 +1488,7 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
-    listedByGrid <- lapply(grids, .gridPlotIds)
+    listedByGrid <- lapply(grids, `[[`, "plots")
     referencingGrids <- names(grids)[vapply(
       listedByGrid,
       function(ids) any(toRemove %in% ids),
