@@ -211,6 +211,8 @@ print.DataCombined <- function(x, ...) {
 
   plotConfig <- plotConfig %||% list()
   plotGrids <- plotGrids %||% list()
+  dataCombinedKeys <- names(dataCombined %||% list())
+  links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedKeys)
 
   # The shape of each `dataCombined` entry (required `label`/`scenario`/`path`
   # on simulated, `label`/`dataSet` on observed) is validated by the
@@ -242,52 +244,45 @@ print.DataCombined <- function(x, ...) {
     )
     result <- .checkNoDuplicates(plotIds, "id", result, section = "plots")
 
-    plotTypes <- unlist(lapply(plotConfig, function(p) p$plotType))
-    invalidTypes <- setdiff(plotTypes, .validPlotTypes)
-    if (length(invalidTypes) > 0) {
-      typeOwners <- names(Filter(
-        function(p) any(p$plotType %in% invalidTypes),
-        plotConfig
-      ))
+    for (plotId in names(plotConfig)) {
+      unknown <- setdiff(unlist(plotConfig[[plotId]]$plotType), .validPlotTypes)
+      if (length(unknown) == 0L) {
+        next
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotConfiguration has unknown plotType(s): ",
-          paste(unique(invalidTypes), collapse = ", "),
+          "Plot '",
+          plotId,
+          "' has an unknown plotType: ",
+          paste(unknown, collapse = ", "),
           ". Must be one of: ",
           paste(.validPlotTypes, collapse = ", ")
         ),
-        definitions = .definitionsOf("plots", typeOwners)
+        definitions = .definitionsOf("plots", plotId)
       )
     }
 
-    referencedDataCombined <- unlist(lapply(
-      plotConfig,
-      function(p) p$dataCombined
-    ))
-    dataCombinedKeys <- names(dataCombined %||% list())
-    # `setdiff()` rather than `.danglingRefs()`: `createPlots()` resolves a
-    # plot's `dataCombined` by exact lookup, so a reference this reports as
-    # resolved has to be one the build can actually find. It also keeps an
-    # empty-string reference reportable, which the missing-field loop above
-    # does not catch (`""` is not `NULL`).
-    invalidDataCombinedRefs <- setdiff(
-      referencedDataCombined,
-      dataCombinedKeys
-    )
-    if (length(invalidDataCombinedRefs) > 0) {
-      dataCombinedOwners <- names(Filter(
-        function(p) any(unlist(p$dataCombined) %in% invalidDataCombinedRefs),
-        plotConfig
-      ))
+    # One error per plot, so it names the plot to fix and leaves out only
+    # that plot.
+    undefinedDataCombined <- links$plotDataCombined
+    for (plotId in names(undefinedDataCombined)) {
+      unknown <- undefinedDataCombined[[plotId]]
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotConfiguration references unknown dataCombined: ",
-          paste(invalidDataCombinedRefs, collapse = ", "),
-          .suggestSuffixMulti(invalidDataCombinedRefs, dataCombinedKeys)
+          "Plot '",
+          plotId,
+          if (length(unknown) == 1L) {
+            "' draws from a DataCombined"
+          } else {
+            "' draws from DataCombined"
+          },
+          " the project does not define: ",
+          paste(unknown, collapse = ", "),
+          .suggestSuffixMulti(unknown, dataCombinedKeys)
         ),
-        definitions = .definitionsOf("plots", dataCombinedOwners)
+        definitions = .definitionsOf("plots", plotId)
       )
     }
 
@@ -318,9 +313,7 @@ print.DataCombined <- function(x, ...) {
   if (length(plotGrids) > 0) {
     withoutPlots <- vapply(
       plotGrids,
-      function(g) {
-        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
-      },
+      function(g) length(.splitPlotIDs(g$plots)) == 0L,
       logical(1)
     )
     for (gridId in names(plotGrids)[withoutPlots]) {
@@ -336,34 +329,22 @@ print.DataCombined <- function(x, ...) {
       )
     }
 
-    # A plot with no `id` already raised its own critical error above; drop
-    # it here so it cannot be offered as a `did you mean 'NA'` suggestion.
-    knownPlotIds <- vapply(
-      plotConfig,
-      function(p) p$id %||% NA_character_,
-      character(1)
-    )
-    knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above name no plot, so they are left out; this
-    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
-    # which reads only a single string.
-    allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
-    invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
-    if (length(invalidGridRefs) > 0) {
-      gridOwners <- character()
-      for (gridId in names(plotGrids)[!withoutPlots]) {
-        if (any(.plotIdsOfGrids(plotGrids[gridId]) %in% invalidGridRefs)) {
-          gridOwners <- c(gridOwners, gridId)
-        }
-      }
+    # One error per grid, so it names the grid to fix and leaves out only that
+    # grid.
+    undefinedPlots <- links$gridPlots
+    for (gridId in names(undefinedPlots)) {
+      unknown <- undefinedPlots[[gridId]]
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotGrids references unknown plots: ",
-          paste(invalidGridRefs, collapse = ", "),
-          .suggestSuffixMulti(invalidGridRefs, knownPlotIds)
+          "Plot grid '",
+          gridId,
+          if (length(unknown) == 1L) "' names a plot" else "' names plots",
+          " the project does not define: ",
+          paste(unknown, collapse = ", "),
+          .suggestSuffixMulti(unknown, names(plotConfig))
         ),
-        definitions = .definitionsOf("plotGrids", gridOwners)
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
   }
@@ -1272,7 +1253,8 @@ print.DataCombined <- function(x, ...) {
 #
 # Decoding drops blank names, such as the one a stray leading or trailing comma
 # in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
-# loses nothing on the round trip: a plot id is never empty.
+# loses nothing on the round trip: a plot id is never empty. An empty `plots`
+# field (`[]` in a grid file) names no plots.
 #
 # @keywords internal
 # @noRd
@@ -1286,7 +1268,7 @@ print.DataCombined <- function(x, ...) {
 }
 
 .splitPlotIDs <- function(plotIdsStr) {
-  if (is.null(plotIdsStr) || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
+  if (length(plotIdsStr) == 0L || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
     return(character())
   }
   # Walk the string tracking escape state: split on unescaped commas only, then
@@ -1318,6 +1300,40 @@ print.DataCombined <- function(x, ...) {
 # @noRd
 .plotIdsOfGrids <- function(plotGrids) {
   unique(unlist(lapply(plotGrids, function(g) .splitPlotIDs(g$plots))))
+}
+
+# The references to definitions that do not exist: for each grid in
+# `plotGrids`, the plot ids it names that are not keys of `plotConfig`
+# (`gridPlots`), and for each plot of `plotConfig` in `plotIds`, the
+# DataCombined it draws from that are not in `dataCombinedIds`
+# (`plotDataCombined`). Both are named lists (grid or plot id -> undefined
+# ids) holding only the grids and plots with such a reference. A plot is known
+# by its key, as the build looks it up. `setdiff()` rather than
+# `.danglingRefs()`: the build resolves a plot's `dataCombined` by exact lookup,
+# so a reference reported as resolved has to be one the build can find, and an
+# empty-string reference (`""`) stays reportable.
+#
+# @keywords internal
+# @noRd
+.undefinedPlotLinks <- function(
+  plotGrids,
+  plotConfig,
+  dataCombinedIds,
+  plotIds = names(plotConfig)
+) {
+  gridPlots <- lapply(plotGrids, function(grid) {
+    setdiff(.splitPlotIDs(grid$plots), names(plotConfig))
+  })
+  plotDataCombined <- lapply(
+    plotConfig[intersect(plotIds, names(plotConfig))],
+    function(plot) {
+      setdiff(as.character(unlist(plot$dataCombined)), dataCombinedIds)
+    }
+  )
+  list(
+    gridPlots = gridPlots[lengths(gridPlots) > 0],
+    plotDataCombined = plotDataCombined[lengths(plotDataCombined) > 0]
+  )
 }
 
 #' Add a plot configuration to a Project

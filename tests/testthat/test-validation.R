@@ -823,7 +823,12 @@ test_that(".validatePlots flags duplicate plot ids and unknown dataCombined", {
   result <- .validatePlots(dataCombined, plotConfig, list())
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
   expect_match(msgs, "Duplicate id", all = FALSE)
-  expect_match(msgs, "unknown dataCombined", all = FALSE)
+  expect_match(
+    msgs,
+    "Plot 'b' draws from a DataCombined the project does not define: Unknown",
+    fixed = TRUE,
+    all = FALSE
+  )
 })
 
 test_that(".validatePlots warns on plotType-irrelevant fields (non-blocking)", {
@@ -1386,7 +1391,7 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
 
 # Section adapter: plots, plotType enum ----
 
-test_that(".validatePlots flags an unknown plotType from JSON", {
+test_that(".validatePlots flags an unknown plotType from JSON, once per plot", {
   project <- .fakeProject()
   addDataCombined(
     project,
@@ -1404,12 +1409,18 @@ test_that(".validatePlots flags an unknown plotType from JSON", {
     project,
     "plots",
     list(
-      p1 = list(id = "p1", dataCombined = "dc1", plotType = "bogusType")
+      p_spaghetti = list(
+        id = "p_spaghetti",
+        dataCombined = "dc1",
+        plotType = "spaghetti"
+      ),
+      p_box = list(id = "p_box", dataCombined = "dc1", plotType = "boxWhisker")
     )
   )
   result <- .plotsValidatorAdapter(project)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "plotType", all = FALSE)
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
 })
 
 test_that(".validatePlots hard-errors on unknown plotGrid plotIDs", {
