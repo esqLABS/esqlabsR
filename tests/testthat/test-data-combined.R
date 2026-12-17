@@ -264,6 +264,26 @@ test_that("createDataCombined stops on a requested plot with a critical error of
   )
 })
 
+test_that("createDataCombined stops on, or leaves out, a requested plot grid whose plots are not a list of plot ids", {
+  project <- projectWithBrokenPlotGrids()
+  # `["p_iv_plasma", 250]` in the grid file.
+  grids <- .getSection(project, "plotGrids")
+  grids$odd_grid <- list(id = "odd_grid", plots = list("p_iv_plasma", 250L))
+  .setSection(project, "plotGrids", grids)
+  expect_snapshot(
+    createDataCombined(project, plotGrids = "odd_grid"),
+    error = TRUE
+  )
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      plotGrids = c("iv_profiles", "odd_grid"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_iv_plasma")
+})
+
 test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build", {
   project <- projectWithBrokenPlotGrids()
   # Leaving out `po_profiles` leaves out `dc_po_liver`, which only it draws.

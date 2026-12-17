@@ -335,7 +335,8 @@ print.DataCombined <- function(x, ...) {
           gridId,
           "': 'plots' must be a list of plot ids, for example ",
           "[\"pk_iv\", \"pk_po\"]"
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
     plotGrids <- plotGrids[!unreadable]
