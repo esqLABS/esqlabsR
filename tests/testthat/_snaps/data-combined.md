@@ -38,17 +38,41 @@
       x [plots] Plot grid 'po_profiles' names a plot the project does not define: p_po_metabolite
       i Run `validateProject(project)` for a full report.
 
+# createDataCombined stops on a requested plot with a critical error of its own
+
+    Code
+      createDataCombined(project, plots = "p_iv_box")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 1 critical validation error.
+      x [plots] plotConfiguration has unknown plotType(s): boxWhisker. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime
+      i `validateProject(project)` reports 3 more critical errors in definitions this call does not use.
+      i Run `validateProject(project)` for a full report.
+
 # createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build
 
     Code
-      result <- createDataCombined(project, plotGrids = c("iv_profiles", "draft_grid",
-        "po_profiles"), plots = "p_iv_urine", stopIfNotFound = FALSE)
+      result <- createDataCombined(project, dataCombined = "dc_po_plasma", plotGrids = c(
+        "iv_profiles", "draft_grid", "po_profiles"), plots = "p_iv_urine",
+      stopIfNotFound = FALSE)
     Condition
       Warning:
       ! `createDataCombined()` leaves out 3 requested definitions that use a definition with a critical error: "po_profiles", "draft_grid", and "p_iv_urine".
       x [plots] Plot 'p_iv_urine' draws from a DataCombined the project does not define: dc_iv_urine
       x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
       x [plots] Plot grid 'po_profiles' names a plot the project does not define: p_po_metabolite
+      i The other requested definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
+# createDataCombined(stopIfNotFound = FALSE) names a left-out plot grid a requested definition
+
+    Code
+      result <- createDataCombined(project, plotGrids = c("iv_profiles", "draft_grid"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 requested definition that uses a definition with a critical error: "draft_grid".
+      x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
+      i `validateProject(project)` reports 2 more critical errors in definitions this call does not use.
       i The other requested definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
 
 # a broken plot grid that is not requested does not stop createDataCombined

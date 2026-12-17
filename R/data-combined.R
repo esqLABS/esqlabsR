@@ -132,9 +132,11 @@ createDataCombined <- function(
       .dataCombinedUses(project, id)
     })
     names(dataCombinedUses) <- dataCombined
+    # The `plots` section holds the plot grid and plot errors, so it is checked
+    # only when grids or plots are requested.
     problems <- project$ensureValid(
       sections = c(
-        "plots",
+        if (length(selectedGridIds) + length(selectedPlotIds) > 0) "plots",
         "dataCombined",
         "observedDataSources",
         "outputPaths",
@@ -145,33 +147,28 @@ createDataCombined <- function(
       stopOnError = stopIfNotFound
     )
     if (!is.null(problems)) {
-      dropped <- list(
-        "plot grid" = .idsUsingBroken(gridUses, problems$broken),
-        "plot" = .idsUsingBroken(plotUses, problems$broken),
-        "DataCombined definition" = .idsUsingBroken(
-          dataCombinedUses,
-          problems$broken
-        )
-      )
-      droppedKinds <- names(dropped)[lengths(dropped) > 0]
+      droppedGrids <- .idsUsingBroken(gridUses, problems$broken)
+      droppedPlots <- .idsUsingBroken(plotUses, problems$broken)
+      droppedDataCombined <- .idsUsingBroken(dataCombinedUses, problems$broken)
+      # The warning ends with "The other <kind>s are built", and only
+      # DataCombined are built, so a left-out grid or plot is named as a
+      # requested definition.
+      droppedKind <- if (length(c(droppedGrids, droppedPlots)) == 0L) {
+        "DataCombined definition"
+      } else {
+        "requested definition"
+      }
       .warnDroppedDefinitions(
         opName = "createDataCombined",
         argName = "stopIfNotFound",
         lines = problems$lines,
-        droppedKind = if (length(droppedKinds) == 1L) {
-          droppedKinds
-        } else {
-          "requested definition"
-        },
-        dropped = unlist(dropped, use.names = FALSE),
+        droppedKind = droppedKind,
+        dropped = c(droppedGrids, droppedPlots, droppedDataCombined),
         otherCount = problems$otherCount
       )
-      selectedGridIds <- setdiff(selectedGridIds, dropped[["plot grid"]])
-      selectedPlotIds <- setdiff(selectedPlotIds, dropped[["plot"]])
-      dataCombined <- setdiff(
-        dataCombined,
-        dropped[["DataCombined definition"]]
-      )
+      selectedGridIds <- setdiff(selectedGridIds, droppedGrids)
+      selectedPlotIds <- setdiff(selectedPlotIds, droppedPlots)
+      dataCombined <- setdiff(dataCombined, droppedDataCombined)
     }
   }
 
