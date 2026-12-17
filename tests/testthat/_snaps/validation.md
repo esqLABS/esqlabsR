@@ -73,7 +73,7 @@
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot createPlots: project has 1 critical validation error.
-      x [plots] plotConfiguration references unknown dataCombined: Ghost
+      x [plots] Plot 'p1' draws from a DataCombined the project does not define: Ghost
       i Run `validateProject(project)` for a full report.
 
 # buildSimulations() aborts on a critical error in the parts it uses

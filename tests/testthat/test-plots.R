@@ -833,6 +833,34 @@ test_that(".validatePlots names the closest existing id for a dangling reference
   ))
 })
 
+test_that(".validatePlots reports an undefined reference once per plot and plot grid, owned by it", {
+  # `p_po` draws from one defined and two undefined DataCombined; `po_grid`
+  # names one defined and two undefined plots.
+  result <- .validatePlots(
+    dataCombined = list(dc_iv_plasma = list(), dc_po_plasma = list()),
+    plotConfig = list(
+      p_iv = list(
+        id = "p_iv",
+        dataCombined = "dc_iv_urine",
+        plotType = "individual"
+      ),
+      p_po = list(
+        id = "p_po",
+        dataCombined = list("dc_po_plasma", "dc_po_bile", "dc_po_feces"),
+        plotType = "individual"
+      )
+    ),
+    plotGrids = list(
+      iv_grid = list(id = "iv_grid", plots = "p_iv, p_iv_liver"),
+      po_grid = list(id = "po_grid", plots = "p_po, p_po_bile, p_po_feces")
+    )
+  )
+
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
+})
+
 test_that(".validatePlots reports an empty reference, which the missing-field loop lets through", {
   # `""` is not `NULL`, so the required-field loop accepts it. It must still be
   # reported here: the section check `createPlots()` runs is the only thing
@@ -850,7 +878,10 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     function(e) e$message,
     character(1)
   )
-  expect_true(any(grepl("unknown dataCombined", messages)))
+  expect_true(any(grepl(
+    "draws from a DataCombined the project does not define",
+    messages
+  )))
 })
 
 test_that(".validatePlots ignores the blank names of a stray comma in a plot grid", {

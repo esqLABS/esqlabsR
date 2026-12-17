@@ -33,9 +33,9 @@
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot createDataCombined: project has 3 critical validation errors.
-      x [plots] plotConfiguration references unknown dataCombined: dc_iv_urine
+      x [plots] Plot 'p_iv_urine' draws from a DataCombined the project does not define: dc_iv_urine
       x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
-      x [plots] plotGrids references unknown plots: p_po_metabolite
+      x [plots] Plot grid 'po_profiles' names a plot the project does not define: p_po_metabolite
       i Run `validateProject(project)` for a full report.
 
 # createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build
@@ -46,9 +46,9 @@
     Condition
       Warning:
       ! `createDataCombined()` leaves out 3 requested definitions that use a definition with a critical error: "po_profiles", "draft_grid", and "p_iv_urine".
-      x [plots] plotConfiguration references unknown dataCombined: dc_iv_urine
+      x [plots] Plot 'p_iv_urine' draws from a DataCombined the project does not define: dc_iv_urine
       x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
-      x [plots] plotGrids references unknown plots: p_po_metabolite
+      x [plots] Plot grid 'po_profiles' names a plot the project does not define: p_po_metabolite
       i The other requested definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
 
 # a broken plot grid that is not requested does not stop createDataCombined

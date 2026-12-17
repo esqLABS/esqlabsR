@@ -823,7 +823,12 @@ test_that(".validatePlots flags duplicate plot ids and unknown dataCombined", {
   result <- .validatePlots(dataCombined, plotConfig, list())
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
   expect_match(msgs, "Duplicate id", all = FALSE)
-  expect_match(msgs, "unknown dataCombined", all = FALSE)
+  expect_match(
+    msgs,
+    "Plot 'b' draws from a DataCombined the project does not define: Unknown",
+    fixed = TRUE,
+    all = FALSE
+  )
 })
 
 test_that(".validatePlots warns on plotType-irrelevant fields (non-blocking)", {
