@@ -1005,7 +1005,7 @@
 }
 
 # A grid's `plots` is read into a character vector of plot ids, from a JSON list
-# or from the comma-separated string a grid file may hold instead. The inline
+# or from the comma-separated string development builds wrote. The inline
 # `plotGrids` section of `Project.json`, the Excel import and the Excel
 # comparison of `projectStatus()` all load through here too.
 #
