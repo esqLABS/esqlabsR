@@ -500,7 +500,7 @@
       Observed-data source "ghost" not found; no-op.
     Message
       ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource warns about the DataCombined and PI task using a removed Excel source
 
@@ -542,7 +542,7 @@
       removeObservedDataSource(project, "aciclovir_plasma")
     Message
       ! Could not read the data of removed observed-data source "aciclovir_plasma", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # removeObservedDataSource reports each removed source of a batch in the order given
 
@@ -559,7 +559,7 @@
       i Update the output mappings of this task.
     Message
       ! Could not read the data of removed observed-data source "aciclovir_urine", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # the removeObservedDataSource warnings agree in number with the DataSets they name
 
@@ -629,7 +629,7 @@
       removeObservedDataSource(project, "cohort_b")
     Message
       ! Could not read the data of removed observed-data source "cohort_b", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
-      i `validateProject()` reports a parameter identification task that uses a DataSet no longer in the project, and `createDataCombined()` such a dataCombined entry.
+      i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.
 
 # a DataSet renamed after the add is matched by the name it was added with
 
@@ -689,14 +689,14 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'cohort_b.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
       i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
     Code
       addObservedDataSource(project, cohortC)
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'Cohort_C.pkml', which no observed-data source of the project reads. Saving the <DataSet> to 'cohort_c.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
       i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
 
 # a DataSet is refused when another project's file is in a shared data folder
@@ -706,7 +706,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'phase_1_trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
       i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
 
 # a removed DataSet source cannot be added again while its file is there
@@ -716,7 +716,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
       i To replace the data of a source, add the new <DataSet> with `overwrite = TRUE` while the source is still in the project: removing a source leaves its file in the data folder.
 
 # a refused DataSet overwrite leaves the unsaved DataSet in place
@@ -726,7 +726,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
 
 # a DataSet is refused when the file of the source it replaces differs in case
 
@@ -735,7 +735,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder holds 'Trial.pkml', whose name differs only in case from 'trial.pkml', the file the source reads. Windows and macOS treat such names as one file, so saving the <DataSet> there would overwrite it.
-      i If it holds the data of this source, rename it to 'trial.pkml'. Otherwise move or delete it.
+      i If the file holds the data of its source, rename it to 'trial.pkml'. Otherwise move or delete it.
 
 # saveProject refuses a DataSet whose data folder changed to one holding its file
 
@@ -782,7 +782,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'aciclovir_timevaluesdata.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
 
 # a DataSet is refused when the replaced source reads its file under another case
 
@@ -791,7 +791,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder holds 'Trial.pkml', the file the replaced source reads. Saving the <DataSet> to 'trial.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case, but the file would keep the name 'Trial.pkml'. The project would then name 'trial.pkml', a file Linux cannot find.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
 
 # a DataSet is refused with the general message when its file is also there under its own name
 
@@ -800,7 +800,7 @@
     Condition
       Error in `addObservedDataSource()`:
       x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
-      i Pass another `id`, or move or delete the file.
+      i Move or delete the file, or pass another `id`.
 
 # print.ObservedDataSource renders the source
 

@@ -229,7 +229,8 @@ print.DataCombined <- function(x, ...) {
       for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("Plot '", plotId, "' is missing required field '", field, "'")
+          paste0("Plot '", plotId, "' is missing required field '", field, "'"),
+          definitions = .definitionsOf("plots", plotId)
         )
       }
     }
@@ -239,11 +240,15 @@ print.DataCombined <- function(x, ...) {
       function(p) p$id %||% NA_character_,
       character(1)
     )
-    result <- .checkNoDuplicates(plotIds, "id", result)
+    result <- .checkNoDuplicates(plotIds, "id", result, section = "plots")
 
     plotTypes <- unlist(lapply(plotConfig, function(p) p$plotType))
     invalidTypes <- setdiff(plotTypes, .validPlotTypes)
     if (length(invalidTypes) > 0) {
+      typeOwners <- names(Filter(
+        function(p) any(p$plotType %in% invalidTypes),
+        plotConfig
+      ))
       result$addCriticalError(
         "Invalid Reference",
         paste0(
@@ -251,7 +256,8 @@ print.DataCombined <- function(x, ...) {
           paste(unique(invalidTypes), collapse = ", "),
           ". Must be one of: ",
           paste(.validPlotTypes, collapse = ", ")
-        )
+        ),
+        definitions = .definitionsOf("plots", typeOwners)
       )
     }
 
@@ -270,21 +276,30 @@ print.DataCombined <- function(x, ...) {
       dataCombinedKeys
     )
     if (length(invalidDataCombinedRefs) > 0) {
+      dataCombinedOwners <- names(Filter(
+        function(p) any(unlist(p$dataCombined) %in% invalidDataCombinedRefs),
+        plotConfig
+      ))
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "plotConfiguration references unknown dataCombined: ",
           paste(invalidDataCombinedRefs, collapse = ", "),
           .suggestSuffixMulti(invalidDataCombinedRefs, dataCombinedKeys)
-        )
+        ),
+        definitions = .definitionsOf("plots", dataCombinedOwners)
       )
     }
 
     # Unknown fields and invalid values stop the build, so they are critical
     # here too.
-    for (entry in plotConfig) {
-      for (message in .plotEntryFieldErrors(entry)) {
-        result$addCriticalError("Invalid Field", message)
+    for (plotId in names(plotConfig)) {
+      for (message in .plotEntryFieldErrors(plotConfig[[plotId]])) {
+        result$addCriticalError(
+          "Invalid Field",
+          message,
+          definitions = .definitionsOf("plots", plotId)
+        )
       }
     }
 
@@ -296,14 +311,15 @@ print.DataCombined <- function(x, ...) {
 
   # A plot grid is built from the plots it names, so a grid that names none
   # (no `plots`, or only blank names such as `""` or `" , "`) and a grid naming
-  # an unknown plot are both critical. The checks run even when the plot list
-  # is empty (the state after removing the last plot): every referenced id is
-  # then unknown.
+  # an unknown plot are both critical. A blank name next to real ones (a stray
+  # comma, as in `"p1, "`) is ignored, as the build ignores it. The checks run
+  # even when the plot list is empty (the state after removing the last plot):
+  # every referenced id is then unknown.
   if (length(plotGrids) > 0) {
     withoutPlots <- vapply(
       plotGrids,
       function(g) {
-        length(g$plots) == 0L || !any(nzchar(.splitPlotIDs(g$plots)))
+        length(g$plots) == 0L || length(.splitPlotIDs(g$plots)) == 0L
       },
       logical(1)
     )
@@ -315,7 +331,8 @@ print.DataCombined <- function(x, ...) {
           gridId,
           "' names no plots: set its 'plots' field to the ids of the plots it ",
           "shows"
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
 
@@ -327,18 +344,26 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above are left out, so their blank names are not
-    # also reported as unknown plots.
+    # The grids reported just above name no plot, so they are left out; this
+    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
+    # which reads only a single string.
     allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
+      gridOwners <- character()
+      for (gridId in names(plotGrids)[!withoutPlots]) {
+        if (any(.plotIdsOfGrids(plotGrids[gridId]) %in% invalidGridRefs)) {
+          gridOwners <- c(gridOwners, gridId)
+        }
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "plotGrids references unknown plots: ",
           paste(invalidGridRefs, collapse = ", "),
           .suggestSuffixMulti(invalidGridRefs, knownPlotIds)
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridOwners)
       )
     }
   }
@@ -1216,12 +1241,18 @@ print.DataCombined <- function(x, ...) {
   }
 }
 
-.checkDataCombinedEntry <- function(entry, dataType) {
+.checkDataCombinedEntry <- function(
+  entry,
+  dataType,
+  id,
+  call = rlang::caller_env()
+) {
   required <- .requiredDataCombinedFields(dataType)
   for (field in required) {
     if (.isMissingField(entry[[field]])) {
       cli::cli_abort(
-        "DataCombined {dataType} entry is missing required field {.field {field}}."
+        messages$dataCombinedEntryMissingField(id, dataType, field),
+        call = call
       )
     }
   }
@@ -1238,6 +1269,10 @@ print.DataCombined <- function(x, ...) {
 # id (comma-bearing or not) survives the round trip. This is the sole in-memory
 # contract for the stored `plots` string; `addPlotGrid()` encodes with
 # `.joinPlotIDs()` and every reader decodes with `.splitPlotIDs()`.
+#
+# Decoding drops blank names, such as the one a stray leading or trailing comma
+# in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
+# loses nothing on the round trip: a plot id is never empty.
 #
 # @keywords internal
 # @noRd
@@ -1273,8 +1308,8 @@ print.DataCombined <- function(x, ...) {
       current <- paste0(current, ch)
     }
   }
-  parts <- c(parts, current)
-  trimws(parts)
+  parts <- trimws(c(parts, current))
+  parts[nzchar(parts)]
 }
 
 # The plot ids the given plot grids include, each id once.
@@ -1430,13 +1465,8 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 
 #' Remove one or more plot configurations from a Project
 #'
-#' Drop the entries with matching `id`s. Warns (and skips) any `id` not
-#' found, and warns when a removed plot is still referenced by any `plotGrids`
-#' entry. All removals are written through in a single pass.
-#'
 #' @param project A `Project` object.
-#' @param id Character vector of plot ids. Each is canonicalized the same way
-#'   [addPlot()] canonicalizes it.
+#' @param id Character vector of plot ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1466,15 +1496,18 @@ removePlot <- function(project, id) {
 
   grids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||% list()
   if (length(grids) > 0) {
+    listedByGrid <- lapply(grids, function(g) .splitPlotIDs(g$plots))
     referencingGrids <- names(grids)[vapply(
-      grids,
-      function(g) any(toRemove %in% .splitPlotIDs(g$plots)),
+      listedByGrid,
+      function(ids) any(toRemove %in% ids),
       logical(1)
     )]
     if (length(referencingGrids) > 0) {
-      cli::cli_warn(c(
-        "Removed plot{?s} {.val {toRemove}} still referenced by {length(referencingGrids)} plot grid{?s}:",
-        "*" = "{referencingGrids}"
+      # Name only the removed plots that a grid actually lists.
+      listedPlots <- intersect(toRemove, unlist(listedByGrid))
+      cli::cli_warn(messages$plotRemovedStillListedInPlotGrids(
+        listedPlots,
+        referencingGrids
       ))
     }
   }
@@ -1722,10 +1755,10 @@ addDataCombined <- function(
       )
     }
     for (e in perIdSimulated[[i]]) {
-      .checkDataCombinedEntry(e, "simulated")
+      .checkDataCombinedEntry(e, "simulated", id[[i]])
     }
     for (e in perIdObserved[[i]]) {
-      .checkDataCombinedEntry(e, "observed")
+      .checkDataCombinedEntry(e, "observed", id[[i]])
     }
     duplicated <- .duplicateDataCombinedLabels(
       perIdSimulated[[i]],

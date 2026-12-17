@@ -38,11 +38,20 @@ validationResult <- R6::R6Class(
     #' @param category Error category (e.g., "Structure", "Missing Fields", "Uniqueness")
     #' @param message Error message
     #' @param details Optional list with additional details (sheet, row, column)
-    addCriticalError = function(category, message, details = NULL) {
+    #' @param definitions Optional named list of the definitions the error
+    #'   belongs to, keyed by section (e.g. `list(scenarios = "iv")`). `NULL`
+    #'   when the error belongs to no single definition.
+    addCriticalError = function(
+      category,
+      message,
+      details = NULL,
+      definitions = NULL
+    ) {
       error_entry <- list(
         category = category,
         message = message,
         details = details,
+        definitions = definitions,
         timestamp = Sys.time()
       )
       self$critical_errors <- append(self$critical_errors, list(error_entry))
@@ -387,9 +396,10 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedDataSources` also receives the ids of the pending
-#' observed-data sources, which only a caller with the project's private state
-#' can read; without them, a pending source gets a "File Not Found" warning.
+#' sections hold. `observedDataSources` and `crossReferences` also receive the
+#' ids of the pending observed-data sources, which only a caller with the
+#' project's private state can read; without them, a pending source gets a
+#' "File Not Found" warning.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
@@ -415,7 +425,11 @@ validationSummary <- function(validationResults) {
   results <- list()
   for (section in sections) {
     if (section == "crossReferences") {
-      results[[section]] <- .validateCrossReferences(project, sections)
+      results[[section]] <- .validateCrossReferences(
+        project,
+        sections,
+        pendingIds
+      )
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
@@ -434,27 +448,222 @@ validationSummary <- function(validationResults) {
 #'
 #' @keywords internal
 #' @noRd
-.abortValidationErrors <- function(results, opName) {
-  lines <- character()
+.abortValidationErrors <- function(
+  results,
+  opName,
+  lines = .criticalErrorLines(results),
+  otherCount = 0L
+) {
+  # Validation messages embed user-controlled ids (scenario names, paths)
+  # that may contain glue metacharacters. Double the braces so cli treats
+  # them literally instead of trying to evaluate `{...}` expressions.
+  lines <- .escapeCliBraces(lines)
+  bullets <- stats::setNames(lines, rep("x", length(lines)))
+  other <- if (otherCount > 0L) {
+    c("i" = messages$otherValidationErrors(otherCount))
+  }
+  cli::cli_abort(c(
+    "Cannot {opName}: project has {length(lines)} critical validation \\
+    error{?s}.",
+    bullets,
+    other,
+    "i" = "Run {.code validateProject(project)} for a full report."
+  ))
+}
+
+# The critical errors in `results`, in the order the sections were validated.
+# Each is `list(line, definitions)`: `line` is the message prefixed with its
+# section, `definitions` the definitions it belongs to (see `.definitionsOf()`).
+# @keywords internal
+# @noRd
+.criticalErrorEntries <- function(results) {
+  entries <- list()
   for (section in names(results)) {
     r <- results[[section]]
     if (!inherits(r, "validationResult") || !r$hasCriticalErrors()) {
       next
     }
     for (e in r$critical_errors) {
-      lines <- c(lines, paste0("[", section, "] ", e$message))
+      entries[[length(entries) + 1L]] <- list(
+        line = paste0("[", section, "] ", e$message),
+        definitions = e$definitions
+      )
     }
   }
-  # Validation messages embed user-controlled ids (scenario names, paths)
-  # that may contain glue metacharacters. Double the braces so cli treats
-  # them literally instead of trying to evaluate `{...}` expressions.
-  lines <- .escapeCliBraces(lines)
-  bullets <- stats::setNames(lines, rep("x", length(lines)))
-  cli::cli_abort(c(
-    "Cannot {opName}: project has {length(lines)} critical validation \\
-    error{?s}.",
-    bullets,
-    "i" = "Run {.code validateProject(project)} for a full report."
+  entries
+}
+
+# One line per critical error in `results`, prefixed with its section.
+# @keywords internal
+# @noRd
+.criticalErrorLines <- function(results) {
+  vapply(
+    .criticalErrorEntries(results),
+    function(e) e$line,
+    character(1)
+  )
+}
+
+# Whether two `definitions` lists (section -> ids) name a common definition.
+# Ids are compared canonically, so a reference written with another case still
+# matches the definition it resolves to.
+# @keywords internal
+# @noRd
+.definitionsOverlap <- function(a, b) {
+  for (section in intersect(names(a), names(b))) {
+    if (
+      any(
+        .canonicalizeForCompare(as.character(a[[section]])) %in%
+          .canonicalizeForCompare(as.character(b[[section]]))
+      )
+    ) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+# Merge `definitions` lists (section -> ids) into one.
+# @keywords internal
+# @noRd
+.mergeDefinitions <- function(definitionLists) {
+  merged <- list()
+  for (defs in definitionLists) {
+    for (section in names(defs)) {
+      ids <- as.character(unlist(defs[[section]]))
+      ids <- ids[!is.na(ids) & nzchar(ids)]
+      merged[[section]] <- unique(c(merged[[section]], ids))
+    }
+  }
+  merged
+}
+
+# Ids among `uses` (a named list, one `definitions` list per requested
+# definition) whose definitions overlap `broken`.
+# @keywords internal
+# @noRd
+.idsUsingBroken <- function(uses, broken) {
+  names(uses)[vapply(
+    uses,
+    function(u) .definitionsOverlap(u, broken),
+    logical(1)
+  )]
+}
+
+# Warn that `dropped` (of the kind `droppedKind`, e.g. "scenario") are left out
+# because they use definitions with the critical errors in `lines`. Raised by
+# an entry point whose `argName` argument is `FALSE`.
+# @keywords internal
+# @noRd
+.warnDroppedDefinitions <- function(
+  opName,
+  argName,
+  lines,
+  droppedKind,
+  dropped,
+  otherCount = 0L
+) {
+  cli::cli_warn(messages$validationErrorsDropped(
+    opName = opName,
+    argName = argName,
+    lines = lines,
+    droppedKind = droppedKind,
+    dropped = dropped,
+    otherCount = otherCount
+  ))
+}
+
+# What a scenario uses, as a `definitions` list: the scenario itself, its
+# individual, population and application, the parameter sets of the scenario,
+# its individual and its application, its initial conditions and its output
+# paths. A broken definition among them leaves the scenario out of a run.
+# @keywords internal
+# @noRd
+.scenarioUses <- function(project, scenarioId) {
+  sc <- project$definitions$scenarios[[scenarioId]]
+  individuals <- project$definitions$individuals %||% list()
+  applications <- project$definitions$applications %||% list()
+  individual <- .resolveDefinitionKey(sc$individual, names(individuals))
+  application <- .resolveDefinitionKey(sc$application, names(applications))
+  .mergeDefinitions(list(list(
+    scenarios = scenarioId,
+    individuals = sc$individual,
+    populations = sc$population,
+    applications = sc$application,
+    parameterSets = c(
+      unlist(sc$parameterSets),
+      if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
+      if (!is.null(application)) {
+        unlist(applications[[application]]$parameterSets)
+      }
+    ),
+    initialConditions = unlist(sc$initialConditions),
+    outputPaths = names(sc$outputPaths)
+  )))
+}
+
+# The key in `keys` that `ref` resolves to, compared canonically, or `NULL`.
+# @keywords internal
+# @noRd
+.resolveDefinitionKey <- function(ref, keys) {
+  if (is.null(ref) || length(ref) != 1L || is.na(ref)) {
+    return(NULL)
+  }
+  match <- keys[.canonicalizeForCompare(keys) == .canonicalizeForCompare(ref)]
+  if (length(match) == 0L) NULL else match[[1]]
+}
+
+# What a DataCombined uses: itself, the output paths its simulated curves name
+# by id, and every observed-data source when it has an observed curve. Which source holds a data set is only known once the data
+# is read, so a broken source counts as used by every DataCombined that shows
+# observed data. The scenarios it names are not included: its simulated curves
+# come from the results handed to `createDataCombined()`, not from the
+# scenario definitions.
+# @keywords internal
+# @noRd
+.dataCombinedUses <- function(project, dataCombinedId) {
+  dc <- .unwrapDefinitionList(project$definitions$dataCombined)[[
+    dataCombinedId
+  ]]
+  sources <- if (length(dc$observed) > 0L) {
+    names(project$definitions$observedDataSources %||% list())
+  }
+  outputPathDefs <- project$definitions$outputPaths %||% list()
+  outputPathIds <- character(0)
+  for (entry in dc$simulated %||% list()) {
+    outputPathIds <- c(
+      outputPathIds,
+      .matchOutputPathIds(entry$path, outputPathDefs)
+    )
+  }
+  .mergeDefinitions(list(list(
+    dataCombined = dataCombinedId,
+    observedDataSources = sources,
+    outputPaths = unique(outputPathIds)
+  )))
+}
+
+# What a plot uses: itself and what its DataCombined use.
+# @keywords internal
+# @noRd
+.plotUses <- function(project, plotId) {
+  plot <- .unwrapDefinitionList(project$definitions$plots)[[plotId]]
+  dataCombinedIds <- as.character(unlist(plot$dataCombined))
+  .mergeDefinitions(c(
+    list(list(plots = plotId, dataCombined = dataCombinedIds)),
+    lapply(dataCombinedIds, function(id) .dataCombinedUses(project, id))
+  ))
+}
+
+# What a plot grid uses: itself and what its plots use.
+# @keywords internal
+# @noRd
+.plotGridUses <- function(project, gridId) {
+  grids <- .unwrapDefinitionList(project$definitions$plotGrids)
+  plotIds <- .plotIdsOfGrids(grids[gridId])
+  .mergeDefinitions(c(
+    list(list(plotGrids = gridId)),
+    lapply(plotIds, function(id) .plotUses(project, id))
   ))
 }
 
@@ -630,9 +839,18 @@ validationSummary <- function(validationResults) {
 #' @return The (mutated) `result`, returned for fluent chaining.
 #' @keywords internal
 #' @noRd
-.checkNoDuplicates <- function(ids, fieldName, result) {
+.checkNoDuplicates <- function(
+  ids,
+  fieldName,
+  result,
+  section = NULL,
+  definitions = NULL
+) {
   dupes <- ids[duplicated(ids) & !is.na(ids)]
   if (length(dupes) > 0) {
+    if (is.null(definitions) && !is.null(section)) {
+      definitions <- .definitionsOf(section, dupes)
+    }
     result$addCriticalError(
       "Uniqueness",
       paste0(
@@ -640,10 +858,25 @@ validationSummary <- function(validationResults) {
         fieldName,
         " values: ",
         paste(unique(dupes), collapse = ", ")
-      )
+      ),
+      definitions = definitions
     )
   }
   result
+}
+
+# The `definitions` value of a critical error: `ids` of `section`, without
+# missing or blank ids. `NULL` when none is left, so an error on a definition
+# that has no usable id belongs to no definition.
+# @keywords internal
+# @noRd
+.definitionsOf <- function(section, ids) {
+  ids <- as.character(unlist(ids))
+  ids <- unique(ids[!is.na(ids) & nzchar(ids)])
+  if (length(ids) == 0L) {
+    return(NULL)
+  }
+  stats::setNames(list(ids), section)
 }
 
 #' Check that required fields are present and non-empty on an entry
@@ -652,6 +885,8 @@ validationSummary <- function(validationResults) {
 #' @param requiredFields Character vector of field names to check.
 #' @param entryName Label for the entry, used in the error message.
 #' @param result `validationResult` to mutate.
+#' @param definitions The definitions the errors belong to, see
+#'   `.definitionsOf()`.
 #' @return The (mutated) `result`.
 #' @keywords internal
 #' @noRd
@@ -659,7 +894,8 @@ validationSummary <- function(validationResults) {
   entry,
   requiredFields,
   entryName,
-  result
+  result,
+  definitions = NULL
 ) {
   for (field in requiredFields) {
     val <- entry[[field]]
@@ -671,7 +907,8 @@ validationSummary <- function(validationResults) {
           field,
           "' is missing or empty in ",
           entryName
-        )
+        ),
+        definitions = definitions
       )
     }
   }
@@ -763,7 +1000,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains empty parameter paths"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -863,7 +1101,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains empty molecule paths"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -876,7 +1115,8 @@ validationSummary <- function(validationResults) {
           "' in ",
           sectionName,
           " contains entries without a unit"
-        )
+        ),
+        definitions = .definitionsOf(sectionName, setName)
       )
     }
 
@@ -1019,7 +1259,13 @@ validationSummary <- function(validationResults) {
 #' `scenario.application`, and `scenario.outputPaths` against
 #' their respective lookups, `individual.parameterSets` and
 #' `application.parameterSets` against the corresponding parameter-set
-#' sections, and `dataCombined.simulated.scenario` against scenarios.
+#' sections, `dataCombined.simulated.scenario` against scenarios, and
+#' `dataCombined.observed.dataSet` against the data set names the observed-data
+#' sources hold. Those names are read from the sources only when a reference to
+#' them is in scope. When a source cannot be read, those references are left
+#' unchecked and one warning says so, naming the sources that failed, unless
+#' the observedDataSources section already reports each of them (a missing
+#' file, for example).
 #'
 #' The phase always evaluates. A critical error in some other section does not
 #' suppress it, because it is the phase the `runScenarios()` / `createPlots()` /
@@ -1043,13 +1289,17 @@ validationSummary <- function(validationResults) {
 #' @param sections Character vector of the section names in scope, or `NULL` for
 #'   every one of them. A vector naming no reference-holding section resolves
 #'   nothing.
+#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
+#'   added with `addObservedDataSource()` and not saved yet, so a source read
+#'   from its staged copy is not taken for one with a missing file.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
 # Record a critical error for each definition in `definitions` whose
 # `parameterSets` field names a set the project does not define. `ids` is the
-# subset to check (empty when the section is out of scope) and `label` names the
-# kind in the message, e.g. "Individual". `result` is mutated in place.
+# subset to check (empty when the section is out of scope), `section` is the
+# section they belong to, and `label` names the kind in the message, e.g.
+# "Individual". `result` is mutated in place.
 #
 # @keywords internal
 # @noRd
@@ -1057,6 +1307,7 @@ validationSummary <- function(validationResults) {
   definitions,
   ids,
   parameterSetKeys,
+  section,
   label,
   result
 ) {
@@ -1075,13 +1326,81 @@ validationSummary <- function(validationResults) {
           "' references undefined parameterSets: ",
           paste(invalid, collapse = ", "),
           .suggestSuffixMulti(invalid, parameterSetKeys)
-        )
+        ),
+        definitions = .definitionsOf(section, id)
       )
     }
   }
 }
 
-.validateCrossReferences <- function(project, sections = NULL) {
+# Record a warning that the observed data sets the `holders` reference
+# (e.g. "dataCombined entries") were not checked, because the observed data
+# could not be loaded. `unreadable` holds the ids of the sources that failed.
+# When the observedDataSources section is part of the same run
+# (`sourcesInRun`), a source it already reports (a missing file, an unknown
+# type) is left out, so the same cause is not shown twice; when every failing
+# source is reported there, nothing is added. A run without that section
+# reports every failing source here, as nothing else does. `result` is mutated
+# in place.
+#
+# @keywords internal
+# @noRd
+.reportUncheckedObservedData <- function(
+  project,
+  unreadable,
+  holders,
+  pendingIds,
+  sourcesInRun,
+  result
+) {
+  declarations <- project$definitions$observedDataSources %||% list()
+  reportedBySection <- rep(FALSE, length(unreadable))
+  if (sourcesInRun) {
+    reportedBySection <- vapply(
+      unreadable,
+      function(id) {
+        sectionResult <- .validateObservedData(
+          declarations[id],
+          project$paths$dataFolder,
+          pendingIds = pendingIds
+        )
+        sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
+      },
+      logical(1)
+    )
+  }
+  if (length(unreadable) > 0L && all(reportedBySection)) {
+    return(invisible(NULL))
+  }
+  unreported <- unreadable[!reportedBySection]
+  cause <- if (length(unreported) == 0L) {
+    "The observed data could not be loaded"
+  } else {
+    paste0(
+      "Observed-data source",
+      if (length(unreported) > 1L) "s",
+      " '",
+      paste(unreported, collapse = "', '"),
+      "' could not be loaded"
+    )
+  }
+  result$addWarning(
+    "Unchecked Reference",
+    paste0(
+      cause,
+      ", so the observed data sets named by ",
+      paste(holders, collapse = " and "),
+      " were not checked; run loadObservedData(project) to see the error"
+    )
+  )
+  invisible(NULL)
+}
+
+.validateCrossReferences <- function(
+  project,
+  sections = NULL,
+  pendingIds = character()
+) {
   result <- validationResult$new()
   inScope <- function(section) is.null(sections) || section %in% sections
 
@@ -1118,7 +1437,8 @@ validationSummary <- function(validationResults) {
           sc$individual,
           "'",
           .suggestSuffix(sc$individual, individualIds)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1135,7 +1455,8 @@ validationSummary <- function(validationResults) {
           sc$population,
           "'",
           .suggestSuffix(sc$population, populationIds)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1150,7 +1471,8 @@ validationSummary <- function(validationResults) {
             "' references undefined model parameter sets: ",
             paste(invalidSets, collapse = ", "),
             .suggestSuffixMulti(invalidSets, parameterSetKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1166,7 +1488,8 @@ validationSummary <- function(validationResults) {
             "' references undefined initial-condition sets: ",
             paste(invalidICs, collapse = ", "),
             .suggestSuffixMulti(invalidICs, initialConditionKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1184,7 +1507,8 @@ validationSummary <- function(validationResults) {
           sc$application,
           "'",
           .suggestSuffix(sc$application, applicationKeys)
-        )
+        ),
+        definitions = .definitionsOf("scenarios", scName)
       )
     }
 
@@ -1203,7 +1527,8 @@ validationSummary <- function(validationResults) {
             "' references undefined outputPaths: ",
             paste(invalidOutputPaths, collapse = ", "),
             .suggestSuffixMulti(invalidOutputPaths, outputPathKeys)
-          )
+          ),
+          definitions = .definitionsOf("scenarios", scName)
         )
       }
     }
@@ -1216,6 +1541,7 @@ validationSummary <- function(validationResults) {
     individuals,
     if (inScope("individuals")) names(individuals) else NULL,
     parameterSetKeys,
+    "individuals",
     "Individual",
     result
   )
@@ -1225,6 +1551,7 @@ validationSummary <- function(validationResults) {
     applications,
     if (inScope("applications")) names(applications) else NULL,
     parameterSetKeys,
+    "applications",
     "Application",
     result
   )
@@ -1235,7 +1562,54 @@ validationSummary <- function(validationResults) {
   scenarioNames <- names(scenarioList)
 
   dataCombined <- .unwrapDefinitionList(project$definitions$dataCombined)
-  if (inScope("dataCombined") && length(dataCombined) > 0) {
+  dataCombinedHolders <- if (inScope("dataCombined")) names(dataCombined)
+  piTasks <- project$definitions$parameterIdentification %||% list()
+  piHolders <- if (inScope("parameterIdentification")) names(piTasks) else NULL
+
+  # The observed data set names are read once, and only when a reference to
+  # them is in scope (an observed dataCombined entry, or a PI output mapping
+  # naming observed data), since answering means loading the observed data.
+  dcNamesObservedData <- function(dc) {
+    any(vapply(
+      dc$observed %||% list(),
+      \(e) .isNonEmptyString(e$dataSet),
+      TRUE
+    ))
+  }
+  piNamesObservedData <- function(task) {
+    any(vapply(
+      task$outputMappings %||% list(),
+      \(m) !.isMissingField(m$observedDataId),
+      TRUE
+    ))
+  }
+  observedDataHolders <- c(
+    if (
+      any(vapply(dataCombined[dataCombinedHolders], dcNamesObservedData, TRUE))
+    ) {
+      "dataCombined entries"
+    },
+    if (any(vapply(piTasks[piHolders], piNamesObservedData, TRUE))) {
+      "PI output mappings"
+    }
+  )
+  observedDataNames <- NULL
+  if (length(observedDataHolders) > 0L) {
+    lookup <- .observedDataNamesForCrossReference(project)
+    observedDataNames <- lookup$names
+    if (is.null(observedDataNames)) {
+      .reportUncheckedObservedData(
+        project,
+        lookup$unreadable,
+        observedDataHolders,
+        pendingIds,
+        sourcesInRun = inScope("observedDataSources"),
+        result = result
+      )
+    }
+  }
+
+  if (length(dataCombinedHolders) > 0L) {
     referencedScenarios <- unlist(lapply(dataCombined, function(dc) {
       vapply(
         dc$simulated %||% list(),
@@ -1245,13 +1619,25 @@ validationSummary <- function(validationResults) {
     }))
     invalidScenarios <- .danglingRefs(referencedScenarios, scenarioNames)
     if (length(invalidScenarios) > 0) {
+      owners <- character()
+      for (dcId in names(dataCombined)) {
+        dcScenarios <- vapply(
+          dataCombined[[dcId]]$simulated %||% list(),
+          function(e) e$scenario %||% NA_character_,
+          character(1)
+        )
+        if (any(dcScenarios %in% invalidScenarios)) {
+          owners <- c(owners, dcId)
+        }
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
           "dataCombined references undefined scenarios: ",
           paste(invalidScenarios, collapse = ", "),
           .suggestSuffixMulti(invalidScenarios, scenarioNames)
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", owners)
       )
     }
 
@@ -1284,21 +1670,44 @@ validationSummary <- function(validationResults) {
         }
       }
     }
+
+    # An observed entry names a data set inside a source, matched exactly as
+    # `createDataCombined()` matches it, and reported once per DataCombined
+    # however many of its curves name it. `NULL` names mean a source could not
+    # be read, which is reported above as a warning.
+    observedHolders <- if (!is.null(observedDataNames)) dataCombinedHolders
+    for (dcId in observedHolders) {
+      dataSets <- vapply(
+        dataCombined[[dcId]]$observed %||% list(),
+        \(e) if (.isNonEmptyString(e$dataSet)) e$dataSet else NA_character_,
+        character(1)
+      )
+      undefined <- unique(dataSets[
+        !is.na(dataSets) & !dataSets %in% observedDataNames
+      ])
+      for (dataSet in undefined) {
+        result$addCriticalError(
+          "Invalid Reference",
+          paste0(
+            "DataCombined '",
+            dcId,
+            "' references undefined data set '",
+            dataSet,
+            "'",
+            .suggestSuffix(dataSet, observedDataNames)
+          ),
+          definitions = .definitionsOf("dataCombined", dcId)
+        )
+      }
+    }
   }
 
   # parameterIdentification cross-references -----------------------
   # `scenarioNames` / `outputPathIds` keep the original spellings for the
   # "did you mean" suffix; membership is tested canonically via `.danglingRefs()`
   # / `.refResolves()`, which canonicalize both sides internally.
-  piTasks <- project$definitions$parameterIdentification %||% list()
   outputPathIds <- names(project$definitions$outputPaths %||% list())
 
-  piHolders <- if (inScope("parameterIdentification")) names(piTasks) else NULL
-  # Resolved only when there is a task to check, since answering means loading
-  # the observed data.
-  observedDataNames <- if (length(piHolders) > 0L) {
-    .observedDataNamesForCrossReference(project)
-  }
   for (taskId in piHolders) {
     task <- piTasks[[taskId]]
 
@@ -1312,7 +1721,8 @@ validationSummary <- function(validationResults) {
           "' references undefined scenarios: ",
           paste(badTaskScenarios, collapse = ", "),
           .suggestSuffixMulti(badTaskScenarios, scenarioNames)
-        )
+        ),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
 
@@ -1329,7 +1739,8 @@ validationSummary <- function(validationResults) {
             "' references undefined scenarios: ",
             paste(bad, collapse = ", "),
             .suggestSuffixMulti(bad, scenarioNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }
@@ -1347,7 +1758,8 @@ validationSummary <- function(validationResults) {
             "' references undefined scenarios: ",
             paste(badScenarios, collapse = ", "),
             .suggestSuffixMulti(badScenarios, scenarioNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       # An absent `outputPathId` is a missing required field, which `.validatePI()`
@@ -1368,7 +1780,8 @@ validationSummary <- function(validationResults) {
             m$outputPathId,
             "'",
             .suggestSuffix(m$outputPathId, outputPathIds)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       # `observedData` names a data set inside an observed-data source, not a
@@ -1392,7 +1805,8 @@ validationSummary <- function(validationResults) {
             m$observedDataId,
             "'",
             .suggestSuffix(m$observedDataId, observedDataNames)
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }

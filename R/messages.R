@@ -1242,6 +1242,16 @@ messages$unknownScenarioNames <- function(unknownNames) {
   )
 }
 
+# Warned by `runScenarios()` and `buildSimulations()` under
+# `stopIfFails = FALSE` for requested scenario names the project does not
+# define.
+messages$unknownScenarioNamesSkipped <- function(unknownNames) {
+  ospsuite.utils::cliFormat(
+    "Skipping requested scenario{?s} the project does not define: \\
+    {.val {unknownNames}}."
+  )
+}
+
 # Raised when a `Scenario` record is passed where an id goes, together with field
 # arguments. The record carries every field, so an accompanying one would be
 # quietly overruled by it; the message names the two ways forward instead.
@@ -1380,16 +1390,11 @@ messages$scenarioBuildFailed <- function(scenarioName) {
 
 # The `stopIfFails = TRUE` counterpart of `scenarioBuildFailed()`, with the
 # underlying error attached the same way.
-messages$scenarioBuildFailedAbort <- function(scenarioName, canSkip) {
+messages$scenarioBuildFailedAbort <- function(scenarioName) {
   cliBullets(
     "Could not build scenario {.val {scenarioName}}.",
-    # `buildSimulations()` has no `stopIfFails`, so only name it where it exists.
-    if (canSkip) {
-      c(
-        "i" = "Pass {.code stopIfFails = FALSE} to skip it and build the other \\
-        scenarios."
-      )
-    }
+    "i" = "Pass {.code stopIfFails = FALSE} to skip it and build the other \\
+    scenarios."
   )
 }
 
@@ -1590,6 +1595,18 @@ messages$ambiguousOutputPathRef <- function(path, ids) {
     "The output path reference {.val {path}} matches several output path ids:
     {.val {cli::cli_vec(ids, list('vec-trunc' = Inf))}}.
     Rename one of them, or write the model path in the entry instead."
+  )
+}
+
+messages$dataCombinedEntryMissingField <- function(
+  dataCombinedName,
+  dataType,
+  field
+) {
+  ospsuite.utils::cliFormat(
+    "The DataCombined {.val {dataCombinedName}} has an entry in {.arg {dataType}}
+    without {.field {field}}. Give every entry in {.arg {dataType}} a
+    {.field {field}}."
   )
 }
 
@@ -2093,6 +2110,18 @@ messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
   )
 }
 
+# The leading `cli::qty()` gives the first `{?s}` its quantity: the line holds
+# two (the plots and the grid count), so cli cannot infer it.
+messages$plotRemovedStillListedInPlotGrids <- function(plotIds, gridIds) {
+  cliBullets(
+    "Removed {cli::qty(length(plotIds))}plot{?s} {.val {plotIds}} \\
+    {?is/are} still listed in {length(gridIds)} plot grid{?s}:",
+    "*" = "{cli::cli_vec(gridIds, list('vec-trunc' = Inf))}",
+    "i" = "Update or remove {cli::qty(length(gridIds))}{?this/these} \\
+    plot grid{?s}."
+  )
+}
+
 messages$buildingPITask <- function(piTaskName) {
   ospsuite.utils::cliFormat("Building PI task: {.val {piTaskName}}")
 }
@@ -2168,9 +2197,8 @@ messages$observedDataRemovedNotChecked <- function(id) {
     "!" = "Could not read the data of removed observed-data source {.val {id}}, so it \\
     was not checked whether a dataCombined entry or a parameter \\
     identification task still uses it.",
-    "i" = "{.fn validateProject} reports a parameter identification task that \\
-    uses a DataSet no longer in the project, and {.fn createDataCombined} \\
-    such a dataCombined entry."
+    "i" = "{.fn validateProject} reports a dataCombined entry or a parameter \\
+    identification task that uses a DataSet no longer in the project."
   )
 }
 
@@ -2314,9 +2342,44 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
   "The data folder already holds {.file {files}}, which no observed-data source of the project reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite {cli::qty(files)}{?it/them} on Windows and macOS, which do not tell file names apart by case."
 }
 
+# What to do about the files of `.observedDataFileExistsProblem()`, as templates
+# that interpolate `files`, so the add and the save give the same advice in the
+# same order. `unreadFile`: some file is read by no source; `newId` says how the
+# user gives the `DataSet` another id from where they are. `caseOfOwnFile`: some
+# file differs only in case from the file its source reads; `renameTo` names
+# that file.
+#
+# @keywords internal
+# @noRd
+.observedDataFileExistsAdvice <- function(
+  unreadFile,
+  caseOfOwnFile,
+  newId,
+  renameTo
+) {
+  c(
+    "i" = if (unreadFile) {
+      paste0(
+        "Move or delete {cli::qty(files)}{?the file/the files}, or ",
+        newId,
+        "."
+      )
+    },
+    "i" = if (caseOfOwnFile) {
+      paste0(
+        "If {cli::qty(files)}{?the file holds/a file holds} the data of its source, rename it to ",
+        renameTo,
+        ". Otherwise move or delete it."
+      )
+    }
+  )
+}
+
 # `replacing`: the add replaces a source, so the advice to replace instead of
-# removing is left out. `replacedReadsFiles`: `files` is the one file the
-# replaced source reads, a name differing from `savedFile` only in case.
+# removing is left out. The save gives no such advice: a file found then came
+# after the add, so adding again with `overwrite = TRUE` would be refused too.
+# `replacedReadsFiles`: `files` is the one file the replaced source reads, a
+# name differing from `savedFile` only in case.
 messages$observedDataAddFileExists <- function(
   files,
   savedFile,
@@ -2324,26 +2387,23 @@ messages$observedDataAddFileExists <- function(
   replacing,
   replacedReadsFiles = FALSE
 ) {
-  bullets <- c(
+  cliBullets(
     "x" = .observedDataFileExistsProblem(
       files,
       savedFile,
       readByReplaced,
       replacedReadsFiles
     ),
-    "i" = if (readByReplaced) {
-      "If it holds the data of this source, rename it to {.file {savedFile}}. Otherwise move or delete it."
-    } else {
-      "Pass another {.arg id}, or move or delete {cli::qty(files)}{?the file/the files}."
+    .observedDataFileExistsAdvice(
+      unreadFile = !readByReplaced,
+      caseOfOwnFile = readByReplaced,
+      newId = "pass another {.arg id}",
+      renameTo = "{.file {savedFile}}"
+    ),
+    "i" = if (!replacing) {
+      "To replace the data of a source, add the new {.cls DataSet} with {.code overwrite = TRUE} while the source is still in the project: removing a source leaves its file in the data folder."
     }
   )
-  if (!replacing) {
-    bullets <- c(
-      bullets,
-      "i" = "To replace the data of a source, add the new {.cls DataSet} with {.code overwrite = TRUE} while the source is still in the project: removing a source leaves its file in the data folder."
-    )
-  }
-  cliBullets(bullets)
 }
 
 # `existing` is named by source id; each element holds the `files`, the
@@ -2370,17 +2430,20 @@ messages$observedDataPersistFileExists <- function(existing) {
       })
     )
   }
-  anyCaseOfOwnFile <- any(vapply(existing, `[[`, TRUE, "readByReplaced"))
+  files <- unlist(lapply(existing, `[[`, "files"), use.names = FALSE)
+  caseOfOwnFile <- vapply(existing, `[[`, TRUE, "readByReplaced")
   c(
     cliBullets(
       "x" = "Saving the {.cls DataSet} of {cli::qty(sourceIds)}source{?s} {.val {sourceIds}} would overwrite a file in the data folder."
     ),
     problems,
     cliBullets(
-      "i" = "Move or delete the file, or remove the source and add its {.cls DataSet} again under another {.arg id}.",
-      "i" = if (anyCaseOfOwnFile) {
-        "A file that holds the data of its source can instead be renamed to the file name the source reads."
-      }
+      .observedDataFileExistsAdvice(
+        unreadFile = any(!caseOfOwnFile),
+        caseOfOwnFile = any(caseOfOwnFile),
+        newId = "remove the source and add its {.cls DataSet} again under another {.arg id}",
+        renameTo = "the file name the source reads"
+      )
     )
   )
 }
@@ -2537,5 +2600,61 @@ messages$definitionAlreadyExists <- function(label) {
   c(
     paste0(label, " already exists."),
     "i" = "Pass {.code overwrite = TRUE} to replace it."
+  )
+}
+
+# Warned by `.warnDroppedDefinitions()` when a run or plot function goes on
+# past the critical errors of its pre-run check because the user set `argName`
+# (`stopIfNotFound` or `stopIfFails`) to `FALSE`. `lines` holds one
+# "[section] message" line per error, `dropped` the requested definitions (of
+# the kind `droppedKind`) left out because they use a broken definition, and
+# `otherCount` the errors in definitions the call does not use.
+messages$validationErrorsDropped <- function(
+  opName,
+  argName,
+  lines,
+  droppedKind,
+  dropped,
+  otherCount = 0L
+) {
+  errorBullets <- stats::setNames(
+    sprintf("{lines[[%d]]}", seq_along(lines)),
+    rep("x", length(lines))
+  )
+  cliBullets(
+    "!" = "{.fn {opName}} leaves out {length(dropped)} \\
+    {droppedKind}{cli::qty(length(dropped))}{?s} that use{?s/} a definition \\
+    with a critical error: {.val {dropped}}.",
+    errorBullets,
+    "i" = if (otherCount > 0L) messages$otherValidationErrors(otherCount),
+    "i" = "The other {droppedKind}s are built. Fix the definitions above, or \\
+    set {.code {argName} = TRUE} to stop on these errors instead."
+  )
+}
+
+# Added to the pre-run check's error or warning when definitions the call does
+# not use have critical errors too.
+messages$otherValidationErrors <- function(otherCount) {
+  ospsuite.utils::cliFormat(
+    "{.code validateProject(project)} reports {otherCount} more critical \\
+    error{?s} in definitions this call does not use."
+  )
+}
+
+# Warned by `createPlots(stopIfNotFound = FALSE)` and
+# `createDataCombined(stopIfNotFound = FALSE)` for requested plot grid, plot
+# and DataCombined ids the project does not define.
+messages$requestedIdsSkipped <- function(
+  gridIds = NULL,
+  plotIds = NULL,
+  dataCombinedIds = NULL
+) {
+  cliBullets(
+    "!" = "Skipping requested ids the project does not define.",
+    "x" = if (length(gridIds) > 0L) "Plot grid{?s}: {.val {gridIds}}.",
+    "x" = if (length(plotIds) > 0L) "Plot{?s}: {.val {plotIds}}.",
+    "x" = if (length(dataCombinedIds) > 0L) {
+      "DataCombined: {.val {dataCombinedIds}}."
+    }
   )
 }

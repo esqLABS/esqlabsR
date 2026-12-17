@@ -2822,7 +2822,8 @@ test_that("a DataSet overwrite is refused when another source reads its PKML fil
 test_that("a DataSet with overwrite replaces an Excel source and keeps its workbook", {
   # The example project plots and fits the only data set of its Excel source.
   # The replacement drops that data set without a message, and
-  # `validateProject()` reports the PI task that still fits it.
+  # `validateProject()` reports the DataCombined and the PI task that still use
+  # it.
   project <- exampleProject()
   sourceId <- "aciclovir_timevaluesdata"
   workbook <- file.path(
@@ -2869,11 +2870,18 @@ test_that("a DataSet with overwrite replaces an Excel source and keeps its workb
       \(e) e$message,
       character(1)
     ),
-    paste0(
-      "PI task 'aciclovirsimple', outputMapping 'pvb' references undefined ",
-      "observed data '",
-      testObservedDataId,
-      "'"
+    c(
+      paste0(
+        "DataCombined 'aciclovir_individual' references undefined data set '",
+        testObservedDataId,
+        "'"
+      ),
+      paste0(
+        "PI task 'aciclovirsimple', outputMapping 'pvb' references undefined ",
+        "observed data '",
+        testObservedDataId,
+        "'"
+      )
     )
   )
 

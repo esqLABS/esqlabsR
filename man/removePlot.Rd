@@ -9,16 +9,13 @@ removePlot(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of plot ids. Each is canonicalized the same way
-\code{\link[=addPlot]{addPlot()}} canonicalizes it.}
+\item{id}{Character vector of plot ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the entries with matching \code{id}s. Warns (and skips) any \code{id} not
-found, and warns when a removed plot is still referenced by any \code{plotGrids}
-entry. All removals are written through in a single pass.
+Remove one or more plot configurations from a Project
 }
 \seealso{
 Other plots:
