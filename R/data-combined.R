@@ -117,7 +117,8 @@ createDataCombined <- function(
   }
 
   # Each requested grid and plot leads to the DataCombined its plots draw
-  # from; a grid that names no plots leads to none.
+  # from; a grid that names no plots, or whose `plots` is not a list of plot
+  # ids, leads to none.
   gridPlotIds <- lapply(
     allGrids[intersect(names(allGrids), plotGrids)],
     .gridPlotIds
