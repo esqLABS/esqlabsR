@@ -188,6 +188,16 @@
       x [crossReferences] DataCombined 'profile' references undefined data set 'Laskin 1982'
       i Run `validateProject(project)` for a full report.
 
+# validateProject() flags a PI outputMapping naming a data set in another letter case
+
+    Code
+      validateProject(project)
+    Output
+      Validation report: 1 critical error, 0 warnings.
+      crossReferences
+        x [Invalid Reference] PI task 'aciclovirsimple', outputMapping 'pvb' references undefined observed data 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
+      11 sections OK.
+
 # print.ValidationResults renders a grouped summary with glyphs
 
     Code
