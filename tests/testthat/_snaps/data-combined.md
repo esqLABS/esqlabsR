@@ -26,14 +26,37 @@
       x Plot: "plot_typo".
       x DataCombined: "dc_typo".
 
-# createDataCombined names the plot whose DataCombined is not defined
+# createDataCombined stops on a requested plot grid or plot it cannot build
 
     Code
-      createDataCombined(project, plots = "p_standalone")
+      createDataCombined(project, plotGrids = c("draft_grid", "po_profiles"), plots = "p_iv_urine")
     Condition
-      Error in `createDataCombined()`:
-      x Plot "p_standalone" draws from DataCombined "aciclovir_iv_standalone", which is not defined in the project.
-      i Correct the plot's dataCombined, or add the DataCombined with `addDataCombined()`.
+      Error in `.abortValidationErrors()`:
+      ! Cannot createDataCombined: project has 3 critical validation errors.
+      x [plots] plotConfiguration references unknown dataCombined: dc_iv_urine
+      x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
+      x [plots] plotGrids references unknown plots: p_po_metabolite
+      i Run `validateProject(project)` for a full report.
+
+# createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build
+
+    Code
+      result <- createDataCombined(project, plotGrids = c("iv_profiles", "draft_grid",
+        "po_profiles"), plots = "p_iv_urine", stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 3 requested definitions that use a definition with a critical error: "po_profiles", "draft_grid", and "p_iv_urine".
+      x [plots] plotConfiguration references unknown dataCombined: dc_iv_urine
+      x [plots] Plot grid 'draft_grid' names no plots: set its 'plots' field to the ids of the plots it shows
+      x [plots] plotGrids references unknown plots: p_po_metabolite
+      i The other requested definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
+# a broken plot grid that is not requested does not stop createDataCombined
+
+    Code
+      result <- createDataCombined(project, plotGrids = "iv_profiles")
+    Message
+      `validateProject(project)` reports 3 more critical errors in definitions this call does not use.
 
 # createDataCombined aborts cleanly on a dataCombined missing a required field
 

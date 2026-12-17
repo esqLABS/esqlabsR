@@ -201,17 +201,68 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
   expect_identical(reads(), character(0))
 })
 
-test_that("createDataCombined names the plot whose DataCombined is not defined", {
-  project <- exampleProjectWithStandalonePlot()
-  # Removing the DataCombined leaves `p_standalone` pointing to an id the
-  # project no longer defines.
-  suppressWarnings(removeDataCombined(project, "aciclovir_iv_standalone"))
-  reads <- .localObservedDataReads()
+# A project with plot grids and plots that cannot all be built. Its
+# DataCombined have no curves, so they build without simulation results. The
+# grid `iv_profiles` shows `p_iv_plasma`, which draws from `dc_iv_plasma`.
+# `po_profiles` names `p_po_plasma` (drawing from `dc_po_plasma`) and
+# `p_po_metabolite`, which the project does not define. `draft_grid` has an empty
+# plot list (`[]` in a grid file). `p_iv_urine` draws from `dc_iv_urine`, which
+# the project does not define.
+projectWithBrokenPlotGrids <- function() {
+  individualPlot <- function(id, dataCombined) {
+    list(id = id, dataCombined = dataCombined, plotType = "individual")
+  }
+  .fakeProject(
+    dataCombined = list(dc_iv_plasma = list(), dc_po_plasma = list()),
+    plots = list(
+      p_iv_plasma = individualPlot("p_iv_plasma", "dc_iv_plasma"),
+      p_po_plasma = individualPlot("p_po_plasma", "dc_po_plasma"),
+      p_iv_urine = individualPlot("p_iv_urine", "dc_iv_urine")
+    ),
+    plotGrids = list(
+      iv_profiles = list(id = "iv_profiles", plots = "p_iv_plasma"),
+      po_profiles = list(
+        id = "po_profiles",
+        plots = "p_po_plasma, p_po_metabolite"
+      ),
+      draft_grid = list(id = "draft_grid", plots = list())
+    )
+  )
+}
+
+test_that("createDataCombined stops on a requested plot grid or plot it cannot build", {
+  project <- projectWithBrokenPlotGrids()
   expect_snapshot(
-    createDataCombined(project, plots = "p_standalone"),
+    createDataCombined(
+      project,
+      plotGrids = c("draft_grid", "po_profiles"),
+      plots = "p_iv_urine"
+    ),
     error = TRUE
   )
-  expect_identical(reads(), character(0))
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a plot grid or plot it cannot build", {
+  project <- projectWithBrokenPlotGrids()
+  # `dc_po_plasma` is drawn only by the left-out `po_profiles`, so it is not
+  # built either.
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      plotGrids = c("iv_profiles", "draft_grid", "po_profiles"),
+      plots = "p_iv_urine",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_iv_plasma")
+})
+
+test_that("a broken plot grid that is not requested does not stop createDataCombined", {
+  project <- projectWithBrokenPlotGrids()
+  expect_snapshot(
+    result <- createDataCombined(project, plotGrids = "iv_profiles")
+  )
+  expect_named(result, "dc_iv_plasma")
 })
 
 test_that("createDataCombined(plots) builds only the DataCombined the plot draws from", {
