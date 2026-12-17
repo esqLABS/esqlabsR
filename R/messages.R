@@ -1671,6 +1671,58 @@ messages$plotGridNamesNotFound <- function(plotGridNames) {
   )
 }
 
+# One bullet per requested plot grid that names plots the project does not
+# define, then one per plot that draws from DataCombined it does not define,
+# worded like the `plots` validator lines. `undefinedPlots` and
+# `undefinedDataCombined` are named lists: grid or plot id -> the ids it names
+# that are not defined. Raised by `createDataCombined()` as an error, or as a
+# warning with `skipped = TRUE` (`stopIfNotFound = FALSE`). The ids are
+# interpolated by index, so a brace in an id is printed as it is.
+messages$plotReferencesNotFound <- function(
+  undefinedPlots,
+  undefinedDataCombined,
+  skipped = FALSE
+) {
+  gridIds <- names(undefinedPlots)
+  plotIds <- names(undefinedDataCombined)
+  gridBullets <- vapply(
+    seq_along(gridIds),
+    function(i) {
+      sprintf(
+        "Plot grid {.val {gridIds[[%d]]}} names %s the project does not define: {.val {cli::cli_vec(undefinedPlots[[%d]], list('vec-trunc' = Inf))}}.",
+        i,
+        if (length(undefinedPlots[[i]]) == 1L) "a plot" else "plots",
+        i
+      )
+    },
+    character(1)
+  )
+  plotBullets <- vapply(
+    seq_along(plotIds),
+    function(i) {
+      sprintf(
+        "Plot {.val {plotIds[[%d]]}} draws from %s the project does not define: {.val {cli::cli_vec(undefinedDataCombined[[%d]], list('vec-trunc' = Inf))}}.",
+        i,
+        if (length(undefinedDataCombined[[i]]) == 1L) {
+          "a DataCombined"
+        } else {
+          "DataCombined"
+        },
+        i
+      )
+    },
+    character(1)
+  )
+  bullets <- c(gridBullets, plotBullets)
+  names(bullets) <- rep("x", length(bullets))
+  cliBullets(c(
+    if (skipped) {
+      c("!" = "Skipping plots and DataCombined the project does not define.")
+    },
+    bullets
+  ))
+}
+
 messages$plotIdsNotFound <- function(plotIds) {
   ospsuite.utils::cliFormat(
     "The following plots are not defined in the project:

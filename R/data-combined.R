@@ -61,8 +61,8 @@ createDataCombined <- function(
 }
 
 # Body of `createDataCombined()`, shared with `createPlots()`. `checkProject =
-# FALSE` skips the check of the requested plot grids, plots and DataCombined,
-# for a caller that has checked them already. Errors are attributed to `call`.
+# FALSE` skips the check of the DataCombined definitions, for a caller that has
+# checked them already. Errors are attributed to `call`.
 # @keywords internal
 # @noRd
 .createDataCombinedFromProject <- function(
@@ -113,73 +113,55 @@ createDataCombined <- function(
     ))
   }
 
-  selectedGridIds <- intersect(names(allGrids), plotGrids)
-  selectedPlotIds <- intersect(plots, allPlotIds)
-  dataCombined <- intersect(dataCombined, names(allSpecs))
+  # Each requested grid and plot leads to the DataCombined its plots draw
+  # from; a grid that names no plots leads to none.
+  gridPlotIds <- lapply(
+    allGrids[intersect(names(allGrids), plotGrids)],
+    function(grid) .splitPlotIDs(grid$plots)
+  )
+  plotIds <- union(unlist(gridPlotIds, use.names = FALSE), plots)
+  .checkPlotReferences(project, gridPlotIds, plotIds, stopIfNotFound)
+  plotIds <- intersect(plotIds, allPlotIds)
+  dataCombined <- intersect(
+    union(dataCombined, .dataCombinedNamesForPlots(project, plotIds)),
+    names(allSpecs)
+  )
 
-  # Check what the requested plot grids, plots and DataCombined use before any
-  # is built, the way `createPlots()` checks its figures, so a hand-edited
+  # Check the DataCombined to build before any is built, so a hand-edited
   # definition file with a missing required field (`label` / `scenario` /
-  # `path` / `dataSet`), or a grid that names no plots or an undefined plot,
-  # stops with a clear message instead of failing mid-build or adding nothing.
-  # Under `stopIfNotFound = FALSE` a broken one is left out whole, and with it
-  # the DataCombined only it would add: building only the valid curves of a
-  # DataCombined, or the DataCombined of only some plots of a grid, would not
-  # match the definition.
+  # `path` / `dataSet`) stops with a clear message instead of failing
+  # mid-build. Under `stopIfNotFound = FALSE` a broken one is left out whole:
+  # building only its valid curves would show a figure that does not match
+  # its definition.
   if (checkProject) {
-    gridUses <- lapply(selectedGridIds, function(id) .plotGridUses(project, id))
-    names(gridUses) <- selectedGridIds
-    plotUses <- lapply(selectedPlotIds, function(id) .plotUses(project, id))
-    names(plotUses) <- selectedPlotIds
-    dataCombinedUses <- lapply(dataCombined, function(id) {
+    uses <- lapply(dataCombined, function(id) {
       .dataCombinedUses(project, id)
     })
-    names(dataCombinedUses) <- dataCombined
-    # The `plots` section holds the plot grid and plot errors, so it is checked
-    # only when grids or plots are requested.
+    names(uses) <- dataCombined
     problems <- project$ensureValid(
       sections = c(
-        if (length(selectedGridIds) + length(selectedPlotIds) > 0) "plots",
         "dataCombined",
         "observedDataSources",
         "outputPaths",
         "crossReferences"
       ),
       opName = "createDataCombined",
-      used = .mergeDefinitions(c(gridUses, plotUses, dataCombinedUses)),
+      used = .mergeDefinitions(uses),
       stopOnError = stopIfNotFound
     )
     if (!is.null(problems)) {
-      droppedGrids <- .idsUsingBroken(gridUses, problems$broken)
-      droppedPlots <- .idsUsingBroken(plotUses, problems$broken)
-      droppedDataCombined <- .idsUsingBroken(dataCombinedUses, problems$broken)
-      # The warning ends with "The other <kind>s are built", and only
-      # DataCombined are built, so a left-out grid or plot is named as a
-      # requested definition.
-      droppedKind <- if (length(c(droppedGrids, droppedPlots)) == 0L) {
-        "DataCombined definition"
-      } else {
-        "requested definition"
-      }
+      dropped <- .idsUsingBroken(uses, problems$broken)
       .warnDroppedDefinitions(
         opName = "createDataCombined",
         argName = "stopIfNotFound",
         lines = problems$lines,
-        droppedKind = droppedKind,
-        dropped = c(droppedGrids, droppedPlots, droppedDataCombined),
+        droppedKind = "DataCombined definition",
+        dropped = dropped,
         otherCount = problems$otherCount
       )
-      selectedGridIds <- setdiff(selectedGridIds, droppedGrids)
-      selectedPlotIds <- setdiff(selectedPlotIds, droppedPlots)
-      dataCombined <- setdiff(dataCombined, droppedDataCombined)
+      dataCombined <- setdiff(dataCombined, dropped)
     }
   }
-
-  plotIds <- union(.plotIdsOfGrids(allGrids[selectedGridIds]), selectedPlotIds)
-  dataCombined <- union(
-    dataCombined,
-    .dataCombinedNamesForPlots(project, plotIds)
-  )
 
   # An output-path id used in a simulated entry's `path` resolves to its literal
   # model path via this map; a `path` that is not a known id is a literal path.
@@ -207,6 +189,54 @@ createDataCombined <- function(
   })
   names(dataCombinedList) <- names(selectedSpecs)
   dataCombinedList
+}
+
+# Stop when a requested plot grid names a plot the project does not define, or
+# when a plot in `plotIds` draws from a DataCombined the project does not
+# define, naming every such link; under `stopIfNotFound = FALSE`, warn once
+# instead, and the caller skips only what cannot be found. `gridPlotIds` holds
+# the plot ids of each requested grid. Only these links are checked, not the
+# grids and plots themselves: `createDataCombined()` builds DataCombined.
+# `createPlots()` checks its grids and plots before it builds their
+# DataCombined, so it never gets here with a broken link.
+#
+# @keywords internal
+# @noRd
+.checkPlotReferences <- function(
+  project,
+  gridPlotIds,
+  plotIds,
+  stopIfNotFound,
+  call = rlang::caller_env()
+) {
+  plotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
+  dataCombinedIds <- names(
+    .unwrapDefinitionList(project$definitions$dataCombined) %||% list()
+  )
+  undefinedPlots <- lapply(gridPlotIds, setdiff, names(plotConfig))
+  undefinedPlots <- undefinedPlots[lengths(undefinedPlots) > 0]
+  plots <- plotConfig[intersect(plotIds, names(plotConfig))]
+  undefinedDataCombined <- lapply(plots, function(plot) {
+    setdiff(as.character(unlist(plot$dataCombined)), dataCombinedIds)
+  })
+  undefinedDataCombined <- undefinedDataCombined[
+    lengths(undefinedDataCombined) > 0
+  ]
+  if (length(undefinedPlots) + length(undefinedDataCombined) == 0) {
+    return(invisible(NULL))
+  }
+  if (isTRUE(stopIfNotFound)) {
+    cli::cli_abort(
+      messages$plotReferencesNotFound(undefinedPlots, undefinedDataCombined),
+      call = call
+    )
+  }
+  cli::cli_warn(messages$plotReferencesNotFound(
+    undefinedPlots,
+    undefinedDataCombined,
+    skipped = TRUE
+  ))
+  invisible(NULL)
 }
 
 # Find DataCombined names referenced by the requested plots. Shared by the
