@@ -1277,9 +1277,11 @@ test_that("createPlots(dataCombinedList = list()) builds every DataCombined like
   )
 })
 
-test_that("createPlots(dataCombinedList = ) with every DataCombined reads no observed data", {
+test_that("createPlots(dataCombinedList = ) with every DataCombined builds none from the project", {
   # No simulation results are given: they are needed only for a DataCombined
-  # the function builds.
+  # the function builds. The project check reads the observed-data files to
+  # check the data set names, so it is marked done: what is left to read is
+  # what a build would read, and nothing is built.
   project <- .projectWithTwoAciclovirFigures()
   simulated <- runScenarios(project, scenarios = "testscenario")
   dataCombinedList <- createDataCombined(
