@@ -16,25 +16,13 @@
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
 #' @param stopIfNotFound If `TRUE` (default), the function stops when:
-#'   - an id requested in `dataCombined`, `plotGrids` or `plots` is not defined
-#'     in the project;
-#'   - a requested plot grid names a plot the project does not define, or a
-#'     requested plot, or a plot of a requested grid, draws from a DataCombined
-#'     the project does not define;
-#'   - a DataCombined to build has a critical error, for example a missing
+#'   - an id requested in `dataCombined`, `plotGrids` or `plots` (or `DataCombined` used in these plots) is not defined in the project;
+#'   - a requested `DataCombined` has a critical error, for example a missing
 #'     required field or a scenario the project does not define;
 #'   - a simulated path or observed data set required in a DataCombined cannot
 #'     be found.
 #'
-#'   If `FALSE`, a warning names what cannot be found, and only that is
-#'   skipped: the other plots of a grid still add their DataCombined. A
-#'   DataCombined with a critical error is left out, and the rest is built. A
-#'   critical error that does not belong to any one definition, for example an
-#'   error in the project file itself, still stops the call.
-#'
-#'   The plot grids and plots are followed only to find their DataCombined, so
-#'   their own settings are not checked, and a plot grid with no plots adds no
-#'   DataCombined.
+#'   If `FALSE`, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.
 #'
 #' @returns A named list of `DataCombined` objects, one per selected
 #'   DataCombined, named by its id. An empty list when none of `dataCombined`,
