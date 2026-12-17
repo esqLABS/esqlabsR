@@ -360,7 +360,10 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
     function(e) e$message,
     character(1)
   )
-  expect_false(any(grepl("references unknown plots", plotErrors)))
+  expect_false(any(grepl(
+    "^Plot grid .* the project does not define",
+    plotErrors
+  )))
 })
 
 test_that("exportProjectToExcel names the scenarios whose solverSettings it cannot carry", {

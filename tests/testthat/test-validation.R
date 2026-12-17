@@ -823,7 +823,12 @@ test_that(".validatePlots flags duplicate plot ids and unknown dataCombined", {
   result <- .validatePlots(dataCombined, plotConfig, list())
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
   expect_match(msgs, "Duplicate id", all = FALSE)
-  expect_match(msgs, "unknown dataCombined", all = FALSE)
+  expect_match(
+    msgs,
+    "Plot 'b' draws from a DataCombined the project does not define: Unknown",
+    fixed = TRUE,
+    all = FALSE
+  )
 })
 
 test_that(".validatePlots warns on plotType-irrelevant fields (non-blocking)", {
@@ -1188,6 +1193,62 @@ test_that("ensureValid() aborts with a formatted summary on critical errors", {
   )
 })
 
+test_that("ensureValid() counts only the errors of the definitions in use", {
+  # `s1` has no model file; a call that uses only `s2` is told how many such
+  # problems it leaves aside, and goes on.
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  intact <- Scenario(id = "s2")
+  intact$modelFile <- "Aciclovir.pkml"
+  project <- .fakeProject(scenarios = list(s1 = broken, s2 = intact))
+  expect_snapshot(
+    problems <- project$ensureValid(
+      sections = "scenarios",
+      opName = "runScenarios",
+      used = list(scenarios = "s2")
+    )
+  )
+  expect_null(problems)
+})
+
+test_that("ensureValid(stopOnError = FALSE) returns the broken definitions in use", {
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  project <- .fakeProject(scenarios = list(s1 = broken))
+  problems <- project$ensureValid(
+    sections = "scenarios",
+    opName = "runScenarios",
+    used = list(scenarios = "s1"),
+    stopOnError = FALSE
+  )
+  expect_equal(
+    problems,
+    list(
+      broken = list(scenarios = "s1"),
+      lines = "[scenarios] Scenario 's1' has no modelFile",
+      otherCount = 0L
+    )
+  )
+})
+
+test_that("a critical error names every definition it belongs to", {
+  # One error lists two dangling references; each DataCombined that holds one
+  # owns it, and the one that holds none does not.
+  project <- .fakeProject(
+    scenarios = list(iv = Scenario(id = "iv")),
+    dataCombined = list(
+      dc_iv = list(simulated = list(list(label = "IV", scenario = "iv"))),
+      dc_po = list(simulated = list(list(label = "PO", scenario = "po"))),
+      dc_sc = list(simulated = list(list(label = "SC", scenario = "sc")))
+    )
+  )
+  result <- .validateCrossReferences(project, "dataCombined")
+  expect_equal(
+    result$critical_errors[[1]]$definitions,
+    list(dataCombined = c("dc_po", "dc_sc"))
+  )
+})
+
 test_that("the run gate validates the initial conditions a scenario build applies", {
   # A scenario build folds its referenced sets into the simulation
   # (`.mergeScenarioInitialConditions()`), so a set the validator grades
@@ -1196,6 +1257,7 @@ test_that("the run gate validates the initial conditions a scenario build applie
   # a copy of it.
   sc <- Scenario(id = "s1")
   sc$modelFile <- "m.pkml"
+  sc$initialConditions <- "presysset"
   project <- .fakeProject(
     scenarios = list(s1 = sc),
     initialConditions = list(
@@ -1329,7 +1391,7 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
 
 # Section adapter: plots, plotType enum ----
 
-test_that(".validatePlots flags an unknown plotType from JSON", {
+test_that(".validatePlots flags an unknown plotType from JSON, once per plot", {
   project <- .fakeProject()
   addDataCombined(
     project,
@@ -1347,12 +1409,18 @@ test_that(".validatePlots flags an unknown plotType from JSON", {
     project,
     "plots",
     list(
-      p1 = list(id = "p1", dataCombined = "dc1", plotType = "bogusType")
+      p_spaghetti = list(
+        id = "p_spaghetti",
+        dataCombined = "dc1",
+        plotType = "spaghetti"
+      ),
+      p_box = list(id = "p_box", dataCombined = "dc1", plotType = "boxWhisker")
     )
   )
   result <- .plotsValidatorAdapter(project)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "plotType", all = FALSE)
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
 })
 
 test_that(".validatePlots hard-errors on unknown plotGrid plotIDs", {
@@ -1580,7 +1648,7 @@ test_that("a dataCombined observed data set resolves against saved and added dat
   expect_identical(
     vapply(results$crossReferences$critical_errors, \(e) e$message, ""),
     paste0(
-      "DataCombined 'profile' references undefined observed data ",
+      "DataCombined 'profile' references undefined data set ",
       "'Aciclovir plasma, study 3' (did you mean 'Aciclovir plasma, study 2'?)"
     )
   )

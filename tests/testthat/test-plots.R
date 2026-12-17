@@ -800,6 +800,13 @@ test_that(".joinPlotIDs / .splitPlotIDs round-trip delimiter-bearing ids", {
   expect_identical(.splitPlotIDs(""), character())
 })
 
+test_that(".splitPlotIDs drops the blank names a stray comma leaves", {
+  expect_identical(.splitPlotIDs("pk_iv, "), "pk_iv")
+  expect_identical(.splitPlotIDs(", pk_iv"), "pk_iv")
+  expect_identical(.splitPlotIDs("pk_iv, , pk_po"), c("pk_iv", "pk_po"))
+  expect_identical(.splitPlotIDs(" , "), character())
+})
+
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {
@@ -821,6 +828,34 @@ test_that(".validatePlots names the closest existing id for a dangling reference
   ))
 })
 
+test_that(".validatePlots reports an undefined reference once per plot and plot grid, owned by it", {
+  # `p_po` draws from one defined and two undefined DataCombined; `po_grid`
+  # names one defined and two undefined plots.
+  result <- .validatePlots(
+    dataCombined = list(dc_iv_plasma = list(), dc_po_plasma = list()),
+    plotConfig = list(
+      p_iv = list(
+        id = "p_iv",
+        dataCombined = "dc_iv_urine",
+        plotType = "individual"
+      ),
+      p_po = list(
+        id = "p_po",
+        dataCombined = list("dc_po_plasma", "dc_po_bile", "dc_po_feces"),
+        plotType = "individual"
+      )
+    ),
+    plotGrids = list(
+      iv_grid = list(id = "iv_grid", plots = "p_iv, p_iv_liver"),
+      po_grid = list(id = "po_grid", plots = "p_po, p_po_bile, p_po_feces")
+    )
+  )
+
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
+})
+
 test_that(".validatePlots reports an empty reference, which the missing-field loop lets through", {
   # `""` is not `NULL`, so the required-field loop accepts it. It must still be
   # reported here: the section check `createPlots()` runs is the only thing
@@ -830,7 +865,7 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     plotConfig = list(
       p1 = list(id = "p1", dataCombined = "", plotType = "individual")
     ),
-    plotGrids = list(grid = list(id = "grid", plots = "p1, "))
+    plotGrids = list()
   )
 
   messages <- vapply(
@@ -838,8 +873,32 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     function(e) e$message,
     character(1)
   )
-  expect_true(any(grepl("unknown dataCombined", messages)))
-  expect_true(any(grepl("unknown plots", messages)))
+  expect_true(any(grepl(
+    "draws from a DataCombined the project does not define",
+    messages
+  )))
+})
+
+test_that(".validatePlots ignores the blank names of a stray comma in a plot grid", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(label = "IV", scenario = "iv", path = "P"))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(
+      id = "pk_iv",
+      dataCombined = "aciclovir_iv",
+      plotType = "individual"
+    )
+  )
+  plotGrids <- list(trailing = list(id = "trailing", plots = "pk_iv, "))
+
+  result <- .validatePlots(dataCombined, plotConfig, plotGrids)
+
+  # Blank names are ignored without a warning.
+  expect_identical(result$critical_errors, list())
+  expect_identical(result$warnings, list())
 })
 
 test_that("removePlot removes a vector of ids in one pass and warns on misses", {
@@ -860,6 +919,30 @@ test_that("removePlot removes a vector of ids in one pass and warns on misses", 
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(
     c("rp1", "rp2") %in% names(reloaded$definitions$plots)
+  ))
+})
+
+test_that("removePlot warns when a plot grid still lists the removed plot", {
+  project <- exampleProject()
+  # The example grid "individual_diagnostics" lists plot p1.
+  expect_snapshot(removePlot(project, "p1"))
+  expect_false("p1" %in% names(project$definitions$plots))
+})
+
+test_that("removePlot warning counts plots and plot grids separately", {
+  project <- exampleProject()
+  addPlotGrid(project, "p1_again", plots = "p1")
+  # One plot listed in two grids: "individual_diagnostics" and "p1_again".
+  expect_snapshot(removePlot(project, "p1"))
+
+  project <- exampleProject()
+  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p2", "p3"))
+  # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
+  # out.
+  expect_snapshot(removePlot(project, c("p2", "p3", "p4")))
+  expect_false(any(
+    c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
 })
 

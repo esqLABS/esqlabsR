@@ -658,9 +658,26 @@ Project <- R6::R6Class(
     #'   operation requires.
     #' @param opName Short label used in the abort message (e.g.
     #'   `"runScenarios"`).
+    #' @param used Optional named list of the definitions the operation uses,
+    #'   keyed by section (e.g. `list(scenarios = "iv", individuals = "adult")`).
+    #'   Only critical errors that belong to one of them, or to no definition,
+    #'   count. `NULL` (default) counts every critical error.
+    #' @param stopOnError If `TRUE` (default), counted critical errors abort.
+    #'   If `FALSE`, they are returned so the operation can leave out what uses
+    #'   them, except an error that belongs to no definition, which still
+    #'   aborts.
+    #' @returns Invisibly, `NULL` when no critical error counts, otherwise
+    #'   `list(broken, lines, otherCount)`: the definitions with counted
+    #'   errors, one line per counted error, and the number of errors that
+    #'   were not counted.
     #' @keywords internal
-    ensureValid = function(sections, opName) {
-      private$.ensureValid(sections, opName)
+    ensureValid = function(
+      sections,
+      opName,
+      used = NULL,
+      stopOnError = TRUE
+    ) {
+      private$.ensureValid(sections, opName, used, stopOnError)
     },
 
     #' @description Package-internal reader for the raw `filePaths` block: a
@@ -772,6 +789,11 @@ Project <- R6::R6Class(
     # added with `addObservedDataSource()` and not saved yet, keyed by source id
     # (see the header of R/observed-data.R).
     .pendingObservedData = list(),
+    # The data file each pending observed-data source may overwrite on save,
+    # keyed by source id: the file the source it replaced read (see the header
+    # of R/observed-data.R). Only entries of pending sources are ever read, so
+    # dropping an entry with its staged copy only keeps the map tidy.
+    .pendingObservedDataOwnedFiles = list(),
     # Data-set names of the observed-data sources read so far, named by source
     # id, each with the checksums of the files they were read from (see
     # `.observedDataNamesRecord()` in R/observed-data.R).
@@ -1325,14 +1347,21 @@ Project <- R6::R6Class(
 
     # Pre-op validation gate. Runs targeted validation for the sections an
     # operation depends on and aborts with a formatted multi-error message if
-    # any critical errors are found, short-circuiting when the project has been
+    # any critical errors are found in the definitions in `used` (or returns
+    # them when `stopOnError` is `FALSE`, so the operation can leave out what
+    # uses them), short-circuiting when the project has been
     # fully validated since its last mutation (`.isValidated()`). Does not flip
     # the cache flag itself, because it only runs a subset of validators; only a
     # full `validateProject()` marks the project validated. Lives on the class
     # (not as a free function) so it can read the private validation-cache flag
     # without a public binding; the run/plot/PI entry points reach it through
     # the `ensureValid()` public forwarder.
-    .ensureValid = function(sections, opName) {
+    .ensureValid = function(
+      sections,
+      opName,
+      used = NULL,
+      stopOnError = TRUE
+    ) {
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
@@ -1341,10 +1370,43 @@ Project <- R6::R6Class(
         sections = sections,
         pendingIds = private$.getPendingObservedDataIds()
       )
-      if (isAnyCriticalErrors(results)) {
-        .abortValidationErrors(results, opName)
+      errors <- .criticalErrorEntries(results)
+      counted <- vapply(
+        errors,
+        function(e) {
+          is.null(used) ||
+            is.null(e$definitions) ||
+            .definitionsOverlap(e$definitions, used)
+        },
+        logical(1)
+      )
+      otherCount <- sum(!counted)
+      errors <- errors[counted]
+      if (length(errors) == 0L) {
+        if (otherCount > 0L) {
+          cli::cli_inform(messages$otherValidationErrors(otherCount))
+        }
+        return(invisible(NULL))
       }
-      invisible(NULL)
+      lines <- vapply(errors, function(e) e$line, character(1))
+      unowned <- any(vapply(
+        errors,
+        function(e) is.null(e$definitions),
+        logical(1)
+      ))
+      if (isTRUE(stopOnError) || unowned) {
+        .abortValidationErrors(
+          results,
+          opName,
+          lines = lines,
+          otherCount = otherCount
+        )
+      }
+      invisible(list(
+        broken = .mergeDefinitions(lapply(errors, function(e) e$definitions)),
+        lines = lines,
+        otherCount = otherCount
+      ))
     },
 
     # The ids of the pending observed-data sources: `DataSet`s added with
@@ -1485,6 +1547,7 @@ Project <- R6::R6Class(
       # names cache) is not part of the on-disk tree, so a freshly loaded project
       # starts without it.
       private$.pendingObservedData <- list()
+      private$.pendingObservedDataOwnedFiles <- list()
       private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()
