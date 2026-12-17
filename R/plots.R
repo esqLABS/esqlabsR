@@ -344,9 +344,7 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    # The grids reported just above name no plot, so they are left out; this
-    # also keeps an empty `plots` field (`[]`) away from `.splitPlotIDs()`,
-    # which reads only a single string.
+    # The grids reported just above name no plot, so they are left out.
     allGridIds <- .plotIdsOfGrids(plotGrids[!withoutPlots])
     invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
     if (length(invalidGridRefs) > 0) {
@@ -1272,7 +1270,8 @@ print.DataCombined <- function(x, ...) {
 #
 # Decoding drops blank names, such as the one a stray leading or trailing comma
 # in a hand-edited file leaves (`"p1, "`), so every reader ignores them. This
-# loses nothing on the round trip: a plot id is never empty.
+# loses nothing on the round trip: a plot id is never empty. An empty `plots`
+# field (`[]` in a grid file) names no plots.
 #
 # @keywords internal
 # @noRd
@@ -1286,7 +1285,7 @@ print.DataCombined <- function(x, ...) {
 }
 
 .splitPlotIDs <- function(plotIdsStr) {
-  if (is.null(plotIdsStr) || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
+  if (length(plotIdsStr) == 0L || is.na(plotIdsStr) || !nzchar(plotIdsStr)) {
     return(character())
   }
   # Walk the string tracking escape state: split on unescaped commas only, then
