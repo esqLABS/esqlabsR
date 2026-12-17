@@ -35,12 +35,16 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 in the project;
 \item a requested DataCombined has a critical error, for example a missing
 required field or a scenario the project does not define;
+\item a requested plot grid or plot has a critical error, for example a plot
+grid that names no plots or names a plot the project does not define;
 \item a simulated path or observed data set required in a DataCombined cannot
 be found.
 }
 
-If \code{FALSE}, a DataCombined with a critical error is left out, and data
-that cannot be found is skipped.}
+If \code{FALSE}, a DataCombined, plot grid or plot with a critical error is left
+out, together with the DataCombined only that plot grid or plot would
+add, and data that cannot be found is skipped. A warning names what is
+left out.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
