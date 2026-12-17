@@ -120,8 +120,56 @@
     Code
       cat(vapply(result$critical_errors, function(e) e$message, character(1)), sep = "\n")
     Output
-      plotConfiguration references unknown dataCombined: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
-      plotGrids references unknown plots: p2 (did you mean 'p1'?)
+      Plot 'p1' draws from a DataCombined the project does not define: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
+      Plot grid 'grid' names a plot the project does not define: p2 (did you mean 'p1'?)
+
+# .validatePlots reports an undefined reference once per plot and plot grid, owned by it
+
+    Code
+      lapply(result$critical_errors, function(e) {
+        list(message = e$message, definitions = e$definitions)
+      })
+    Output
+      [[1]]
+      [[1]]$message
+      [1] "Plot 'p_iv' draws from a DataCombined the project does not define: dc_iv_urine"
+      
+      [[1]]$definitions
+      [[1]]$definitions$plots
+      [1] "p_iv"
+      
+      
+      
+      [[2]]
+      [[2]]$message
+      [1] "Plot 'p_po' draws from DataCombined the project does not define: dc_po_bile, dc_po_feces"
+      
+      [[2]]$definitions
+      [[2]]$definitions$plots
+      [1] "p_po"
+      
+      
+      
+      [[3]]
+      [[3]]$message
+      [1] "Plot grid 'iv_grid' names a plot the project does not define: p_iv_liver"
+      
+      [[3]]$definitions
+      [[3]]$definitions$plotGrids
+      [1] "iv_grid"
+      
+      
+      
+      [[4]]
+      [[4]]$message
+      [1] "Plot grid 'po_grid' names plots the project does not define: p_po_bile, p_po_feces"
+      
+      [[4]]$definitions
+      [[4]]$definitions$plotGrids
+      [1] "po_grid"
+      
+      
+      
 
 # removePlot warns when a plot grid still lists the removed plot
 

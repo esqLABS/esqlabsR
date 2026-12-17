@@ -29,13 +29,24 @@ several are given.}
 \item{scenarioResults}{A named list of Scenario Results (as
 returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{SimulationResults}.}
 
-\item{stopIfNotFound}{If \code{TRUE} (default), the function errors when a
-referenced simulated path or observed dataSet cannot be resolved. If
-\code{FALSE}, a warning is shown and the entry is skipped. An id in \code{plotGrids} or
-\code{plots} that is not defined in the project always stops with an error. So
-does a plot grid in \code{plotGrids} that names no plots, names a plot the
-project does not define, or has a \code{plots} field that cannot be read as a
-list of plot ids.}
+\item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
+\itemize{
+\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} is not defined
+in the project;
+\item a requested DataCombined has a critical error, for example a missing
+required field or a scenario the project does not define;
+\item a requested plot grid or plot uses a definition with a critical error:
+the grid itself, its plots, or their DataCombined, for example a plot
+grid that names no plots or names a plot the project does not define;
+\item a simulated path or observed data set required in a DataCombined cannot
+be found.
+}
+
+If \code{FALSE}, a warning names the problems and what is left out because of
+them, and the rest is built. A DataCombined with a critical error is left
+out. A plot grid or plot with a problem is left out whole, together with
+the DataCombined only it would add. Data that cannot be found is
+skipped.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected
@@ -43,7 +54,7 @@ DataCombined, named by its id. An empty list when none of \code{dataCombined},
 \code{plotGrids} and \code{plots} is given.
 }
 \description{
-#' Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
+Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 
 The observed data is loaded from the project.
 }

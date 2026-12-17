@@ -231,7 +231,8 @@ print.DataCombined <- function(x, ...) {
       for (plotId in names(missingField)) {
         result$addCriticalError(
           "Missing Fields",
-          paste0("Plot '", plotId, "' is missing required field '", field, "'")
+          paste0("Plot '", plotId, "' is missing required field '", field, "'"),
+          definitions = .definitionsOf("plots", plotId)
         )
       }
     }
@@ -241,11 +242,15 @@ print.DataCombined <- function(x, ...) {
       function(p) p$id %||% NA_character_,
       character(1)
     )
-    result <- .checkNoDuplicates(plotIds, "id", result)
+    result <- .checkNoDuplicates(plotIds, "id", result, section = "plots")
 
     plotTypes <- unlist(lapply(plotConfig, function(p) p$plotType))
     invalidTypes <- setdiff(plotTypes, .validPlotTypes)
     if (length(invalidTypes) > 0) {
+      typeOwners <- names(Filter(
+        function(p) any(p$plotType %in% invalidTypes),
+        plotConfig
+      ))
       result$addCriticalError(
         "Invalid Reference",
         paste0(
@@ -253,40 +258,53 @@ print.DataCombined <- function(x, ...) {
           paste(unique(invalidTypes), collapse = ", "),
           ". Must be one of: ",
           paste(.validPlotTypes, collapse = ", ")
-        )
+        ),
+        definitions = .definitionsOf("plots", typeOwners)
       )
     }
 
-    referencedDataCombined <- unlist(lapply(
-      plotConfig,
-      function(p) p$dataCombined
-    ))
     dataCombinedKeys <- names(dataCombined %||% list())
     # `setdiff()` rather than `.danglingRefs()`: `createPlots()` resolves a
     # plot's `dataCombined` by exact lookup, so a reference this reports as
     # resolved has to be one the build can actually find. It also keeps an
     # empty-string reference reportable, which the missing-field loop above
-    # does not catch (`""` is not `NULL`).
-    invalidDataCombinedRefs <- setdiff(
-      referencedDataCombined,
-      dataCombinedKeys
-    )
-    if (length(invalidDataCombinedRefs) > 0) {
+    # does not catch (`""` is not `NULL`). One error per plot, so it names the
+    # plot to fix and leaves out only that plot.
+    for (plotId in names(plotConfig)) {
+      unknown <- setdiff(
+        unlist(plotConfig[[plotId]]$dataCombined),
+        dataCombinedKeys
+      )
+      if (length(unknown) == 0L) {
+        next
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotConfiguration references unknown dataCombined: ",
-          paste(invalidDataCombinedRefs, collapse = ", "),
-          .suggestSuffixMulti(invalidDataCombinedRefs, dataCombinedKeys)
-        )
+          "Plot '",
+          plotId,
+          if (length(unknown) == 1L) {
+            "' draws from a DataCombined"
+          } else {
+            "' draws from DataCombined"
+          },
+          " the project does not define: ",
+          paste(unknown, collapse = ", "),
+          .suggestSuffixMulti(unknown, dataCombinedKeys)
+        ),
+        definitions = .definitionsOf("plots", plotId)
       )
     }
 
     # Unknown fields and invalid values stop the build, so they are critical
     # here too.
-    for (entry in plotConfig) {
-      for (message in .plotEntryFieldErrors(entry)) {
-        result$addCriticalError("Invalid Field", message)
+    for (plotId in names(plotConfig)) {
+      for (message in .plotEntryFieldErrors(plotConfig[[plotId]])) {
+        result$addCriticalError(
+          "Invalid Field",
+          message,
+          definitions = .definitionsOf("plots", plotId)
+        )
       }
     }
 
@@ -335,7 +353,8 @@ print.DataCombined <- function(x, ...) {
           gridId,
           "' names no plots: set its 'plots' field to the ids of the plots it ",
           "shows"
-        )
+        ),
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
 
@@ -347,16 +366,24 @@ print.DataCombined <- function(x, ...) {
       character(1)
     )
     knownPlotIds <- knownPlotIds[!is.na(knownPlotIds)]
-    allGridIds <- .plotIdsOfGrids(plotGrids)
-    invalidGridRefs <- setdiff(allGridIds, knownPlotIds)
-    if (length(invalidGridRefs) > 0) {
+    # The grids reported just above name no plot, so they are left out. One
+    # error per grid, so it names the grid to fix and leaves out only that grid.
+    for (gridId in names(plotGrids)[!withoutPlots]) {
+      unknown <- setdiff(.plotIdsOfGrids(plotGrids[gridId]), knownPlotIds)
+      if (length(unknown) == 0L) {
+        next
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotGrids references unknown plots: ",
-          paste(invalidGridRefs, collapse = ", "),
-          .suggestSuffixMulti(invalidGridRefs, knownPlotIds)
-        )
+          "Plot grid '",
+          gridId,
+          if (length(unknown) == 1L) "' names a plot" else "' names plots",
+          " the project does not define: ",
+          paste(unknown, collapse = ", "),
+          .suggestSuffixMulti(unknown, knownPlotIds)
+        ),
+        definitions = .definitionsOf("plotGrids", gridId)
       )
     }
   }
@@ -1234,12 +1261,18 @@ print.DataCombined <- function(x, ...) {
   }
 }
 
-.checkDataCombinedEntry <- function(entry, dataType) {
+.checkDataCombinedEntry <- function(
+  entry,
+  dataType,
+  id,
+  call = rlang::caller_env()
+) {
   required <- .requiredDataCombinedFields(dataType)
   for (field in required) {
     if (.isMissingField(entry[[field]])) {
       cli::cli_abort(
-        "DataCombined {dataType} entry is missing required field {.field {field}}."
+        messages$dataCombinedEntryMissingField(id, dataType, field),
+        call = call
       )
     }
   }
@@ -1771,10 +1804,10 @@ addDataCombined <- function(
       )
     }
     for (e in perIdSimulated[[i]]) {
-      .checkDataCombinedEntry(e, "simulated")
+      .checkDataCombinedEntry(e, "simulated", id[[i]])
     }
     for (e in perIdObserved[[i]]) {
-      .checkDataCombinedEntry(e, "observed")
+      .checkDataCombinedEntry(e, "observed", id[[i]])
     }
     duplicated <- .duplicateDataCombinedLabels(
       perIdSimulated[[i]],

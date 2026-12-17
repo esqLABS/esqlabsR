@@ -160,16 +160,18 @@ test_that("createPlots aborts on unknown plotGrids when stopIfNotFound", {
   )
 })
 
-test_that("createPlots silently drops unknown plotGrids when not stopIfNotFound", {
+test_that("createPlots skips unknown plotGrids with a warning when not stopIfNotFound", {
   project <- exampleProject()
   simulated <- runScenarios(project, scenarios = "aciclovir_iv")
 
-  result <- suppressWarnings(createPlots(
-    project,
-    plotGrids = "DoesNotExist",
-    scenarioResults = simulated,
-    stopIfNotFound = FALSE
-  ))
+  expect_snapshot(
+    result <- createPlots(
+      project,
+      plotGrids = "DoesNotExist",
+      scenarioResults = simulated,
+      stopIfNotFound = FALSE
+    )
+  )
   expect_identical(result, list())
 })
 
@@ -184,6 +186,78 @@ test_that("createPlots builds the known grid next to an unknown one when not sto
     stopIfNotFound = FALSE
   ))
   expect_named(result, "individual_diagnostics")
+})
+
+# A DataCombined that names a scenario the project does not define, and a plot
+# `p_oral` that draws from it.
+.addDataCombinedWithUndefinedScenario <- function(project) {
+  dataCombined <- .getSection(project, "dataCombined")
+  dataCombined$dc_oral <- list(
+    simulated = list(list(
+      label = "Aciclovir oral",
+      scenario = "aciclovir_po",
+      path = "aciclovir_pvb"
+    ))
+  )
+  .setSection(project, "dataCombined", dataCombined)
+  addPlot(project, "p_oral", "dc_oral", "individual")
+}
+
+test_that("createPlots stops on a requested plot whose DataCombined names an undefined scenario", {
+  project <- exampleProject()
+  .addDataCombinedWithUndefinedScenario(project)
+
+  expect_snapshot(
+    error = TRUE,
+    createPlots(project, plots = "p_oral")
+  )
+})
+
+test_that("createPlots builds a grid next to a broken plot it does not use", {
+  project <- exampleProject()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+  .addDataCombinedWithUndefinedScenario(project)
+
+  expect_message(
+    result <- suppressWarnings(createPlots(
+      project,
+      plotGrids = "individual_diagnostics",
+      scenarioResults = simulated
+    )),
+    "1 more critical error in definitions this call does not use"
+  )
+  expect_named(result, "individual_diagnostics")
+})
+
+test_that("createPlots(stopIfNotFound = FALSE) leaves out every figure that uses a broken plot", {
+  project <- exampleProject()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+  .addDataCombinedWithUndefinedScenario(project)
+  gridPlots <- .plotIdsOfGrids(
+    .getSection(project, "plotGrids")["individual_diagnostics"]
+  )
+  addPlotGrid(project, "grid_iv_and_oral", plots = c(gridPlots[[1]], "p_oral"))
+
+  warnings <- character()
+  result <- withCallingHandlers(
+    createPlots(
+      project,
+      plotGrids = c("individual_diagnostics", "grid_iv_and_oral"),
+      plots = "p_oral",
+      scenarioResults = simulated,
+      stopIfNotFound = FALSE
+    ),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_named(result, "individual_diagnostics")
+  expect_match(
+    warnings[[1]],
+    "leaves out 2 figures that use a definition with a critical error",
+    fixed = TRUE
+  )
 })
 
 test_that("createPlots builds every plot type end to end", {
