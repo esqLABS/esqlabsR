@@ -193,26 +193,6 @@
       * pair
       i Update or remove this plot grid.
 
-# print() and removePlot() read past a plot grid whose plots they cannot read
-
-    Code
-      print(project$definitions$plotGrids[["number_entry"]])
-    Output
-      <PlotGrid>
-        * Plot Grid Id: number_entry
-        * Plot Ids: <empty vector>
-        * Title: <empty string>
-
----
-
-    Code
-      removePlot(project, "p1")
-    Condition
-      Warning:
-      Removed plot "p1" is still listed in 1 plot grid:
-      * individual_diagnostics
-      i Update or remove this plot grid.
-
 # print.Plot renders a single plot configuration
 
     Code

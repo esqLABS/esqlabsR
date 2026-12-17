@@ -786,15 +786,6 @@ test_that("addPlotGrid canonicalizes a comma out of a plot id and still resolves
   expect_identical(reloaded$definitions$plotGrids$comma_grid$plots, "p_evil")
 })
 
-test_that(".normalizeGridPlots reads a grid file's list of plot ids", {
-  # Each id is trimmed and the blank entries are dropped.
-  expect_identical(
-    .normalizeGridPlots(list("pk_iv", " pk_po ", "", "dose, 250 mg")),
-    c("pk_iv", "pk_po", "dose, 250 mg")
-  )
-  expect_identical(.normalizeGridPlots(list("", " ")), character())
-})
-
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {
@@ -913,17 +904,6 @@ test_that("removePlot warning counts plots and plot grids separately", {
   expect_false(any(
     c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
-})
-
-test_that("print() and removePlot() read past a plot grid whose plots they cannot read", {
-  # `["p1", 3]` in the grid file: validateProject() reports the grid, and
-  # neither print() nor removePlot() counts it as listing `p1`.
-  project <- exampleProjectWithGridFiles(list(number_entry = list("p1", 3)))
-  withr::local_options(cli.unicode = FALSE)
-  local_reproducible_output()
-
-  expect_snapshot(print(project$definitions$plotGrids[["number_entry"]]))
-  expect_snapshot(removePlot(project, "p1"))
 })
 
 test_that("addDataCombined vectorizes with per-id entry lists", {

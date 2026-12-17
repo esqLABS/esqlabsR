@@ -1239,26 +1239,14 @@ print.DataCombined <- function(x, ...) {
   invisible(TRUE)
 }
 
-# A grid's plot ids.
-#
 # A grid holds its plots as a character vector of plot ids, and its file as a
-# JSON list (`"plots": ["pk_iv", "pk_po"]`). `NULL` means the field is absent,
-# `character(0)` that the grid names no plots. A value of any other shape read
-# from a file is kept as it is, so that `.validatePlots()` can report it; every
-# reader that needs the ids goes through `.gridPlotIds()`, which reads such a
-# value as no ids rather than stopping on it.
-#
-# A grid file may also hold its plots as one comma-separated string
-# (`"pk_iv, pk_po"`). `.normalizeGridPlots()` turns that into the vector on
-# load, so the next save that writes files writes the list.
+# JSON list (`"plots": ["pk_iv", "pk_po"]`). Both are read and written like a
+# scenario's lists of ids.
 
 # Read a grid's `plots` field as loaded from its file or from the inline
-# `plotGrids` section. A list of single strings becomes the vector of plot ids,
-# each trimmed, with the blank entries dropped (`[]` names no plots). One string
-# is the comma-separated form and is split the way an Excel list cell is read
-# (a comma escaped as `\,` or inside double quotes stays part of the id, and the
-# blank names a stray comma leaves are dropped). Anything else is returned as
-# it is, for `.validatePlots()` to report.
+# `plotGrids` section, as a scenario's lists of ids are read. One string is the
+# comma-separated form that development builds wrote, split as an Excel list
+# cell is, so the next save that writes files writes the list.
 #
 # @keywords internal
 # @noRd
@@ -1266,26 +1254,7 @@ print.DataCombined <- function(x, ...) {
   if (is.character(plots) && length(plots) == 1L && !is.na(plots)) {
     return(.parseCommaListToArray(plots) %||% character())
   }
-  if (!.isPlotIdList(plots)) {
-    return(plots)
-  }
-  ids <- trimws(as.character(unlist(plots)))
-  ids[nzchar(ids)]
-}
-
-# Whether `plots` is a JSON list of plot ids as read from a file: an unnamed
-# list (possibly empty) whose every entry is one string.
-#
-# @keywords internal
-# @noRd
-.isPlotIdList <- function(plots) {
-  is.list(plots) &&
-    is.null(names(plots)) &&
-    all(vapply(
-      plots,
-      function(p) is.character(p) && length(p) == 1L && !is.na(p),
-      logical(1)
-    ))
+  as.character(unlist(plots))
 }
 
 # The plot ids one grid includes; none when its `plots` is absent or has

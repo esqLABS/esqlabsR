@@ -224,7 +224,7 @@ exampleProject <- function(envir = parent.frame()) {
 #'
 #' `plots` is a named list: each name is a grid id, and each value is what
 #' `jsonlite` writes as that grid's `plots` field (`NULL` writes `null`,
-#' `list()` writes `[]`, `"p1, p2"` one string, `list("p1", 3)` `["p1", 3]`).
+#' `list()` writes `[]`, `"p1, p2"` one string).
 #' The project is then loaded again from disk.
 exampleProjectWithGridFiles <- function(plots, envir = parent.frame()) {
   project <- exampleProject(envir)

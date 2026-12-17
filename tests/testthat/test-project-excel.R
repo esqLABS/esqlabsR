@@ -343,42 +343,6 @@ test_that("exportProjectToExcel writes a grid's plots as one cell that imports b
   expect_identical(plotGridsStatus, "in-sync")
 })
 
-test_that("projectStatus compares a grid whose plots are not a list of plot ids", {
-  # `["p1", 3]` and `{"first": "p1"}` in the grid files: validateProject()
-  # reports them. Their cells do not read back as the same value, so the grids
-  # are out of sync, and the comparison does not stop on them.
-  project <- exampleProjectWithGridFiles(list(
-    number_entry = list("p1", 3),
-    object = list(first = "p1")
-  ))
-  suppressWarnings(
-    exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
-  )
-
-  status <- suppressWarnings(suppressMessages(
-    projectStatus(project, silent = TRUE)
-  ))
-  expect_identical(status$details$excel$file_status$plotGrids, "out-of-sync")
-})
-
-test_that("id canonicalization leaves a grid's plots of another shape as they are", {
-  jsonData <- list(
-    plotGrids = list(
-      list(id = "Diagnostics", plots = list("PK_IV", "PK_PO")),
-      # Not a list of ids: left for validateProject() to report.
-      list(id = "Broken", plots = list("PK_IV", 250L))
-    )
-  )
-
-  expect_identical(
-    .canonicalizeProjectJsonIds(jsonData)$plotGrids,
-    list(
-      list(id = "diagnostics", plots = list("pk_iv", "pk_po")),
-      list(id = "broken", plots = list("PK_IV", 250L))
-    )
-  )
-})
-
 # Regression (#1184): a grid's `plotIDs` cell is a multi-value Excel cell, and
 # the 5.x convention wraps each value in `""` so it may itself contain a comma.
 # Decoding that cell with the in-memory codec kept the quotes, which

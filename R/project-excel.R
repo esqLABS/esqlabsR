@@ -1788,11 +1788,7 @@ projectStatus <- function(project, silent = FALSE) {
       jsonData$plotGrids,
       function(grid) {
         grid$id <- canonScalar(grid$id)
-        # `plots` is the grid's list of plot ids. Any other shape is left as
-        # it is for `validateProject()` to report.
-        if (.isPlotIdList(grid$plots)) {
-          grid$plots <- canonVec(grid$plots)
-        }
+        grid$plots <- canonVec(grid$plots)
         grid
       }
     )

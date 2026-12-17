@@ -207,10 +207,8 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
 # `iv_profiles` shows `p_iv_plasma`. `po_profiles` shows `p_po_plasma` and
 # names `p_po_metabolite` and `p_po_bile`, which the project does not define.
 # `draft_grid` names no plots, as a grid file with `"plots": []` loads.
-# `odd_grid` holds `["p_po_plasma", 250]` from its grid file, which is not a
-# list of plot ids. `p_iv_urine` draws from `dc_iv_kidney` and from
-# `dc_iv_urine`, which the project does not define. `p_iv_box` has a plotType
-# createPlots() cannot draw.
+# `p_iv_urine` draws from `dc_iv_kidney` and from `dc_iv_urine`, which the
+# project does not define. `p_iv_box` has a plotType createPlots() cannot draw.
 projectWithBrokenPlotLinks <- function() {
   plot <- function(id, dataCombined, plotType = "individual") {
     list(id = id, dataCombined = dataCombined, plotType = plotType)
@@ -234,8 +232,7 @@ projectWithBrokenPlotLinks <- function() {
         id = "po_profiles",
         plots = c("p_po_plasma", "p_po_metabolite", "p_po_bile")
       ),
-      draft_grid = list(id = "draft_grid", plots = character()),
-      odd_grid = list(id = "odd_grid", plots = list("p_po_plasma", 250L))
+      draft_grid = list(id = "draft_grid", plots = character())
     )
   )
 }
@@ -274,13 +271,12 @@ test_that("createDataCombined(stopIfNotFound = FALSE) skips only the plots and D
 
 test_that("createDataCombined does not check the plot grids and plots it follows", {
   project <- projectWithBrokenPlotLinks()
-  # A grid with no plots adds no DataCombined, nor does a grid whose plots are
-  # not a list of plot ids, and a plot's own critical error (its plotType) does
-  # not keep its DataCombined from being built.
+  # A grid with no plots adds no DataCombined, and a plot's own critical error
+  # (its plotType) does not keep its DataCombined from being built.
   expect_silent(
     result <- createDataCombined(
       project,
-      plotGrids = c("draft_grid", "odd_grid"),
+      plotGrids = "draft_grid",
       plots = "p_iv_box"
     )
   )
