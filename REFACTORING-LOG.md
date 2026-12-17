@@ -787,6 +787,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 19:17: The validateProject() help says that it reads the observed-data files to check the data sets DataCombined entries and PI output mappings name. (#1340)
 - 2026-12-15 15:29: Merged v6 into the branch that checks the observed data sets of DataCombined entries. (#1340)
 - 2026-12-15 15:36: Removed a DataCombined data set test and two parts of the lookup test that other tests already cover. (#1340)
+- 2026-12-16 11:11: validateProject() matches a PI output mapping's data set name exactly, letter case included, as runPI() does; wrote the rule down in the refactoring brief and the glossary. (#1470)
 - 2026-12-16 11:14: Merged v6; a DataCombined naming a missing data set is now left out whole under stopIfNotFound = FALSE, and the tests use the data-set wording of the message. (#1451)
 - 2026-12-16 12:28: runScenarios() and buildSimulations() with stopIfFails = FALSE skip a requested scenario the project does not define, with a warning. (#1451)
 - 2026-12-16 12:22: The add and save messages about a data file in the way give the same advice in the same order. (#1388)
@@ -794,3 +795,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 12:26: The observed-data article says that saving deletes a removed source's definition file but never its data file, and no longer repeats a paragraph. (#1388)
 - 2026-12-16 12:30: The DataCombined validation tests expect the reworded message for a data set no source provides. (#1388)
 - 2026-12-16 15:35: Merged v6 again; no conflict in the code. (#1451)
+- 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)

@@ -1853,6 +1853,22 @@ test_that("validateProject() flags a PI outputMapping with no outputPath", {
   expect_length(results$crossReferences$critical_errors, 0L)
 })
 
+test_that("validateProject() flags a PI outputMapping naming a data set in another letter case", {
+  project <- exampleProject()
+  # Data set names match exactly, as when the PI task is built.
+  addPIOutputMapping(
+    project,
+    task = "aciclovirsimple",
+    id = "pvb",
+    outputPath = "aciclovir_pvb",
+    observedData = tolower(laskinDataSet),
+    scenarios = "aciclovir_iv",
+    overwrite = TRUE
+  )
+
+  expect_snapshot(validateProject(project))
+})
+
 # print.ValidationResults ----
 
 # Builds a deterministic `ValidationResults` list with a known mix of critical
