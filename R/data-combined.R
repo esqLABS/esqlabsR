@@ -26,8 +26,7 @@
 #'   If `FALSE`, a DataCombined with a critical error is left out, and data
 #'   that cannot be found is skipped.
 #'
-#' @returns A named list of `DataCombined` objects, one per selected
-#'   DataCombined, named by DataCombined id. An empty list when none of
+#' @returns A named list of `DataCombined` objects, named by DataCombined id. An empty list when none of
 #'   `dataCombined`, `plotGrids` and `plots` is given.
 #'
 #' @export

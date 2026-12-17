@@ -43,8 +43,7 @@ If \code{FALSE}, a DataCombined with a critical error is left out, and data
 that cannot be found is skipped.}
 }
 \value{
-A named list of \code{DataCombined} objects, one per selected
-DataCombined, named by DataCombined id. An empty list when none of
+A named list of \code{DataCombined} objects, named by DataCombined id. An empty list when none of
 \code{dataCombined}, \code{plotGrids} and \code{plots} is given.
 }
 \description{

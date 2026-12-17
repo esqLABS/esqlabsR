@@ -21,11 +21,9 @@
 #'   [runScenarios()] (each entry has `simulation`, `results`,
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
 #' @param dataCombinedList Optional named list of `DataCombined` objects, named
-#'   by DataCombined id, as [createDataCombined()] returns them. `DataCombined`
+#'   by DataCombined id. `DataCombined`
 #'   provided in this list are used instead of the project's definitions.
-#'   Remaining `DataCombined` are built from the project definitions. The
-#'   project's definition of a DataCombined in this list is neither built nor
-#'   checked.
+#'   Remaining `DataCombined` are built from the project definitions.
 #' @param stopIfNotFound If `TRUE` (default), the function stops when:
 #'   - an id requested in `plotGrids` or `plots` is not defined in the project;
 #'   - a requested figure uses a definition with a critical error: the figure
@@ -58,8 +56,6 @@ createPlots <- function(
   stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  # A name is matched like a reference to a DataCombined id elsewhere in the
-  # project, so `DC_Laskin` names the DataCombined `dc_laskin`.
   dataCombinedList <- .assertNamedListOf(
     dataCombinedList,
     "DataCombined",

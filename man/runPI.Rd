@@ -18,7 +18,7 @@ runPI(
 \code{NULL} (default), every task on the Project is run.}
 
 \item{observedData}{Optional named list of \code{DataSet} objects that are used in the output mappings of the PI task, named by
-data set name, as \code{\link[=loadObservedData]{loadObservedData()}} returns them (case-sensitive). Missing data sets are loaded from the Project's \code{observedDataSources} section.}
+data set name, as \code{\link[=getObservedDataNames]{getObservedDataNames()}} returns them (case-sensitive). Missing data sets are loaded from the Project's \code{observedDataSources} section.}
 
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
 the model of a scenario does not have stops the task. Set to \code{FALSE} to skip such parameters.}

@@ -28,7 +28,9 @@ renders no standalone plots.}
 \code{outputValues}, \code{population}). Not the OSPS \code{SimulationResults}.}
 
 \item{dataCombinedList}{Optional named list of \code{DataCombined} objects, named
-by DataCombined id, as \code{\link[=createDataCombined]{createDataCombined()}} returns them. \code{DataCombined} provided in this list are used instead of the project's definitions. Remaining \code{DataCombined} are built from the project definitions.}
+by DataCombined id. \code{DataCombined}
+provided in this list are used instead of the project's definitions.
+Remaining \code{DataCombined} are built from the project definitions.}
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
 \itemize{
