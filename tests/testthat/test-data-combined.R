@@ -207,8 +207,8 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
 # `iv_profiles` shows `p_iv_plasma`. `po_profiles` shows `p_po_plasma` and
 # names `p_po_metabolite` and `p_po_bile`, which the project does not define.
 # `draft_grid` has an empty plot list (`[]` in a grid file). `p_iv_urine`
-# draws from `dc_iv_urine`, which the project does not define. `p_iv_box` has
-# a plotType createPlots() cannot draw.
+# draws from `dc_iv_kidney` and from `dc_iv_urine`, which the project does not
+# define. `p_iv_box` has a plotType createPlots() cannot draw.
 projectWithBrokenPlotLinks <- function() {
   plot <- function(id, dataCombined, plotType = "individual") {
     list(id = id, dataCombined = dataCombined, plotType = plotType)
@@ -217,12 +217,13 @@ projectWithBrokenPlotLinks <- function() {
     dataCombined = list(
       dc_iv_plasma = list(),
       dc_po_plasma = list(),
-      dc_po_liver = list()
+      dc_po_liver = list(),
+      dc_iv_kidney = list()
     ),
     plots = list(
       p_iv_plasma = plot("p_iv_plasma", "dc_iv_plasma"),
       p_po_plasma = plot("p_po_plasma", "dc_po_plasma"),
-      p_iv_urine = plot("p_iv_urine", "dc_iv_urine"),
+      p_iv_urine = plot("p_iv_urine", list("dc_iv_kidney", "dc_iv_urine")),
       p_iv_box = plot("p_iv_box", "dc_iv_plasma", plotType = "boxWhisker")
     ),
     plotGrids = list(
@@ -251,7 +252,8 @@ test_that("createDataCombined stops on a plot or DataCombined the project does n
 test_that("createDataCombined(stopIfNotFound = FALSE) skips only the plots and DataCombined the project does not define", {
   project <- projectWithBrokenPlotLinks()
   # `dc_po_plasma` is still built for the plot `po_profiles` shows next to the
-  # undefined ones, and `dc_po_liver` because it is requested directly.
+  # undefined ones, `dc_iv_kidney` for `p_iv_urine` next to the undefined
+  # `dc_iv_urine`, and `dc_po_liver` because it is requested directly.
   expect_snapshot(
     result <- createDataCombined(
       project,
@@ -261,7 +263,10 @@ test_that("createDataCombined(stopIfNotFound = FALSE) skips only the plots and D
       stopIfNotFound = FALSE
     )
   )
-  expect_named(result, c("dc_iv_plasma", "dc_po_plasma", "dc_po_liver"))
+  expect_named(
+    result,
+    c("dc_iv_plasma", "dc_po_plasma", "dc_po_liver", "dc_iv_kidney")
+  )
 })
 
 test_that("createDataCombined does not check the plot grids and plots it follows", {
