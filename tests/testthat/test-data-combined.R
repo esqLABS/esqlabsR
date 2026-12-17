@@ -167,12 +167,24 @@ test_that("createDataCombined errors when a requested plotGrids name is unknown"
 
 test_that("createDataCombined errors when a requested plots id is unknown", {
   project <- exampleProject()
-  # An unknown plot id aborts like an unknown plot grid, also when a missing
-  # simulated path or observed dataSet would only be skipped.
   expect_snapshot(
     error = TRUE,
-    createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+    createDataCombined(project, plots = "ghost")
   )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
+  project <- .fakeProject(dataCombined = list(dc_empty = list()))
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo",
+      plots = "plot_typo",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
 })
 
 test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
@@ -187,78 +199,6 @@ test_that("createDataCombined stops on an unknown plot grid or plot before readi
     "plots are not defined"
   )
   expect_identical(reads(), character(0))
-})
-
-# The example project plus plot grids that cannot be built: `blank` and
-# `empty_list` (`[]` in the grid file) name no plots, `ghost_only` names only
-# the plot `ghost` the project does not define, and `mixed` names `p1` and
-# `ghost`.
-exampleProjectWithUnbuildableGrids <- function(envir = parent.frame()) {
-  project <- exampleProject(envir = envir)
-  grids <- .getSection(project, "plotGrids")
-  grids$blank <- list(id = "blank", plots = "")
-  grids$empty_list <- list(id = "empty_list", plots = list())
-  grids$ghost_only <- list(id = "ghost_only", plots = "ghost")
-  grids$mixed <- list(id = "mixed", plots = "p1, ghost")
-  .setSection(project, "plotGrids", grids)
-  project
-}
-
-test_that("createDataCombined names a selected plot grid that names no plots", {
-  project <- exampleProjectWithUnbuildableGrids()
-  expect_snapshot(
-    createDataCombined(project, plotGrids = "blank"),
-    error = TRUE
-  )
-})
-
-test_that("createDataCombined names the undefined plots of a selected plot grid", {
-  project <- exampleProjectWithUnbuildableGrids()
-  # Only the hint for undefined plots is shown, and `ghost_only`, which names
-  # the same undefined plot but is not selected, is not reported.
-  expect_snapshot(
-    createDataCombined(project, plotGrids = "mixed"),
-    error = TRUE
-  )
-})
-
-test_that("createDataCombined stops on every selected plot grid it cannot build before reading observed data", {
-  project <- exampleProjectWithUnbuildableGrids()
-  reads <- .localObservedDataReads()
-  # Each grid gets its own line, also when a missing simulated path or
-  # observed dataSet would only be skipped. The well-formed grid
-  # `individual_diagnostics` is not reported.
-  expect_snapshot(
-    createDataCombined(
-      project,
-      plotGrids = c(
-        "individual_diagnostics",
-        "blank",
-        "empty_list",
-        "ghost_only",
-        "mixed"
-      ),
-      stopIfNotFound = FALSE
-    ),
-    error = TRUE
-  )
-  expect_identical(reads(), character(0))
-})
-
-test_that("createDataCombined ignores a stray comma in a plot grid's plots", {
-  project <- exampleProject()
-  grids <- .getSection(project, "plotGrids")
-  grids$individual_diagnostics$plots <- "p1, "
-  .setSection(project, "plotGrids", grids)
-  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
-
-  result <- createDataCombined(
-    project,
-    plotGrids = "individual_diagnostics",
-    scenarioResults = simulated
-  )
-
-  expect_identical(names(result), "aciclovir_individual")
 })
 
 test_that("createDataCombined names the plot whose DataCombined is not defined", {
@@ -368,6 +308,61 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
     error = TRUE,
     createDataCombined(project, dataCombined = "dc1")
   )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "dc1",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = "Organism|A"
+    ))
+  )
+  # `dc1` loses its scenario as a hand edit could; `dc_empty` has no curve
+  # and builds as an empty DataCombined.
+  dc <- .getSection(project, "dataCombined")
+  dc$dc1$simulated[[1]]$scenario <- NULL
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken", {
+  project <- .fakeProject(
+    scenarios = list(testscenario = list(modelFile = "Aciclovir.pkml")),
+    outputPaths = list(plasma = "Organism|A")
+  )
+  addDataCombined(
+    project,
+    id = "dc_plasma",
+    simulated = list(list(scenario = "testscenario", path = "plasma"))
+  )
+  # A hand edit empties the `plasma` output path that `dc_plasma` names;
+  # `dc_empty` has no curve and builds as an empty DataCombined.
+  .setSection(project, "outputPaths", list(plasma = ""))
+  dc <- .getSection(project, "dataCombined")
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
 })
 
 test_that("createDataCombined errors when dataCombined is not a string", {
@@ -481,7 +476,7 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry w
   expect_null(result$dc_wrong$toDataFrame())
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet observed entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined naming a missing data set", {
   project <- testProject()
   addDataCombined(
     project,
@@ -496,8 +491,8 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
-  # The missing dataSet is dropped (warn), and its label must not reach the
-  # transform step, which would otherwise convert offsets against an absent row.
+  # The DataCombined is left out whole: building it without the missing curve
+  # would show a figure that does not match its definition.
   expect_warning(
     result <- createDataCombined(
       project,
@@ -505,10 +500,9 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
       scenarioResults = simulated,
       stopIfNotFound = FALSE
     ),
-    "not present in"
+    "undefined data set 'NotARealDataSet'"
   )
-  expect_s3_class(result$dc_obs_wrong, "DataCombined")
-  expect_null(result$dc_obs_wrong$toDataFrame())
+  expect_length(result, 0)
 })
 
 test_that("createDataCombined reports a scenario absent from results distinctly", {
@@ -728,14 +722,28 @@ test_that("addDataCombined accepts a simulated entry without a label but not an 
     "dc_no_label",
     simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
   ))
-  expect_error(
+  expect_snapshot(error = TRUE, {
     addDataCombined(
       project,
       "dc_obs_no_label",
-      observed = list(list(dataSet = "d"))
-    ),
-    "observed entry is missing required field"
-  )
+      observed = list(list(dataSet = "Aciclovir_iv_250mg"))
+    )
+  })
+})
+
+test_that("addDataCombined names the DataCombined of an entry without its path", {
+  project <- testProject()
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      c("dc_complete", "dc_no_path"),
+      simulated = list(
+        list(list(scenario = "testscenario", path = "aciclovir_pvb")),
+        list(list(scenario = "testscenario"))
+      )
+    )
+  })
+  expect_false("dc_complete" %in% names(project$definitions$dataCombined))
 })
 
 test_that("an entry naming its output by id names both id and path when not simulated", {

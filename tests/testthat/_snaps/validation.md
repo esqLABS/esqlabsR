@@ -48,6 +48,14 @@
       x [scenarios] Scenario 's1' has no modelFile
       i Run `validateProject(project)` for a full report.
 
+# ensureValid() counts only the errors of the definitions in use
+
+    Code
+      problems <- project$ensureValid(sections = "scenarios", opName = "runScenarios",
+        used = list(scenarios = "s2"))
+    Message
+      `validateProject(project)` reports 1 more critical error in definitions this call does not use.
+
 # the run gate validates the initial conditions a scenario build applies
 
     Code

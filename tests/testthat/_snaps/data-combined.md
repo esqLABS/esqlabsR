@@ -9,42 +9,22 @@
 # createDataCombined errors when a requested plots id is unknown
 
     Code
-      createDataCombined(project, plots = "ghost", stopIfNotFound = FALSE)
+      createDataCombined(project, plots = "ghost")
     Condition
       Error in `createDataCombined()`:
       ! The following plots are not defined in the project: "ghost"
 
-# createDataCombined names a selected plot grid that names no plots
+# createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define
 
     Code
-      createDataCombined(project, plotGrids = "blank")
+      result <- createDataCombined(project, dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo", plots = "plot_typo", stopIfNotFound = FALSE)
     Condition
-      Error in `createDataCombined()`:
-      x Plot grid "blank" names no plots.
-      i Set its plots field to the ids of the plots it shows.
-
-# createDataCombined names the undefined plots of a selected plot grid
-
-    Code
-      createDataCombined(project, plotGrids = "mixed")
-    Condition
-      Error in `createDataCombined()`:
-      x Plot grid "mixed" names plots that are not defined in the project: "ghost".
-      i Correct the grid's plots, or add the plot with `addPlot()`.
-
-# createDataCombined stops on every selected plot grid it cannot build before reading observed data
-
-    Code
-      createDataCombined(project, plotGrids = c("individual_diagnostics", "blank",
-        "empty_list", "ghost_only", "mixed"), stopIfNotFound = FALSE)
-    Condition
-      Error in `createDataCombined()`:
-      x Plot grid "blank" names no plots.
-      x Plot grid "empty_list" names no plots.
-      i Set the plots field of these grids to the ids of the plots they show.
-      x Plot grid "ghost_only" names plots that are not defined in the project: "ghost".
-      x Plot grid "mixed" names plots that are not defined in the project: "ghost".
-      i Correct these grids' plots, or add the plots with `addPlot()`.
+      Warning:
+      ! Skipping requested ids the project does not define.
+      x Plot grid: "grid_typo".
+      x Plot: "plot_typo".
+      x DataCombined: "dc_typo".
 
 # createDataCombined names the plot whose DataCombined is not defined
 
@@ -65,6 +45,28 @@
       x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
       i Run `validateProject(project)` for a full report.
 
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc1".
+      x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
+# createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken
+
+    Code
+      result <- createDataCombined(project, dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createDataCombined()` leaves out 1 DataCombined definition that uses a definition with a critical error: "dc_plasma".
+      x [outputPaths] Empty output path values for IDs: plasma
+      i The other DataCombined definitions are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+
 # createDataCombined reports a failed scenario run distinctly
 
     Code
@@ -73,14 +75,33 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
+# addDataCombined accepts a simulated entry without a label but not an observed one
+
+    Code
+      addDataCombined(project, "dc_obs_no_label", observed = list(list(dataSet = "Aciclovir_iv_250mg")))
+    Condition
+      Error in `addDataCombined()`:
+      ! The DataCombined "dc_obs_no_label" has an entry in `observed` without label. Give every entry in `observed` a label.
+
+# addDataCombined names the DataCombined of an entry without its path
+
+    Code
+      addDataCombined(project, c("dc_complete", "dc_no_path"), simulated = list(list(
+        list(scenario = "testscenario", path = "aciclovir_pvb")), list(list(scenario = "testscenario"))))
+    Condition
+      Error in `addDataCombined()`:
+      ! The DataCombined "dc_no_path" has an entry in `simulated` without path. Give every entry in `simulated` a path.
+
 # createDataCombined aborts on a repeated label in a hand-written definition
 
     Code
       createDataCombined(project, dataCombined = "aciclovir_pk")
     Condition
       Error in `.abortValidationErrors()`:
-      ! Cannot createDataCombined: project has 1 critical validation error.
+      ! Cannot createDataCombined: project has 3 critical validation errors.
       x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv
+      x [crossReferences] DataCombined 'aciclovir_pk' references undefined data set 'laskin_1982'
       i Run `validateProject(project)` for a full report.
 
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read

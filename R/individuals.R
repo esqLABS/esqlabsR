@@ -99,7 +99,8 @@
       indiv,
       requiredFields,
       paste0("individual '", id, "'"),
-      result
+      result,
+      definitions = .definitionsOf("individuals", id)
     )
 
     # `gender` is optional (an absent gender defaults to UNKNOWN), but a
@@ -120,7 +121,8 @@
           "' must be one of ",
           paste(names(GenderInt), collapse = ", "),
           " (or omitted)"
-        )
+        ),
+        definitions = .definitionsOf("individuals", id)
       )
     }
 
@@ -136,7 +138,8 @@
           "Field 'seed' in individual '",
           id,
           "' must be a whole number"
-        )
+        ),
+        definitions = .definitionsOf("individuals", id)
       )
     }
 

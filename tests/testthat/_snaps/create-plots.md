@@ -25,6 +25,26 @@
       Error in `createPlots()`:
       ! The following plot grids are not defined in the project: "DoesNotExist"
 
+# createPlots skips unknown plotGrids with a warning when not stopIfNotFound
+
+    Code
+      result <- createPlots(project, plotGrids = "DoesNotExist", scenarioResults = simulated,
+        stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! Skipping requested ids the project does not define.
+      x Plot grid: "DoesNotExist".
+
+# createPlots stops on a requested plot whose DataCombined names an undefined scenario
+
+    Code
+      createPlots(project, plots = "p_oral")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [crossReferences] dataCombined references undefined scenarios: aciclovir_po (did you mean 'aciclovir_iv'?)
+      i Run `validateProject(project)` for a full report.
+
 # createPlots(plots) aborts on an unknown plot id when stopIfNotFound
 
     Code

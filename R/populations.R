@@ -175,7 +175,8 @@
           "'. Must be one of: ",
           paste(.populationSourceTypes, collapse = ", "),
           " (or omitted for a demographics spec)."
-        )
+        ),
+        definitions = .definitionsOf("populations", id)
       )
       next
     }
@@ -184,7 +185,8 @@
       pop,
       .populationEntryRequiredFields(pop$type),
       paste0("population '", id, "'"),
-      result
+      result,
+      definitions = .definitionsOf("populations", id)
     )
 
     # A seed the parser could not read as a number is stored as `NA`; it is a
@@ -198,7 +200,8 @@
           "Field 'seed' in population '",
           id,
           "' must be a whole number"
-        )
+        ),
+        definitions = .definitionsOf("populations", id)
       )
     }
 
