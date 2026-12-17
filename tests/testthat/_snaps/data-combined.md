@@ -45,7 +45,7 @@
     Condition
       Error in `.abortValidationErrors()`:
       ! Cannot createDataCombined: project has 1 critical validation error.
-      x [plots] plotConfiguration has unknown plotType(s): boxWhisker. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime
+      x [plots] Plot 'p_iv_box' has an unknown plotType: boxWhisker. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime
       i `validateProject(project)` reports 3 more critical errors in definitions this call does not use.
       i Run `validateProject(project)` for a full report.
 

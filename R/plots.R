@@ -242,22 +242,22 @@ print.DataCombined <- function(x, ...) {
     )
     result <- .checkNoDuplicates(plotIds, "id", result, section = "plots")
 
-    plotTypes <- unlist(lapply(plotConfig, function(p) p$plotType))
-    invalidTypes <- setdiff(plotTypes, .validPlotTypes)
-    if (length(invalidTypes) > 0) {
-      typeOwners <- names(Filter(
-        function(p) any(p$plotType %in% invalidTypes),
-        plotConfig
-      ))
+    for (plotId in names(plotConfig)) {
+      unknown <- setdiff(unlist(plotConfig[[plotId]]$plotType), .validPlotTypes)
+      if (length(unknown) == 0L) {
+        next
+      }
       result$addCriticalError(
         "Invalid Reference",
         paste0(
-          "plotConfiguration has unknown plotType(s): ",
-          paste(unique(invalidTypes), collapse = ", "),
+          "Plot '",
+          plotId,
+          "' has an unknown plotType: ",
+          paste(unknown, collapse = ", "),
           ". Must be one of: ",
           paste(.validPlotTypes, collapse = ", ")
         ),
-        definitions = .definitionsOf("plots", typeOwners)
+        definitions = .definitionsOf("plots", plotId)
       )
     }
 

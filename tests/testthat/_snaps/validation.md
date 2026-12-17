@@ -97,6 +97,34 @@
       x [scenarios] Scenario S{1} also broken
       i Run `validateProject(project)` for a full report.
 
+# .validatePlots flags an unknown plotType from JSON, once per plot
+
+    Code
+      lapply(result$critical_errors, function(e) {
+        list(message = e$message, definitions = e$definitions)
+      })
+    Output
+      [[1]]
+      [[1]]$message
+      [1] "Plot 'p_spaghetti' has an unknown plotType: spaghetti. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime"
+      
+      [[1]]$definitions
+      [[1]]$definitions$plots
+      [1] "p_spaghetti"
+      
+      
+      
+      [[2]]
+      [[2]]$message
+      [1] "Plot 'p_box' has an unknown plotType: boxWhisker. Must be one of: individual, population, observedVsSimulated, residualsVsSimulated, residualsVsTime"
+      
+      [[2]]$definitions
+      [[2]]$definitions$plots
+      [1] "p_box"
+      
+      
+      
+
 # validateProject() flags a dataCombined naming an undefined observed data set
 
     Code
