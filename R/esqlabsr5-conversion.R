@@ -2202,7 +2202,7 @@ convertProjectToV6 <- function(
 # The distinct `ObservedDataSheet` cells of the `PIOutputMappings` sheet.
 #
 # The column names the sheet of the data workbook a mapping's data set is read
-# from. A v6 project lists the data sheets in its observed-data definition and
+# from. A v6 project lists the data sheets in its observed-data source and
 # finds a data set by its name, so the column is not carried over.
 #
 # @param df The `PIOutputMappings` sheet, or `NULL`.

@@ -111,6 +111,32 @@ test_that(".validateDataCombined flags an empty observed dataSet reference", {
 
 # createDataCombined(project, ...) tests ----
 
+# The distinct curve labels of each DataCombined in a list, to compare a whole
+# createDataCombined() result against the labels its definitions declare.
+curveLabelsByDataCombined <- function(dataCombinedList) {
+  lapply(dataCombinedList, function(dataCombined) {
+    sort(unique(as.character(dataCombined$toDataFrame()$name)))
+  })
+}
+
+# The example project plus the plot `p_standalone`, which is part of no plot
+# grid and draws from its own DataCombined `aciclovir_iv_standalone`.
+exampleProjectWithStandalonePlot <- function(envir = parent.frame()) {
+  project <- exampleProject(envir = envir)
+  addDataCombined(
+    project,
+    "aciclovir_iv_standalone",
+    simulated = list(list(
+      label = "Aciclovir IV standalone",
+      scenario = "aciclovir_iv",
+      path = project$definitions$outputPaths$aciclovir_pvb,
+      group = "Aciclovir PVB"
+    ))
+  )
+  addPlot(project, "p_standalone", "aciclovir_iv_standalone", "individual")
+  project
+}
+
 test_that("createDataCombined errors on non-Project input", {
   expect_error(createDataCombined("not a project"), "expected <Project>")
 })
@@ -120,12 +146,12 @@ test_that("createDataCombined returns empty list when no names given", {
   expect_identical(createDataCombined(project), list())
 })
 
-test_that("createDataCombined errors when requested name not in project", {
+test_that("createDataCombined errors when requested id not in project", {
   project <- testProject()
-  # TestProject has plots = NULL, so any requested name is missing
+  # TestProject has plots = NULL, so any requested id is missing
   expect_error(
     createDataCombined(project, dataCombined = "Nonexistent"),
-    "The following DataCombined names are not defined"
+    "The following DataCombined ids are not defined"
   )
 })
 
@@ -136,6 +162,178 @@ test_that("createDataCombined errors when a requested plotGrids name is unknown"
   expect_snapshot(
     error = TRUE,
     createDataCombined(project, plotGrids = "DoesNotExist")
+  )
+})
+
+test_that("createDataCombined errors when a requested plots id is unknown", {
+  project <- exampleProject()
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, plots = "ghost")
+  )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
+  project <- .fakeProject(dataCombined = list(dc_empty = list()))
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_empty", "dc_typo"),
+      plotGrids = "grid_typo",
+      plots = "plot_typo",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
+test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
+  project <- exampleProject()
+  reads <- .localObservedDataReads()
+  expect_error(
+    createDataCombined(project, plotGrids = "DoesNotExist"),
+    "plot grids are not defined"
+  )
+  expect_error(
+    createDataCombined(project, plots = "ghost"),
+    "plots are not defined"
+  )
+  expect_identical(reads(), character(0))
+})
+
+# A project whose plot grids and plots lead to DataCombined the project does
+# not all define. Its DataCombined have no curves, so they build without
+# simulation results. Each plot `p_<x>` draws from `dc_<x>`. The grid
+# `iv_profiles` shows `p_iv_plasma`. `po_profiles` shows `p_po_plasma` and
+# names `p_po_metabolite` and `p_po_bile`, which the project does not define.
+# `draft_grid` names no plots, as a grid file with `"plots": []` loads.
+# `p_iv_urine` draws from `dc_iv_kidney` and from `dc_iv_urine`, which the
+# project does not define. `p_iv_box` has a plotType createPlots() cannot draw.
+projectWithBrokenPlotLinks <- function() {
+  plot <- function(id, dataCombined, plotType = "individual") {
+    list(id = id, dataCombined = dataCombined, plotType = plotType)
+  }
+  .fakeProject(
+    dataCombined = list(
+      dc_iv_plasma = list(),
+      dc_po_plasma = list(),
+      dc_po_liver = list(),
+      dc_iv_kidney = list()
+    ),
+    plots = list(
+      p_iv_plasma = plot("p_iv_plasma", "dc_iv_plasma"),
+      p_po_plasma = plot("p_po_plasma", "dc_po_plasma"),
+      p_iv_urine = plot("p_iv_urine", list("dc_iv_kidney", "dc_iv_urine")),
+      p_iv_box = plot("p_iv_box", "dc_iv_plasma", plotType = "boxWhisker")
+    ),
+    plotGrids = list(
+      iv_profiles = list(id = "iv_profiles", plots = "p_iv_plasma"),
+      po_profiles = list(
+        id = "po_profiles",
+        plots = c("p_po_plasma", "p_po_metabolite", "p_po_bile")
+      ),
+      draft_grid = list(id = "draft_grid", plots = character())
+    )
+  )
+}
+
+test_that("createDataCombined stops on a plot or DataCombined the project does not define", {
+  project <- projectWithBrokenPlotLinks()
+  expect_snapshot(
+    createDataCombined(
+      project,
+      plotGrids = "po_profiles",
+      plots = "p_iv_urine"
+    ),
+    error = TRUE
+  )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) skips only the plots and DataCombined the project does not define", {
+  project <- projectWithBrokenPlotLinks()
+  # `dc_po_plasma` is still built for the plot `po_profiles` shows next to the
+  # undefined ones, `dc_iv_kidney` for `p_iv_urine` next to the undefined
+  # `dc_iv_urine`, and `dc_po_liver` because it is requested directly.
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = "dc_po_liver",
+      plotGrids = c("iv_profiles", "po_profiles"),
+      plots = "p_iv_urine",
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(
+    result,
+    c("dc_iv_plasma", "dc_po_plasma", "dc_po_liver", "dc_iv_kidney")
+  )
+})
+
+test_that("createDataCombined does not check the plot grids and plots it follows", {
+  project <- projectWithBrokenPlotLinks()
+  # A grid with no plots adds no DataCombined, and a plot's own critical error
+  # (its plotType) does not keep its DataCombined from being built.
+  expect_silent(
+    result <- createDataCombined(
+      project,
+      plotGrids = "draft_grid",
+      plots = "p_iv_box"
+    )
+  )
+  expect_named(result, "dc_iv_plasma")
+})
+
+test_that("createDataCombined(plots) builds only the DataCombined the plot draws from", {
+  # The result holds the DataCombined of the plot outside every plot grid, and
+  # not the one the example grid uses.
+  project <- exampleProjectWithStandalonePlot()
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+
+  result <- createDataCombined(
+    project,
+    plots = "p_standalone",
+    scenarioResults = simulated
+  )
+
+  expect_equal(
+    curveLabelsByDataCombined(result),
+    list(aciclovir_iv_standalone = "Aciclovir IV standalone")
+  )
+})
+
+test_that("createDataCombined builds the union of dataCombined, plotGrids and plots", {
+  project <- exampleProjectWithStandalonePlot()
+  addDataCombined(
+    project,
+    "aciclovir_iv_direct",
+    simulated = list(list(
+      label = "Aciclovir IV direct",
+      scenario = "aciclovir_iv",
+      path = project$definitions$outputPaths$aciclovir_pvb,
+      group = "Aciclovir PVB"
+    ))
+  )
+  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
+
+  # `aciclovir_individual` is reached through the example grid and through its
+  # plot `p1`; `aciclovir_iv_standalone` through `dataCombined` and through
+  # `p_standalone`. Each DataCombined is built once.
+  result <- createDataCombined(
+    project,
+    dataCombined = c("aciclovir_iv_direct", "aciclovir_iv_standalone"),
+    plotGrids = "individual_diagnostics",
+    plots = c("p1", "p_standalone"),
+    scenarioResults = simulated
+  )
+
+  labels <- curveLabelsByDataCombined(result)
+  expect_equal(
+    labels[order(names(labels))],
+    list(
+      aciclovir_individual = c("Aciclovir observed", "Aciclovir simulated"),
+      aciclovir_iv_direct = "Aciclovir IV direct",
+      aciclovir_iv_standalone = "Aciclovir IV standalone"
+    )
   )
 })
 
@@ -173,12 +371,67 @@ test_that("createDataCombined aborts cleanly on a dataCombined missing a require
   dc$dc1$simulated[[1]]$scenario <- NULL
   .setSection(project, "dataCombined", dc)
 
-  # The validate pre-flight must abort with a clean message, not crash mid-build
+  # The section check must abort with a clean message, not crash mid-build
   # on the NULL field.
-  expect_error(
-    createDataCombined(project, dataCombined = "dc1"),
-    "scenario"
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "dc1")
   )
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined missing a required field", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "dc1",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = "Organism|A"
+    ))
+  )
+  # `dc1` loses its scenario as a hand edit could; `dc_empty` has no curve
+  # and builds as an empty DataCombined.
+  dc <- .getSection(project, "dataCombined")
+  dc$dc1$simulated[[1]]$scenario <- NULL
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc1", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined whose output path is broken", {
+  project <- .fakeProject(
+    scenarios = list(testscenario = list(modelFile = "Aciclovir.pkml")),
+    outputPaths = list(plasma = "Organism|A")
+  )
+  addDataCombined(
+    project,
+    id = "dc_plasma",
+    simulated = list(list(scenario = "testscenario", path = "plasma"))
+  )
+  # A hand edit empties the `plasma` output path that `dc_plasma` names;
+  # `dc_empty` has no curve and builds as an empty DataCombined.
+  .setSection(project, "outputPaths", list(plasma = ""))
+  dc <- .getSection(project, "dataCombined")
+  dc$dc_empty <- list()
+  .setSection(project, "dataCombined", dc)
+
+  expect_snapshot(
+    result <- createDataCombined(
+      project,
+      dataCombined = c("dc_plasma", "dc_empty"),
+      stopIfNotFound = FALSE
+    )
+  )
+  expect_named(result, "dc_empty")
 })
 
 test_that("createDataCombined errors when dataCombined is not a string", {
@@ -292,7 +545,7 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry w
   expect_null(result$dc_wrong$toDataFrame())
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet observed entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) leaves out a DataCombined naming a missing data set", {
   project <- testProject()
   addDataCombined(
     project,
@@ -307,8 +560,8 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
-  # The missing dataSet is dropped (warn), and its label must not reach the
-  # transform step, which would otherwise convert offsets against an absent row.
+  # The DataCombined is left out whole: building it without the missing curve
+  # would show a figure that does not match its definition.
   expect_warning(
     result <- createDataCombined(
       project,
@@ -316,10 +569,9 @@ test_that("createDataCombined(stopIfNotFound = FALSE) drops a missing-dataSet ob
       scenarioResults = simulated,
       stopIfNotFound = FALSE
     ),
-    "not present in"
+    "undefined data set 'NotARealDataSet'"
   )
-  expect_s3_class(result$dc_obs_wrong, "DataCombined")
-  expect_null(result$dc_obs_wrong$toDataFrame())
+  expect_length(result, 0)
 })
 
 test_that("createDataCombined reports a scenario absent from results distinctly", {
@@ -539,14 +791,28 @@ test_that("addDataCombined accepts a simulated entry without a label but not an 
     "dc_no_label",
     simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
   ))
-  expect_error(
+  expect_snapshot(error = TRUE, {
     addDataCombined(
       project,
       "dc_obs_no_label",
-      observed = list(list(dataSet = "d"))
-    ),
-    "observed entry is missing required field"
-  )
+      observed = list(list(dataSet = "Aciclovir_iv_250mg"))
+    )
+  })
+})
+
+test_that("addDataCombined names the DataCombined of an entry without its path", {
+  project <- testProject()
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      c("dc_complete", "dc_no_path"),
+      simulated = list(
+        list(list(scenario = "testscenario", path = "aciclovir_pvb")),
+        list(list(scenario = "testscenario"))
+      )
+    )
+  })
+  expect_false("dc_complete" %in% names(project$definitions$dataCombined))
 })
 
 test_that("an entry naming its output by id names both id and path when not simulated", {
@@ -571,41 +837,27 @@ test_that("an entry naming its output by id names both id and path when not simu
 
 # Unique labels within one DataCombined ----
 
-test_that("duplicate labels abort the build before any curve is added", {
-  project <- testProject()
-  path <- project$definitions$outputPaths$aciclovir_pvb
-  # Built by hand: `addDataCombined()` refuses the same collision (below).
-  project$definitions$dataCombined
-  .fakeDuplicate <- list(
-    simulated = list(
-      list(scenario = "testscenario", path = path),
-      list(scenario = "testscenario", path = path)
-    )
+test_that("createDataCombined aborts on a repeated label in a hand-written definition", {
+  project <- .fakeProject()
+  addDataCombined(
+    project,
+    id = "aciclovir_pk",
+    simulated = list(list(
+      label = "Aciclovir plasma",
+      scenario = "aciclovir_iv",
+      path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma"
+    )),
+    observed = list(list(label = "Laskin 1982", dataSet = "laskin_1982"))
   )
-  dc <- .unwrapDefinitionList(project$definitions$dataCombined) %||% list()
-  dc$dc_dupe <- .fakeDuplicate
-  project$.__enclos_env__$private$.setSection("dataCombined", dc)
+  # Give the observed curve the simulated curve's label in the stored entry,
+  # as a hand-edited definition file can: `addDataCombined()` refuses it.
+  dc <- .getSection(project, "dataCombined")
+  dc$aciclovir_pk$observed[[1]]$label <- "Aciclovir plasma"
+  .setSection(project, "dataCombined", dc)
 
-  simulated <- runScenarios(project, scenarios = "testscenario")
-  expect_error(
-    createDataCombined(
-      project,
-      dataCombined = "dc_dupe",
-      scenarioResults = simulated,
-      validate = FALSE
-    ),
-    "curves with the label"
-  )
-  # The report does not depend on scenario results or on `stopIfNotFound`.
-  expect_error(
-    createDataCombined(
-      project,
-      dataCombined = "dc_dupe",
-      scenarioResults = list(),
-      stopIfNotFound = FALSE,
-      validate = FALSE
-    ),
-    "curves with the label"
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, dataCombined = "aciclovir_pk")
   )
 })
 
@@ -682,4 +934,59 @@ test_that(".validateDataCombined reports duplicate labels as a critical error", 
     )
   )
   expect_false(.validateDataCombined(ok)$hasCriticalErrors())
+})
+
+# Observed data of the requested DataCombined only ----
+
+test_that("createDataCombined builds a DataCombined while another source cannot be read", {
+  # The file of `cohort_b_export` is missing, and two sources provide a data set
+  # named "Digitized plasma". The DataCombined uses neither.
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "laskin_iv",
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
+  )
+
+  expect_no_warning(result <- createDataCombined(project, "laskin_iv"))
+
+  df <- result$laskin_iv$toDataFrame()
+  expect_identical(unique(as.character(df$name)), "Laskin 1982")
+  expect_identical(unique(as.character(df$dataType)), "observed")
+})
+
+test_that("createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read", {
+  # The data set is probably in the source that cannot be read, so it is not
+  # dropped with a warning as a data set no source provides would be.
+  project <- .projectWithBrokenSources()
+  addDataCombined(
+    project,
+    "cohort_b",
+    observed = list(list(label = "Cohort B", dataSet = "Cohort B plasma"))
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    createDataCombined(project, "cohort_b", stopIfNotFound = FALSE),
+    transform = \(x) gsub("'[^']*[/\\\\]Data[/\\\\]", "'<data>/", x)
+  )
+})
+
+test_that("createDataCombined aborts on a data set no source provides", {
+  # Two readable sources provide a data set named "Digitized plasma", which the
+  # DataCombined does not use.
+  project <- testProject()
+  addObservedDataSource(
+    project,
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
+  )
+  .addDigitizedPkmlSource(project)
+  addDataCombined(
+    project,
+    "cohort_b",
+    observed = list(list(label = "Cohort B", dataSet = "Cohort B plasma"))
+  )
+
+  expect_snapshot(error = TRUE, createDataCombined(project, "cohort_b"))
 })

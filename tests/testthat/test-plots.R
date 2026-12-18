@@ -386,6 +386,43 @@ test_that(".validatePlots reports field problems as critical errors", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that(".validatePlots names the plots missing a required field", {
+  dataCombined <- list(
+    aciclovir_iv = list(
+      simulated = list(list(
+        label = "Aciclovir IV",
+        scenario = "aciclovir_iv",
+        path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
+      ))
+    )
+  )
+  plotConfig <- list(
+    pk_iv = list(id = "pk_iv", plotType = "individual"),
+    pk_oral = list(id = "pk_oral", plotType = "individual"),
+    pk_po = list(id = "pk_po", dataCombined = "aciclovir_iv"),
+    # A hand-edited file filed under a key whose record lost its `id`.
+    pk_iv_log = list(dataCombined = "aciclovir_iv", plotType = "individual")
+  )
+
+  result <- .validatePlots(dataCombined, plotConfig, list())
+
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
+test_that("validateProject() reports a plot grid file that names no plots", {
+  # `[]` and `null` in the grid file.
+  project <- exampleProjectWithGridFiles(list(
+    empty_list = list(),
+    null_plots = NULL
+  ))
+
+  results <- validateProject(project)
+
+  msgs <- vapply(results$plots$critical_errors, \(e) e$message, character(1))
+  expect_snapshot(cat(msgs, sep = "\n"))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -670,15 +707,38 @@ test_that("addPlotGrid vectorizes with per-grid plots and one write-through", {
     title = list("One", "Two")
   )
 
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("grid_one", "grid_two") %in% names(reloaded$definitions$plotGrids)
-  ))
-  expect_identical(reloaded$definitions$plotGrids$grid_one$plots, "g_p1")
+  expect_identical(project$definitions$plotGrids$grid_one$plots, "g_p1")
   expect_identical(
-    reloaded$definitions$plotGrids$grid_two$plots,
-    "g_p1, g_p2"
+    project$definitions$plotGrids$grid_two$plots,
+    c("g_p1", "g_p2")
+  )
+
+  # A grid file lists the plot ids, also when the grid shows one plot.
+  saveProject(project)
+  gridsDir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids"
+  )
+  expect_identical(
+    jsonlite::read_json(file.path(gridsDir, "grid_one.json"))$plots,
+    list("g_p1")
+  )
+  expect_identical(
+    jsonlite::read_json(file.path(gridsDir, "grid_two.json"))$plots,
+    list("g_p1", "g_p2")
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$plotGrids[c("grid_one", "grid_two")],
+    project$definitions$plotGrids[c("grid_one", "grid_two")]
+  )
+  # `project$asList` holds the same list as the file.
+  asListGrids <- project$asList$plotGrids
+  gridIds <- vapply(asListGrids, \(g) g$id, character(1))
+  expect_identical(
+    asListGrids[[which(gridIds == "grid_one")]]$plots,
+    list("g_p1")
   )
 })
 
@@ -697,12 +757,8 @@ test_that("addPlotGrid accepts a plain list of plot ids for a single grid", {
 
   addPlotGrid(project, "single_grid", plots = list("sp1", "sp2"))
 
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(
-    .splitPlotIDs(
-      reloaded$definitions$plotGrids$single_grid$plots
-    ),
+    project$definitions$plotGrids$single_grid$plots,
     c("sp1", "sp2")
   )
 })
@@ -727,20 +783,7 @@ test_that("addPlotGrid canonicalizes a comma out of a plot id and still resolves
 
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(
-    .splitPlotIDs(reloaded$definitions$plotGrids$comma_grid$plots),
-    "p_evil"
-  )
-})
-
-test_that(".joinPlotIDs / .splitPlotIDs round-trip delimiter-bearing ids", {
-  ids <- c("plain", "has,comma", "has\\backslash", "trailing,")
-  expect_identical(
-    .splitPlotIDs(.joinPlotIDs(ids)),
-    ids
-  )
-  expect_identical(.joinPlotIDs(character()), "")
-  expect_identical(.splitPlotIDs(""), character())
+  expect_identical(reloaded$definitions$plotGrids$comma_grid$plots, "p_evil")
 })
 
 # Validation ----
@@ -764,15 +807,47 @@ test_that(".validatePlots names the closest existing id for a dangling reference
   ))
 })
 
+test_that(".validatePlots reports an undefined reference once per plot and plot grid, owned by it", {
+  # `p_po` draws from one defined and two undefined DataCombined; `po_grid`
+  # names one defined and two undefined plots.
+  result <- .validatePlots(
+    dataCombined = list(dc_iv_plasma = list(), dc_po_plasma = list()),
+    plotConfig = list(
+      p_iv = list(
+        id = "p_iv",
+        dataCombined = "dc_iv_urine",
+        plotType = "individual"
+      ),
+      p_po = list(
+        id = "p_po",
+        dataCombined = list("dc_po_plasma", "dc_po_bile", "dc_po_feces"),
+        plotType = "individual"
+      )
+    ),
+    plotGrids = list(
+      iv_grid = list(id = "iv_grid", plots = c("p_iv", "p_iv_liver")),
+      po_grid = list(
+        id = "po_grid",
+        plots = c("p_po", "p_po_bile", "p_po_feces")
+      )
+    )
+  )
+
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
+})
+
 test_that(".validatePlots reports an empty reference, which the missing-field loop lets through", {
   # `""` is not `NULL`, so the required-field loop accepts it. It must still be
-  # reported here: `createPlots()` aborts on it, and nothing else flags it.
+  # reported here: the section check `createPlots()` runs is the only thing
+  # that stops it.
   result <- .validatePlots(
     dataCombined = list(aciclovir_pvb = list()),
     plotConfig = list(
       p1 = list(id = "p1", dataCombined = "", plotType = "individual")
     ),
-    plotGrids = list(grid = list(id = "grid", plots = "p1, "))
+    plotGrids = list()
   )
 
   messages <- vapply(
@@ -780,8 +855,10 @@ test_that(".validatePlots reports an empty reference, which the missing-field lo
     function(e) e$message,
     character(1)
   )
-  expect_true(any(grepl("unknown dataCombined", messages)))
-  expect_true(any(grepl("unknown plots", messages)))
+  expect_true(any(grepl(
+    "draws from a DataCombined the project does not define",
+    messages
+  )))
 })
 
 test_that("removePlot removes a vector of ids in one pass and warns on misses", {
@@ -802,6 +879,30 @@ test_that("removePlot removes a vector of ids in one pass and warns on misses", 
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(
     c("rp1", "rp2") %in% names(reloaded$definitions$plots)
+  ))
+})
+
+test_that("removePlot warns when a plot grid still lists the removed plot", {
+  project <- exampleProject()
+  # The example grid "individual_diagnostics" lists plot p1.
+  expect_snapshot(removePlot(project, "p1"))
+  expect_false("p1" %in% names(project$definitions$plots))
+})
+
+test_that("removePlot warning counts plots and plot grids separately", {
+  project <- exampleProject()
+  addPlotGrid(project, "p1_again", plots = "p1")
+  # One plot listed in two grids: "individual_diagnostics" and "p1_again".
+  expect_snapshot(removePlot(project, "p1"))
+
+  project <- exampleProject()
+  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p2", "p3"))
+  # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
+  # out.
+  expect_snapshot(removePlot(project, c("p2", "p3", "p4")))
+  expect_false(any(
+    c("p2", "p3", "p4") %in% names(project$definitions$plots)
   ))
 })
 
@@ -890,11 +991,11 @@ test_that("print.Plot renders a single plot configuration", {
 
 test_that("print.PlotGrid renders a single plot grid", {
   project <- exampleProject()
+  addPlot(project, "p2", "aciclovir_individual", "individual")
+  addPlotGrid(project, "pair", plots = c("p1", "p2"), title = "Aciclovir")
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()
-  expect_snapshot(print(project$definitions$plotGrids[[
-    "individual_diagnostics"
-  ]]))
+  expect_snapshot(print(project$definitions$plotGrids[["pair"]]))
 })
 
 test_that("print.DataCombined renders simulated and observed counts", {
@@ -976,10 +1077,12 @@ test_that("a plot record and file use the addPlot() argument names", {
 
 test_that("a plot grid record and file use the addPlotGrid() argument names", {
   project <- exampleProject()
-  addPlotGrid(project, "overview", plots = "p1", title = "Overview")
+  # A name on a plot id is not kept: the file lists the ids.
+  addPlotGrid(project, "overview", plots = c(first = "p1"), title = "Overview")
   fields <- c("id", "plots", "title")
 
   expect_setequal(names(project$definitions$plotGrids[["overview"]]), fields)
+  expect_identical(project$definitions$plotGrids[["overview"]]$plots, "p1")
   saveProject(project)
   file <- file.path(
     project$info$projectDirPath,
@@ -988,4 +1091,5 @@ test_that("a plot grid record and file use the addPlotGrid() argument names", {
     "overview.json"
   )
   expect_setequal(names(jsonlite::read_json(file)), fields)
+  expect_identical(jsonlite::read_json(file)$plots, list("p1"))
 })

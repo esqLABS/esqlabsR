@@ -13,15 +13,10 @@ setPopulation(project, id, ...)
 canonicalized the same way \code{\link[=addPopulation]{addPopulation()}} canonicalizes it, and must
 already exist in \code{populations} definitions.}
 
-\item{...}{Named fields to change. Accepted: \code{species},
-\code{numberOfIndividuals}, \code{proportionOfFemales}, \code{weightMin},
-\code{weightMax}, \code{heightMin}, \code{heightMax}, \code{ageMin}, \code{ageMax}, \code{BMIMin},
-\code{BMIMax}, \code{gender}, \code{weightUnit}, \code{heightUnit}, \code{ageUnit}, \code{BMIUnit},
-\code{population}, \code{diseaseState}, \code{proteinOntogenies}. Scalar-per-definition
-fields recycle/align across \code{id}; \code{proteinOntogenies} is applied whole (or
-one vector per population via a length-\code{id} list) and takes the same
-\code{"Protein:Ontogeny"} entries as \code{\link[=addPopulation]{addPopulation()}}. Numeric fields are
-coerced via \code{as.double()}. Unknown fields trigger an error.}
+\item{...}{Named fields to change: \code{species}, \code{numberOfIndividuals}, and
+the optional fields of \code{\link[=addPopulation]{addPopulation()}}, with the same meaning. Set an
+optional field to \code{NULL} to remove it; for \code{seed}, each run then draws a
+new population again. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -33,11 +28,8 @@ Changes one or more fields of the population identified by
 is the way to revise an existing population in place.
 
 Only the arguments you pass via \code{...} are changed; every other field
-keeps its current value (partial update). Validation matches
-\code{\link[=addPopulation]{addPopulation()}}: the numeric range fields are coerced via
-\code{as.double()} and \code{numberOfIndividuals} (if supplied) must be a
-positive number. The required \code{species} field, if supplied, must be a
-non-empty string.
+keeps its current value. The values are checked as in
+\code{\link[=addPopulation]{addPopulation()}}.
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot
@@ -91,7 +83,7 @@ Two families of authoring functions sit outside this id-sets-\code{N} rule.
 entries (parallel \code{containerPath} / \code{parameterName} / \code{value} / \code{units}
 vectors) within a single named set, a different axis than the id-sets-\code{N}
 rule described here. \code{renameScenario()}, \code{duplicateScenario()},
-\code{addObservedData()}, \code{addPITask()}, \code{setPITask()}, and the per-task
+\code{addObservedDataSource()}, \code{addPITask()}, \code{setPITask()}, and the per-task
 parameter-identification sub-definition helpers act on a single definition per
 call.
 }

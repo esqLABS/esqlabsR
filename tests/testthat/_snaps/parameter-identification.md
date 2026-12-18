@@ -388,3 +388,33 @@
       Error in `PIParameter()`:
       ! argument "minValue" is missing, with no default
 
+# runPI aborts on a mapped data set not found while a source cannot be read
+
+    Code
+      runPI(project, tasks = "cohort_b_fit")
+    Condition
+      Error in `runPI()`:
+      x Observed data set "Cohort B plasma" not found.
+      ! Observed-data source "cohort_b_export" could not be read, and this data set may be in it.
+      Caused by error in `runPI()`:
+      ! Observed-data source file not found: '<data>/cohort_b_export.pkml'.
+
+# runPI lists the known data sets when a mapped data set is not found
+
+    Code
+      suppressMessages(runPI(project, tasks = "cohort_b_fit"))
+    Condition
+      Error in `.createSinglePITask()`:
+      x Dataset "Cohort B plasma" not found
+      i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
+
+# runPI(project) refuses an individual whose seed is not a whole number
+
+    Code
+      runPI(project)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot runPI: project has 1 critical validation error.
+      x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
+      i Run `validateProject(project)` for a full report.
+

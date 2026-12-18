@@ -24,7 +24,7 @@
 # `addParameterEntry()` / `removeParameterEntry()` vectorize over parameter
 # entries (parallel `containerPath` / `parameterName` / `value` / `units`
 # vectors) for a single named set, a different axis than the id-sets-N rule.
-# `renameScenario()`, `duplicateScenario()`, `addObservedData()`, and the
+# `renameScenario()`, `duplicateScenario()`, `addObservedDataSource()`, and the
 # parameter-identification adders (`addPITask()` and its per-task sub-definition
 # helpers) act on a single definition per call.
 #
@@ -91,7 +91,7 @@
 #' entries (parallel `containerPath` / `parameterName` / `value` / `units`
 #' vectors) within a single named set, a different axis than the id-sets-`N`
 #' rule described here. `renameScenario()`, `duplicateScenario()`,
-#' `addObservedData()`, `addPITask()`, `setPITask()`, and the per-task
+#' `addObservedDataSource()`, `addPITask()`, `setPITask()`, and the per-task
 #' parameter-identification sub-definition helpers act on a single definition per
 #' call.
 #'
@@ -102,17 +102,31 @@ NULL
 # Validate the `id` vector that sets N for a vectorized authoring call: a
 # non-empty character vector with no NA / empty element. Returns the value
 # unchanged. The caller canonicalizes ids separately. `arg` names the argument
-# in the abort, `call` attributes it to the public caller.
+# in the abort, `call` attributes it to the public caller. With
+# `allowEmpty = TRUE`, `id` may be `character(0)`: use this for an argument
+# that selects ids, such as `sources` in `loadObservedData()`, where selecting
+# none is a valid choice.
 #
 # @keywords internal
 # @noRd
-.assertIdVector <- function(id, arg = "id", call = rlang::caller_env()) {
+.assertIdVector <- function(
+  id,
+  arg = "id",
+  allowEmpty = FALSE,
+  call = rlang::caller_env()
+) {
   if (
     !is.character(id) ||
-      length(id) == 0L ||
+      (!allowEmpty && length(id) == 0L) ||
       any(is.na(id)) ||
       any(nchar(id) == 0)
   ) {
+    if (allowEmpty) {
+      cli::cli_abort(
+        "{.arg {arg}} must be a character vector with no NA or empty element.",
+        call = call
+      )
+    }
     cli::cli_abort(
       "{.arg {arg}} must be a non-empty character vector with no NA or \\
       empty element.",
@@ -172,13 +186,13 @@ NULL
   invisible(value)
 }
 
-# Validate and normalise the `overwrite` flag pulled out of `...` by the
-# authoring functions that take their per-definition fields through `...`
-# (addIndividual / addPopulation / addPlot / addPlotGrid). The functions that
-# take `overwrite` as a direct formal get R's own type error on a malformed
-# value; this gives the `...`-based ones the same strictness (a non-scalar or
-# non-logical `overwrite` aborts) rather than silently coercing to `FALSE`.
-# Returns the validated logical scalar; an absent flag defaults to `FALSE`.
+# Validate and normalise the `overwrite` flag of every `add*` authoring
+# function, before the value is used. Called with the formal `overwrite`, or
+# with the value pulled out of `...` by the functions that take their fields
+# through `...` (addIndividual / addPopulation / addPlot / addPlotGrid). A
+# non-scalar, missing or non-logical value aborts with one message, rather than
+# a bare R condition error or a silent coercion. Returns the validated logical
+# scalar; an absent flag (`NULL`) defaults to `FALSE`.
 #
 # @keywords internal
 # @noRd
@@ -187,10 +201,7 @@ NULL
     return(FALSE)
   }
   if (!is.logical(value) || length(value) != 1L || is.na(value)) {
-    cli::cli_abort(
-      "{.arg overwrite} must be a single {.code TRUE} or {.code FALSE}.",
-      call = call
-    )
+    cli::cli_abort(messages$invalidOverwriteFlag(), call = call)
   }
   value
 }
@@ -397,4 +408,22 @@ NULL
   }
   coerced <- suppressWarnings(as.double(value))
   length(value) != 1L || is.na(coerced) || !is.finite(coerced)
+}
+
+# Is a `seed` authoring field set to something PK-Sim cannot take as a random
+# seed? PK-Sim stores the seed as a 32-bit integer, so on top of the
+# `.isInvalidNumericField()` rule the value must be a whole number within that
+# range. An absent or unset field is not invalid: it means "draw a new seed".
+#
+# @keywords internal
+# @noRd
+.isInvalidSeedField <- function(value) {
+  if (.isInvalidNumericField(value)) {
+    return(TRUE)
+  }
+  if (is.null(value) || .isUnsetNumericField(value)) {
+    return(FALSE)
+  }
+  coerced <- as.double(value)
+  coerced != round(coerced) || abs(coerced) > .Machine$integer.max
 }

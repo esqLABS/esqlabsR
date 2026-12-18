@@ -30,10 +30,48 @@
       x solverSettings has unknown setting 'reltol'; the settings are absTol, checkForNegativeValues, h0, hMax, hMin, mxStep, relTol, useJacobian
       x solverSettings$mxStep must be a single whole number between 1 and 2147483647
 
+# runScenarios stops on a requested scenario's undefined individual
+
+    Code
+      runScenarios(project, scenarios = "populationscenario")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot runScenarios: project has 1 critical validation error.
+      x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
+      i Run `validateProject(project)` for a full report.
+
+# buildSimulations(stopIfFails = FALSE) leaves out a scenario with an undefined individual
+
+    Code
+      built <- buildSimulations(project, scenarios = c("testscenario",
+        "populationscenario"), stopIfFails = FALSE)
+    Condition
+      Warning:
+      ! `buildSimulations()` leaves out 1 scenario that uses a definition with a critical error: "populationscenario".
+      x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
+      i The other scenarios are built. Fix the definitions above, or set `stopIfFails = TRUE` to stop on these errors instead.
+
+# runScenarios() stops on a requested scenario the project does not define
+
+    Code
+      runScenarios(project, scenarios = c("testscenario", "testscenari"))
+    Condition
+      Error in `runScenarios()`:
+      ! Unknown scenario names: "testscenari".
+
+# buildSimulations(stopIfFails = FALSE) skips a requested scenario the project does not define
+
+    Code
+      built <- buildSimulations(project, scenarios = c("testscenario", "testscenari"),
+      stopIfFails = FALSE)
+    Condition
+      Warning:
+      Skipping requested scenario the project does not define: "testscenari".
+
 # a parameter-set and an initial-condition path the model lacks are named
 
     Code
-      runScenarios(project, scenarios = "testscenario", validate = FALSE)
+      runScenarios(project, scenarios = "testscenario")
     Condition
       Error in `runScenarios()`:
       ! Could not build scenario "testscenario".
@@ -47,10 +85,22 @@
     Code
       buildSimulations(project, scenarios = "testscenario", customParams = list(
         paths = c("Organism|Liver|Volume", "Organism|Kidney|Volume",
-          "Organism|Brain|Volume"), values = c(0.5, 0.6), units = "l"), validate = FALSE)
+          "Organism|Brain|Volume"), values = c(0.5, 0.6), units = "l"))
     Condition
       Error in `buildSimulations()`:
       ! `customParams$values` has length 2, but it must have length 1 or 3, one element per path.
+
+# a modelFile that is still a Git LFS pointer is named as one
+
+    Code
+      runScenarios(project, scenarios = "testscenario")
+    Condition
+      Error in `runScenarios()`:
+      ! Could not build scenario "testscenario".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
+      Caused by error in `.prepareScenario()`:
+      x '<project>/Models/Simulations/pointer.pkml' is a Git LFS pointer file, not the file it stands for.
+      i Fetch the real file with `git lfs pull`, then try again.
 
 # a user parameter path the model lacks still stops the build
 
@@ -60,6 +110,7 @@
     Condition
       Error in `buildSimulations()`:
       ! Could not build scenario "testscenario".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `initializeSimulation()`:
       ! The model of simulation "testscenario" has no parameter or molecule at this path: "Organism|NoSuchContainer|NoSuchParameter".
       i Pass `stopIfParameterNotFound = FALSE` to skip it.
@@ -78,22 +129,44 @@
 # a relative modelFile with NULL simulationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "testscenario", validate = FALSE)
+      runScenarios(project, scenarios = "testscenario")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "testscenario".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.prepareScenario()`:
       x Cannot resolve the model file for scenario "testscenario".
       i modelFile "Aciclovir.pkml" is relative but the project has no simulationsFolder to resolve it against.
 
+# a relative modelFile that escapes the simulations folder is rejected
+
+    Code
+      runScenarios(project, scenarios = "testscenario")
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot runScenarios: project has 1 critical validation error.
+      x [scenarios] Scenario 'testscenario' references a modelFile outside the project folder: ../../../../etc/passwd
+      i Run `validateProject(project)` for a full report.
+
+# a CSV-population scenario names the missing csv file rather than failing in the backend
+
+    Code
+      runScenarios(project, scenarios = "populationscenariofromcsv")
+    Condition
+      Error in `runScenarios()`:
+      ! Could not build scenario "populationscenariofromcsv".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
+      Caused by error in `.resolveCsvPopulation()`:
+      x Cannot read population "testpopulation" for scenario "populationscenariofromcsv": 'testpopulation.csv' is not in the populations folder.
+      i Expected it under '<project>/Populations'.
+      i Place the csv file there, or point populationsFolder at the folder that holds it.
+
 # a CSV-population scenario with NULL populationsFolder aborts with a clear message
 
     Code
-      .runScenariosFromProject(project, scenarioNames = "populationscenariofromcsv",
-        validate = FALSE)
+      runScenarios(project, scenarios = "populationscenariofromcsv")
     Condition
-      Error:
+      Error in `runScenarios()`:
       ! Could not build scenario "populationscenariofromcsv".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.resolveCsvPopulation()`:

@@ -24,12 +24,41 @@
 #                         from (`data-raw/TestProjectExcelV6.R`), read by the
 #                         tests of convertProjectToV6().
 #
+# None of the project fixtures holds its model: they all run the example
+# project's `Aciclovir.pkml` (testModelPath()), which each helper above, and the
+# helpers of the convertProjectToV6() tests, copies into the throwaway copy it
+# makes. A test that reads a fixture in place therefore sees no model.
+#
 # For a writable, throwaway project use with_temp_project(), which calls
 # initProject(type = "example", createExcel = TRUE) in a temp dir.
 
 #' Get path to a file in `tests/testthat/data/`.
 getTestDataFilePath <- function(fileName = "") {
   testthat::test_path("data", fileName)
+}
+
+#' Path to the Aciclovir model the project fixtures run: the example project's.
+#'
+#' It resolves into `inst/` under `devtools::test()` and into the installed
+#' package under `R CMD check`. Never write to it; copy it first.
+testModelPath <- function() {
+  file.path(
+    dirname(exampleProjectPath()),
+    "Models",
+    "Simulations",
+    "Aciclovir.pkml"
+  )
+}
+
+#' Copy the test model into a copied fixture's `Models/Simulations/` folder and
+#' return the project directory.
+.addTestModel <- function(projectDir) {
+  copied <- file.copy(
+    testModelPath(),
+    file.path(projectDir, "Models", "Simulations", "Aciclovir.pkml")
+  )
+  stopifnot(copied)
+  projectDir
 }
 
 #' Load the canonical test `Project` from a throwaway copy.
@@ -41,6 +70,22 @@ getTestDataFilePath <- function(fileName = "") {
 #' the calling test finishes.
 testProject <- function(envir = parent.frame()) {
   loadProject(file.path(.copyTestProjectDir(envir), "Project.json"))
+}
+
+#' An empty project in a temporary folder.
+#'
+#' Its `Project.json` holds only the schema version, so the project has no
+#' definitions, no working folders and no Excel files. The folder is removed
+#' when the calling test ends.
+localEmptyProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  projectFile <- file.path(projectDir, "Project.json")
+  jsonlite::write_json(
+    list(schemaVersion = "2.0"),
+    projectFile,
+    auto_unbox = TRUE
+  )
+  Project$new(projectFile)
 }
 
 #' Pin the print and precision options a numeric snapshot depends on.
@@ -128,8 +173,8 @@ testPITask <- function(...) {
 }
 
 # The Aciclovir PKML fixture that lives INSIDE a copied test project (under its
-# own `simulationsFolder`). Use this, rather than the source-tree `pkmlFixture`,
-# when a test builds an on-disk `testProject()` and calls
+# own `simulationsFolder`). Use this, rather than `pkmlFixture` (a copy outside
+# any project), when a test builds an on-disk `testProject()` and calls
 # `createScenariosFromPKML()`, so the stored `modelFile` stays inside the
 # project and does not trip the out-of-folder warning.
 pkmlInProject <- function(project) {
@@ -151,8 +196,9 @@ local_projectPath <- function(envir = parent.frame()) {
   )
 }
 
-#' Copy the canonical TestProject fixture to a throwaway directory and
-#' return that directory. Cleaned up when the calling test finishes.
+#' Copy the canonical TestProject fixture, with the test model, to a throwaway
+#' directory and return that directory. Cleaned up when the calling test
+#' finishes.
 .copyTestProjectDir <- function(envir = parent.frame()) {
   src <- testthat::test_path("data", "TestProject")
   dest <- withr::local_tempdir("TestProject_", .local_envir = envir)
@@ -161,7 +207,7 @@ local_projectPath <- function(envir = parent.frame()) {
     dest,
     recursive = TRUE
   )
-  dest
+  .addTestModel(dest)
 }
 
 #' Load the bundled example `Project` from a throwaway copy.
@@ -175,6 +221,32 @@ exampleProject <- function(envir = parent.frame()) {
   dest <- withr::local_tempdir("Example_", .local_envir = envir)
   file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
   loadProject(file.path(dest, "Project.json"))
+}
+
+#' Load a throwaway copy of the bundled example `Project` with extra plot grid
+#' files, written as a modeller may hand-edit them.
+#'
+#' `plots` is a named list: each name is a grid id, and each value is what
+#' `jsonlite` writes as that grid's `plots` field (`NULL` writes `null`,
+#' `list()` writes `[]`, `list("p1", "p2")` a list of plot ids).
+#' The project is then loaded again from disk.
+exampleProjectWithGridFiles <- function(plots, envir = parent.frame()) {
+  project <- exampleProject(envir)
+  gridsDir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids"
+  )
+  for (id in names(plots)) {
+    jsonlite::write_json(
+      list(id = id, plots = plots[[id]]),
+      file.path(gridsDir, paste0(id, ".json")),
+      auto_unbox = TRUE,
+      null = "null",
+      pretty = TRUE
+    )
+  }
+  loadProject(project$info$projectFilePath)
 }
 
 #' Write `project` as a tree project (`Project.json` plus `definitions/`) into
@@ -233,7 +305,8 @@ scenarioSheetRow <- function(...) {
   data.frame(row, stringsAsFactors = FALSE)
 }
 
-#' A writable copy of the `TestProjectExcelV6` fixture, returning its directory.
+#' A writable copy of the `TestProjectExcelV6` fixture, with the test model,
+#' returning its directory.
 #'
 #' The Excel-bridge tests import, export and re-import in place, so they need a
 #' throwaway copy rather than the version-controlled fixture. The copy is
@@ -343,42 +416,32 @@ excelProjectProperties <- function(workbookPath) {
   )
 }
 
-#' Path to the v6 Excel `ProjectConfiguration.xlsx` fixture, used by
-#' Excel-bridge round-trip tests. The fixture is read in place, so a test that
-#' changes a workbook or needs the model file uses [localExcelProjectDir()].
-testProjectExcelPath <- function() {
-  testthat::test_path(
-    "data",
-    "TestProjectExcelV6",
-    "ProjectConfiguration.xlsx"
-  )
+#' Path to the `ProjectConfiguration.xlsx` of a throwaway copy of the
+#' `TestProjectExcelV6` fixture, used by Excel-bridge round-trip tests.
+#'
+#' A copy rather than the fixture itself, because `importProjectFromExcel()`
+#' copies the project's folders, the model among them, into its `outputDir`, and
+#' the fixture holds no model. The copy is removed when the calling test
+#' finishes.
+testProjectExcelPath <- function(envir = parent.frame()) {
+  file.path(localExcelProjectDir(envir), "ProjectConfiguration.xlsx")
 }
 
 #' Copy an Excel fixture into `dest` and add its model file.
 #'
-#' The fixtures other than `TestProjectExcel/` hold no `.pkml`: the 7 MB public
-#' Aciclovir model `TestProjectExcel/` carries is copied into the copy's
-#' `Models/Simulations/` here, so the copy is a complete, runnable project
-#' without a second copy of that binary in the repository.
+#' Like every project fixture, the committed one holds no `.pkml`: the test
+#' model is copied into the copy's `Models/Simulations/` here, so the copy is a
+#' complete, runnable project.
 #'
 #' @returns `dest`.
 .copyExcelFixture <- function(fixture, dest) {
-  file.copy(
+  copied <- file.copy(
     list.files(testthat::test_path("data", fixture), full.names = TRUE),
     dest,
     recursive = TRUE
   )
-  file.copy(
-    testthat::test_path(
-      "data",
-      "TestProjectExcel",
-      "Models",
-      "Simulations",
-      "Aciclovir.pkml"
-    ),
-    file.path(dest, "Models", "Simulations", "Aciclovir.pkml")
-  )
-  dest
+  stopifnot(all(copied))
+  .addTestModel(dest)
 }
 
 # Legacy Excel fixture (issue #1213) ----
@@ -477,6 +540,22 @@ importLegacyExcelProject <- function(
 #' temp directory.
 .redactTmpPath <- function(lines) {
   gsub("'[^']*/(definitions(/[^']*)?)'", "'<project>/\\1'", lines)
+}
+
+#' Redact the folder of a TestProject copy (see `.copyTestProjectDir()`) from a
+#' quoted path in a message, keeping the part inside the project, so an
+#' `expect_snapshot()` of a message naming a model or population file is the
+#' same on every machine and run: `'/tmp/RtmpAb/TestProject_1f/Populations'`
+#' becomes `'<project>/Populations'`. Backslashes in the kept part become `/`,
+#' so a Windows path gives the same snapshot.
+.redactTestProjectDir <- function(lines) {
+  lines <- gsub("'[^']*[/\\\\]TestProject_[^/\\\\']*", "'<project>", lines)
+  redacted <- gregexpr("'<project>[^']*'", lines)
+  regmatches(lines, redacted) <- lapply(
+    regmatches(lines, redacted),
+    function(paths) gsub("\\\\", "/", paths)
+  )
+  lines
 }
 
 #' Redact a whole quoted absolute path that lives under the session temp
@@ -694,7 +773,13 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
 # through the internal `.setSection()` seam the authoring methods use
 # (this is test setup standing in for an authoring call, not end-user code).
 .fakeProject <- function(...) {
-  project <- Project$new()
+  project <- Project$new(
+    sections = .parseProjectSections(
+      list(schemaVersion = "2.0"),
+      jsonPath = NULL,
+      projectDirPath = NULL
+    )
+  )
   # `schemaVersion` / `esqlabsRVersion` are read-only on the object surface
   # (managed by the load/save machinery, not by users), so seed the backing
   # fields through the private seam the load machinery uses, standing in for a
@@ -709,7 +794,7 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
     "individuals",
     "populations",
     "applications",
-    "observedData",
+    "observedDataSources",
     "dataCombined",
     "plots",
     "plotGrids"
@@ -722,4 +807,89 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
     .setSection(project, nm, overrides[[nm]])
   }
   project
+}
+
+# Observed-data fixtures ----
+
+# A DataSet named "Digitized plasma", as digitized from a published figure.
+digitizedPlasmaDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
+  ds$setValues(xValues = c(0, 0.5, 1, 2), yValues = c(0, 3.8, 4.1, 2.3))
+  ds
+}
+
+# Declare a `pkml` source in the project's data folder holding one DataSet
+# named "Digitized plasma". Returns the path of its PKML file.
+.addDigitizedPkmlSource <- function(project) {
+  ds <- ospsuite::DataSet$new(name = "Digitized plasma")
+  ds$setValues(xValues = c(0, 1, 2), yValues = c(0, 4.1, 2.3))
+  filePath <- file.path(project$paths$dataFolder, "digitized_plasma.pkml")
+  ospsuite::saveDataSetToPKML(ds, filePath)
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "digitized_plasma.pkml")
+  )
+  filePath
+}
+
+# A project whose full load fails: next to the Excel source it declares a
+# DataSet named "Digitized plasma" added in the session as
+# `digitized_plasma_session`, a PKML source `digitized_plasma` holding a data
+# set of that same name, and a PKML source `cohort_b_export` whose file was
+# never exported. The DataSet is added before the PKML source: added after it,
+# it would abort, since adding a DataSet reads the sources it can.
+.projectWithBrokenSources <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  addObservedDataSource(
+    project,
+    digitizedPlasmaDataSet(),
+    id = "digitized_plasma_session"
+  )
+  .addDigitizedPkmlSource(project)
+  addObservedDataSource(
+    project,
+    entry = list(type = "pkml", file = "cohort_b_export.pkml")
+  )
+  project
+}
+
+# Count the observed-data files read while the calling test runs: the PKML
+# files and Excel workbooks esqlabsR asks ospsuite to load, by base name, in the
+# order they are read. A file that is missing is not counted, since the load
+# stops before ospsuite is asked. Returns a function giving the names read so
+# far.
+.localObservedDataReads <- function(envir = parent.frame()) {
+  reads <- character(0)
+  loadPkml <- ospsuite::loadDataSetFromPKML
+  loadExcel <- ospsuite::loadDataSetsFromExcel
+  testthat::local_mocked_bindings(
+    loadDataSetFromPKML = function(filePath, ...) {
+      reads <<- c(reads, basename(filePath))
+      loadPkml(filePath, ...)
+    },
+    loadDataSetsFromExcel = function(xlsFilePath, ...) {
+      reads <<- c(reads, basename(xlsFilePath))
+      loadExcel(xlsFilePath, ...)
+    },
+    .package = "ospsuite",
+    .env = envir
+  )
+  \() reads
+}
+
+# Save `dataSet` to `file` in the project's data folder and declare it as the
+# `pkml` source `id`.
+.addPkmlSource <- function(project, id, dataSet, file = paste0(id, ".pkml")) {
+  ospsuite::saveDataSetToPKML(
+    dataSet,
+    file.path(project$paths$dataFolder, file)
+  )
+  addObservedDataSource(project, list(type = "pkml", file = file), id = id)
+}
+
+# A DataSet named "Cohort B plasma", the data of a second study cohort.
+cohortBPlasmaDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = "Cohort B plasma")
+  ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
+  ds
 }

@@ -789,7 +789,7 @@ test_that(".validatePopulations flags an unrecognized type", {
 test_that("addPopulation stores an injected Population and writes a programmatic sentinel", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  expect_silent(addPopulation(project, "injected", pop))
 
   entry <- project$definitions$populations[["injected"]]
   expect_s3_class(entry, "PopulationSource")
@@ -838,7 +838,7 @@ test_that("addPopulation still requires numberOfIndividuals for a demographics s
 test_that("removePopulation drops the injected object from the runtime store", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   suppressWarnings(removePopulation(project, "injected"))
   expect_null(project$getProgrammaticPopulation("injected"))
   expect_false("injected" %in% names(project$definitions$populations))
@@ -868,7 +868,7 @@ test_that(".populationCsvFileName keeps the case of the file on disk", {
 test_that("saveProject freezes an injected Population to CSV and rewrites the entry", {
   project <- testProject()
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
+  addPopulation(project, "injected", pop)
   suppressMessages(saveProject(project))
 
   csvPath <- file.path(project$paths$populationsFolder, "injected.csv")
@@ -908,11 +908,8 @@ test_that("saveProject aborts freezing an injected Population without a populati
   project <- testProject()
   project$paths$populationsFolder <- NULL
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
-  expect_error(
-    saveProject(project),
-    regexp = "populationsFolder"
-  )
+  addPopulation(project, "injected", pop)
+  expect_snapshot(saveProject(project), error = TRUE)
 })
 
 test_that("saveProject aborts when a frozen population CSV would collide with an existing file", {
@@ -927,11 +924,8 @@ test_that("saveProject aborts when a frozen population CSV would collide with an
   .setSection(project, "populations", populations)
 
   pop <- .injectablePopulation()
-  suppressMessages(addPopulation(project, "injected", pop))
-  expect_error(
-    saveProject(project),
-    regexp = "would overwrite an existing population file"
-  )
+  addPopulation(project, "injected", pop)
+  expect_snapshot(saveProject(project), error = TRUE)
 })
 
 test_that("print.PopulationSource renders a csv and a programmatic source", {
@@ -994,4 +988,87 @@ test_that("a population's record and file use the addPopulation() argument names
     "adults.json"
   )
   expect_setequal(names(jsonlite::read_json(file)), c("id", fields))
+})
+
+# Seed ----
+
+test_that("addPopulation and setPopulation store a seed, and NULL removes it", {
+  project <- testProject()
+  addPopulation(
+    project,
+    "seeded_adults",
+    species = "Human",
+    population = "European_ICRP_2002",
+    numberOfIndividuals = 20,
+    seed = 2024
+  )
+  expect_identical(
+    project$definitions$populations[["seeded_adults"]]$seed,
+    2024
+  )
+
+  setPopulation(project, "seeded_adults", seed = 7)
+  expect_identical(project$definitions$populations[["seeded_adults"]]$seed, 7)
+
+  setPopulation(project, "seeded_adults", seed = NULL)
+  expect_false(
+    "seed" %in% names(project$definitions$populations[["seeded_adults"]])
+  )
+})
+
+test_that("addPopulation and setPopulation refuse a seed that is not a whole number", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(error = TRUE, {
+    addPopulation(
+      project,
+      "seeded_adults",
+      species = "Human",
+      numberOfIndividuals = 20,
+      seed = 1.5
+    )
+  })
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "testpopulation", seed = 1e10)
+  )
+  expect_null(project$definitions$populations[["seeded_adults"]])
+  expect_equal(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that(".validatePopulations flags a seed that is not a whole number", {
+  populations <- .parsePopulations(list(
+    list(id = "adults", species = "Human", numberOfIndividuals = 20, seed = 0.5)
+  ))
+  result <- .validatePopulations(populations)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in population 'adults' must be a whole number"
+  )
+})
+
+test_that("a population seed survives a save and reload", {
+  project <- testProject()
+  setPopulation(project, "testpopulation", seed = 2024)
+  reloaded <- .reloadThroughTree(project)
+  expect_identical(
+    reloaded$definitions$populations[["testpopulation"]]$seed,
+    2024
+  )
+})
+
+test_that(".validatePopulations flags a seed the file stores as text", {
+  populations <- suppressWarnings(.parsePopulations(list(
+    list(
+      id = "adults",
+      species = "Human",
+      numberOfIndividuals = 20,
+      seed = "2024a"
+    )
+  )))
+  result <- .validatePopulations(populations)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in population 'adults' must be a whole number"
+  )
 })

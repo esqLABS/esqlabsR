@@ -271,13 +271,29 @@ test_that("Excel round-trip preserves individuals, populations, and applications
   )
 })
 
+test_that("Excel round-trip keeps the seed of an individual and a population", {
+  project <- exampleProject()
+  individualId <- names(project$definitions$individuals)[[1]]
+  populationId <- names(project$definitions$populations)[[1]]
+  setIndividual(project, individualId, seed = 11)
+  setPopulation(project, populationId, seed = 7)
+
+  reimported <- excelRoundTrip(project)
+
+  expect_identical(
+    list(
+      individual = reimported$definitions$individuals[[individualId]]$seed,
+      population = reimported$definitions$populations[[populationId]]$seed
+    ),
+    list(individual = 11, population = 7)
+  )
+})
+
 test_that("Excel round-trip preserves a grid whose plot id had a comma canonicalized out", {
   project <- exampleProject()
 
-  # A comma is canonicalized to `_` in every id (#1158), so no plot id ever
-  # reaches the Excel boundary with a comma to be shredded. The grid membership
-  # still round-trips because the canonical `cmax__ss` survives the comma-
-  # escaping join/split the grid uses to store its members.
+  # A comma is canonicalized to `_` in every id (#1158), so the canonical
+  # `cmax__ss` is what the grid's `plots` cell holds and reads back.
   suppressWarnings(addPlot(
     project,
     id = "cmax, ss",
@@ -295,7 +311,36 @@ test_that("Excel round-trip preserves a grid whose plot id had a comma canonical
     "grid_comma"
   ]]
 
-  expect_identical(.splitPlotIDs(grid$plots), c("p1", "cmax__ss"))
+  expect_identical(grid$plots, c("p1", "cmax__ss"))
+})
+
+test_that("exportProjectToExcel writes a grid's plots as one cell that imports back unchanged", {
+  project <- exampleProject()
+  # Plot ids made by `addPlot()` never hold a comma, but a hand-edited grid
+  # file may name one. The cell escapes it so it is not read as two ids.
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$plots <- c("p1", "dose, 250 mg")
+  .setSection(project, "plotGrids", grids)
+  suppressMessages(saveProject(project))
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+
+  sheet <- readExcel(
+    file.path(project$info$projectDirPath, "Configurations", "Plots.xlsx"),
+    sheet = "plotGrids"
+  )
+  expect_identical(sheet$plots, "p1, dose\\, 250 mg")
+  status <- suppressWarnings(suppressMessages(
+    projectStatus(project, silent = TRUE)
+  ))
+  # The comparison ran, and plotGrids is in sync whether or not other sections
+  # differ (details are filled in only when something differs).
+  expect_false(is.na(status$excel_in_sync))
+  plotGridsStatus <- if (isTRUE(status$excel_in_sync)) {
+    "in-sync"
+  } else {
+    status$details$excel$file_status$plotGrids
+  }
+  expect_identical(plotGridsStatus, "in-sync")
 })
 
 test_that("exportProjectToExcel names the scenarios whose solverSettings it cannot carry", {
@@ -550,7 +595,7 @@ test_that("Excel round-trip preserves the filePaths/excel container split", {
   )
 
   # The live folders stay in filePaths, joined by the experimental-data workbook
-  # the export derives from the observed-data declaration; the Excel-bridge
+  # the export derives from the observed-data source; the Excel-bridge
   # sheet names re-split back into the excel block (not leaking into filePaths).
   expect_named(
     reimported$rawFilePaths(),
@@ -624,8 +669,8 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
     outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
-  expect_length(reimported$definitions$observedData, 1L)
-  # The declaration is back, so the PI task's output mappings resolve against a
+  expect_length(reimported$definitions$observedDataSources, 1L)
+  # The source is back, so the PI task's output mappings resolve against a
   # data set that exists instead of dangling.
   expect_identical(
     validateProject(reimported)$crossReferences$critical_errors,
@@ -633,15 +678,59 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
   )
 })
 
+# An Excel source that lists no sheets loads every sheet of its workbook. The
+# Property table has no column for sheets, and the import lists every sheet of
+# the data workbook, so the round trip writes them out without changing what
+# loads (#1371).
+test_that("an Excel source without sheets round-trips through Excel as every sheet of its workbook", {
+  project <- exampleProject()
+  projectDir <- project$info$projectDirPath
+  addObservedDataSource(
+    project,
+    list(
+      type = "excel",
+      file = "Aciclovir_TimeValuesData.xlsx",
+      importerConfiguration = "esqlabs_dataImporter_configuration.xml"
+    ),
+    overwrite = TRUE
+  )
+  loadedNames <- names(loadObservedData(project))
+
+  # Exported into the project's own folder, so the exported `dataFolder` still
+  # names the folder the data workbook actually sits in.
+  exportProjectToExcel(
+    project,
+    outputDir = projectDir,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+  reimported <- loadProject(importProjectFromExcel(
+    file.path(projectDir, "Project.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+
+  source <- .unwrapDefinitionList(reimported$definitions$observedDataSources)[[
+    1
+  ]]
+  expect_identical(
+    source$sheets,
+    as.list(readxl::excel_sheets(
+      file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+    ))
+  )
+  expect_identical(names(loadObservedData(reimported)), loadedNames)
+})
+
 # The Property table names one experimental-data workbook, so a project
 # declaring several observed-data sources cannot state them all. The first
 # `excel` source is written and the rest are named in a warning, rather than one
 # of several being picked silently.
-test_that("exporting several observed-data declarations writes one and names the rest", {
+test_that("exporting several observed-data sources writes one and names the rest", {
   project <- exampleProject()
-  addObservedData(
+  addObservedDataSource(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "laskin_group_b",
       file = "Laskin_GroupB_TimeValuesData.xlsx",
@@ -672,11 +761,11 @@ test_that("an Excel-imported project's own workbook names survive the export", {
     outputDir = withr::local_tempdir(),
     silent = TRUE
   )))
-  # A second declaration whose file differs from the one the container names:
+  # A second source whose file differs from the one the container names:
   # without the container-wins rule the export would write this one instead.
-  addObservedData(
+  addObservedDataSource(
     project,
-    list(
+    entry = list(
       type = "excel",
       id = "later_addition",
       file = "Later_TimeValuesData.xlsx",
@@ -1079,6 +1168,7 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
     work,
     recursive = TRUE
   )
+  .addTestModel(work)
   xlsx <- file.path(work, "ProjectConfiguration.xlsx")
   df <- as.data.frame(readxl::read_excel(xlsx))
   if (property %in% df$Property) {
@@ -1489,11 +1579,11 @@ test_that(".parseExcelObservedData keeps a subfolder path rather than truncating
     switch(name, dataFile = "Sub/Values.xlsx", dataFolder = "Data", NULL)
   }
   result <- .parseExcelObservedData(list(), prop, work)
-  entry <- result$observedData[[1]]
+  entry <- result$observedDataSources[[1]]
   expect_identical(entry$file, "Sub/Values.xlsx")
-  # The declaration states its own canonicalized id, so the section is keyed and
+  # The source states its own canonicalized id, so the section is keyed and
   # the definition file is `values.json` rather than `Values.xlsx.json`.
-  expect_identical(names(result$observedData), "values")
+  expect_identical(names(result$observedDataSources), "values")
   expect_identical(entry$id, "values")
 })
 
@@ -1510,8 +1600,8 @@ test_that("the Excel import reifies the configured data file as observed data", 
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_length(project$definitions$observedData, 1L)
-  entry <- .unwrapDefinitionList(project$definitions$observedData)[[1]]
+  expect_length(project$definitions$observedDataSources, 1L)
+  entry <- .unwrapDefinitionList(project$definitions$observedDataSources)[[1]]
   expect_identical(entry$type, "excel")
   expect_identical(entry$file, "TestProject_TimeValuesData.xlsx")
   expect_identical(
@@ -1536,7 +1626,7 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
     ),
     "was not found"
   )
-  expect_null(result$observedData)
+  expect_null(result$observedDataSources)
 })
 
 # The observed data a project reads stays inside the project folder, like every
@@ -1586,8 +1676,8 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
     )
   }
   expect_silent(result <- .parseExcelObservedData(list(), prop, work))
-  expect_named(result$observedData, "values")
-  expect_identical(result$observedData[[1]]$sheets, list("Sheet1"))
+  expect_named(result$observedDataSources, "values")
+  expect_identical(result$observedDataSources[[1]]$sheets, list("Sheet1"))
 })
 
 # A parameter workbook routinely carries a notes, organ-list, or fit-bounds
@@ -2504,7 +2594,7 @@ test_that("projectStatus() does not report false section drift after a dirty sav
   # emptied on-disk container no longer blinds the comparison into flagging
   # untouched sections.
   definitionSections <- c(
-    "observedData",
+    "observedDataSources",
     "outputPaths",
     "scenarios",
     "parameterSets",
@@ -2615,6 +2705,7 @@ test_that("projectStatus() does not abort on a side-car canonicalization collisi
     work,
     recursive = TRUE
   )
+  .addTestModel(work)
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
@@ -2973,7 +3064,7 @@ test_that(".parseExcelObservedData anchors a relative ${VAR} at the project file
   expect_silent(
     result <- .parseExcelObservedData(list(), prop, source, project)
   )
-  expect_named(result$observedData, "values")
+  expect_named(result$observedDataSources, "values")
 })
 
 # The reported case: a populations sheet whose real rows are followed by rows
@@ -3195,24 +3286,25 @@ test_that("a sheet whose every row is skipped becomes no parameter set", {
 # finding comes back rather than quietly keeping a green suite over a silent
 # data loss.
 
-# #1213 item 17: the imported observed-data declaration states its own `id`, the
-# canonicalized basename of the data file without its extension. Deriving one
-# instead named the definition file after the basename verbatim, so it came out
-# with a double extension and kept whatever spaces, commas and casing the data
-# file's name carried, and the declaration was addressable only by an id the
-# authoring API could not have produced.
-test_that("the imported observed-data declaration carries a canonicalized id", {
+# #1213 item 17: the imported observed-data source states its own `id`, the
+# canonicalized basename of the data file without its extension, the id the
+# authoring functions would give it. The definition file is named after that id.
+test_that("the imported observed-data source carries a canonicalized id", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
-  entry <- imported$project$definitions$observedData[[1]]
+  entry <- imported$project$definitions$observedDataSources[[1]]
 
   expect_identical(entry$id, "testproject_timevaluesdata")
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(
+      imported$outputDir,
+      "definitions",
+      "observed-data-sources"
+    )),
     "testproject_timevaluesdata.json"
   )
-  # And the id is the handle `removeObservedData()` matches on.
+  # And the section is keyed by that id.
   expect_identical(
-    .observedDataSectionIds(imported$project$definitions$observedData),
+    names(imported$project$definitions$observedDataSources),
     "testproject_timevaluesdata"
   )
 })
@@ -3234,17 +3326,21 @@ test_that("a data file whose name is not filename-safe still yields a canonical 
   imported <- importLegacyExcelProject(projectDir)
 
   expect_identical(
-    imported$project$definitions$observedData[[1]]$id,
+    imported$project$definitions$observedDataSources[[1]]$id,
     "my_data__v2"
   )
   expect_identical(
-    list.files(file.path(imported$outputDir, "definitions", "observed-data")),
+    list.files(file.path(
+      imported$outputDir,
+      "definitions",
+      "observed-data-sources"
+    )),
     "my_data__v2.json"
   )
   # The stored `file` is untouched: it is a path the loader resolves under the
   # data folder, not an id.
   expect_identical(
-    imported$project$definitions$observedData[[1]]$file,
+    imported$project$definitions$observedDataSources[[1]]$file,
     "My Data, v2.xlsx"
   )
 })

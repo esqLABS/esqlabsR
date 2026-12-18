@@ -693,19 +693,22 @@ print.PITask <- function(x, ...) {
     if (length(task$scenarios) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("scenarios", taskId)
+        messages$PIEmptyList("scenarios", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
     if (length(task$parameters) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("parameters", taskId)
+        messages$PIEmptyList("parameters", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
     if (length(task$outputMappings) == 0L) {
       result$addCriticalError(
         "Empty PI Task",
-        messages$PIEmptyList("outputMappings", taskId)
+        messages$PIEmptyList("outputMappings", taskId),
+        definitions = .definitionsOf("parameterIdentification", taskId)
       )
     }
 
@@ -713,14 +716,16 @@ print.PITask <- function(x, ...) {
     .checkNoDuplicates(
       paramIds,
       paste0("PIParameter id within task '", taskId, "'"),
-      result
+      result,
+      definitions = .definitionsOf("parameterIdentification", taskId)
     )
 
     mappingIds <- vapply(task$outputMappings, `[[`, character(1), "id")
     .checkNoDuplicates(
       mappingIds,
       paste0("PIOutputMapping id within task '", taskId, "'"),
-      result
+      result,
+      definitions = .definitionsOf("parameterIdentification", taskId)
     )
 
     for (p in task$parameters) {
@@ -744,7 +749,8 @@ print.PITask <- function(x, ...) {
             p$id,
             "' is missing required field: ",
             field
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       if (
@@ -758,7 +764,8 @@ print.PITask <- function(x, ...) {
             p$minValue,
             p$startValue,
             p$maxValue
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
       outsideTask <- setdiff(p$scenarios, task$scenarios)
@@ -772,7 +779,8 @@ print.PITask <- function(x, ...) {
             p$id,
             "' references scenarios not in the task's scenarios: ",
             paste(outsideTask, collapse = ", ")
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }
@@ -795,7 +803,8 @@ print.PITask <- function(x, ...) {
               m$id,
               "' does not define an ",
               field
-            )
+            ),
+            definitions = .definitionsOf("parameterIdentification", taskId)
           )
         }
       }
@@ -810,7 +819,8 @@ print.PITask <- function(x, ...) {
             m$id,
             "' references scenarios not in the task's scenarios: ",
             paste(outsideTask, collapse = ", ")
-          )
+          ),
+          definitions = .definitionsOf("parameterIdentification", taskId)
         )
       }
     }
@@ -827,6 +837,9 @@ print.PITask <- function(x, ...) {
 # Builds simulations via the same .prepareScenario primitive
 # .runScenariosFromProject uses, so PI runs against identical scenario
 # state.
+#
+# The error about a data set missing from `observedData` lists the names of
+# `observedData`, or `availableDataSets` when given.
 
 # @keywords internal
 # @noRd
@@ -834,7 +847,8 @@ print.PITask <- function(x, ...) {
   project,
   piTask,
   observedData,
-  stopIfParameterNotFound = TRUE
+  stopIfParameterNotFound = TRUE,
+  availableDataSets = NULL
 ) {
   # Build simulations for this task's scenarios via the modern primitive.
   cache <- new.env(parent = emptyenv())
@@ -968,7 +982,7 @@ print.PITask <- function(x, ...) {
       if (is.null(ds)) {
         cli::cli_abort(messages$PIDatasetNotFound(
           m$observedDataId,
-          names(observedData)
+          availableDataSets %||% names(observedData)
         ))
       }
       runtime$addObservedDataSets(ds)
@@ -982,12 +996,13 @@ print.PITask <- function(x, ...) {
         m$yFactor == 1
       ))
       if (hasNonDefaultTransform) {
+        # Each value is named by the data set it applies to.
+        named <- \(value) stats::setNames(value, m$observedDataId)
         runtime$setDataTransformations(
-          labels = m$observedDataId,
-          xOffsets = m$xOffset,
-          yOffsets = m$yOffset,
-          xFactors = m$xFactor,
-          yFactors = m$yFactor
+          xOffsets = named(m$xOffset),
+          yOffsets = named(m$yOffset),
+          xFactors = named(m$xFactor),
+          yFactors = named(m$yFactor)
         )
       }
       if (!is.null(m$weight)) {
@@ -1133,29 +1148,17 @@ print.PITask <- function(x, ...) {
 
 #' Run Parameter Identification tasks defined in a Project
 #'
-#' Builds and runs every requested PI task in the Project. Build errors
-#' (typos in parameter paths, unknown outputs, missing observed data, etc.)
-#' propagate as hard errors so users can fix them immediately. Only the
-#' optimisation step is wrapped in `tryCatch`: a numerical failure inside
-#' `task$run()` degrades to `result = NULL, error = <message>` so the loop
-#' continues with the remaining tasks.
-#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param tasks Optional character vector of task ids to run. When
-#'   `NULL` (default), every task on the Project is run. The ids are
-#'   canonicalized the same way `addPITask()` canonicalizes a task id, so a
-#'   name typed as it was first passed to `addPITask()` still resolves.
-#' @param observedData Optional named list of pre-loaded `DataSet`
-#'   objects that overrides automatic resolution from
-#'   `observedData` definitions.
+#'   `NULL` (default), every task on the Project is run.
+#' @param observedData Optional named list of `DataSet`
+#'   objects, named by the data-set names the output mappings use. When `NULL`
+#'   (default), the data sets the output mappings of the tasks use
+#'   are loaded from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
-#'   the model of a scenario does not have stops the task, with an error that
-#'   names every such path. This covers the paths of the scenario's parameter
-#'   sets and of its initial conditions. Set to `FALSE` to skip such paths and
-#'   apply the others. Each skipped path is reported in a printed line, not as
-#'   an R warning.
+#'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
-#'   `task` (the runtime `ParameterIdentification` object), `result`
+#'   `task` (the `ParameterIdentification` object), `result`
 #'   (the `PIResult` from `task$run()`, or `NULL` on optimisation
 #'   failure), and optional `error` (the optimiser's failure message,
 #'   absent on success).
@@ -1189,8 +1192,10 @@ runPI <- function(
     sections = c(
       "parameterIdentification",
       "scenarios",
+      "individuals",
+      "populations",
       "outputPaths",
-      "observedData",
+      "observedDataSources",
       "crossReferences"
     ),
     opName = "runPI"
@@ -1213,7 +1218,15 @@ runPI <- function(
     }
   }
 
-  observedData <- observedData %||% loadObservedData(project)
+  availableDataSets <- NULL
+  if (is.null(observedData)) {
+    observedData <- project$loadObservedDataSets(
+      .piObservedDataReferences(taskMap, tasks)
+    )
+    # Only the data sets the tasks use are loaded, so the hint of a data set
+    # not found lists every name known without reading another file.
+    availableDataSets <- project$knownObservedDataNames()
+  }
 
   # Build every runtime first so a configuration error (path typo, missing
   # dataset, etc.) fails fast and propagates before any optimisation runs.
@@ -1227,7 +1240,8 @@ runPI <- function(
       project = project,
       piTask = taskMap[[taskName]],
       observedData = observedData,
-      stopIfParameterNotFound = stopIfParameterNotFound
+      stopIfParameterNotFound = stopIfParameterNotFound,
+      availableDataSets = availableDataSets
     )
   }
 
@@ -1263,6 +1277,20 @@ runPI <- function(
     results[[taskName]] <- entry
   }
   results
+}
+
+# The data-set names the output mappings of the PI tasks `tasks` (ids of
+# `taskMap`) use.
+#
+# @keywords internal
+# @noRd
+.piObservedDataReferences <- function(taskMap, tasks) {
+  unlist(
+    lapply(tasks, function(taskName) {
+      lapply(taskMap[[taskName]]$outputMappings, \(m) m$observedDataId)
+    }),
+    use.names = FALSE
+  )
 }
 
 # Warn for each parameter of a completed PI run whose uncertainty could not be
@@ -1406,6 +1434,7 @@ addPITask <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   errors <- character()
   if (!.isNonEmptyString(id)) {
     errors <- c(errors, "id must be a non-empty string")
@@ -1821,6 +1850,7 @@ addPIParameter <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   task <- .requirePITask(self, task)
   scenarios <- .canonicalizeIdRef(scenarios)
   unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
@@ -1998,6 +2028,7 @@ addPIOutputMapping <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   task <- .requirePITask(self, task)
   # Accept either an output-path id or the literal model path of a defined
   # output path; store the resolved id.

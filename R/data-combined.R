@@ -1,95 +1,162 @@
 #' Generate DataCombined objects from a Project
 #'
 #' @description
-#' Builds [`ospsuite::DataCombined`] objects from a JSON-driven
-#' [Project][loadProject()]. The project's `dataCombined` section declares the
-#' simulated/observed entries; `loadObservedData(project)` resolves observed
-#' sources internally. Either `dataCombined` or `plotGrids` (or both)
-#' selects which DataCombined to build.
+#' Creates [`ospsuite::DataCombined`] defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.
 #'
-#' A simulated entry's `path` may be either a model quantity path or an
-#' output-path id (a key of the project's `outputPaths` definitions). An id is
-#' resolved to its model path before the entry is built, and is matched the way
-#' the project's other references are matched, so its spelling need not be the
-#' canonical one (`Aciclovir_PVB` finds `aciclovir_pvb`). Any value that names
-#' no output path is used as a model path.
-#'
-#' `label` is optional on a simulated entry: when it is left out, the curve is
-#' named by whatever is written in `path`, that is the output-path id in the
-#' spelling the definition uses, or the model path. `label` is still required on
-#' an observed entry. The labels of the curves in one DataCombined must be
-#' distinct, counting written and default labels, and simulated and observed
-#' curves together; a repeated label aborts.
+#' The observed data is loaded from the project.
 #'
 #' @param project A `Project` (see [loadProject()]).
-#' @param dataCombined Names of the DataCombined entries to build. If
-#'   any name is not declared in `dataCombined` definitions, an error is
-#'   thrown.
-#' @param plotGrids Names of plot grids whose DataCombined dependencies
-#'   should be built. Combined with `dataCombined` if both are given.
+#' @param dataCombined Character vector of DataCombined ids to build.
+#' @param plotGrids Character vector of plot grid ids whose DataCombined
+#'   dependencies should be built. Combined with `dataCombined` and `plots` if several are
+#'   given.
+#' @param plots Character vector of plot ids whose DataCombined dependencies
+#'   should be built. Combined with `dataCombined` and `plotGrids` if
+#'   several are given.
 #' @param scenarioResults A named list of Scenario Results (as
 #'   returned by [runScenarios()]). Not the OSPS `SimulationResults`.
-#' @param stopIfNotFound If `TRUE` (default), the function errors when a
-#'   referenced simulated path or observed dataSet cannot be resolved. If
-#'   `FALSE`, a warning is emitted and the entry is skipped.
-#' @param validate If `TRUE` (default), the `dataCombined` section is validated
-#'   before any DataCombined is built, so a definition missing a required field
-#'   aborts with a clear message instead of failing mid-build.
+#' @param stopIfNotFound If `TRUE` (default), the function stops when:
+#'   - an id requested in `dataCombined`, `plotGrids` or `plots` (or `DataCombined` used in these plots) is not defined in the project;
+#'   - a requested `DataCombined` has a critical error, for example a missing
+#'     required field or a scenario the project does not define;
+#'   - a simulated path or observed data set required in a DataCombined cannot
+#'     be found.
 #'
-#' @returns A named list of `DataCombined` objects, one per requested name.
-#'   Empty list when no names are requested.
+#'   If `FALSE`, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.
+#'
+#' @returns A named list of `DataCombined` objects, one per selected
+#'   DataCombined, named by its id. An empty list when none of `dataCombined`,
+#'   `plotGrids` and `plots` is given.
 #'
 #' @export
 createDataCombined <- function(
   project,
   dataCombined = NULL,
   plotGrids = NULL,
+  plots = NULL,
   scenarioResults = NULL,
-  stopIfNotFound = TRUE,
-  validate = TRUE
+  stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
   ospsuite.utils::validateIsString(dataCombined, nullAllowed = TRUE)
   ospsuite.utils::validateIsString(plotGrids, nullAllowed = TRUE)
+  ospsuite.utils::validateIsString(plots, nullAllowed = TRUE)
+  .createDataCombinedFromProject(
+    project,
+    dataCombined = dataCombined,
+    plotGrids = plotGrids,
+    plots = plots,
+    scenarioResults = scenarioResults,
+    stopIfNotFound = stopIfNotFound
+  )
+}
 
-  if (is.null(dataCombined) && is.null(plotGrids)) {
+# Body of `createDataCombined()`, shared with `createPlots()`. `checkProject =
+# FALSE` skips the check of the DataCombined definitions, for a caller that has
+# checked them already. Errors are attributed to `call`.
+# @keywords internal
+# @noRd
+.createDataCombinedFromProject <- function(
+  project,
+  dataCombined = NULL,
+  plotGrids = NULL,
+  plots = NULL,
+  scenarioResults = NULL,
+  stopIfNotFound = TRUE,
+  checkProject = TRUE,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
+  if (is.null(dataCombined) && is.null(plotGrids) && is.null(plots)) {
     return(list())
   }
 
-  # Pre-flight the dataCombined shape so a hand-edited definition file with a
-  # missing required field (`label` / `scenario` / `path` / `dataSet`) aborts
-  # with a clean message here, rather than crashing mid-build on a NULL field.
-  if (isTRUE(validate)) {
-    project$ensureValid(
-      sections = "dataCombined",
-      opName = "createDataCombined"
-    )
-  }
-
-  observedData <- loadObservedData(project)
-
-  if (!is.null(plotGrids)) {
-    allGridIds <- names(
-      .unwrapDefinitionList(project$definitions$plotGrids) %||% list()
-    )
-    missingGrids <- setdiff(plotGrids[!is.na(plotGrids)], allGridIds)
+  # The requested ids are checked before any file is read, so a mistyped id
+  # stops at once, or is skipped with one warning under
+  # `stopIfNotFound = FALSE`. Plot grids and plots resolve to plot ids, and
+  # each plot adds the DataCombined it draws from.
+  allGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||% list()
+  allPlots <- .unwrapDefinitionList(project$definitions$plots) %||% list()
+  allPlotIds <- names(allPlots)
+  allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
+    list()
+  missingGrids <- setdiff(plotGrids[!is.na(plotGrids)], names(allGrids))
+  missingPlots <- setdiff(plots[!is.na(plots)], allPlotIds)
+  missingNames <- setdiff(dataCombined[!is.na(dataCombined)], names(allSpecs))
+  if (isTRUE(stopIfNotFound)) {
     if (length(missingGrids) > 0) {
       cli::cli_abort(messages$plotGridNamesNotFound(missingGrids))
     }
-    dataCombined <- union(
-      dataCombined,
-      .extractDataCombinedNamesForPlotsFromProject(project, plotGrids)
-    )
+    if (length(missingPlots) > 0) {
+      cli::cli_abort(messages$plotIdsNotFound(missingPlots))
+    }
+    if (length(missingNames) > 0) {
+      cli::cli_abort(messages$dataCombinedNamesNotFound(missingNames))
+    }
+  } else if (
+    length(missingGrids) + length(missingPlots) + length(missingNames) > 0
+  ) {
+    cli::cli_warn(messages$requestedIdsSkipped(
+      gridIds = missingGrids,
+      plotIds = missingPlots,
+      dataCombinedIds = missingNames
+    ))
   }
 
-  allSpecs <- .unwrapDefinitionList(project$definitions$dataCombined) %||%
-    list()
-  missingNames <- setdiff(
-    dataCombined[!is.na(dataCombined)],
+  # Each requested grid and plot leads to the DataCombined its plots draw
+  # from; a grid that names no plots leads to none.
+  selectedGrids <- allGrids[intersect(names(allGrids), plotGrids)]
+  plotIds <- intersect(union(.plotIdsOfGrids(selectedGrids), plots), allPlotIds)
+  .checkPlotReferences(
+    selectedGrids,
+    allPlots,
+    plotIds,
+    names(allSpecs),
+    stopIfNotFound
+  )
+  plotDataCombined <- unlist(
+    lapply(allPlots[plotIds], function(plot) plot$dataCombined),
+    use.names = FALSE
+  )
+  dataCombined <- intersect(
+    union(dataCombined, plotDataCombined),
     names(allSpecs)
   )
-  if (length(missingNames) > 0) {
-    cli::cli_abort(messages$dataCombinedNamesNotFound(missingNames))
+
+  # Check the DataCombined to build before any is built, so a hand-edited
+  # definition file with a missing required field (`label` / `scenario` /
+  # `path` / `dataSet`) stops with a clear message instead of failing
+  # mid-build. Under `stopIfNotFound = FALSE` a broken one is left out whole:
+  # building only its valid curves would show a figure that does not match
+  # its definition.
+  if (checkProject) {
+    uses <- lapply(dataCombined, function(id) {
+      .dataCombinedUses(project, id)
+    })
+    names(uses) <- dataCombined
+    problems <- project$ensureValid(
+      sections = c(
+        "dataCombined",
+        "observedDataSources",
+        "outputPaths",
+        "crossReferences"
+      ),
+      opName = "createDataCombined",
+      used = .mergeDefinitions(uses),
+      stopOnError = stopIfNotFound
+    )
+    if (!is.null(problems)) {
+      dropped <- .idsUsingBroken(uses, problems$broken)
+      .warnDroppedDefinitions(
+        opName = "createDataCombined",
+        argName = "stopIfNotFound",
+        lines = problems$lines,
+        droppedKind = "DataCombined definition",
+        dropped = dropped,
+        otherCount = problems$otherCount
+      )
+      dataCombined <- setdiff(dataCombined, dropped)
+    }
   }
 
   # An output-path id used in a simulated entry's `path` resolves to its literal
@@ -98,10 +165,13 @@ createDataCombined <- function(
     list()
 
   selectedSpecs <- allSpecs[intersect(names(allSpecs), dataCombined)]
+  observedData <- project$loadObservedDataSets(
+    unname(.dataSetReferences(selectedSpecs, "observed", "dataSet"))
+  )
 
   # Capture this frame before the loop so a build-time abort attributes to
-  # `createDataCombined()`, not the anonymous `lapply()` closure.
-  call <- rlang::current_env()
+  # the calling entry point, not the anonymous `lapply()` closure.
+  buildCall <- rlang::current_env()
   dataCombinedList <- lapply(names(selectedSpecs), function(name) {
     .buildDataCombined(
       name = name,
@@ -110,36 +180,47 @@ createDataCombined <- function(
       scenarioResults = scenarioResults,
       observedData = observedData,
       stopIfNotFound = stopIfNotFound,
-      call = call
+      call = buildCall
     )
   })
   names(dataCombinedList) <- names(selectedSpecs)
   dataCombinedList
 }
 
-# Find DataCombined names referenced by the requested plot grids.
+# Stop when a grid in `plotGrids` names a plot `plotConfig` does not define, or
+# when a plot in `plotIds` draws from a DataCombined not in `dataCombinedIds`,
+# naming every such link; under `stopIfNotFound = FALSE`, warn once instead,
+# and the caller skips only what cannot be found. Only these links are
+# checked, not the grids and plots themselves: `createDataCombined()` builds
+# DataCombined. `createPlots()` checks its grids and plots before it builds
+# their DataCombined, so it never gets here with a broken link.
 #
 # @keywords internal
 # @noRd
-.extractDataCombinedNamesForPlotsFromProject <- function(
-  project,
-  plotGrids
+.checkPlotReferences <- function(
+  plotGrids,
+  plotConfig,
+  plotIds,
+  dataCombinedIds,
+  stopIfNotFound,
+  call = rlang::caller_env()
 ) {
-  grids <- .unwrapDefinitionList(project$definitions$plotGrids) %||% list()
-  selectedGrids <- grids[intersect(names(grids), plotGrids)]
-  if (length(selectedGrids) == 0) {
-    return(character(0))
+  links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedIds, plotIds)
+  if (length(links$gridPlots) + length(links$plotDataCombined) == 0) {
+    return(invisible(NULL))
   }
-  ids <- unique(unlist(lapply(
-    selectedGrids,
-    function(g) .splitPlotIDs(g$plots)
-  )))
-  plotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
-  referenced <- plotConfig[intersect(names(plotConfig), ids)]
-  if (length(referenced) == 0) {
-    return(character(0))
+  if (isTRUE(stopIfNotFound)) {
+    cli::cli_abort(
+      messages$plotReferencesNotFound(links$gridPlots, links$plotDataCombined),
+      call = call
+    )
   }
-  unique(unlist(lapply(referenced, function(p) p$dataCombined)))
+  cli::cli_warn(messages$plotReferencesNotFound(
+    links$gridPlots,
+    links$plotDataCombined,
+    skipped = TRUE
+  ))
+  invisible(NULL)
 }
 
 # Build a single DataCombined from one JSON spec (its nested `simulated` /
@@ -178,17 +259,6 @@ createDataCombined <- function(
     }
   )
   observedEntriesRaw <- spec$observed %||% list()
-
-  duplicated <- .duplicateDataCombinedLabels(
-    simulatedEntries,
-    observedEntriesRaw
-  )
-  if (length(duplicated) > 0L) {
-    cli::cli_abort(
-      messages$duplicateDataCombinedLabels(name, duplicated),
-      call = call
-    )
-  }
 
   for (entry in simulatedEntries) {
     scenarioName <- entry$scenario
@@ -434,8 +504,9 @@ createDataCombined <- function(
 #' `label` and `dataSet`; and the curve labels within one DataCombined must be
 #' distinct. An empty section is valid. Cross-section
 #' reference resolution (a simulated entry's `scenario` against defined
-#' scenarios) is handled by the `crossReferences` phase, not here; runtime
-#' resolution against scenario results and observed data happens in
+#' scenarios, an observed entry's `dataSet` against the project's observed data
+#' set names) is handled by the `crossReferences` phase, not here; runtime
+#' resolution against scenario results and the loaded observed data happens in
 #' [createDataCombined()].
 #'
 #' @param dataCombined Named list of DataCombined specs (from `dataCombined`
@@ -451,7 +522,12 @@ createDataCombined <- function(
     return(result)
   }
 
-  result <- .checkNoDuplicates(names(dataCombined), "id", result)
+  result <- .checkNoDuplicates(
+    names(dataCombined),
+    "id",
+    result,
+    section = "dataCombined"
+  )
 
   for (id in names(dataCombined)) {
     dc <- dataCombined[[id]]
@@ -470,7 +546,8 @@ createDataCombined <- function(
           id,
           "' has several curves with the same label: ",
           paste(duplicated, collapse = ", ")
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", id)
       )
     }
   }
@@ -497,7 +574,8 @@ createDataCombined <- function(
           dataType,
           " entry missing required field: ",
           field
-        )
+        ),
+        definitions = .definitionsOf("dataCombined", id)
       )
     }
   }
