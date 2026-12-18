@@ -104,6 +104,16 @@ compareWithNA <- function(v1, v2) {
   return(same)
 }
 
+# `NULL` stays `NULL`; any other value becomes an integer. For an optional
+# whole-number field (a seed) that a .NET call needs as an integer and leaves
+# unset when it is `NULL`.
+#
+# @keywords internal
+# @noRd
+.nullOrInteger <- function(value) {
+  if (is.null(value)) NULL else as.integer(value)
+}
+
 # Is a value a single non-empty string? This is what almost every authoring
 # argument and required definition field has to be: one character element, not
 # `NA`, not `""`. The `NA` test comes before the width test because

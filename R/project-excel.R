@@ -298,7 +298,7 @@
 #' without `defaultSolverSettings`.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
-#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects ccreated with v5 esqlabsR). Defaults to `"Project.xlsx"`.
+#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
 #'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
@@ -736,9 +736,9 @@ importProjectFromExcel <- function(
   # Observed data. The project records a single `dataFile` (an experimental-data
   # workbook) and a `dataImporterConfigurationFile` under `dataFolder`, not a
   # per-section workbook, so it is parsed outside the `sections` loop. The
-  # importer reifies it as one `excel` observed-data definition keyed by the
-  # data-file basename, listing the workbook's sheets; the loader resolves the
-  # `file` / `importerConfiguration` basenames against `dataFolder`.
+  # importer reifies it as one `excel` observed-data definition keyed by the id
+  # taken from the data file name, listing the workbook's sheets; the loader
+  # resolves the `file` / `importerConfiguration` paths against `dataFolder`.
   jsonData <- .parseExcelObservedData(jsonData, prop, pcDir, projectDir)
 
   # A 5.x `PIOutputMappings` sheet names the sheet of the data workbook each
@@ -749,7 +749,7 @@ importProjectFromExcel <- function(
   # then the mapping's data set is not in the project at all.
   .warnUnimportedPIObservedDataSheets(
     importState$declaredObservedSheets,
-    jsonData$observedData
+    jsonData$observedDataSources
   )
 
   # Canonicalize every id (and every reference to one) so the imported project
@@ -1028,6 +1028,15 @@ exportProjectToExcel <- function(
     if (!is.null(pcSheet)) {
       plotSheets[["plotConfiguration"]] <- pcSheet
     }
+    # A grid's plot ids share one comma-separated cell. Join them with the
+    # escapes the import reads back, so a comma inside an id does not split it.
+    # A grid that names no plots keeps an empty cell.
+    for (gridId in names(plotGrids)) {
+      gridPlots <- plotGrids[[gridId]]$plots
+      if (length(gridPlots) > 0L) {
+        plotGrids[[gridId]]$plots <- .formatArrayToCommaList(gridPlots)
+      }
+    }
     pgSheet <- .plotEntriesToExcelDf(plotGrids, "plotGridId")
     if (!is.null(pgSheet)) {
       plotSheets[["plotGrids"]] <- pgSheet
@@ -1103,7 +1112,9 @@ exportProjectToExcel <- function(
   )
   blank <- function(name) .isBlankCell(pathProps[[name]]$value)
 
-  observed <- .unwrapDefinitionList(project$definitions$observedData) %||%
+  observed <- .unwrapDefinitionList(
+    project$definitions$observedDataSources
+  ) %||%
     list()
   excelSources <- Filter(
     function(entry) identical(entry$type, "excel") && !.isBlankCell(entry$file),
@@ -1124,7 +1135,7 @@ exportProjectToExcel <- function(
   }
 
   # Every declaration the single `dataFile` row cannot carry: the remaining
-  # `excel` sources, and every `pkml` / `programmatic` one.
+  # `excel` sources, and every `pkml` one.
   declaredFile <- pathProps$dataFile$value
   unrepresented <- if (.isBlankCell(declaredFile)) {
     observed
@@ -1139,7 +1150,12 @@ exportProjectToExcel <- function(
   if (length(unrepresented) > 0L) {
     .warnFormatted(
       messages$exportUndeclaredObservedData(
-        vapply(unrepresented, .observedDataEntryIdOrNA, character(1L))
+        vapply(
+          unrepresented,
+          \(e) e$id,
+          character(1L),
+          USE.NAMES = FALSE
+        )
       ),
       "esqlabsR_exportUndeclaredObservedData"
     )
@@ -1238,7 +1254,7 @@ exportProjectToExcel <- function(
   currentJsonObj <- .sortJsonKeys(currentJsonObj)
 
   # And in the same spirit for the sections held as arrays (`scenarios`,
-  # `individuals`, `populations`, `observedData`): which definition comes first
+  # `individuals`, `populations`, `observedDataSources`): which definition comes first
   # carries no meaning either. A tree project holds one file per definition, so
   # its order is the order the filesystem lists them in, while a workbook's is
   # the order its rows were typed. Only these top-level sections are reordered;
@@ -1469,15 +1485,15 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' Reports both sync axes of an explicit-save project:
 #'   - memory vs. tree: whether there are unsaved in-memory edits, driven by
-#'     the project's internal dirty bit (`NA` for an unbound in-memory project);
+#'     the project's internal dirty bit;
 #'   - memory vs. Excel: whether a configured `Project.xlsx` side-car is a stale
 #'     export of the current project, reusing the `.compareJsonToExcel()`
 #'     comparison (`NA` when there is no side-car or it cannot be read).
 #'
 #' @param project A `Project` object.
 #' @param silent Logical. If `TRUE`, suppresses the printed report.
-#' @returns Invisibly a named list with `tree_in_sync` (logical, or `NA` for an
-#'   unbound in-memory project), `excel_in_sync` (logical, or `NA` when there
+#' @returns Invisibly a named list with `tree_in_sync` (logical),
+#'   `excel_in_sync` (logical, or `NA` when there
 #'   is no Excel side-car to compare against, or when it cannot be
 #'   read/compared) and `details` (per-axis differences, empty when both axes
 #'   are in sync). When not `silent`, both axes are reported and a comparison
@@ -1487,22 +1503,15 @@ projectStatus <- function(project, silent = FALSE) {
 .projectSyncStatus <- function(project, silent = FALSE) {
   result <- list(tree_in_sync = NA, excel_in_sync = NA, details = list())
 
-  # Axis 1: memory vs. tree. The dirty bit is the divergence signal; an unbound
-  # in-memory project has no tree, reported as `NA`.
+  # Axis 1: memory vs. tree. The dirty bit is the divergence signal.
   jsonPath <- project$info$projectFilePath
-  if (is.null(jsonPath)) {
-    result$tree_in_sync <- NA
-  } else {
-    result$tree_in_sync <- !project$isModified()
-    if (!result$tree_in_sync) {
-      result$details$tree <- "unsaved in-memory edits"
-    }
+  result$tree_in_sync <- !project$isModified()
+  if (!result$tree_in_sync) {
+    result$details$tree <- "unsaved in-memory edits"
   }
 
   if (!silent) {
-    if (is.na(result$tree_in_sync)) {
-      cli::cli_alert_info(messages$syncNoTree())
-    } else if (isTRUE(result$tree_in_sync)) {
+    if (result$tree_in_sync) {
       cli::cli_alert_success(messages$syncTreeClean())
     } else {
       cli::cli_alert_warning(messages$syncTreeDirty())
@@ -1510,7 +1519,7 @@ projectStatus <- function(project, silent = FALSE) {
   }
 
   # Axis 2: memory vs. Excel side-car.
-  if (is.null(jsonPath) || !file.exists(jsonPath)) {
+  if (!file.exists(jsonPath)) {
     if (!silent) {
       cli::cli_alert_info(messages$syncNoExcel())
     }
@@ -1734,9 +1743,9 @@ projectStatus <- function(project, silent = FALSE) {
   # same deterministic helper, so the migrated tree's inner cross-references
   # still resolve. A plot's `dataCombined` rows also reference a scenario by id;
   # canonicalize that so it resolves against the (canonicalized) scenario
-  # definitions. The `dataSet` / `observedData` references point at observed
-  # data, whose ids are file basenames / DataSet names matched verbatim and
-  # never canonicalized, so they are deliberately left untouched.
+  # definitions. The `dataSet` / `observedData` references name data sets inside
+  # the observed-data sources, not source ids; a data-set name is matched
+  # verbatim and never canonicalized, so they are deliberately left untouched.
   if (!is.null(jsonData$dataCombined)) {
     checkRecordIds(jsonData$dataCombined, "id")
     canonEntryScenario <- function(entry) {
@@ -1779,21 +1788,7 @@ projectStatus <- function(project, silent = FALSE) {
       jsonData$plotGrids,
       function(grid) {
         grid$id <- canonScalar(grid$id)
-        # `plots` is the grid's plot-id set stored as one comma-separated
-        # string. A plot id may legally contain a comma, so decode and re-encode
-        # with the escape-aware pair (`.splitPlotIDs()` / `.joinPlotIDs()`) that
-        # every other reader/writer of this string uses; a plain
-        # `strsplit(",")` / `paste(collapse = ", ")` here shreds a comma-bearing
-        # id into several. Canonicalize each id in between.
-        if (!is.null(grid$plots)) {
-          ids <- .splitPlotIDs(as.character(grid$plots))
-          ids <- vapply(
-            ids,
-            \(id) .canonicalizeOneId(.stripWrappingQuotes(id)),
-            character(1)
-          )
-          grid$plots <- .joinPlotIDs(ids)
-        }
+        grid$plots <- canonVec(grid$plots)
         grid
       }
     )
@@ -2909,8 +2904,8 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' The project configuration records a single `dataFile` under `dataFolder`
 #' (optionally with a `dataImporterConfigurationFile`). This builds one `excel`
-#' observed-data entry from it, keyed by the data-file basename and listing the
-#' workbook's sheets, so a plot or PI mapping that references observed data has
+#' observed-data source from it, keyed by the id taken from the data file name
+#' and listing the workbook's sheets, so a plot or PI mapping that references observed data has
 #' something to resolve against. `file` and `importerConfiguration` are stored as
 #' basenames; the loader resolves them under `dataFolder`. A no-op when no
 #' `dataFile` is configured, or its workbook is absent, or `dataFolder` /
@@ -2927,7 +2922,7 @@ projectStatus <- function(project, silent = FALSE) {
 #'   expands to one is anchored here rather than at the Excel source, matching
 #'   how the loader (`Project$.resolveWorkingFolder()`) will resolve the very
 #'   same stored value.
-#' @returns `jsonData` with an `observedData` section added when applicable.
+#' @returns `jsonData` with an `observedDataSources` section added when applicable.
 #' @keywords internal
 #' @noRd
 .parseExcelObservedData <- function(jsonData, prop, pcDir, projectDir = pcDir) {
@@ -2978,20 +2973,13 @@ projectStatus <- function(project, silent = FALSE) {
   }
 
   importerConfig <- prop("dataImporterConfigurationFile")
-  # The declaration states its own `id`, the canonicalized basename of the data
-  # file with its extension dropped, rather than leaving one to be derived: a
-  # derived id is the basename verbatim, which makes the definition file
-  # `<name>.xlsx.json` and keeps whatever spaces, commas and casing the data
-  # file's name carried, so the declaration is not addressable by a
-  # `removeObservedData()` id the authoring API could ever produce.
+  # The id is taken from the data file the way `addObservedDataSource()` takes it.
   #
   # `file` / `importerConfiguration` are stored as given (relative to
   # `dataFolder`), not truncated to a basename: the loader resolves them under
   # `dataFolder` (`.resolveDataPath()`), so a file in a subfolder would be lost
   # if only its basename were kept.
-  id <- .canonicalizeOneId(
-    tools::file_path_sans_ext(basename(dataFile))
-  )
+  id <- .observedDataIdFromFile(dataFile)
   entry <- list(
     id = id,
     type = "excel",
@@ -3003,7 +2991,7 @@ projectStatus <- function(project, silent = FALSE) {
   ) {
     entry$importerConfiguration <- importerConfig
   }
-  jsonData$observedData <- stats::setNames(list(entry), id)
+  jsonData$observedDataSources <- stats::setNames(list(entry), id)
   jsonData
 }
 
@@ -3068,6 +3056,7 @@ projectStatus <- function(project, silent = FALSE) {
       weight = .naToNull(as.numeric(row[["Weight [kg]"]])),
       height = .naToNull(as.numeric(row[["Height [cm]"]])),
       age = .naToNull(as.numeric(row[["Age [year(s)]"]])),
+      seed = .naToNull(as.numeric(row[["Seed"]])),
       proteinOntogenies = .excelProteinOntogenies(
         row,
         "individual",
@@ -3121,6 +3110,7 @@ projectStatus <- function(project, silent = FALSE) {
       BMIMin = .naToNull(as.numeric(row[["BMIMin"]])),
       BMIMax = .naToNull(as.numeric(row[["BMIMax"]])),
       BMIUnit = .naToNull(as.character(row[["BMIUnit"]])),
+      seed = .naToNull(as.numeric(row[["seed"]])),
       proteinOntogenies = .excelProteinOntogenies(
         row,
         "population",
@@ -3474,12 +3464,12 @@ projectStatus <- function(project, silent = FALSE) {
     }
     # A grid's membership is a multi-value cell, so decode it with the Excel
     # comma-list convention (`"A", "B, with comma"` as well as the backslash
-    # escaping this package writes) and re-encode it into the single escaped
-    # string the `plots` JSON key holds. Reading it with `.splitPlotIDs()`
-    # instead would keep a quoted cell's `"` characters, which canonicalization
-    # then turns into `_`, so every member of a quoted grid dangles.
+    # escaping this package writes) into the list of plot ids the `plots` JSON
+    # key holds. Splitting on the commas alone would keep a quoted cell's `"`
+    # characters, which canonicalization then turns into `_`, so every member
+    # of a quoted grid dangles.
     if (!is.null(fields$plots)) {
-      fields$plots <- .joinPlotIDs(
+      fields$plots <- as.list(
         .parseCommaListToArray(as.character(fields$plots))
       )
     }
@@ -3742,7 +3732,7 @@ projectStatus <- function(project, silent = FALSE) {
 # nothing new.
 #
 # @param declared The sheets the `ObservedDataSheet` column names.
-# @param observedData The imported `observedData` section.
+# @param observedData The imported `observedDataSources` section.
 # @returns Nothing, called for its warning.
 # @keywords internal
 # @noRd
@@ -4507,6 +4497,7 @@ projectStatus <- function(project, silent = FALSE) {
       `Weight [kg]` = as.double(ic$weight %||% NA),
       `Height [cm]` = as.double(ic$height %||% NA),
       `Age [year(s)]` = as.double(ic$age %||% NA),
+      Seed = as.double(ic$seed %||% NA),
       `Protein Ontogenies` = ontoStr,
       ParameterSets = pSetsStr,
       check.names = FALSE,
@@ -4564,6 +4555,7 @@ projectStatus <- function(project, silent = FALSE) {
       BMIMin = as.double(popData$BMIMin %||% NA),
       BMIMax = as.double(popData$BMIMax %||% NA),
       BMIUnit = as.character(popData$BMIUnit %||% NA),
+      seed = as.double(popData$seed %||% NA),
       `Protein Ontogenies` = ontoStr,
       check.names = FALSE,
       stringsAsFactors = FALSE

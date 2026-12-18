@@ -1,0 +1,19 @@
+# Mark generated files so GitHub collapses their diffs in pull requests.
+# A reviewer can still expand them with "Load diff".
+
+# roxygen2 output
+/NAMESPACE linguist-generated
+/man/*.Rd linguist-generated
+
+# Rendered from README.Rmd
+/README.md linguist-generated
+
+# Rendered from vignettes/presentations/_introduction-to-esqlabsR.qmd
+vignettes/presentations/*.html linguist-generated
+
+# Third-party Quarto extension
+vignettes/presentations/_extensions/** linguist-vendored
+
+# Every PR appends to this log. Keep the lines from both sides in local merges
+# and rebases. GitHub does not use merge drivers.
+REFACTORING-LOG.md merge=union
