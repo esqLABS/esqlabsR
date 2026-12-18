@@ -489,11 +489,12 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #' @description Adds one population to the project's `populations`
 #' definitions. A scenario uses it through its `population` field. Each call
 #' adds one population; to add several, call `addPopulation()` once for each.
-#' Several ids stop with an error. Two forms:
+#' Several ids stop with an error. It accepts two forms:
 #'
 #' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
 #'   optional `...` fields). PK-Sim draws the individuals from these
-#'   demographics when the scenario runs.
+#'   demographics when the scenario runs (unless the scenario reads the
+#'   population from a CSV file).
 #' - An **injected object**: pass an [ospsuite::Population] object in the
 #'   `species` position. The object is stored in the R session and the
 #'   scenario runs against it directly (a changed or programmatically built
@@ -601,7 +602,9 @@ addPopulation <- function(
   )
   # `proteinOntogenies` holds several values; every other known field holds
   # one. An unknown field is left to the unknown-field error in
-  # `.buildPopulationEntry()`, which lists the allowed fields.
+  # `.buildPopulationEntry()`, which lists the allowed fields, and an object
+  # in the `species` position (a Simulation, a data frame) to its
+  # "non-empty string" error, which names the actual problem.
   known <- c(
     "species",
     "numberOfIndividuals",
@@ -610,13 +613,15 @@ addPopulation <- function(
   )
   .assertSingleValueFields(
     fields,
-    except = c("proteinOntogenies", setdiff(names(fields), known))
+    except = c(
+      "proteinOntogenies",
+      setdiff(names(fields), known),
+      if (is.object(species)) "species"
+    )
   )
   # A definition file stores no names, so a named value such as
   # `species = c(sp = "Human")` is stored without its name and reloads equal.
-  fields <- lapply(fields, function(value) {
-    if (is.atomic(value)) unname(value) else value
-  })
+  fields[] <- lapply(fields, unname)
 
   .assertNoOverwriteClash(
     id,

@@ -513,6 +513,15 @@
       ! `id` must be a single id, but 2 were given.
       i `addPopulation()` adds one population per call. Call it once for each population.
 
+# addPopulation does not treat a non-Population .NET object as an injection
+
+    Code
+      addPopulation(project, "wrong", sim, numberOfIndividuals = 5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "wrong":
+      x species must be a non-empty string
+
 # saveProject aborts freezing an injected Population without a populations folder
 
     Code
