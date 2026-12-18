@@ -196,10 +196,11 @@ setApplicationParameterSets <- function(
 # Internal helpers ----
 
 # Validate and canonicalize a `parameterSets` reference vector for an
-# application, checking it is a character vector of ids that resolve against
-# `parameterSets` definitions, and returning the canonicalized ids (`NULL` when
-# there are none). The single source of truth for this check, shared by
-# `.buildApplicationEntry()` (the add path) and `setApplicationParameterSets()`
+# application or an individual, checking it is a character vector of ids that
+# resolve against `parameterSets` definitions, and returning the canonicalized
+# ids (`NULL` when there are none). The single source of truth for this check,
+# shared by `.buildApplicationEntry()` and `.buildIndividualEntry()` (the add
+# paths) and `setApplicationParameterSets()`
 # (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
 # inside `.canonicalizeVectorIdRef()`, so the caller's
 # `.collectCanonicalizedRefs()` still surfaces any canonicalization warning.
@@ -214,8 +215,8 @@ setApplicationParameterSets <- function(
   # `.canonicalizeVectorIdRef()` is the shared reference-list normalizer: it
   # flattens the list a JSON reader yields for an id array and reads a
   # zero-length value as "there are none" (returning `NULL`), so an
-  # application's own written `parameterSets` field goes straight back in,
-  # whether the project has one set, several, or none.
+  # application's or individual's own written `parameterSets` field goes
+  # straight back in, whether the project has one set, several, or none.
   sets <- .canonicalizeVectorIdRef(sets)
   if (is.null(sets)) {
     return(NULL)
