@@ -978,7 +978,8 @@ buildSimulations <- function(
 #' add several, call `addScenario()` once for each. Several ids stop with an
 #' error. Every field takes a single value, except the reference lists
 #' `parameterSets`, `initialConditions` and `outputPaths`, which take the ids of
-#' this scenario, and `solverSettings`, which takes this scenario's settings.
+#' this scenario, `simulationTime`, which takes the forms listed below, and
+#' `solverSettings`, which takes this scenario's settings.
 #'
 #' @section Passing a scenario back:
 #'   `id` also takes a `Scenario` record read out of a project
@@ -998,29 +999,39 @@ buildSimulations <- function(
 #'   empty reference vector) is empty in the scenario too, so
 #'   `sc$individual <- NULL; setScenario(project, sc)` removes the individual. A
 #'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
-#'   is left to this function's default.
+#'   is left to `addScenario()`'s default.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, the id of the new scenario. It is converted to
 #'   a safe, lowercase id; a warning names the result if it changed. A
 #'   `Scenario` record is also accepted; see the section below.
-#' @param modelFile Character. Name of the `.pkml` model file (relative
-#'   to model folder).
-#' @param individual Character or `NULL`. Id referencing
-#'   `individuals` definitions.
-#' @param population Character or `NULL`. Id referencing
-#'   `populations` definitions.
-#' @param application Character or `NULL`. Id of the application protocol
-#'   referencing `applications` definitions.
+#' @param modelFile Character scalar. Name of the `.pkml` model file
+#'   (relative to model folder).
+#' @param individual Character scalar or `NULL`. Id of an individual from the
+#'   project's `individuals` definitions. It is converted the same way `id` is
+#'   and must already exist in the project; an unknown id stops with an error.
+#' @param population Character scalar or `NULL`. Id of a population from the
+#'   project's `populations` definitions. It is converted the same way `id` is
+#'   and must already exist in the project; an unknown id stops with an error.
+#' @param application Character scalar or `NULL`. Id of an application
+#'   protocol from the project's `applications` definitions. It is converted
+#'   the same way `id` is and must already exist in the project; an unknown id
+#'   stops with an error.
 #' @param parameterSets The ids of the scenario's parameter sets, from the
 #'   project's `parameterSets` definitions, as a character vector or a list of
-#'   ids (the form a definition file's list of ids is read as). `NULL`
-#'   (default), `character(0)` and an empty list all mean none.
+#'   ids (the form a definition file's list of ids is read as). Each id is
+#'   converted the same way `id` is and must already be a parameter set of the
+#'   project; an unknown id stops with an error. `NULL` (default),
+#'   `character(0)` and an empty list all mean none.
 #' @param initialConditions The ids of the scenario's initial-condition sets,
 #'   from the project's `initialConditions` definitions, in the same forms as
-#'   `parameterSets`.
+#'   `parameterSets`. Each id is converted the same way `id` is and must
+#'   already be an initial-condition set of the project; an unknown id stops
+#'   with an error.
 #' @param outputPaths The ids of the scenario's output paths, from the
 #'   project's `outputPaths` definitions, in the same forms as `parameterSets`.
+#'   Each id is converted the same way `id` is and must already be an output
+#'   path of the project; an unknown id stops with an error.
 #' @param simulationTime The simulation time grid, or `NULL` (default) to keep
 #'   the one the model file carries. One interval is a length-3 numeric vector
 #'   `c(start, end, resolution)` or the same grid written as a string,
@@ -1028,16 +1039,17 @@ buildSimulations <- function(
 #'   `"start, end, resolution; start, end, resolution"`, or in a list of
 #'   length-3 numeric vectors, which is the shape a scenario's parsed
 #'   `simulationTime` carries.
-#' @param simulationTimeUnit Character. Time unit string. Default `"h"`.
-#' @param steadyState Logical. Whether to simulate steady state. Default
-#'   `FALSE`.
-#' @param steadyStateTime Numeric. Steady-state time in
+#' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
+#'   Default `"h"`.
+#' @param steadyState Logical scalar. Whether to simulate steady state.
+#'   Default `FALSE`.
+#' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
-#' @param steadyStateTimeUnit Character. Unit for `steadyStateTime`.
+#' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
 #'   Default `"min"`.
-#' @param overwriteFormulasInSS Logical. Overwrite formulas during
+#' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
-#' @param readPopulationFromCSV Logical. Load population from CSV.
+#' @param readPopulationFromCSV Logical scalar. Load population from CSV.
 #'   Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
@@ -1048,7 +1060,7 @@ buildSimulations <- function(
 #'   setting you leave out keeps the project's value, or the value stored in
 #'   the model file where the project gives none. `NULL` (default) leaves every
 #'   setting to those two.
-#' @param label Character or `NULL` (default). A free-text name for the
+#' @param label Character scalar or `NULL` (default). A free-text name for the
 #'   scenario, kept exactly as typed, for example `"Aciclovir IV 2.5 mg/kg"`.
 #'   Unlike `id`, it is not changed to lowercase, so it keeps the spelling the
 #'   id loses. It shows when you print the scenario or the scenarios of a
@@ -1178,10 +1190,11 @@ addScenario <- function(
     "solverSettings"
   )
   .assertSingleValueFields(fields, except = severalValues)
-  # A single value can arrive named (`files["iv"]`); store it without the name,
-  # as `loadProject()` reads it back.
-  single <- setdiff(names(fields), severalValues)
-  fields[single] <- lapply(fields[single], unname)
+  # A value can arrive named (`files["iv"]`, `c(base = "global")`); store it
+  # without the names, as `loadProject()` reads it back. The names of the
+  # solver settings are the settings themselves.
+  plain <- setdiff(names(fields), "solverSettings")
+  fields[plain] <- lapply(fields[plain], unname)
 
   .assertNoOverwriteClash(
     id,
