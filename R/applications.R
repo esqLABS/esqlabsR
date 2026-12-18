@@ -18,28 +18,27 @@ print.Application <- function(x, ...) {
 
 # Public CRUD: applications ----
 
-#' Add one or more application protocols to a Project
+#' Add an application protocol to a Project
 #'
-#' Add protocols to `applications` definitions, vectorizing over a vector of ids
-#' (see the recycling rule under Details). `parameterSets` is
-#' vector-valued-per-definition: it is applied whole to every protocol; to give a
-#' different set per protocol, pass a list of the same length as `id` (one
-#' character vector per protocol).
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one protocol to the project's `applications` definitions. A protocol
+#' names the parameter sets that hold its dose, start time and other
+#' administration parameters; a scenario uses it through its `application`
+#' field. Each call adds one application protocol; to add several, call
+#' `addApplication()` once for each. Several ids stop with an error.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique protocol ids (the number of protocols
-#'   to add). Each is canonicalized to a safe, lowercase id (a warning names
-#'   the result if it changed).
-#' @param parameterSets Optional character vector of set ids referencing
-#'   `parameterSets` definitions, applied whole to every protocol. Defaults to
-#'   `NULL`; `character(0)` and the empty list a definition file's `[]` reads as
-#'   mean the same thing (there are none). Use a list of the same length as `id`
-#'   for a per-protocol set.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing protocol is replaced
-#'   (last-write-wins).
+#' @param id Character scalar, the id of the new application protocol. It is
+#'   converted to a safe, lowercase id; a warning names the result if it
+#'   changed.
+#' @param parameterSets Optional ids of the parameter sets the protocol uses,
+#'   from the project's `parameterSets` definitions, as a character vector or a
+#'   list of ids (the form a definition file's list of ids is read as). Each id
+#'   is converted the same way `id` is. Defaults to `NULL`; `NULL`,
+#'   `character(0)` and an empty list all mean the protocol uses no parameter
+#'   sets.
+#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing application protocol is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -67,10 +66,9 @@ addApplication <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addApplication", "application")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  perId <- .wholeField(parameterSets, n)
 
   .assertNoOverwriteClash(
     id,
@@ -78,15 +76,10 @@ addApplication <- function(
     "application",
     overwrite
   )
-  call <- .call
-  apps <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .buildApplicationEntry(self, perId[[i]], call = call)
-  }))
+  app <- .buildApplicationEntry(self, parameterSets, call = .call)
 
   applications <- private$.getSection("applications") %||% list()
-  for (i in seq_len(n)) {
-    applications[[id[[i]]]] <- apps[[i]]
-  }
+  applications[[id]] <- app
   private$.setSection("applications", applications)
   invisible(self)
 }

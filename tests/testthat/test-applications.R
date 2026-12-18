@@ -97,53 +97,6 @@ test_that("addApplication and setApplicationParameterSets reject a non-character
 
 # Vectorized authoring ----
 
-test_that("addApplication adds N protocols in one call equal to N scalar adds", {
-  vectorized <- testProject()
-  addApplication(vectorized, c("p1", "p2"), parameterSets = "global")
-
-  scalar <- testProject()
-  addApplication(scalar, "p1", parameterSets = "global")
-  addApplication(scalar, "p2", parameterSets = "global")
-
-  expect_identical(
-    vectorized$definitions$applications[c("p1", "p2")],
-    scalar$definitions$applications[c("p1", "p2")]
-  )
-})
-
-test_that("addApplication applies parameterSets whole to every protocol", {
-  project <- testProject()
-  addApplication(
-    project,
-    c("p1", "p2"),
-    parameterSets = c("global", "aciclovir")
-  )
-  expect_identical(
-    project$definitions$applications$p1$parameterSets,
-    c("global", "aciclovir")
-  )
-  expect_identical(
-    project$definitions$applications$p2$parameterSets,
-    c("global", "aciclovir")
-  )
-})
-
-test_that("addApplication aborts the whole batch and writes nothing on a bad reference", {
-  project <- testProject()
-  before <- names(project$definitions$applications)
-  expect_error(
-    addApplication(project, c("p1", "p2"), parameterSets = "ghost")
-  )
-  expect_identical(names(project$definitions$applications), before)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(names(reloaded$definitions$applications), before)
-})
-
-test_that("addApplication aborts on a duplicate id in the batch", {
-  project <- testProject()
-  expect_snapshot(error = TRUE, addApplication(project, c("p1", "p1")))
-})
-
 test_that("addApplication aborts on an existing id, replaces it with overwrite", {
   project <- testProject()
   expect_snapshot(
@@ -164,9 +117,39 @@ test_that("addApplication aborts on an existing id, replaces it with overwrite",
   )
 })
 
+test_that("addApplication stops when several ids are given", {
+  project <- testProject()
+  before <- project$definitions$applications
+  expect_snapshot(
+    error = TRUE,
+    addApplication(
+      project,
+      c("aciclovir_iv_500mg", "aciclovir_po_400mg"),
+      parameterSets = "global"
+    )
+  )
+  expect_identical(project$definitions$applications, before)
+})
+
+test_that("addApplication stores a list of parameter-set ids as that protocol's sets", {
+  # A definition file's JSON array of set ids is read as a list; given for one
+  # protocol, it is that protocol's sets, in order.
+  project <- testProject()
+  addApplication(
+    project,
+    "aciclovir_iv_500mg",
+    parameterSets = list("global", "aciclovir")
+  )
+  expect_identical(
+    project$definitions$applications[["aciclovir_iv_500mg"]]$parameterSets,
+    c("global", "aciclovir")
+  )
+})
+
 test_that("removeApplication removes a vector of ids in one write-through", {
   project <- testProject()
-  addApplication(project, c("p1", "p2"))
+  addApplication(project, "p1")
+  addApplication(project, "p2")
   removeApplication(project, c("p1", "p2"))
   expect_false(any(c("p1", "p2") %in% names(project$definitions$applications)))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -175,7 +158,8 @@ test_that("removeApplication removes a vector of ids in one write-through", {
 
 test_that("setApplicationParameterSets vectorizes whole across N ids", {
   project <- testProject()
-  addApplication(project, c("p1", "p2"))
+  addApplication(project, "p1")
+  addApplication(project, "p2")
   setApplicationParameterSets(project, c("p1", "p2"), c("global", "aciclovir"))
   expect_identical(
     project$definitions$applications$p1$parameterSets,
