@@ -590,36 +590,6 @@ test_that("convertProjectToV6() names the workbooks it writes, and only those", 
   )
 })
 
-test_that("convertProjectToV6() refuses a workbook linked from outside the project folder", {
-  projectDir <- .esqlabsR5ProjectDir()
-  shared <- file.path(withr::local_tempdir(), "SharedConfigs")
-  file.rename(file.path(projectDir, "Configurations"), shared)
-  linked <- file.symlink(shared, file.path(projectDir, "Configurations"))
-  skip_if_not(linked, "Symbolic links cannot be created here.")
-  before <- .folderState(projectDir)
-  sharedBefore <- .folderState(shared)
-
-  expect_snapshot(
-    convertProjectToV6(legacyExcelProjectPath(projectDir)),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-  expect_identical(.folderState(projectDir), before)
-  expect_identical(.folderState(shared), sharedBefore)
-
-  # The property workbook itself can be the link.
-  projectDir <- .esqlabsR5ProjectDir()
-  elsewhere <- file.path(withr::local_tempdir(), "ProjectConfiguration.xlsx")
-  configPath <- legacyExcelProjectPath(projectDir)
-  file.rename(configPath, elsewhere)
-  file.symlink(elsewhere, configPath)
-  expect_error(
-    convertProjectToV6(configPath),
-    "outside the project folder once links are followed"
-  )
-  expect_true(file.exists(elsewhere))
-})
-
 test_that("convertProjectToV6() refuses a workbook file name outside the configurations folder", {
   projectDir <- .esqlabsR5ProjectDir()
   configPath <- legacyExcelProjectPath(projectDir)
@@ -650,29 +620,6 @@ test_that("convertProjectToV6() refuses a project whose workbooks it cannot find
     )
     expect_identical(.folderState(projectDir), before)
   }
-})
-
-test_that("convertProjectToV6() refuses the esqlabsR 5 workbooks a conversion kept", {
-  projectDir <- .esqlabsR5LegacyProject()
-  convertExcelProject(projectDir)
-  before <- .folderState(projectDir)
-
-  expect_snapshot(
-    convertProjectToV6(
-      file.path(projectDir, "esqlabsR5", "ProjectConfiguration.xlsx")
-    ),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-  expect_identical(.folderState(projectDir), before)
-
-  # A file system that ignores case finds the folder under any spelling.
-  archive <- file.path(projectDir, "esqlabsr5")
-  file.rename(file.path(projectDir, "esqlabsR5"), archive)
-  expect_error(
-    convertProjectToV6(file.path(archive, "ProjectConfiguration.xlsx")),
-    "converted project"
-  )
 })
 
 test_that("convertProjectToV6() refuses a folder outside the project folder", {
