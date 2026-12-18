@@ -993,18 +993,32 @@
 }
 
 # plot-grids: one file per plotGrids entry, the entry as a JSON object keyed by
-# `id`.
+# `id`. A grid's `plots` is written as a JSON list, also for a grid of one plot.
 #
 # @keywords internal
 # @noRd
 .serializePlotGridSet <- function(plotGrids) {
-  .serializePlotEntrySet(plotGrids, "id", "plotGrid")
+  lapply(
+    .serializePlotEntrySet(plotGrids, "id", "plotGrid"),
+    .gridPlotsToJson
+  )
 }
 
+# A grid's `plots` (a JSON list) is read into a character vector of plot ids,
+# as a scenario's lists of ids are. The inline `plotGrids` section of
+# `Project.json`, the Excel import and the Excel comparison of
+# `projectStatus()` all load through here too.
+#
 # @keywords internal
 # @noRd
 .parsePlotGridTree <- function(records) {
-  .parsePlotEntryTree(records, "id", "plotGrid", "PlotGrid")
+  grids <- .parsePlotEntryTree(records, "id", "plotGrid", "PlotGrid")
+  for (id in names(grids)) {
+    if (!is.null(grids[[id]]$plots)) {
+      grids[[id]]$plots <- as.character(unlist(grids[[id]]$plots))
+    }
+  }
+  grids
 }
 
 # Shared serializer for the two keyed-list plots parts. Each entry of the keyed

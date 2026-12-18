@@ -13,10 +13,10 @@ addPlotGrid(project, id, plots, ...)
 add). Each is canonicalized to a safe, lowercase id (a warning names the
 result if it changed). Stored in the \code{id} field.}
 
-\item{plots}{The plot ids each grid includes (stored internally as a
-comma-separated string). A character vector is applied whole to every
-grid; to give a different set of plot ids per grid, pass a list of the
-same length as \code{id} (one character vector per grid).}
+\item{plots}{The plot ids each grid includes, in the order of its panels.
+A character vector is applied whole to every grid; to give a different set
+of plot ids per grid, pass a list of the same length as \code{id} (one
+character vector per grid).}
 
 \item{...}{Optional plot-grid fields, e.g. \code{title}, \code{subtitle}. A scalar
 field is recycled to every grid; to set one differently per grid, pass a

@@ -292,10 +292,8 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
 test_that("Excel round-trip preserves a grid whose plot id had a comma canonicalized out", {
   project <- exampleProject()
 
-  # A comma is canonicalized to `_` in every id (#1158), so no plot id ever
-  # reaches the Excel boundary with a comma to be shredded. The grid membership
-  # still round-trips because the canonical `cmax__ss` survives the comma-
-  # escaping join/split the grid uses to store its members.
+  # A comma is canonicalized to `_` in every id (#1158), so the canonical
+  # `cmax__ss` is what the grid's `plots` cell holds and reads back.
   suppressWarnings(addPlot(
     project,
     id = "cmax, ss",
@@ -313,7 +311,36 @@ test_that("Excel round-trip preserves a grid whose plot id had a comma canonical
     "grid_comma"
   ]]
 
-  expect_identical(.splitPlotIDs(grid$plots), c("p1", "cmax__ss"))
+  expect_identical(grid$plots, c("p1", "cmax__ss"))
+})
+
+test_that("exportProjectToExcel writes a grid's plots as one cell that imports back unchanged", {
+  project <- exampleProject()
+  # Plot ids made by `addPlot()` never hold a comma, but a hand-edited grid
+  # file may name one. The cell escapes it so it is not read as two ids.
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$plots <- c("p1", "dose, 250 mg")
+  .setSection(project, "plotGrids", grids)
+  suppressMessages(saveProject(project))
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+
+  sheet <- readExcel(
+    file.path(project$info$projectDirPath, "Configurations", "Plots.xlsx"),
+    sheet = "plotGrids"
+  )
+  expect_identical(sheet$plots, "p1, dose\\, 250 mg")
+  status <- suppressWarnings(suppressMessages(
+    projectStatus(project, silent = TRUE)
+  ))
+  # The comparison ran, and plotGrids is in sync whether or not other sections
+  # differ (details are filled in only when something differs).
+  expect_false(is.na(status$excel_in_sync))
+  plotGridsStatus <- if (isTRUE(status$excel_in_sync)) {
+    "in-sync"
+  } else {
+    status$details$excel$file_status$plotGrids
+  }
+  expect_identical(plotGridsStatus, "in-sync")
 })
 
 # Regression (#1184): a grid's `plotIDs` cell is a multi-value Excel cell, and
@@ -347,11 +374,8 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
   project <- suppressWarnings(loadProject(jsonPath))
 
   grids <- .unwrapDefinitionList(project$definitions$plotGrids)
-  expect_identical(
-    .splitPlotIDs(grids[["aciclovir"]]$plots),
-    c("p1", "p2", "p3")
-  )
-  expect_identical(.splitPlotIDs(grids[["aciclovir2"]]$plots), "p2")
+  expect_identical(grids[["aciclovir"]]$plots, c("p1", "p2", "p3"))
+  expect_identical(grids[["aciclovir2"]]$plots, "p2")
 
   # The whole point: the imported project no longer reports the grid members as
   # unknown plot ids.
@@ -360,7 +384,10 @@ test_that("a quoted 5.x plotIDs cell imports with the grid's members intact", {
     function(e) e$message,
     character(1)
   )
-  expect_false(any(grepl("references unknown plots", plotErrors)))
+  expect_false(any(grepl(
+    "^Plot grid .* the project does not define",
+    plotErrors
+  )))
 })
 
 test_that("exportProjectToExcel names the scenarios whose solverSettings it cannot carry", {

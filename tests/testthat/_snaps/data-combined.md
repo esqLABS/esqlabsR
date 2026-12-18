@@ -26,14 +26,26 @@
       x Plot: "plot_typo".
       x DataCombined: "dc_typo".
 
-# createDataCombined names the plot whose DataCombined is not defined
+# createDataCombined stops on a plot or DataCombined the project does not define
 
     Code
-      createDataCombined(project, plots = "p_standalone")
+      createDataCombined(project, plotGrids = "po_profiles", plots = "p_iv_urine")
     Condition
       Error in `createDataCombined()`:
-      x Plot "p_standalone" draws from DataCombined "aciclovir_iv_standalone", which is not defined in the project.
-      i Correct the plot's dataCombined, or add the DataCombined with `addDataCombined()`.
+      x Plot grid "po_profiles" names plots the project does not define: "p_po_metabolite" and "p_po_bile".
+      x Plot "p_iv_urine" draws from a DataCombined the project does not define: "dc_iv_urine".
+      i Correct the grid's plots and the plot's dataCombined, or add the missing definitions.
+
+# createDataCombined(stopIfNotFound = FALSE) skips only the plots and DataCombined the project does not define
+
+    Code
+      result <- createDataCombined(project, dataCombined = "dc_po_liver", plotGrids = c(
+        "iv_profiles", "po_profiles"), plots = "p_iv_urine", stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! Skipping references the project does not define.
+      x Plot grid "po_profiles" names plots the project does not define: "p_po_metabolite" and "p_po_bile".
+      x Plot "p_iv_urine" draws from a DataCombined the project does not define: "dc_iv_urine".
 
 # createDataCombined aborts cleanly on a dataCombined missing a required field
 

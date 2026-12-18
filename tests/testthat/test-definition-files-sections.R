@@ -520,6 +520,40 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
   expect_true(any(grepl("ghost_plot", msgs)))
 })
 
+test_that("a plot grid file keeps a plot id with a comma or a backslash as it is", {
+  ids <- c("p1", "dose, 250 mg", "c:\\plots")
+  project <- exampleProjectWithGridFiles(
+    list(grid = as.list(ids)),
+    envir = environment()
+  )
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "grid.json"
+  )
+
+  # Reading the file is not an edit.
+  expect_identical(project$definitions$plotGrids$grid$plots, ids)
+  expect_false(.isModified(project))
+
+  # Saving writes each id as it is, and the project file and the definition
+  # files read it back unchanged.
+  .markModified(project)
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
+  expect_identical(
+    loadProject(
+      project$info$projectFilePath
+    )$definitions$plotGrids$grid$plots,
+    ids
+  )
+  expect_identical(
+    .reloadThroughInlineFile(project)$definitions$plotGrids$grid$plots,
+    ids
+  )
+})
+
 test_that("an emptied plots part clears its folder's files on save", {
   project <- exampleProject()
   gridsDir <- file.path(
