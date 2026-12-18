@@ -31,26 +31,14 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
 \itemize{
-\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} is not defined
-in the project;
-\item a requested plot grid names a plot the project does not define, or a
-requested plot, or a plot of a requested grid, draws from a DataCombined
-the project does not define;
-\item a DataCombined to build has a critical error, for example a missing
+\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} (or \code{DataCombined} used in these plots) is not defined in the project;
+\item a requested \code{DataCombined} has a critical error, for example a missing
 required field or a scenario the project does not define;
 \item a simulated path or observed data set required in a DataCombined cannot
 be found.
 }
 
-If \code{FALSE}, a warning names what cannot be found, and only that is
-skipped: the other plots of a grid still add their DataCombined. A
-DataCombined with a critical error is left out, and the rest is built. A
-critical error that does not belong to any one definition, for example an
-error in the project file itself, still stops the call.
-
-The plot grids and plots are followed only to find their DataCombined, so
-their own settings are not checked, and a plot grid with no plots adds no
-DataCombined.}
+If \code{FALSE}, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.}
 }
 \value{
 A named list of \code{DataCombined} objects, one per selected

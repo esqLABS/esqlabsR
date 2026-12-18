@@ -1508,8 +1508,7 @@ removePlot <- function(project, id) {
 #'   add). Each is canonicalized to a safe, lowercase id (a warning names the
 #'   result if it changed). Stored in the `id` field.
 #' @param plots The plot ids each grid includes, in the order of its panels.
-#'   The grid's file lists them, for example `"plots": ["p1", "p2"]`. A
-#'   character vector is applied whole to every grid; to give a different set
+#'   A character vector is applied whole to every grid; to give a different set
 #'   of plot ids per grid, pass a list of the same length as `id` (one
 #'   character vector per grid).
 #' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. A scalar
