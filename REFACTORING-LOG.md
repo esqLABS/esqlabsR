@@ -798,3 +798,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
+- 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)

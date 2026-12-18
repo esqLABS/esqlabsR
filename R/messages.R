@@ -1311,9 +1311,10 @@ messages$singleDefinitionPerCall <- function(fn, definition, n) {
 
 # Raised by `.assertSingleValueFields()` for a field that has to hold one value.
 # The problem line says what was given instead: how many values for an atomic
-# vector (zero included), that it is a list, or what other kind of object it is.
+# vector (zero included), that it is a list, or what other kind of object it is
+# (a data.frame is a list too, but is described as a data frame).
 messages$authoringFieldNotSingleValue <- function(field, value) {
-  problem <- if (is.list(value)) {
+  problem <- if (is.list(value) && !is.object(value)) {
     "It is a list."
   } else if (is.atomic(value)) {
     "It has {length(value)} value{?s}."

@@ -700,6 +700,11 @@ test_that(".namedDotsAsFields stores a list value as the values it holds", {
       xAxisTicksLabels = "start, \"12 h, dose 2\""
     )
   )
+  # A list holding no value is an absent field, like `NULL`.
+  expect_identical(
+    .namedDotsAsFields(title = list(NULL), subtitle = "Plasma"),
+    list(subtitle = "Plasma")
+  )
 })
 
 test_that("addPlotGrid vectorizes with per-grid plots and one write-through", {

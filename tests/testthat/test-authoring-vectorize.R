@@ -128,6 +128,12 @@ test_that(".assertSingleId passes one id", {
     .assertSingleId(notAnId, "addIndividual", "individual"),
     notAnId
   )
+  # One scenario record passed back is one definition, not one per field.
+  record <- Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml")
+  expect_identical(
+    .assertSingleId(record, "addScenario", "scenario"),
+    record
+  )
 })
 
 test_that(".assertSingleId names the function and the definition for several ids", {
@@ -147,17 +153,14 @@ test_that(".assertSingleId names the function and the definition for several ids
       "individual"
     )
   )
-  # Two scenario records passed back at once arrive as a list of two.
+  # Two scenario records passed back at once, as a list of the two.
+  records <- list(
+    Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
+    Scenario(id = "aciclovir_po", modelFile = "Aciclovir.pkml")
+  )
   expect_snapshot(
     error = TRUE,
-    .assertSingleId(
-      list(
-        list(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
-        list(id = "aciclovir_po", modelFile = "Aciclovir.pkml")
-      ),
-      "addScenario",
-      "scenario"
-    )
+    .assertSingleId(records, "addScenario", "scenario")
   )
 })
 
@@ -188,6 +191,39 @@ test_that(".assertSingleValueFields names a field with several, no or a list of 
   expect_snapshot(
     error = TRUE,
     .assertSingleValueFields(list(population = new.env()))
+  )
+  # A table is described by its kind, not as a list.
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(
+      list(population = data.frame(weight = c(73, 81)))
+    )
+  )
+})
+
+test_that(".assertSingleValueFields lets the named fields hold several values", {
+  fields <- list(
+    species = "Human",
+    parameterSets = list("global", "aciclovir"),
+    proteinOntogenies = c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
+  )
+  expect_identical(
+    .assertSingleValueFields(
+      fields,
+      except = c("parameterSets", "proteinOntogenies")
+    ),
+    fields
+  )
+  # The other fields are still checked.
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(
+      list(
+        gender = c("MALE", "FEMALE"),
+        parameterSets = c("global", "aciclovir")
+      ),
+      except = "parameterSets"
+    )
   )
 })
 

@@ -91,9 +91,7 @@
 ---
 
     Code
-      .assertSingleId(list(list(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
-      list(id = "aciclovir_po", modelFile = "Aciclovir.pkml")), "addScenario",
-      "scenario")
+      .assertSingleId(records, "addScenario", "scenario")
     Condition
       Error:
       ! `id` must be a single id, but 2 were given.
@@ -134,6 +132,25 @@
       Error:
       ! `population` must be a single value.
       x It is an environment.
+
+---
+
+    Code
+      .assertSingleValueFields(list(population = data.frame(weight = c(73, 81))))
+    Condition
+      Error:
+      ! `population` must be a single value.
+      x It is a data frame.
+
+# .assertSingleValueFields lets the named fields hold several values
+
+    Code
+      .assertSingleValueFields(list(gender = c("MALE", "FEMALE"), parameterSets = c(
+        "global", "aciclovir")), except = "parameterSets")
+    Condition
+      Error:
+      ! `gender` must be a single value.
+      x It has 2 values.
 
 # .assertSingleValueFields does not skip a field without a name
 

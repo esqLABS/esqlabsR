@@ -1176,17 +1176,20 @@ print.DataCombined <- function(x, ...) {
 #   inside one value (`c("A, B", "C")` is stored as `"\"A, B\", C"`).
 # - A non-empty list is read as the values it holds: `title = list("A")` is
 #   stored as `"A"` and `quantiles = list(0.05, 0.5)` as `"0.05, 0.5"`, the
-#   same as the vectors `"A"` and `c(0.05, 0.5)`.
+#   same as the vectors `"A"` and `c(0.05, 0.5)`. This happens before NULL
+#   fields are dropped, so `title = list(NULL)` is absent like `title = NULL`.
 #
 # @keywords internal
 # @noRd
 .namedDotsAsFields <- function(...) {
-  dots <- list(...)
+  dots <- lapply(list(...), function(v) {
+    if (is.list(v) && length(v) > 0L) {
+      return(unlist(v, use.names = FALSE))
+    }
+    v
+  })
   dots <- Filter(Negate(is.null), dots)
   lapply(dots, function(v) {
-    if (is.list(v) && length(v) > 0L) {
-      v <- unlist(v, use.names = FALSE)
-    }
     if (length(v) > 1L) {
       # Quote an element that holds a comma, so it reads back as one value.
       if (is.character(v)) {

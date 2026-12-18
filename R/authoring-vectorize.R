@@ -434,7 +434,8 @@ NULL
 # keeps its own messages for an empty, missing or non-character id. A list of
 # several ids, or of several scenario records, counts the same as a vector. Any
 # other object is left to that check too, which names its type: the length of
-# an environment or R6 object counts its bindings, not ids.
+# an environment, R6 object or classed list (one `Scenario` record, a
+# data.frame) counts its bindings or fields, not ids.
 # `fn` is the public function's name as a string, because `rlang::call_name()`
 # gives `NULL` for a method call such as `project$addScenario()`. `definition`
 # is the singular label of what the function adds or changes (e.g. "scenario",
@@ -443,7 +444,7 @@ NULL
 # @keywords internal
 # @noRd
 .assertSingleId <- function(id, fn, definition, call = rlang::caller_env()) {
-  if ((is.atomic(id) || is.list(id)) && length(id) > 1L) {
+  if ((is.atomic(id) || (is.list(id) && !is.object(id))) && length(id) > 1L) {
     cli::cli_abort(
       messages$singleDefinitionPerCall(fn, definition, length(id)),
       call = call
@@ -455,15 +456,24 @@ NULL
 # Abort on the first field of `fields` (a named list of authoring fields) that
 # does not hold one value. `NULL` (an absent field) and any atomic value of
 # length 1, `NA` included, pass; a vector of another length, a list, or an
-# object abort naming the field. The fields are checked by position, after
+# object abort naming the field. The fields named in `except` (such as
+# `parameterSets` or `proteinOntogenies`) may hold several values and are not
+# checked here. The fields are checked by position, after
 # `.assertAuthoringFieldsNamed()`, so a field without a name is reported rather
 # than skipped. Returns `fields` unchanged.
 #
 # @keywords internal
 # @noRd
-.assertSingleValueFields <- function(fields, call = rlang::caller_env()) {
+.assertSingleValueFields <- function(
+  fields,
+  except = character(),
+  call = rlang::caller_env()
+) {
   .assertAuthoringFieldsNamed(fields, call = call)
   for (i in seq_along(fields)) {
+    if (names(fields)[[i]] %in% except) {
+      next
+    }
     value <- fields[[i]]
     if (is.null(value) || (is.atomic(value) && length(value) == 1L)) {
       next
