@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:17: A test covers `createScenariosFromPKML()` stopping when two new output-path names differ only by letter case. (#1476)
 - 2026-12-18 14:17: `addOutputPath()` adds one output path per call and stops when several ids are given. (#1476)
 - 2026-12-18 15:01: `createScenariosFromPKML()` names every new output-path id that is already taken and reports an id collision under its own name; `addOutputPath()` stores a named path as the path alone. (#1476)
+- 2026-12-18 15:10: Errors from the output-path checks of `createScenariosFromPKML()` name the same call as its other errors. (#1476)

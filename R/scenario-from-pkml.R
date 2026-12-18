@@ -621,30 +621,34 @@ createScenariosFromPKML <- function(
 
   tryCatch(
     {
+      # The reentrant calls below reach the sibling `_impl`s directly, not
+      # through `private$.impl()`, so they pass on the attribution call
+      # themselves. Evaluated here, inside the `tryCatch()` expression,
+      # `caller_env(2)` is the `createScenariosFromPKML` method's frame (the
+      # one `.addScenario_impl()` below also gets), so every abort of this call
+      # reads `Error in \`project$createScenariosFromPKML()\`:`.
+      reentrantCall <- rlang::caller_env(2)
       # Check the new output-path ids together before registering any, so the
       # error names every id that differs from another only by letter case, or
       # every id that is already taken.
       newOutputPathIds <- .canonicalizeId(
         names(pending) %||% character(),
-        call = .call
+        call = reentrantCall
       )
       .assertNoOverwriteClash(
         newOutputPathIds,
         names(self$definitions$outputPaths),
         "outputPath",
         overwrite = FALSE,
-        call = .call
+        call = reentrantCall
       )
       for (i in seq_along(pending)) {
-        # Reentrant call: this reaches the sibling `_impl` directly, not through
-        # `self$addOutputPath()` / `private$.impl()`, so it passes on this
-        # call's `.call` and an abort names the public call.
         .addOutputPath_impl(
           self,
           private,
           id = newOutputPathIds[[i]],
           path = pending[[i]],
-          .call = .call
+          .call = reentrantCall
         )
       }
       for (spec in specs) {
