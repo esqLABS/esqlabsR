@@ -33,9 +33,10 @@ print.Application <- function(x, ...) {
 #' @param parameterSets Optional ids of the parameter sets the protocol uses,
 #'   from the project's `parameterSets` definitions, as a character vector or a
 #'   list of ids (the form a definition file's list of ids is read as). Each id
-#'   is converted the same way `id` is. Defaults to `NULL`; `NULL`,
-#'   `character(0)` and an empty list all mean the protocol uses no parameter
-#'   sets.
+#'   is converted the same way `id` is and must already be a parameter set of
+#'   the project; an unknown id stops with an error. Defaults to `NULL`;
+#'   `NULL`, `character(0)` and an empty list all mean the protocol uses no
+#'   parameter sets.
 #' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing application protocol is
 #'   replaced.
@@ -194,8 +195,10 @@ setApplicationParameterSets <- function(
 # there are none). The single source of truth for this check, shared by
 # `.buildApplicationEntry()` (the add path) and `setApplicationParameterSets()`
 # (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
-# inside `.canonicalizeVectorIdRef()`, so the caller's
-# `.collectCanonicalizedRefs()` still surfaces any canonicalization warning.
+# inside `.canonicalizeVectorIdRef()` and records each converted id with the
+# canonicalization collector every authoring call runs in (`private$.impl()`,
+# `R/project.R`), which reports the definition's id and its references in one
+# warning.
 #
 # @keywords internal
 # @noRd
