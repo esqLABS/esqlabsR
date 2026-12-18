@@ -36,14 +36,6 @@
       Error in `setApplicationParameterSets()`:
       ! `parameterSets` must be a character vector of set ids
 
-# addApplication aborts on a duplicate id in the batch
-
-    Code
-      addApplication(project, c("p1", "p1"))
-    Condition
-      Error in `addApplication()`:
-      ! duplicate application id in the batch: "p1"
-
 # addApplication aborts on an existing id, replaces it with overwrite
 
     Code
@@ -52,6 +44,16 @@
       Error in `addApplication()`:
       ! application "aciclovir_iv_250mg" already exists.
       i Pass `overwrite = TRUE` to replace it.
+
+# addApplication stops when several ids are given
+
+    Code
+      addApplication(project, c("aciclovir_iv_500mg", "aciclovir_po_400mg"),
+      parameterSets = "global")
+    Condition
+      Error in `addApplication()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addApplication()` adds one application per call. Call it once for each application.
 
 # print.Application renders its parameter-set references
 
