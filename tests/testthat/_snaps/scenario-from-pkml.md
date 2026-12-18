@@ -37,7 +37,7 @@
       Canonicalized 2 ids to a safe form:
       * "Aciclovir_PVB" -> "aciclovir_pvb"
       * "Aciclovir_Fat_Cell" -> "aciclovir_fat_cell"
-      Error in `createScenariosFromPKML()`:
+      Error in `project$createScenariosFromPKML()`:
       ! outputPath "aciclovir_pvb" and "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
@@ -51,7 +51,7 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Liver" -> "liver"
-      Error in `createScenariosFromPKML()`:
+      Error in `project$createScenariosFromPKML()`:
       ! Ids collide after canonicalization:
       x "Liver" and "liver" -> "liver"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
