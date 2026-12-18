@@ -612,6 +612,11 @@ addPopulation <- function(
     fields,
     except = c("proteinOntogenies", setdiff(names(fields), known))
   )
+  # A definition file stores no names, so a named value such as
+  # `species = c(sp = "Human")` is stored without its name and reloads equal.
+  fields <- lapply(fields, function(value) {
+    if (is.atomic(value)) unname(value) else value
+  })
 
   .assertNoOverwriteClash(
     id,

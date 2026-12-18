@@ -557,6 +557,90 @@ test_that("addPopulation stops when a field has several values", {
   expect_identical(project$definitions$populations, before)
 })
 
+test_that("addPopulation names an unknown field holding several values as unknown", {
+  project <- testProject()
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "pediatric",
+      species = "Human",
+      numberOfIndividuals = 25,
+      agemin = c(2, 12)
+    )
+  )
+  expect_null(project$definitions$populations[["pediatric"]])
+})
+
+test_that("addPopulation refuses a one-element list for a single-value field", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "pediatric",
+      species = list("Human"),
+      numberOfIndividuals = 25
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "pediatric",
+      species = "Human",
+      numberOfIndividuals = 25,
+      ageMin = list(2)
+    )
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulation stops on a field without a name", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "pediatric",
+      species = "Human",
+      numberOfIndividuals = 25,
+      "European_ICRP_2002"
+    )
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulation stores named values without their names", {
+  project <- testProject()
+  addPopulation(
+    project,
+    "pediatric",
+    species = c(sp = "Human"),
+    numberOfIndividuals = c(n = 25),
+    ageMin = c(min = 2),
+    population = c(pop = "European_ICRP_2002"),
+    proteinOntogenies = c(liver = "CYP3A4:CYP3A4")
+  )
+  expected <- structure(
+    list(
+      species = "Human",
+      numberOfIndividuals = 25,
+      ageMin = 2,
+      population = "European_ICRP_2002",
+      proteinOntogenies = "CYP3A4:CYP3A4"
+    ),
+    class = c("Population", "list")
+  )
+  expect_identical(project$definitions$populations[["pediatric"]], expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$populations[["pediatric"]], expected)
+})
+
 test_that("addPopulation stops when several ids are given", {
   project <- testProject()
   before <- project$definitions$populations
