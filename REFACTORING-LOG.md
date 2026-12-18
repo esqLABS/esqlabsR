@@ -796,3 +796,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 12:30: The DataCombined validation tests expect the reworded message for a data set no source provides. (#1388)
 - 2026-12-16 15:35: Merged v6 again; no conflict in the code. (#1451)
 - 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)
+- 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)

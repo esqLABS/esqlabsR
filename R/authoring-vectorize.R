@@ -427,3 +427,51 @@ NULL
   coerced <- as.double(value)
   coerced != round(coerced) || abs(coerced) > .Machine$integer.max
 }
+
+# Abort when an `add*()` / `set*()` function that takes one definition per call
+# is given several ids. Checks the count only: the caller's own id check
+# (`.assertIdVector()` or `.requireNonEmptyStringVector()`) runs after it and
+# keeps its own messages for an empty, missing or non-character id. A list of
+# several ids, or of several scenario records, counts the same as a vector. Any
+# other object is left to that check too, which names its type: the length of
+# an environment or R6 object counts its bindings, not ids.
+# `fn` is the public function's name as a string, because `rlang::call_name()`
+# gives `NULL` for a method call such as `project$addScenario()`. `definition`
+# is the singular label of what the function adds or changes (e.g. "scenario",
+# "output path"). Returns `id` unchanged.
+#
+# @keywords internal
+# @noRd
+.assertSingleId <- function(id, fn, definition, call = rlang::caller_env()) {
+  if ((is.atomic(id) || is.list(id)) && length(id) > 1L) {
+    cli::cli_abort(
+      messages$singleDefinitionPerCall(fn, definition, length(id)),
+      call = call
+    )
+  }
+  invisible(id)
+}
+
+# Abort on the first field of `fields` (a named list of authoring fields) that
+# does not hold one value. `NULL` (an absent field) and any atomic value of
+# length 1, `NA` included, pass; a vector of another length, a list, or an
+# object abort naming the field. The fields are checked by position, after
+# `.assertAuthoringFieldsNamed()`, so a field without a name is reported rather
+# than skipped. Returns `fields` unchanged.
+#
+# @keywords internal
+# @noRd
+.assertSingleValueFields <- function(fields, call = rlang::caller_env()) {
+  .assertAuthoringFieldsNamed(fields, call = call)
+  for (i in seq_along(fields)) {
+    value <- fields[[i]]
+    if (is.null(value) || (is.atomic(value) && length(value) == 1L)) {
+      next
+    }
+    cli::cli_abort(
+      messages$authoringFieldNotSingleValue(names(fields)[[i]], value),
+      call = call
+    )
+  }
+  invisible(fields)
+}
