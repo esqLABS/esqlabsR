@@ -7,7 +7,7 @@
       ! outputPath "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addOutputPath() adds one output path per call and stops on several ids
+# addOutputPath() stops on several ids and leaves the project unchanged
 
     Code
       addOutputPath(project, c("liver_conc", "kidney_conc"),

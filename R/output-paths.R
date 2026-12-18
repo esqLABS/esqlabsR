@@ -46,7 +46,6 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addOutputPath", "output path")
   .assertIdVector(id)
-  id <- .canonicalizeId(id)
   .assertSingleValueFields(list(path = path))
   if (!.isNonEmptyString(path)) {
     cli::cli_abort(c(
@@ -54,6 +53,7 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
       "x" = "path must contain non-empty strings"
     ))
   }
+  id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
     names(self$definitions$outputPaths),
@@ -64,7 +64,7 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   # Assigning by key replaces an existing id in place (only reachable when
   # overwriting).
   outputPaths <- private$.getSection("outputPaths") %||% list()
-  outputPaths[[id]] <- path
+  outputPaths[[id]] <- unname(path)
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }

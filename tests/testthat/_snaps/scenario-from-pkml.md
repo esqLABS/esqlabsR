@@ -26,6 +26,21 @@
       i Existing: "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
       i Requested: "Organism|Some|Other|Path"
 
+# new outputPaths names that convert to existing ids abort naming every one and leave the project unchanged
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, scenarios = "seeded",
+      outputPaths = c(Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        Aciclovir_Fat_Cell = "Organism|Kidney|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Warning:
+      Canonicalized 2 ids to a safe form:
+      * "Aciclovir_PVB" -> "aciclovir_pvb"
+      * "Aciclovir_Fat_Cell" -> "aciclovir_fat_cell"
+      Error in `createScenariosFromPKML()`:
+      ! outputPath "aciclovir_pvb" and "aciclovir_fat_cell" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
 # two new outputPaths names that differ only by letter case abort and leave the project unchanged
 
     Code
@@ -36,7 +51,7 @@
       Warning:
       Canonicalized 1 id to a safe form:
       * "Liver" -> "liver"
-      Error in `.canonicalizeId()`:
+      Error in `createScenariosFromPKML()`:
       ! Ids collide after canonicalization:
       x "Liver" and "liver" -> "liver"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
