@@ -1368,3 +1368,10 @@ test_that("an initial-condition entry uses the addInitialConditionEntry() argume
     )
   )
 })
+
+test_that("readParametersFromXLS() and readInitialConditionsFromXLS() refuse an NA path", {
+  expect_snapshot(error = TRUE, {
+    readParametersFromXLS(NA_character_)
+    readInitialConditionsFromXLS(NA_character_)
+  })
+})

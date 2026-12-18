@@ -797,3 +797,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 15:35: Merged v6 again; no conflict in the code. (#1451)
 - 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)
 - 2026-12-18 15:19: importProjectFromExcel() names any workbook it cannot open, the project file, a Configurations workbook or the data workbook, with one shared message.
+- 2026-12-18 15:30: Shared messages for a TRUE / FALSE argument that is not one value and an argument that is NA; importProjectFromExcel(), saveScenarioResults(), createScenariosFromPKML() and the Excel readers of parameters, initial conditions and population variability use them, and every add* function's overwrite check reads the same as before.

@@ -839,9 +839,10 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
 }
 
 # Raised for every workbook that `importProjectFromExcel()` reads, mostly
-# through `.excelWorkbookSheets()`, with the reader's own error as `parent`. The header is unnamed: `.projectSyncStatus()`
-# attaches this error as the `parent` of its own warning, where a bullet glyph
-# would render doubled.
+# through `.excelWorkbookSheets()`, with the reader's own error as `parent`.
+# Built with `cliBullets()` because a path may hold `{` or `}`. The header is
+# unnamed: `.projectSyncStatus()` attaches this error as the `parent` of its own
+# warning, where a bullet glyph would render doubled.
 messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
@@ -2628,12 +2629,17 @@ messages$observedDataPathEscapes <- function(entryLabel, path) {
   )
 }
 
-# Abort shared by every `add*` authoring function when `overwrite` is not a
-# single `TRUE` or `FALSE`.
-messages$invalidOverwriteFlag <- function() {
+# Raised through `.assertFlag()` for an argument that is not a single `TRUE` or
+# `FALSE`, such as the `overwrite` of every `add*` authoring function.
+messages$invalidFlag <- function(argument) {
   ospsuite.utils::cliFormat(
-    "{.arg overwrite} must be a single {.code TRUE} or {.code FALSE}."
+    "{.arg {argument}} must be a single {.code TRUE} or {.code FALSE}."
   )
+}
+
+# Raised through `.assertNotNA()`.
+messages$argumentIsNA <- function(argument) {
+  ospsuite.utils::cliFormat("{.arg {argument}} must not be {.code NA}.")
 }
 
 # Duplicate-collision abort shared by every `add*` authoring function: adding a

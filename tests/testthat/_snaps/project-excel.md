@@ -40,6 +40,29 @@
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
       i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state, or import into a different `outputDir`.
 
+# importProjectFromExcel refuses an NA path and TRUE / FALSE arguments that are not one value
+
+    Code
+      importProjectFromExcel(NA_character_)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `projectConfigPath` must not be `NA`.
+    Code
+      importProjectFromExcel("Project.xlsx", overwrite = NA)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `overwrite` must be a single `TRUE` or `FALSE`.
+    Code
+      importProjectFromExcel("Project.xlsx", silent = c(TRUE, FALSE))
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `silent` must be a single `TRUE` or `FALSE`.
+    Code
+      importProjectFromExcel("Project.xlsx", copyAssets = NA)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `copyAssets` must be a single `TRUE` or `FALSE`.
+
 # importProjectFromExcel checks its preconditions before reading the workbook
 
     Code
