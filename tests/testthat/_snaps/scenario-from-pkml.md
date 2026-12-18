@@ -26,6 +26,21 @@
       i Existing: "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"
       i Requested: "Organism|Some|Other|Path"
 
+# two new outputPaths names that differ only by letter case abort and leave the project unchanged
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, scenarios = "seeded",
+      outputPaths = c(Liver = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        liver = "Organism|Liver|Pericentral|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Liver" -> "liver"
+      Error in `.canonicalizeId()`:
+      ! Ids collide after canonicalization:
+      x "Liver" and "liver" -> "liver"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
 # unknown parameterSets abort and leave the project unchanged
 
     Code
