@@ -139,9 +139,11 @@ removeOutputPath <- function(project, id) {
 #'   to the output-path files when you call [saveProject()]. The output paths
 #'   in `project$definitions$outputPaths` cannot be edited directly, so use
 #'   this function to change one. The id stays the same; to rename an output
-#'   path, use [removeOutputPath()] and [addOutputPath()]. Each call changes one
-#'   output path; to change several, call `setOutputPath()` once for each.
-#'   Several ids stop with an error.
+#'   path, add it under the new id with [addOutputPath()], point every scenario
+#'   that uses the old id to the new one (e.g. with [setScenario()]), and then
+#'   remove the old id with [removeOutputPath()]. Each call changes one output
+#'   path; to change several, call `setOutputPath()` once for each. Several ids
+#'   stop with an error.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, the id of the output path to change, converted
