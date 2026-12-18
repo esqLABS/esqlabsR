@@ -1284,23 +1284,24 @@ removeParameterEntry <- function(
 
 # Public CRUD: initialConditions ----
 
-#' Create an initial-condition set
+#' Add an initial-condition set to a Project
 #'
 #' Adds one empty initial-condition set to the project's `initialConditions`
 #' section. An initial-condition set holds molecule start values (`path`,
 #' `value`, `unit`) a scenario applies through its `initialConditions` field,
 #' distinct from parameter sets (which set model parameters, not molecule start
-#' values). Fill the set with [addInitialConditionEntry()].
-#'
-#' Each call adds one set. To add several sets, call `addInitialConditions()`
-#' once for each set; giving several ids stops with an error.
+#' values). Fill the set with [addInitialConditionEntry()]. Each call adds one
+#' initial-condition set; to add several, call `addInitialConditions()` once
+#' for each. Several ids stop with an error.
 #'
 #' @param project A `Project` object.
-#' @param id Character string, the id of the set. It is converted to a safe,
-#'   lowercase id (a warning names the result if it changed).
-#' @param overwrite Logical scalar. When `FALSE` (default), adding a set whose
-#'   id already exists stops with an error. When `TRUE`, the existing set is
-#'   replaced with a new empty set.
+#' @param id Character scalar, the id of the new initial-condition set. It is
+#'   converted to a safe, lowercase id; a warning names the result if it
+#'   changed.
+#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing initial-condition set is
+#'   replaced with an empty one. Replacing a set that a scenario still uses
+#'   gives a warning naming that scenario, because the set loses its entries.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1345,14 +1346,14 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 
 #' Remove one or more initial-condition sets
 #'
-#' Drop the initial-condition sets with matching ids in one in-memory edit.
-#' Warns (and skips) any id not present, and warns when a removed set is still
-#' referenced.
+#' Removes the initial-condition sets with these ids. An id that is not in the
+#' project is skipped with a warning; a warning also names any scenario that
+#' still uses a removed set.
 #'
 #' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is converted to a safe,
-#'   lowercase id (a warning names the result if it changed).
+#' @param id Character vector of initial-condition set ids to remove. Each is
+#'   converted the same way [addInitialConditions()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
