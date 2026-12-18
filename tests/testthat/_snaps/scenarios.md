@@ -232,6 +232,16 @@
       ! Cannot add scenario "aciclovir_iv":
       x outputPaths must be a non-empty character vector with no NA or empty entries
 
+---
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml",
+        initialConditions = list(c("testinitialset", "testinitialset")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x initialConditions must be a non-empty character vector with no NA or empty entries
+
 # addScenario() stops when given several ids and adds nothing
 
     Code
@@ -389,7 +399,7 @@
       * dc_ref
       i Update or remove this dataCombined definition.
 
-# addScenario stops when a field holds several values
+# addScenario() stops when a field holds several values
 
     Code
       addScenario(project, "s1", modelFile = c("A.pkml", "B.pkml"))

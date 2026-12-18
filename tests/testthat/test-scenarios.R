@@ -1143,7 +1143,35 @@ test_that("addScenario() reads a list of intervals as one grid for one scenario"
   )
 })
 
-test_that("addScenario() stores a named single value without its name", {
+test_that("addScenario() reads a one-element list or a list of strings as one grid", {
+  project <- testProject()
+  addScenario(
+    project,
+    "oneinterval",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = list(c(0, 24, 60))
+  )
+  addScenario(
+    project,
+    "twostrings",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = list("0, 24, 60", "24, 48, 1")
+  )
+  expect_equal(
+    list(
+      oneinterval = project$definitions$scenarios[[
+        "oneinterval"
+      ]]$simulationTime,
+      twostrings = project$definitions$scenarios[["twostrings"]]$simulationTime
+    ),
+    list(
+      oneinterval = list(c(0, 24, 60)),
+      twostrings = list(c(0, 24, 60), c(24, 48, 1))
+    )
+  )
+})
+
+test_that("addScenario() stores named values without their names", {
   # A value picked from a named vector carries its name; `loadProject()` reads
   # the stored field back without one.
   project <- testProject()
@@ -1154,19 +1182,25 @@ test_that("addScenario() stores a named single value without its name", {
     "aciclovir_iv",
     modelFile = models["iv"],
     individual = individuals["adult"],
-    label = c(iv = "Aciclovir IV")
+    label = c(iv = "Aciclovir IV"),
+    parameterSets = c(base = "global", drug = "aciclovir"),
+    initialConditions = c(start = "testinitialset")
   )
   sc <- project$definitions$scenarios[["aciclovir_iv"]]
   expect_identical(
     list(
       modelFile = sc$modelFile,
       individual = sc$individual,
-      label = sc$label
+      label = sc$label,
+      parameterSets = sc$parameterSets,
+      initialConditions = sc$initialConditions
     ),
     list(
       modelFile = "Aciclovir.pkml",
       individual = "indiv1",
-      label = "Aciclovir IV"
+      label = "Aciclovir IV",
+      parameterSets = c("global", "aciclovir"),
+      initialConditions = "testinitialset"
     )
   )
   saveProject(project)
@@ -1204,6 +1238,15 @@ test_that("addScenario() refuses a reference list wrapped in a list", {
       "aciclovir_iv",
       modelFile = "Aciclovir.pkml",
       outputPaths = list(c("aciclovir_pvb", "aciclovir_fat_cell"))
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_iv",
+      modelFile = "Aciclovir.pkml",
+      initialConditions = list(c("testinitialset", "testinitialset"))
     )
   )
   expect_identical(project$definitions$scenarios, before)
@@ -1648,7 +1691,7 @@ test_that("removeScenario warns when a dataCombined still references it", {
   expect_snapshot(removeScenario(project, "testscenario"))
 })
 
-test_that("addScenario stops when a field holds several values", {
+test_that("addScenario() stops when a field holds several values", {
   project <- testProject()
   before <- project$definitions$scenarios
   expect_snapshot(
