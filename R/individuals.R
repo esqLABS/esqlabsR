@@ -462,9 +462,10 @@ removeIndividual <- function(project, id) {
 #'   value. `parameterSets` takes the ids of the parameter sets as a character
 #'   vector or a list of ids (the form a definition file's list of ids is read
 #'   as); `NULL`, `character(0)` or an empty list removes all parameter sets
-#'   from the individual. Set an optional field to `NULL` to remove it; for
-#'   `seed`, the individual then varies slightly from run to run again. Any
-#'   other field is an error.
+#'   from the individual. Set any other optional field except `gender` to
+#'   `NULL` to remove it; for `seed`, the individual then varies slightly from
+#'   run to run again. `gender` cannot be removed, only changed, e.g. to
+#'   `"UNKNOWN"`. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -492,8 +493,9 @@ setIndividual <- function(project, id, ...) {
 
   dots <- list(...)
   # `parameterSets` and `proteinOntogenies` hold several values; every other
-  # known field holds one. An unknown field is left to the unknown-field error
-  # in `.setOneIndividual()`, which lists the allowed fields.
+  # known field holds one. An unknown field is not checked here, whatever it
+  # holds, so a misspelled field always gets the unknown-field error of
+  # `.setOneIndividual()`, which lists the allowed fields.
   .assertSingleValueFields(
     dots,
     except = c(
@@ -513,18 +515,20 @@ setIndividual <- function(project, id, ...) {
 }
 
 # Apply a partial-update field set to one existing individual, returning the
-# updated classed entry. Validates only the supplied fields, matching the
-# scalar partial-update contract. Aborts naming the individual on a problem.
+# updated classed entry. Validates only the supplied fields. Aborts naming the
+# individual on a problem.
 #
 # @keywords internal
 # @noRd
 .setOneIndividual <- function(project, id, fields, call = rlang::caller_env()) {
   unknown <- setdiff(names(fields), .individualFields)
   if (length(unknown) > 0L) {
+    # Bound to a local: cli reads `{.individualFields}` as a style tag.
+    allowed <- .individualFields
     cli::cli_abort(
       c(
         "Cannot modify individual {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {.individualFields}}."
+        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
       ),
       call = call
     )
