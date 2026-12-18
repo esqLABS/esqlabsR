@@ -428,7 +428,7 @@ test_that("proteinOntogenies refuses a value it cannot store, at the call", {
   )
   expect_snapshot(
     error = TRUE,
-    setPopulation(project, "testpopulation", proteinOntogenies = list(onto))
+    setPopulation(project, "testpopulation", proteinOntogenies = onto)
   )
   expect_snapshot(
     error = TRUE,
@@ -520,6 +520,105 @@ test_that("setPopulation rejects a non-integer numberOfIndividuals", {
     setPopulation(project, "testpopulation", numberOfIndividuals = 2.5)
   )
   expect_equal(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation stops when several ids are given", {
+  project <- testProject()
+  addPopulation(
+    project,
+    "elderly_europeans",
+    species = "Human",
+    numberOfIndividuals = 20
+  )
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(
+      project,
+      c("testpopulation", "elderly_europeans"),
+      numberOfIndividuals = 50
+    )
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("setPopulation stops when a field has several values", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "testpopulation", numberOfIndividuals = c(50, 60))
+  )
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation refuses a list for a single-value field", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "testpopulation", ageMin = list(20))
+  )
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation refuses ontogenies given as a list", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(
+      project,
+      "testpopulation",
+      proteinOntogenies = list("CYP3A4:CYP3A4")
+    )
+  )
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation names an unknown field even when it has several values", {
+  # A misspelled field is reported as unknown, with the allowed fields, rather
+  # than as a field with too many values.
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "testpopulation", numberOfIndividual = c(10, 20))
+  )
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation stops on a field without a name", {
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(error = TRUE, setPopulation(project, "testpopulation", "Rat"))
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
+test_that("setPopulation stores named values as plain values", {
+  # A value picked out of a named vector keeps its name in R; the definition
+  # file stores the plain value, so the population must too.
+  project <- testProject()
+  expected <- project$definitions$populations[["testpopulation"]]
+  populations <- c(elderly = "European_ICRP_2002")
+  ageRanges <- c(elderly = 65)
+  ontogenies <- c(elderly = "CYP3A4:CYP3A4")
+  setPopulation(
+    project,
+    "testpopulation",
+    population = populations["elderly"],
+    ageMin = ageRanges["elderly"],
+    proteinOntogenies = ontogenies["elderly"]
+  )
+  expected$population <- "European_ICRP_2002"
+  expected$ageMin <- 65
+  expected$proteinOntogenies <- "CYP3A4:CYP3A4"
+  stored <- project$definitions$populations[["testpopulation"]]
+  expect_identical(stored, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$populations[["testpopulation"]], stored)
 })
 
 test_that("addPopulation rejects a non-integer numberOfIndividuals", {
@@ -673,20 +772,6 @@ test_that("addPopulation aborts on an existing id, replaces it with overwrite", 
   )
   expect_length(project$definitions$populations, before)
   expect_identical(project$definitions$populations$pop$numberOfIndividuals, 9)
-})
-
-test_that("setPopulation vectorizes a partial update across N ids", {
-  project <- testProject()
-  addPopulation(
-    project,
-    c("a", "b"),
-    species = "Human",
-    numberOfIndividuals = 5
-  )
-  setPopulation(project, c("a", "b"), numberOfIndividuals = c(50, 60))
-  expect_identical(project$definitions$populations$a$numberOfIndividuals, 50)
-  expect_identical(project$definitions$populations$b$numberOfIndividuals, 60)
-  expect_identical(project$definitions$populations$a$species, "Human")
 })
 
 test_that("removePopulation removes a vector of ids in one write-through", {
