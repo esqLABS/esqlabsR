@@ -406,6 +406,47 @@
       ! `numberOfIndividuals` must be a single value.
       x It has 2 values.
 
+# addPopulation names an unknown field holding several values as unknown
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        agemin = c(2, 12))
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, gender, weightUnit, heightUnit, ageUnit, BMIUnit, population, diseaseState, proteinOntogenies
+
+# addPopulation refuses a one-element list for a single-value field
+
+    Code
+      addPopulation(project, "pediatric", species = list("Human"),
+      numberOfIndividuals = 25)
+    Condition
+      Error in `addPopulation()`:
+      ! `species` must be a single value.
+      x It is a list.
+
+---
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        ageMin = list(2))
+    Condition
+      Error in `addPopulation()`:
+      ! `ageMin` must be a single value.
+      x It is a list.
+
+# addPopulation stops on a field without a name
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        "European_ICRP_2002")
+    Condition
+      Error in `addPopulation()`:
+      ! Every field must be named.
+      x No name on field 3.
+      i Pass each field as `name = value`.
+
 # addPopulation stops when several ids are given
 
     Code
