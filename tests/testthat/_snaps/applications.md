@@ -20,6 +20,16 @@
       ! `parameterSets` references undefined parameter sets:
       x "ghost"
 
+# setApplicationParameterSets stops on several ids and changes nothing
+
+    Code
+      setApplicationParameterSets(project, c("aciclovir_iv_250mg",
+        "aciclovir_po_400mg"), "global")
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setApplicationParameterSets()` changes one application per call. Call it once for each application.
+
 # addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message
 
     Code
