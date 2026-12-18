@@ -200,6 +200,16 @@
       ! `id` must be a single id, but 2 were given.
       i `addInitialConditions()` adds one initial-condition set per call. Call it once for each initial-condition set.
 
+# addInitialConditions overwrite warns when a scenario uses the replaced set
+
+    Code
+      addInitialConditions(project, "testinitialset", overwrite = TRUE)
+    Condition
+      Warning:
+      Removed initialConditions "testinitialset" is still referenced by 1 scenario:
+      * scenario 'testscenario'
+      i Update this scenario.
+
 # addInitialConditionEntry creates the set on demand and appends
 
     Code
