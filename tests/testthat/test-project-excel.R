@@ -694,7 +694,8 @@ test_that("an Excel source without sheets round-trips through Excel as every she
   loadedNames <- names(loadObservedData(project))
 
   # Exported into the project's own folder, so the exported `dataFolder` still
-  # names the folder the data workbook actually sits in.
+  # names the folder the data workbook actually sits in. The import replaces
+  # the project already in that folder.
   exportProjectToExcel(
     project,
     outputDir = projectDir,
@@ -703,7 +704,7 @@ test_that("an Excel source without sheets round-trips through Excel as every she
   )
   reimported <- loadProject(importProjectFromExcel(
     file.path(projectDir, "Project.xlsx"),
-    outputDir = withr::local_tempdir(),
+    overwrite = TRUE,
     silent = TRUE
   ))
 
