@@ -748,7 +748,7 @@ print.InitialConditionSet <- function(x, ...) {
 
 #' Add a parameter set to a Project
 #'
-#' Adds an empty parameter set to the project's single `parameterSets`
+#' Adds one empty parameter set to the project's single `parameterSets`
 #' section. A scenario, an individual or an application references the sets it
 #' applies through its `parameterSets` field; all three resolve against this
 #' one section. Fill the new set with [addParameterEntry()]. Each call adds one
@@ -760,8 +760,9 @@ print.InitialConditionSet <- function(x, ...) {
 #'   to a safe, lowercase id; a warning names the result if it changed.
 #' @param overwrite Logical scalar. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing parameter set is replaced
-#'   with an empty one, so its entries are lost. If a scenario, an individual
-#'   or an application still uses that set, a warning names them.
+#'   with an empty one. Replacing a set that a scenario, an individual or an
+#'   application still uses gives a warning naming them, because the set loses
+#'   its entries.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -799,10 +800,9 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 
 #' Remove one or more parameter sets
 #'
-#' Removes the parameter sets with the given ids from the project. An id that
-#' is not in the project gives a warning and is skipped. A set that a
-#' scenario, an individual or an application still uses is removed all the
-#' same, with a warning naming them.
+#' Removes the parameter sets with these ids. An id that is not in the project
+#' is skipped with a warning; a warning also names any scenario, individual or
+#' application that still uses a removed set.
 #'
 #' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
