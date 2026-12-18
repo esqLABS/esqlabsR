@@ -512,3 +512,11 @@
       Error in `setPopulation()`:
       ! seed must be a whole number
 
+# extendPopulationFromXLS() refuses an NA path
+
+    Code
+      extendPopulationFromXLS(population, NA_character_)
+    Condition
+      Error in `extendPopulationFromXLS()`:
+      ! `XLSpath` must not be `NA`.
+

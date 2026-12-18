@@ -1072,3 +1072,13 @@ test_that(".validatePopulations flags a seed the file stores as text", {
     "Field 'seed' in population 'adults' must be a whole number"
   )
 })
+
+test_that("extendPopulationFromXLS() refuses an NA path", {
+  population <- ospsuite::loadPopulation(
+    system.file("extdata", "pop.csv", package = "ospsuite")
+  )
+  expect_snapshot(
+    extendPopulationFromXLS(population, NA_character_),
+    error = TRUE
+  )
+})

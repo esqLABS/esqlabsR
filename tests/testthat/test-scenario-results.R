@@ -206,3 +206,10 @@ test_that("saveScenarioResults aborts when two names collide after sanitization"
   # Nothing was written.
   expect_length(list.files(resultsFolder), 0L)
 })
+
+test_that("saveScenarioResults() refuses a saveSimulationsToPKML that is not a single TRUE or FALSE", {
+  expect_snapshot(
+    saveScenarioResults(list(), testProject(), saveSimulationsToPKML = NA),
+    error = TRUE
+  )
+})

@@ -200,10 +200,7 @@ NULL
   if (is.null(value)) {
     return(FALSE)
   }
-  if (!is.logical(value) || length(value) != 1L || is.na(value)) {
-    cli::cli_abort(messages$invalidOverwriteFlag(), call = call)
-  }
-  value
+  .assertFlag(value, "overwrite", call = call)
 }
 
 # The shared duplicate-collision guard for the overwrite-aware `add*` functions.

@@ -978,6 +978,15 @@ test_that("importProjectFromExcel(overwrite = TRUE) replaces the project with th
 # aborts the read, an incomplete observed curve warns during it). The source
 # path is checked ahead of the destination, so a mistyped `projectConfigPath` is
 # named rather than masked by an `outputDir` that already holds a project.
+test_that("importProjectFromExcel refuses an NA path and TRUE / FALSE arguments that are not one value", {
+  expect_snapshot(error = TRUE, {
+    importProjectFromExcel(NA_character_)
+    importProjectFromExcel("Project.xlsx", overwrite = NA)
+    importProjectFromExcel("Project.xlsx", silent = c(TRUE, FALSE))
+    importProjectFromExcel("Project.xlsx", copyAssets = NA)
+  })
+})
+
 test_that("importProjectFromExcel checks its preconditions before reading the workbook", {
   out <- withr::local_tempdir()
   writeLines("{}", file.path(out, "Project.json"))

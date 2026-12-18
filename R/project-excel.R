@@ -343,7 +343,10 @@ importProjectFromExcel <- function(
   projectFileName = "Project.json"
 ) {
   ospsuite.utils::validateIsString(projectConfigPath)
-  ospsuite.utils::validateIsLogical(copyAssets)
+  .assertNotNA(projectConfigPath, "projectConfigPath")
+  .assertFlag(overwrite, "overwrite")
+  .assertFlag(silent, "silent")
+  .assertFlag(copyAssets, "copyAssets")
   .validateFilenameSegment(projectFileName, messages$invalidProjectFileName)
 
   # The import writes beside the Excel project unless told otherwise, and the
