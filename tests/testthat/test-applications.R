@@ -83,6 +83,46 @@ test_that("setApplicationParameterSets aborts on an undefined parameter set", {
   )
 })
 
+test_that("setApplicationParameterSets stops on several ids and changes nothing", {
+  project <- testProject()
+  addApplication(project, "aciclovir_po_400mg")
+  before <- project$definitions$applications
+  expect_snapshot(
+    error = TRUE,
+    setApplicationParameterSets(
+      project,
+      c("aciclovir_iv_250mg", "aciclovir_po_400mg"),
+      "global"
+    )
+  )
+  expect_identical(project$definitions$applications, before)
+})
+
+test_that("setApplicationParameterSets stores a list of set ids as that application's sets", {
+  # A definition file's JSON array of set ids is read as a list of strings; with
+  # one application id it is that application's whole list of sets.
+  project <- testProject()
+  setApplicationParameterSets(
+    project,
+    "aciclovir_iv_250mg",
+    list("global", "aciclovir")
+  )
+  expect_identical(
+    project$definitions$applications[["aciclovir_iv_250mg"]]$parameterSets,
+    c("global", "aciclovir")
+  )
+})
+
+test_that("setApplicationParameterSets clears the sets on NULL, character(0) and list()", {
+  for (empty in list(NULL, character(0), list())) {
+    project <- testProject()
+    setApplicationParameterSets(project, "aciclovir_iv_250mg", empty)
+    expect_null(
+      project$definitions$applications[["aciclovir_iv_250mg"]]$parameterSets
+    )
+  }
+})
+
 test_that("addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message", {
   # Both paths route through the shared `.resolveParameterSetRefs()`, so the
   # "must be a character vector of set ids" type-check message no longer drifts
@@ -171,20 +211,6 @@ test_that("removeApplication removes a vector of ids in one write-through", {
   expect_false(any(c("p1", "p2") %in% names(project$definitions$applications)))
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(c("p1", "p2") %in% names(reloaded$definitions$applications)))
-})
-
-test_that("setApplicationParameterSets vectorizes whole across N ids", {
-  project <- testProject()
-  addApplication(project, c("p1", "p2"))
-  setApplicationParameterSets(project, c("p1", "p2"), c("global", "aciclovir"))
-  expect_identical(
-    project$definitions$applications$p1$parameterSets,
-    c("global", "aciclovir")
-  )
-  expect_identical(
-    project$definitions$applications$p2$parameterSets,
-    c("global", "aciclovir")
-  )
 })
 
 # Print method ----
