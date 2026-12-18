@@ -1749,20 +1749,87 @@ messages$plotGridNamesNotFound <- function(plotGridNames) {
   )
 }
 
-# One bullet per plot whose `dataCombined` names no defined DataCombined, so the
-# user sees which plot definition to fix. The ids are interpolated by index, so
-# a brace in an id is printed as it is.
-messages$plotDataCombinedNotFound <- function(plotIds, dataCombinedIds) {
-  bullets <- sprintf(
-    "Plot {.val {plotIds[[%d]]}} draws from DataCombined {.val {dataCombinedIds[[%d]]}}, which is not defined in the project.",
-    seq_along(plotIds),
-    seq_along(plotIds)
+# One bullet per requested plot grid that names plots the project does not
+# define, then one per plot that draws from DataCombined it does not define,
+# worded like the `plots` validator lines. `undefinedPlots` and
+# `undefinedDataCombined` are named lists: grid or plot id -> the ids it names
+# that are not defined. Raised by `createDataCombined()` as an error that ends
+# with what to correct, or as a warning with `skipped = TRUE`
+# (`stopIfNotFound = FALSE`). The ids are interpolated by index, so a brace in
+# an id is printed as it is.
+messages$plotReferencesNotFound <- function(
+  undefinedPlots,
+  undefinedDataCombined,
+  skipped = FALSE
+) {
+  gridIds <- names(undefinedPlots)
+  plotIds <- names(undefinedDataCombined)
+  gridBullets <- vapply(
+    seq_along(gridIds),
+    function(i) {
+      sprintf(
+        "Plot grid {.val {gridIds[[%d]]}} names %s the project does not define: {.val {cli::cli_vec(undefinedPlots[[%d]], list('vec-trunc' = Inf))}}.",
+        i,
+        if (length(undefinedPlots[[i]]) == 1L) "a plot" else "plots",
+        i
+      )
+    },
+    character(1)
   )
+  plotBullets <- vapply(
+    seq_along(plotIds),
+    function(i) {
+      sprintf(
+        "Plot {.val {plotIds[[%d]]}} draws from %s the project does not define: {.val {cli::cli_vec(undefinedDataCombined[[%d]], list('vec-trunc' = Inf))}}.",
+        i,
+        if (length(undefinedDataCombined[[i]]) == 1L) {
+          "a DataCombined"
+        } else {
+          "DataCombined"
+        },
+        i
+      )
+    },
+    character(1)
+  )
+  bullets <- c(gridBullets, plotBullets)
   names(bullets) <- rep("x", length(bullets))
-  cliBullets(c(
-    bullets,
-    "i" = "Correct the plot's {.field dataCombined}, or add the DataCombined with {.fn addDataCombined}."
-  ))
+  if (skipped) {
+    return(cliBullets(c(
+      "!" = "Skipping references the project does not define.",
+      bullets
+    )))
+  }
+  gridFix <- paste(
+    if (length(gridIds) == 1L) "the grid's" else "the grids'",
+    "{.field plots}"
+  )
+  plotFix <- paste(
+    if (length(plotIds) == 1L) "the plot's" else "the plots'",
+    "{.field dataCombined}"
+  )
+  hint <- if (length(plotIds) == 0L) {
+    paste0(
+      "Correct ",
+      gridFix,
+      ", or add the missing plots with {.fn addPlot}."
+    )
+  } else if (length(gridIds) == 0L) {
+    paste0(
+      "Correct ",
+      plotFix,
+      ", or add the missing DataCombined with {.fn addDataCombined}."
+    )
+  } else {
+    paste0(
+      "Correct ",
+      gridFix,
+      " and ",
+      plotFix,
+      ", or add the missing definitions."
+    )
+  }
+  cliBullets(c(bullets, "i" = hint))
 }
 
 messages$plotIdsNotFound <- function(plotIds) {

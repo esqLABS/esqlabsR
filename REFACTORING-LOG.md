@@ -799,6 +799,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-12 19:17: The validateProject() help says that it reads the observed-data files to check the data sets DataCombined entries and PI output mappings name. (#1340)
 - 2026-12-15 15:29: Merged v6 into the branch that checks the observed data sets of DataCombined entries. (#1340)
 - 2026-12-15 15:36: Removed a DataCombined data set test and two parts of the lookup test that other tests already cover. (#1340)
+- 2026-12-16 11:11: validateProject() matches a PI output mapping's data set name exactly, letter case included, as runPI() does; wrote the rule down in the refactoring brief and the glossary. (#1470)
 - 2026-12-16 11:14: Merged v6; a DataCombined naming a missing data set is now left out whole under stopIfNotFound = FALSE, and the tests use the data-set wording of the message. (#1451)
 - 2026-12-16 12:28: runScenarios() and buildSimulations() with stopIfFails = FALSE skip a requested scenario the project does not define, with a warning. (#1451)
 - 2026-12-16 12:22: The add and save messages about a data file in the way give the same advice in the same order. (#1388)
@@ -809,3 +810,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 16:48: createPlots() no longer checks the project's definition of a DataCombined given in dataCombinedList, nor what only that definition uses, so a broken definition the list replaces neither stops the call nor leaves its figure out; a DataCombined it builds from the project is checked as before. (#1452)
 - 2026-12-17 09:53: Tests of the named-list error check every kind of wrong value once, through runPI(); createPlots() and sensitivityCalculation() keep only the cases whose message differs, and the undefined-scenario test checks which DataCombined is drawn. (#1452)
 - 2026-12-17 10:44: The createPlots() test with a full dataCombinedList is named for what it shows, that no DataCombined is built from the project, and says why it skips the project check. (#1452)
+- 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)

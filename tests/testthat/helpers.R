@@ -219,6 +219,32 @@ exampleProject <- function(envir = parent.frame()) {
   loadProject(file.path(dest, "Project.json"))
 }
 
+#' Load a throwaway copy of the bundled example `Project` with extra plot grid
+#' files, written as a modeller may hand-edit them.
+#'
+#' `plots` is a named list: each name is a grid id, and each value is what
+#' `jsonlite` writes as that grid's `plots` field (`NULL` writes `null`,
+#' `list()` writes `[]`, `list("p1", "p2")` a list of plot ids).
+#' The project is then loaded again from disk.
+exampleProjectWithGridFiles <- function(plots, envir = parent.frame()) {
+  project <- exampleProject(envir)
+  gridsDir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids"
+  )
+  for (id in names(plots)) {
+    jsonlite::write_json(
+      list(id = id, plots = plots[[id]]),
+      file.path(gridsDir, paste0(id, ".json")),
+      auto_unbox = TRUE,
+      null = "null",
+      pretty = TRUE
+    )
+  }
+  loadProject(project$info$projectFilePath)
+}
+
 #' Write `project` as a tree project (`Project.json` plus `definitions/`) into
 #' a fresh temporary folder and load it back from there.
 #'

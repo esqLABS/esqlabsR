@@ -1,5 +1,7 @@
 {
-  "plots": "p1",
+  "plots": [
+    "p1"
+  ],
   "title": "Aciclovir - Individual Diagnostics",
   "id": "individual_diagnostics"
 }

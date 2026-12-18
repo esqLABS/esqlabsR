@@ -31,16 +31,14 @@ returned by \code{\link[=runScenarios]{runScenarios()}}). Not the OSPS \code{Sim
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
 \itemize{
-\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} is not defined
-in the project;
-\item a requested DataCombined has a critical error, for example a missing
+\item an id requested in \code{dataCombined}, \code{plotGrids} or \code{plots} (or \code{DataCombined} used in these plots) is not defined in the project;
+\item a requested \code{DataCombined} has a critical error, for example a missing
 required field or a scenario the project does not define;
 \item a simulated path or observed data set required in a DataCombined cannot
 be found.
 }
 
-If \code{FALSE}, a DataCombined with a critical error is left out, and data
-that cannot be found is skipped.}
+If \code{FALSE}, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.}
 }
 \value{
 A named list of \code{DataCombined} objects, named by DataCombined id. An empty list when none of
