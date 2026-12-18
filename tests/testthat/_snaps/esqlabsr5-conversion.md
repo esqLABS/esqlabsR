@@ -4,12 +4,17 @@
       convertProjectToV6(NA_character_)
     Condition
       Error in `convertProjectToV6()`:
-      x `projectConfigPath` must not be `NA`.
+      ! `projectConfigPath` must not be `NA`.
     Code
       convertProjectToV6("A.xlsx", silent = NA)
     Condition
       Error in `convertProjectToV6()`:
-      x `silent` must not be `NA`.
+      ! `silent` must be a single `TRUE` or `FALSE`.
+    Code
+      convertProjectToV6("A.xlsx", silent = c(TRUE, FALSE))
+    Condition
+      Error in `convertProjectToV6()`:
+      ! `silent` must be a single `TRUE` or `FALSE`.
 
 # convertProjectToV6() refuses a path that is not an esqlabsR 5 workbook
 
@@ -18,23 +23,6 @@
     Condition
       Error in `convertProjectToV6()`:
       ! File not found: '<tmp-path>'
-
----
-
-    Code
-      convertProjectToV6(file.path(projectDir, "Data"))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' is not an Excel file. `convertProjectToV6()` reads the 'ProjectConfiguration.xlsx' workbook of an esqlabsR 5 project.
-
----
-
-    Code
-      convertProjectToV6(file.path(projectDir, "Data",
-        "esqlabs_dataImporter_configuration.xml"))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' is not an Excel file. `convertProjectToV6()` reads the 'ProjectConfiguration.xlsx' workbook of an esqlabsR 5 project.
 
 ---
 
@@ -143,15 +131,6 @@
       16                  outputFolder                               Results/
       17         initialConditionsFile                 InitialConditions.xlsx
 
-# convertProjectToV6() refuses a workbook linked from outside the project folder
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x Workbooks of the project lie outside the project folder once links are followed: 'Configurations/Scenarios.xlsx', 'Configurations/ModelParameters.xlsx', 'Configurations/Individuals.xlsx', 'Configurations/Populations.xlsx', 'Configurations/Applications.xlsx', 'Configurations/Plots.xlsx', and 'Configurations/ParameterIdentification.xlsx'.
-      i The esqlabsR 5 workbooks move into the 'esqlabsR5' folder of the project, which would take them out of the folder the link points into. Copy the files or their folder into the project instead of linking them, then convert again.
-
 # convertProjectToV6() refuses a workbook file name outside the configurations folder
 
     Code
@@ -188,16 +167,6 @@
       Error in `convertProjectToV6()`:
       x The property sheet names no configurationsFolder, so there is no esqlabsR 5 workbook to convert.
       i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
-
-# convertProjectToV6() refuses the esqlabsR 5 workbooks a conversion kept
-
-    Code
-      convertProjectToV6(file.path(projectDir, "esqlabsR5",
-        "ProjectConfiguration.xlsx"))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' is in the 'esqlabsR5' folder of the converted project '<tmp-path>', which keeps the esqlabsR 5 workbooks of that conversion.
-      i Load the converted project with `loadProject()`. To convert the esqlabsR 5 workbooks again, first move them back to where they were in the project folder, and the files of the v6 project out of it.
 
 # convertProjectToV6() refuses a folder outside the project folder
 

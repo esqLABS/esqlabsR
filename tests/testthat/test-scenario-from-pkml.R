@@ -868,3 +868,26 @@ test_that(".getScenarioCount returns an integer for scalar, vector, and empty in
   expect_type(empty, "integer")
   expect_identical(empty, 0L)
 })
+
+test_that("createScenariosFromPKML() refuses an NA in its TRUE / FALSE arguments", {
+  project <- testProject()
+  scenariosBefore <- names(project$definitions$scenarios)
+  expect_snapshot(error = TRUE, {
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      steadyState = NA
+    )
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      overwriteFormulasInSS = NA
+    )
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      readPopulationFromCSV = c(FALSE, NA)
+    )
+  })
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
