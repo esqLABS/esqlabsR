@@ -317,12 +317,12 @@ test_that("setIndividual removes all parameter sets given NULL or an empty value
     expected$parameterSets <- NULL
     setIndividual(project, "indiv1", parameterSets = none)
     expect_identical(project$definitions$individuals[["indiv1"]], expected)
-  }
 
-  # The individual's file no longer lists the sets after a save.
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_null(reloaded$definitions$individuals[["indiv1"]]$parameterSets)
+    # The individual's file no longer lists the sets after a save.
+    saveProject(project)
+    reloaded <- loadProject(project$info$projectFilePath)
+    expect_null(reloaded$definitions$individuals[["indiv1"]]$parameterSets)
+  }
 })
 
 test_that("setIndividual stops when several ids are given", {
@@ -382,6 +382,19 @@ test_that("setIndividual refuses parameter sets given as one list element", {
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 
+test_that("setIndividual names a misspelled field and the allowed fields", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(error = TRUE, setIndividual(project, "indiv1", Weight = 80))
+  # A misspelled field holding two values gets the same error, not the
+  # single-value one.
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", wieght = c(70, 80))
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
 test_that("setIndividual stops on a field without a name", {
   project <- testProject()
   before <- project$definitions$individuals[["indiv1"]]
@@ -402,11 +415,15 @@ test_that("setIndividual stores named values as plain values", {
     "indiv1",
     population = populations["adult"],
     gender = genders["adult"],
-    weight = weights["adult"]
+    weight = weights["adult"],
+    parameterSets = c(adult = "global"),
+    proteinOntogenies = c(liver = "CYP3A4:CYP3A4", gut = "CYP2D6:CYP2C8")
   )
   expected$population <- "European_ICRP_2002"
   expected$gender <- "FEMALE"
   expected$weight <- 68
+  expected$parameterSets <- "global"
+  expected$proteinOntogenies <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
   stored <- project$definitions$individuals[["indiv1"]]
   expect_identical(stored, expected)
 

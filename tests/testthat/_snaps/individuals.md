@@ -129,6 +129,24 @@
       Error in `setIndividual()`:
       ! `parameterSets` must be a character vector of set ids
 
+# setIndividual names a misspelled field and the allowed fields
+
+    Code
+      setIndividual(project, "indiv1", Weight = 80)
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "indiv1":
+      x unknown fields: "Weight". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+
+---
+
+    Code
+      setIndividual(project, "indiv1", wieght = c(70, 80))
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "indiv1":
+      x unknown fields: "wieght". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+
 # setIndividual stops on a field without a name
 
     Code
