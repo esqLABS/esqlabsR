@@ -64,8 +64,7 @@ a \code{schemaVersion} row);
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
-\item a workbook that lies outside the project folder once links are followed,
-and a project whose configurations folder holds no esqlabsR 5 workbook.
+\item a project whose configurations folder holds no esqlabsR 5 workbook.
 }
 
 Afterwards, edit the v6 workbooks and import them with

@@ -837,3 +837,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 15:31: NEWS says saveScenarioResults() names saveSimulationsToPKML when it is not one TRUE or FALSE, and readParametersFromXLS() and extendPopulationFromXLS() name an NA path. (#1478)
 - 2026-12-18 15:32: Merged the shared-messages branch (#1478) into the convertProjectToV6() branch, which now stacks on it; no conflict in the code. (#1426)
 - 2026-12-18 15:37: convertProjectToV6() refuses an NA projectConfigPath and a silent that is not one TRUE or FALSE with the shared messages, so the converter's own NA message is gone. (#1426)
+- 2026-12-18 16:13: convertProjectToV6() no longer checks whether a workbook lies outside the project folder through a link, and its message, test and vignette mention are gone. (#1426)

@@ -73,7 +73,6 @@ The conversion refuses, before changing anything:
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
 * a workbook name that points outside the configurations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
-* a workbook that lies outside the project folder once links are followed, such as a configurations folder that is a link to a shared folder;
 * a project whose configurations folder holds no esqlabsR 5 workbook.
 
 If all you have is the JSON file that `snapshotProjectConfiguration()` saved in esqlabsR 5, usually `ProjectConfiguration.json`, get the workbooks back first: in esqlabsR 5.7.0, run `restoreProjectConfiguration()` on that file, then update to this version and convert the restored `ProjectConfiguration.xlsx`.
