@@ -144,6 +144,47 @@ test_that("addApplication stores a list of parameter-set ids as that protocol's 
     project$definitions$applications[["aciclovir_iv_500mg"]]$parameterSets,
     c("global", "aciclovir")
   )
+
+  # A list holding one vector of ids per protocol is not a list of ids.
+  expect_snapshot(
+    error = TRUE,
+    addApplication(
+      project,
+      "aciclovir_po_400mg",
+      parameterSets = list(c("global", "aciclovir"))
+    )
+  )
+  expect_false(
+    "aciclovir_po_400mg" %in% names(project$definitions$applications)
+  )
+})
+
+test_that("addApplication stops on an unknown parameter set and adds nothing", {
+  project <- testProject()
+  before <- project$definitions$applications
+  expect_snapshot(
+    error = TRUE,
+    addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
+  )
+  expect_identical(project$definitions$applications, before)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$applications, before)
+})
+
+test_that("addApplication names a converted id and its converted sets in one warning", {
+  project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
+  expect_snapshot(
+    addApplication(
+      project,
+      "Aciclovir IV 500mg",
+      parameterSets = c("Global", "Aciclovir")
+    )
+  )
+  expect_identical(
+    project$definitions$applications[["aciclovir_iv_500mg"]]$parameterSets,
+    c("global", "aciclovir")
+  )
 })
 
 test_that("removeApplication removes a vector of ids in one write-through", {

@@ -55,6 +55,36 @@
       ! `id` must be a single id, but 2 were given.
       i `addApplication()` adds one application per call. Call it once for each application.
 
+# addApplication stores a list of parameter-set ids as that protocol's sets
+
+    Code
+      addApplication(project, "aciclovir_po_400mg", parameterSets = list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `addApplication()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# addApplication stops on an unknown parameter set and adds nothing
+
+    Code
+      addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
+    Condition
+      Error in `addApplication()`:
+      ! `parameterSets` references undefined parameter sets:
+      x "ghost"
+
+# addApplication names a converted id and its converted sets in one warning
+
+    Code
+      addApplication(project, "Aciclovir IV 500mg", parameterSets = c("Global",
+        "Aciclovir"))
+    Condition
+      Warning:
+      Canonicalized 3 ids to a safe form:
+      * "Aciclovir IV 500mg" -> "aciclovir_iv_500mg"
+      * "Global" -> "global"
+      * "Aciclovir" -> "aciclovir"
+
 # print.Application renders its parameter-set references
 
     Code
