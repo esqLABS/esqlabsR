@@ -291,6 +291,7 @@ createScenariosFromPKML <- function(
     ospsuite.utils::validateIsCharacter(simulationTimeUnit)
   }
   ospsuite.utils::validateIsLogical(steadyState)
+  .assertNotNA(steadyState, "steadyState")
   if (!is.null(steadyStateTime)) {
     ospsuite.utils::validateIsNumeric(steadyStateTime)
   }
@@ -298,7 +299,9 @@ createScenariosFromPKML <- function(
     ospsuite.utils::validateIsCharacter(steadyStateTimeUnit)
   }
   ospsuite.utils::validateIsLogical(overwriteFormulasInSS)
+  .assertNotNA(overwriteFormulasInSS, "overwriteFormulasInSS")
   ospsuite.utils::validateIsLogical(readPopulationFromCSV)
+  .assertNotNA(readPopulationFromCSV, "readPopulationFromCSV")
 
   # Get the number of scenarios to create based on vector arguments.
   # Note: project is excluded as it should always be a single object.

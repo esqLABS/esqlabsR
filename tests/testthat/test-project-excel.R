@@ -1025,6 +1025,15 @@ test_that("importProjectFromExcel(overwrite = TRUE) replaces the project with th
 # aborts the read, an incomplete observed curve warns during it). The source
 # path is checked ahead of the destination, so a mistyped `projectConfigPath` is
 # named rather than masked by an `outputDir` that already holds a project.
+test_that("importProjectFromExcel refuses an NA path and TRUE / FALSE arguments that are not one value", {
+  expect_snapshot(error = TRUE, {
+    importProjectFromExcel(NA_character_)
+    importProjectFromExcel("Project.xlsx", overwrite = NA)
+    importProjectFromExcel("Project.xlsx", silent = c(TRUE, FALSE))
+    importProjectFromExcel("Project.xlsx", copyAssets = NA)
+  })
+})
+
 test_that("importProjectFromExcel checks its preconditions before reading the workbook", {
   out <- withr::local_tempdir()
   writeLines("{}", file.path(out, "Project.json"))
@@ -1072,6 +1081,64 @@ test_that("importProjectFromExcel names itself when the workbook cannot be read"
       outputDir = withr::local_tempdir(),
       silent = TRUE
     )
+  )
+})
+
+# A damaged workbook the project file points to is named, not reported by the
+# reader's error alone, which does not say which workbook it was reading.
+test_that("importProjectFromExcel names a damaged workbook of the project", {
+  excelDir <- withr::local_tempdir()
+  workbook <- exportProjectToExcel(
+    exampleProject(),
+    outputDir = excelDir,
+    silent = TRUE
+  )
+  writeLines(
+    "not a workbook",
+    file.path(excelDir, "Configurations", "Scenarios.xlsx")
+  )
+
+  # Not a snapshot: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
+    importProjectFromExcel(
+      workbook,
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    "Scenarios\\.xlsx' cannot be read as an Excel workbook",
+    class = "rlang_error"
+  )
+})
+
+test_that("importProjectFromExcel names a damaged observed-data workbook", {
+  excelDir <- withr::local_tempdir()
+  workbook <- exportProjectToExcel(
+    exampleProject(),
+    outputDir = excelDir,
+    silent = TRUE
+  )
+  properties <- readExcel(workbook)
+  property <- function(name) properties$Value[properties$Property == name]
+  dataWorkbook <- file.path(
+    excelDir,
+    property("dataFolder"),
+    property("dataFile")
+  )
+  dir.create(dirname(dataWorkbook), recursive = TRUE, showWarnings = FALSE)
+  writeLines("not a workbook", dataWorkbook)
+
+  expect_error(
+    importProjectFromExcel(
+      workbook,
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    paste0(
+      .escapeRegex(basename(dataWorkbook)),
+      "' cannot be read as an Excel workbook"
+    ),
+    class = "rlang_error"
   )
 })
 
