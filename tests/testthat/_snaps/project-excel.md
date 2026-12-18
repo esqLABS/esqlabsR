@@ -39,6 +39,24 @@
       x Re-importing replaces it with the Excel project and deletes any definitions that exist only on the JSON side.
       i Pass `overwrite = TRUE` to replace the existing JSON project with the Excel state.
 
+# importProjectFromExcel refuses an NA path and TRUE / FALSE arguments that are not one value
+
+    Code
+      importProjectFromExcel(NA_character_)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `projectConfigPath` must not be `NA`.
+    Code
+      importProjectFromExcel("Project.xlsx", overwrite = NA)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `overwrite` must be a single `TRUE` or `FALSE`.
+    Code
+      importProjectFromExcel("Project.xlsx", silent = c(TRUE, FALSE))
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! `silent` must be a single `TRUE` or `FALSE`.
+
 # importProjectFromExcel checks its preconditions before reading the workbook
 
     Code
@@ -63,8 +81,7 @@
       importProjectFromExcel(workbook, silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
-      ! '<tmp-path>/Project.xlsx' is not a readable Excel project file.
-      i It must be a valid .xlsx workbook (the project's 'Project.xlsx').
+      ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
       Caused by error in `utils::unzip()`:
       ! zip file '<tmp-path>/Project.xlsx' cannot be opened
 
@@ -74,7 +91,7 @@
       importProjectFromExcel(snapshot)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -82,7 +99,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json"))
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 # importProjectFromExcel refuses any other file that is not an Excel file and writes nothing
 
@@ -90,7 +107,7 @@
       importProjectFromExcel(project$info$projectFilePath)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -98,7 +115,7 @@
       importProjectFromExcel(broken)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -106,7 +123,7 @@
       importProjectFromExcel(table)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 # importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
 
@@ -272,8 +289,7 @@
       Cannot compare the Excel configuration files to the project.
       i The excel_in_sync status is reported as "NA".
       Caused by error in `.compareJsonToExcel()`:
-      ! '<tmp-path>/Project.xlsx' is not a readable Excel project file.
-      i It must be a valid .xlsx workbook (the project's 'Project.xlsx').
+      ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
       Caused by error in `utils::unzip()`:
       ! zip file '<tmp-path>/Project.xlsx' cannot be opened
 

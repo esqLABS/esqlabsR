@@ -361,3 +361,16 @@
       Error in `.splitParameterPathIntoContainerAndName()`:
       ! parameter path "Volume" must contain a container path and a parameter name separated by "|".
 
+# readParametersFromXLS() and readInitialConditionsFromXLS() refuse an NA path
+
+    Code
+      readParametersFromXLS(NA_character_)
+    Condition
+      Error in `readParametersFromXLS()`:
+      ! `paramsXLSpath` must not be `NA`.
+    Code
+      readInitialConditionsFromXLS(NA_character_)
+    Condition
+      Error in `readInitialConditionsFromXLS()`:
+      ! `filePath` must not be `NA`.
+

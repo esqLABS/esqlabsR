@@ -15,24 +15,6 @@
 # catalog so that the conversion stays in one file.
 .esqlabsR5Messages <- list()
 
-.esqlabsR5Messages$argumentIsNA <- function(argument) {
-  cliBullets("x" = "{.arg {argument}} must not be {.code NA}.")
-}
-
-.esqlabsR5Messages$notExcelFile <- function(path) {
-  cliBullets(
-    "x" = "{.file {path}} is not an Excel file. {.fn convertProjectToV6} \\
-    reads the {.file ProjectConfiguration.xlsx} workbook of an esqlabsR 5 \\
-    project."
-  )
-}
-
-.esqlabsR5Messages$unreadableWorkbook <- function(path) {
-  cliBullets(
-    "x" = "{.file {path}} cannot be read as an Excel workbook."
-  )
-}
-
 .esqlabsR5Messages$notProjectConfiguration <- function(path) {
   cliBullets(
     "x" = "{.file {path}} is not the project configuration of an esqlabsR 5 \\
@@ -87,29 +69,6 @@
     the project, so they have to be inside it. Move the configurations folder \\
     into the project and give its path from the project folder, then convert \\
     again."
-  )
-}
-
-.esqlabsR5Messages$linkedOutside <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "x" = "{cli::qty(n)}{?A workbook/Workbooks} of the project {?lies/lie} \\
-    outside the project folder once links are followed: {.file {files}}.",
-    "i" = "The esqlabsR 5 workbooks move into the {.file esqlabsR5} folder of \\
-    the project, which would take {cli::qty(n)}{?it/them} out of the folder \\
-    the link points into. Copy the {cli::qty(n)}file{?s} or {?its/their} \\
-    folder into the project instead of linking {?it/them}, then convert again."
-  )
-}
-
-.esqlabsR5Messages$archiveOfConversion <- function(path, projectDir) {
-  cliBullets(
-    "x" = "{.file {path}} is in the {.file esqlabsR5} folder of the converted \\
-    project {.file {projectDir}}, which keeps the esqlabsR 5 workbooks of that \\
-    conversion.",
-    "i" = "Load the converted project with {.fn loadProject}. To convert the \\
-    esqlabsR 5 workbooks again, first move them back to where they were in \\
-    the project folder, and the files of the v6 project out of it."
   )
 }
 
@@ -450,16 +409,14 @@
 #' The conversion refuses, before changing anything:
 #' - a folder that already holds a v6 project (`Project.json`, `Project.xlsx`
 #'   or definition files (`.json`) in `definitions/`) or an earlier conversion
-#'   (an `esqlabsR5/` folder), and the `esqlabsR5/` folder of a converted
-#'   project;
+#'   (an `esqlabsR5/` folder);
 #' - a project configuration workbook that is already in the v6 layout (it has
 #'   a `schemaVersion` row);
 #' - a workbook name that points outside the configurations folder;
 #' - a folder value that points outside the project folder, such as an absolute
 #'   path or one starting with `../`: a v6 project reaches such a folder
 #'   through an environment variable, written as `${SHARED}/Data`;
-#' - a workbook that lies outside the project folder once links are followed,
-#'   and a project whose configurations folder holds no esqlabsR 5 workbook.
+#' - a project whose configurations folder holds no esqlabsR 5 workbook.
 #'
 #' Afterwards, edit the v6 workbooks and import them with
 #' [importProjectFromExcel()], or work with the project in R.
@@ -483,13 +440,8 @@ convertProjectToV6 <- function(
 ) {
   ospsuite.utils::validateIsString(projectConfigPath)
   ospsuite.utils::validateIsOfLength(projectConfigPath, 1L)
-  ospsuite.utils::validateIsLogical(silent)
-  ospsuite.utils::validateIsOfLength(silent, 1L)
-  for (argument in c("projectConfigPath", "silent")) {
-    if (is.na(get(argument))) {
-      cli::cli_abort(.esqlabsR5Messages$argumentIsNA(argument))
-    }
-  }
+  .assertNotNA(projectConfigPath, "projectConfigPath")
+  .assertFlag(silent, "silent")
   properties <- .v5CheckConvertible(projectConfigPath)
   plan <- .v5PlanConversion(projectConfigPath, properties)
   jsonPath <- .v5ApplyConversion(plan, silent)
@@ -513,21 +465,8 @@ convertProjectToV6 <- function(
   if (!file.exists(projectConfigPath)) {
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
-  if (
-    !fs::is_file(projectConfigPath) ||
-      is.na(readxl::excel_format(projectConfigPath))
-  ) {
-    cli::cli_abort(.esqlabsR5Messages$notExcelFile(projectConfigPath))
-  }
-  properties <- tryCatch(
-    readExcel(projectConfigPath),
-    error = function(e) {
-      cli::cli_abort(
-        .esqlabsR5Messages$unreadableWorkbook(projectConfigPath),
-        parent = e
-      )
-    }
-  )
+  .excelWorkbookSheets(projectConfigPath)
+  properties <- readExcel(projectConfigPath)
   if (!all(c("Property", "Value") %in% names(properties))) {
     cli::cli_abort(
       .esqlabsR5Messages$notProjectConfiguration(projectConfigPath)
@@ -538,17 +477,6 @@ convertProjectToV6 <- function(
   }
 
   projectDir <- dirname(fs::path_abs(projectConfigPath))
-  # The `esqlabsR5/` folder of a converted project holds esqlabsR 5 workbooks
-  # too; converting them there would put a second project inside the first.
-  if (
-    identical(tolower(basename(projectDir)), tolower(.esqlabsR5Folder)) &&
-      length(.v5ProjectFiles(dirname(projectDir))) > 0L
-  ) {
-    cli::cli_abort(.esqlabsR5Messages$archiveOfConversion(
-      projectConfigPath,
-      dirname(projectDir)
-    ))
-  }
   found <- .v5ProjectFiles(projectDir)
   # The esqlabsR 5 workbook may itself be called `Project.xlsx`; it moves away
   # before the v6 one is written, so only another file of that name is in the
@@ -639,6 +567,11 @@ convertProjectToV6 <- function(
       props("configurationsFolder")
     ))
   }
+  # Every workbook is opened before any is converted, so a damaged one is named
+  # rather than reported by whichever sheet read reaches it first.
+  for (section in sections) {
+    .excelWorkbookSheets(section$path)
+  }
 
   # Every workbook read is carried over as it is, unless a converter below
   # writes it anew; a converter that leaves a workbook no sheet drops it.
@@ -672,7 +605,7 @@ convertProjectToV6 <- function(
         file,
         scenarios,
         .v5OutputPaths(scenarioSheets$OutputPaths),
-        .v5DataWorkbookSheets(props, projectDir)
+        .v5DataWorkbookSheets(props, projectDir, .call)
       )
     }
   )
@@ -706,7 +639,6 @@ convertProjectToV6 <- function(
     if (file.exists(snapshot)) snapshot,
     vapply(sections, function(section) section$path, character(1))
   ))
-  .v5CheckNotLinkedOutside(moves, projectDir, .call)
 
   list(
     projectDir = projectDir,
@@ -719,36 +651,6 @@ convertProjectToV6 <- function(
     envVarRewrites = envVarRewrites$rewrites,
     droppedSheets = droppedSheets
   )
-}
-
-# Abort when a file that is to move is, once links are followed, outside the
-# project folder: a workbook in a linked configurations folder, or a property
-# workbook that is itself a link. The paths the conversion moves and writes are
-# the ones the project spells, so moving such a file would take it out of the
-# folder the link points into.
-#
-# @param files The files that move into `esqlabsR5/`.
-# @param projectDir The project folder.
-# @keywords internal
-# @noRd
-.v5CheckNotLinkedOutside <- function(files, projectDir, .call) {
-  realRoot <- as.character(fs::path_real(projectDir))
-  linked <- files[vapply(
-    files,
-    function(file) {
-      .pathEscapesRoot(as.character(fs::path_real(file)), realRoot)
-    },
-    logical(1)
-  )]
-  if (length(linked) > 0L) {
-    cli::cli_abort(
-      .esqlabsR5Messages$linkedOutside(
-        as.character(fs::path_rel(linked, projectDir))
-      ),
-      call = .call
-    )
-  }
-  invisible(NULL)
 }
 
 # The v6 workbook a section is written to: `section` with the sheets to write,
@@ -2173,13 +2075,15 @@ convertProjectToV6 <- function(
 }
 
 # The sheets of the project's data workbook, or `NULL` when the project names
-# none or it cannot be read, in which case the import reports it.
+# none or it is not inside the data folder or not there, in which case the
+# import reports it. A data workbook that is there but cannot be read aborts.
 #
 # @param props The property lookup, with the folder values the v6 sheet holds.
 # @param projectDir The project folder.
+# @param .call The frame an unreadable data workbook is attributed to.
 # @keywords internal
 # @noRd
-.v5DataWorkbookSheets <- function(props, projectDir) {
+.v5DataWorkbookSheets <- function(props, projectDir, .call) {
   dataFile <- props("dataFile")
   if (is.null(dataFile)) {
     return(NULL)
@@ -2196,7 +2100,7 @@ convertProjectToV6 <- function(
   if (!file.exists(path)) {
     return(NULL)
   }
-  tryCatch(readxl::excel_sheets(path), error = function(e) NULL)
+  .excelWorkbookSheets(path, call = .call)
 }
 
 # The distinct `ObservedDataSheet` cells of the `PIOutputMappings` sheet.

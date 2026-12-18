@@ -51,6 +51,7 @@
 readParametersFromXLS <- function(paramsXLSpath, sheets = NULL) {
   columnNames <- .parameterSheetColumns
   ospsuite.utils::validateIsString(paramsXLSpath)
+  .assertNotNA(paramsXLSpath, "paramsXLSpath")
   ospsuite.utils::validateIsString(sheets, nullAllowed = TRUE)
 
   if (is.null(sheets)) {
@@ -268,6 +269,7 @@ extendParameterStructure <- function(parameters, newParameters) {
     "Neg. Values Allowed"
   )
   ospsuite.utils::validateIsString(filePath)
+  .assertNotNA(filePath, "filePath", call = call)
   ospsuite.utils::validateIsString(sheets, nullAllowed = TRUE)
 
   if (is.null(sheets)) {
