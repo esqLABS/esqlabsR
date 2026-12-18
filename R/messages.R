@@ -838,11 +838,9 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
   )
 }
 
-# Raised for every workbook that `importProjectFromExcel()` reads, mostly
-# through `.excelWorkbookSheets()`, with the reader's own error as `parent`.
-# Built with `cliBullets()` because a path may hold `{` or `}`. The header is
-# unnamed: `.projectSyncStatus()` attaches this error as the `parent` of its own
-# warning, where a bullet glyph would render doubled.
+# Raised for every workbook that `importProjectFromExcel()` and
+# `convertProjectToV6()` read, mostly through `.excelWorkbookSheets()`, with the
+# reader's own error as `parent`.
 messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
