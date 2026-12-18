@@ -971,22 +971,14 @@ buildSimulations <- function(
 
 # Public CRUD: scenarios ----
 
-#' Add one or more scenarios programmatically to a Project
+#' Add a scenario to a Project
 #'
-#' Creates new `Scenario` records and adds them to `scenarios` definitions after
-#' validating all references. The call vectorizes over a vector of ids (see
-#' the recycling rule under Details). Scalar-per-definition fields (`modelFile`,
-#' `individual`, `population`, `application`, `simulationTime`,
-#' `simulationTimeUnit`, `steadyState`, `steadyStateTime`,
-#' `steadyStateTimeUnit`, `overwriteFormulasInSS`, `readPopulationFromCSV`,
-#' `label`)
-#' follow the recycle/align rule. The vector-valued-per-definition fields
-#' `parameterSets` and `outputPaths` are applied whole to every
-#' scenario; to give a different set per scenario, pass a list of the same
-#' length as `id` (one character vector per scenario). `initialConditions`
-#' follows the same whole-vector rule.
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one scenario to the project's `scenarios` definitions, after checking
+#' that every definition it references exists. Each call adds one scenario; to
+#' add several, call `addScenario()` once for each. Several ids stop with an
+#' error. Every field takes a single value, except the reference lists
+#' `parameterSets`, `initialConditions` and `outputPaths`, which take the ids of
+#' this scenario, and `solverSettings`, which takes this scenario's settings.
 #'
 #' @section Passing a scenario back:
 #'   `id` also takes a `Scenario` record read out of a project
@@ -1009,10 +1001,8 @@ buildSimulations <- function(
 #'   is left to this function's default.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of ids (names) for the new scenarios (the number
-#'   of scenarios to add). Each is canonicalized to a safe, lowercase,
-#'   single-path-segment id (a warning names the result if it changed); each
-#'   canonical id must not already exist in `scenarios` definitions. A
+#' @param id Character scalar, the id of the new scenario. It is converted to
+#'   a safe, lowercase id; a warning names the result if it changed. A
 #'   `Scenario` record is also accepted; see the section below.
 #' @param modelFile Character. Name of the `.pkml` model file (relative
 #'   to model folder).
@@ -1022,21 +1012,22 @@ buildSimulations <- function(
 #'   `populations` definitions.
 #' @param application Character or `NULL`. Id of the application protocol
 #'   referencing `applications` definitions.
-#' @param parameterSets Character vector or `NULL`. Parameter-set ids
-#'   referencing `parameterSets` definitions. Applied whole to every scenario.
-#' @param initialConditions Character vector or `NULL`. Initial-condition set
-#'   ids referencing `initialConditions` definitions. Applied whole to every
-#'   scenario.
-#' @param outputPaths Character vector or `NULL`. Output-path ids referencing
-#'   `outputPaths` definitions. Applied whole to every scenario.
+#' @param parameterSets The ids of the scenario's parameter sets, from the
+#'   project's `parameterSets` definitions, as a character vector or a list of
+#'   ids (the form a definition file's list of ids is read as). `NULL`
+#'   (default), `character(0)` and an empty list all mean none.
+#' @param initialConditions The ids of the scenario's initial-condition sets,
+#'   from the project's `initialConditions` definitions, in the same forms as
+#'   `parameterSets`.
+#' @param outputPaths The ids of the scenario's output paths, from the
+#'   project's `outputPaths` definitions, in the same forms as `parameterSets`.
 #' @param simulationTime The simulation time grid, or `NULL` (default) to keep
 #'   the one the model file carries. One interval is a length-3 numeric vector
 #'   `c(start, end, resolution)` or the same grid written as a string,
 #'   `"start, end, resolution"`. Several intervals go in one string,
 #'   `"start, end, resolution; start, end, resolution"`, or in a list of
 #'   length-3 numeric vectors, which is the shape a scenario's parsed
-#'   `simulationTime` carries. To give a different grid per scenario, pass a list
-#'   with one element (in any of those forms) per id.
+#'   `simulationTime` carries.
 #' @param simulationTimeUnit Character. Time unit string. Default `"h"`.
 #' @param steadyState Logical. Whether to simulate steady state. Default
 #'   `FALSE`.
@@ -1057,15 +1048,13 @@ buildSimulations <- function(
 #'   setting you leave out keeps the project's value, or the value stored in
 #'   the model file where the project gives none. `NULL` (default) leaves every
 #'   setting to those two.
-#'   The list counts as one value per scenario, so an `id` naming several
-#'   scenarios gives each of them the same settings.
 #' @param label Character or `NULL` (default). A free-text name for the
 #'   scenario, kept exactly as typed, for example `"Aciclovir IV 2.5 mg/kg"`.
 #'   Unlike `id`, it is not changed to lowercase, so it keeps the spelling the
 #'   id loses. It shows when you print the scenario or the scenarios of a
 #'   project. Results and messages still name the scenario by its id.
-#' @param overwrite Logical. When `FALSE` (default), an id that already exists
-#'   aborts. When `TRUE`, the existing scenario is replaced (last-write-wins).
+#' @param overwrite Logical scalar. `FALSE` (default): an id that already
+#'   exists stops with an error. `TRUE`: the existing scenario is replaced.
 #'   Distinct from `overwriteFormulasInSS`, which is a steady-state model
 #'   option unrelated to duplicate handling.
 #'
@@ -1156,36 +1145,43 @@ addScenario <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addScenario", "scenario")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  simulationTime <- .asSimulationTimeString(simulationTime, n = n)
+  # With one scenario, a list is always that scenario's intervals.
+  simulationTime <- .asSimulationTimeString(simulationTime, n = 1L)
 
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = list(
-      modelFile = modelFile,
-      label = label,
-      individual = individual,
-      population = population,
-      application = application,
-      simulationTime = simulationTime,
-      simulationTimeUnit = simulationTimeUnit,
-      steadyState = steadyState,
-      steadyStateTime = steadyStateTime,
-      steadyStateTimeUnit = steadyStateTimeUnit,
-      overwriteFormulasInSS = overwriteFormulasInSS,
-      readPopulationFromCSV = readPopulationFromCSV
-    ),
-    wholeFields = list(
-      parameterSets = parameterSets,
-      initialConditions = initialConditions,
-      outputPaths = outputPaths,
-      # Wrapped so `.wholeField()` cannot read one block of N settings in an
-      # N-id call as one setting per id: each id gets the whole block.
-      solverSettings = rep(list(solverSettings), n)
-    )
+  fields <- list(
+    modelFile = modelFile,
+    label = label,
+    individual = individual,
+    population = population,
+    application = application,
+    simulationTime = simulationTime,
+    simulationTimeUnit = simulationTimeUnit,
+    steadyState = steadyState,
+    steadyStateTime = steadyStateTime,
+    steadyStateTimeUnit = steadyStateTimeUnit,
+    overwriteFormulasInSS = overwriteFormulasInSS,
+    readPopulationFromCSV = readPopulationFromCSV,
+    parameterSets = parameterSets,
+    initialConditions = initialConditions,
+    outputPaths = outputPaths,
+    solverSettings = solverSettings
   )
+  # The reference lists hold several ids and `solverSettings` several settings;
+  # every other field holds one value.
+  severalValues <- c(
+    "parameterSets",
+    "initialConditions",
+    "outputPaths",
+    "solverSettings"
+  )
+  .assertSingleValueFields(fields, except = severalValues)
+  # A single value can arrive named (`files["iv"]`); store it without the name,
+  # as `loadProject()` reads it back.
+  single <- setdiff(names(fields), severalValues)
+  fields[single] <- lapply(fields[single], unname)
 
   .assertNoOverwriteClash(
     id,
@@ -1193,23 +1189,17 @@ addScenario <- function(
     "scenario",
     overwrite
   )
-  call <- .call
-  scenarios <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .buildScenarioEntry(self, id[[i]], perDefinition[[i]], call = call)
-  }))
+  scenario <- .buildScenarioEntry(self, id, fields, call = .call)
 
-  newScenarios <- private$.getSection("scenarios") %||% list()
-  for (i in seq_len(n)) {
-    newScenarios[[id[[i]]]] <- scenarios[[i]]
-  }
-  private$.setSection("scenarios", newScenarios)
+  scenarios <- private$.getSection("scenarios") %||% list()
+  scenarios[[id]] <- scenario
+  private$.setSection("scenarios", scenarios)
   invisible(self)
 }
 
-# Build one `Scenario` record from its id and per-definition field list, running
-# the same foreign-key + structural checks `addScenario()` always has. Aborts
-# naming the scenario on a problem. `call` attributes the abort to the public
-# caller.
+# Build one `Scenario` record from its id and field list, running the
+# foreign-key and structural checks of `addScenario()`. Aborts naming the
+# scenario on a problem. `call` attributes the abort to the public caller.
 #
 # @keywords internal
 # @noRd

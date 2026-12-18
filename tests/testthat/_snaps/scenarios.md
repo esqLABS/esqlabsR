@@ -203,6 +203,53 @@
       x No name on field 2.
       i Pass each field as `name = value`.
 
+# addScenario() refuses a one-element list for a single-value field
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = list("Aciclovir.pkml"))
+    Condition
+      Error in `addScenario()`:
+      ! `modelFile` must be a single value.
+      x It is a list.
+
+# addScenario() refuses a reference list wrapped in a list
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml",
+        parameterSets = list(c("global", "aciclovir")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x parameterSets must be a non-empty character vector with no NA or empty entries
+
+---
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml", outputPaths = list(
+        c("aciclovir_pvb", "aciclovir_fat_cell")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x outputPaths must be a non-empty character vector with no NA or empty entries
+
+# addScenario() stops when given several ids and adds nothing
+
+    Code
+      addScenario(project, c("aciclovir_iv", "aciclovir_po"), modelFile = "Aciclovir.pkml")
+    Condition
+      Error in `addScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addScenario()` adds one scenario per call. Call it once for each scenario.
+
+# addScenario() stops when given a list of several scenario records
+
+    Code
+      addScenario(project, records, overwrite = TRUE)
+    Condition
+      Error in `addScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addScenario()` adds one scenario per call. Call it once for each scenario.
+
 # setScenario aborts on a non-existent scenario, no file written
 
     Code
@@ -332,15 +379,6 @@
       Error in `duplicateScenario()`:
       ! Cannot use "populationscenario": a scenario with that id already exists.
 
-# addScenario aborts on a duplicate id in the batch
-
-    Code
-      addScenario(project, c("s1", "s1"), modelFile = "Aciclovir.pkml", individual = "indiv1",
-      outputPaths = "aciclovir_pvb")
-    Condition
-      Error in `addScenario()`:
-      ! duplicate scenario id in the batch: "s1"
-
 # removeScenario warns when a dataCombined still references it
 
     Code
@@ -351,14 +389,24 @@
       * dc_ref
       i Update or remove this dataCombined definition.
 
-# addScenario aborts on a mismatched scalar field length
+# addScenario stops when a field holds several values
 
     Code
-      addScenario(project, c("s1", "s2", "s3"), modelFile = c("A.pkml", "B.pkml"))
+      addScenario(project, "s1", modelFile = c("A.pkml", "B.pkml"))
     Condition
       Error in `addScenario()`:
-      ! `modelFile` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      ! `modelFile` must be a single value.
+      x It has 2 values.
+
+---
+
+    Code
+      addScenario(project, "s1", modelFile = "Aciclovir.pkml", simulationTime = c(
+        "0, 24, 60", "24, 48, 1"))
+    Condition
+      Error in `addScenario()`:
+      ! `simulationTime` must be a single value.
+      x It has 2 values.
 
 # print.Scenario renders the configured fields
 
