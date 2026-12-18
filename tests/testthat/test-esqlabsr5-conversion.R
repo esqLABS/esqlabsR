@@ -53,17 +53,14 @@
 # Refusals ----
 
 test_that("convertProjectToV6() takes one path and one TRUE or FALSE", {
-  # Not snapshots: the message of `validateIsOfLength()` names the frame the
+  # Not a snapshot: the message of `validateIsOfLength()` names the frame the
   # test runs in, which differs between `devtools::test()` and `R CMD check`.
   expect_error(convertProjectToV6(c("A.xlsx", "B.xlsx")), "length 1")
-  expect_error(
-    convertProjectToV6("A.xlsx", silent = c(TRUE, FALSE)),
-    "length 1"
-  )
   expect_snapshot(
     {
       convertProjectToV6(NA_character_)
       convertProjectToV6("A.xlsx", silent = NA)
+      convertProjectToV6("A.xlsx", silent = c(TRUE, FALSE))
     },
     error = TRUE
   )
@@ -78,23 +75,21 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
     error = TRUE,
     transform = .redactTmpDir
   )
-  expect_snapshot(
+  # Not snapshots: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
     convertProjectToV6(file.path(projectDir, "Data")),
-    error = TRUE,
-    transform = .redactTmpDir
+    "cannot be read as an Excel workbook"
   )
-  expect_snapshot(
+  expect_error(
     convertProjectToV6(
       file.path(projectDir, "Data", "esqlabs_dataImporter_configuration.xml")
     ),
-    error = TRUE,
-    transform = .redactTmpDir
+    "cannot be read as an Excel workbook"
   )
 
   # A file named like a workbook that is none.
   writeLines("not a workbook", file.path(projectDir, "Broken.xlsx"))
-  # Not a snapshot: the chained `readxl` error spells the path differently on
-  # each platform.
   expect_error(
     convertProjectToV6(file.path(projectDir, "Broken.xlsx")),
     "cannot be read as an Excel workbook"
@@ -110,6 +105,49 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
     transform = .redactTmpDir
   )
 
+  expect_identical(.folderState(projectDir), before)
+})
+
+test_that("convertProjectToV6() names a damaged workbook of the project and changes nothing", {
+  projectDir <- .esqlabsR5ProjectDir()
+  writeLines(
+    "not a workbook",
+    file.path(projectDir, "Configurations", "Plots.xlsx")
+  )
+  before <- .folderState(projectDir)
+
+  # Not a snapshot: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    "Plots\\.xlsx' cannot be read as an Excel workbook"
+  )
+  expect_identical(.folderState(projectDir), before)
+})
+
+# The parameter-identification workbook is converted against the sheets of the
+# data workbook, so a damaged data workbook stops the conversion.
+test_that("convertProjectToV6() names a damaged data workbook and changes nothing", {
+  projectDir <- .esqlabsR5ProjectDir()
+  properties <- readExcel(legacyExcelProjectPath(projectDir))
+  property <- function(name) properties$Value[properties$Property == name]
+  dataWorkbook <- file.path(
+    projectDir,
+    property("dataFolder"),
+    property("dataFile")
+  )
+  writeLines("not a workbook", dataWorkbook)
+  before <- .folderState(projectDir)
+
+  # Not a snapshot: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    paste0(
+      .escapeRegex(basename(dataWorkbook)),
+      "' cannot be read as an Excel workbook"
+    )
+  )
   expect_identical(.folderState(projectDir), before)
 })
 

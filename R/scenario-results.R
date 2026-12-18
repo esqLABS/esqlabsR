@@ -31,7 +31,7 @@ saveScenarioResults <- function(
   outputFolder = NULL,
   saveSimulationsToPKML = TRUE
 ) {
-  ospsuite.utils::validateIsLogical(saveSimulationsToPKML)
+  .assertFlag(saveSimulationsToPKML, "saveSimulationsToPKML")
 
   outputFolder <- outputFolder %||%
     file.path(
