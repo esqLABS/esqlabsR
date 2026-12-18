@@ -367,43 +367,33 @@ test_that("a population stored with comma-joined ontogenies still loads", {
   )
 })
 
-test_that("addPopulation applies one ontogeny vector whole, and a list per population", {
+test_that("addPopulation stores a vector of ontogenies whole and refuses a list", {
   project <- testProject()
-  shared <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
+  ontogenies <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
   addPopulation(
     project,
-    c("onto_a", "onto_b"),
+    "pediatric",
     species = "Human",
     numberOfIndividuals = 5,
-    proteinOntogenies = shared
+    proteinOntogenies = ontogenies
   )
   expect_identical(
-    project$definitions$populations[["onto_a"]]$proteinOntogenies,
-    shared
-  )
-  expect_identical(
-    project$definitions$populations[["onto_b"]]$proteinOntogenies,
-    shared
+    project$definitions$populations[["pediatric"]]$proteinOntogenies,
+    ontogenies
   )
 
-  addPopulation(
-    project,
-    c("onto_c", "onto_d"),
-    species = "Human",
-    numberOfIndividuals = 5,
-    proteinOntogenies = list(
-      "CYP3A4:CYP3A4",
-      c("CYP2D6:CYP2C8", "CYP1A2:CYP1A2")
+  # A list is refused, a one-element list included, rather than unwrapped.
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "elderly",
+      species = "Human",
+      numberOfIndividuals = 5,
+      proteinOntogenies = list("CYP3A4:CYP3A4")
     )
   )
-  expect_identical(
-    project$definitions$populations[["onto_c"]]$proteinOntogenies,
-    "CYP3A4:CYP3A4"
-  )
-  expect_identical(
-    project$definitions$populations[["onto_d"]]$proteinOntogenies,
-    c("CYP2D6:CYP2C8", "CYP1A2:CYP1A2")
-  )
+  expect_null(project$definitions$populations[["elderly"]])
 })
 
 test_that("proteinOntogenies refuses a value it cannot store, at the call", {
@@ -552,108 +542,34 @@ test_that("setPopulation stays in memory until saveProject()", {
 
 # Vectorized authoring ----
 
-test_that("addPopulation adds N populations in one call equal to N scalar adds", {
-  vectorized <- testProject()
-  addPopulation(
-    vectorized,
-    c("young", "old"),
-    species = "Human",
-    numberOfIndividuals = c(10, 20),
-    ageMin = c(18, 65),
-    ageMax = c(40, 90)
-  )
-
-  scalar <- testProject()
-  addPopulation(
-    scalar,
-    "young",
-    species = "Human",
-    numberOfIndividuals = 10,
-    ageMin = 18,
-    ageMax = 40
-  )
-  addPopulation(
-    scalar,
-    "old",
-    species = "Human",
-    numberOfIndividuals = 20,
-    ageMin = 65,
-    ageMax = 90
-  )
-
-  expect_identical(
-    vectorized$definitions$populations[c("young", "old")],
-    scalar$definitions$populations[c("young", "old")]
-  )
-})
-
-test_that("addPopulation recycles a scalar field and aligns a length-N field", {
+test_that("addPopulation stops when a field has several values", {
   project <- testProject()
-  addPopulation(
-    project,
-    c("a", "b"),
-    species = "Human",
-    numberOfIndividuals = c(5, 7)
-  )
-  expect_identical(project$definitions$populations$a$species, "Human")
-  expect_identical(project$definitions$populations$b$species, "Human")
-  expect_identical(project$definitions$populations$a$numberOfIndividuals, 5)
-  expect_identical(project$definitions$populations$b$numberOfIndividuals, 7)
-})
-
-test_that("addPopulation persists all N to disk in one saveProject()", {
-  project <- testProject()
-  addPopulation(
-    project,
-    c("a", "b"),
-    species = "Human",
-    numberOfIndividuals = 5
-  )
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(c("a", "b") %in% names(reloaded$definitions$populations)))
-})
-
-test_that("addPopulation aborts the whole batch and writes nothing on one bad entry", {
-  project <- testProject()
-  before <- names(project$definitions$populations)
-  expect_error(
-    addPopulation(
-      project,
-      c("a", "b"),
-      species = "Human",
-      numberOfIndividuals = c(5, -1)
-    )
-  )
-  expect_identical(names(project$definitions$populations), before)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(names(reloaded$definitions$populations), before)
-})
-
-test_that("addPopulation aborts on a mismatched scalar field length", {
-  project <- testProject()
+  before <- project$definitions$populations
   expect_snapshot(
     error = TRUE,
     addPopulation(
       project,
-      c("a", "b", "c"),
+      "pediatric",
       species = "Human",
-      numberOfIndividuals = c(5, 7)
+      numberOfIndividuals = c(25, 50)
     )
   )
+  expect_identical(project$definitions$populations, before)
 })
 
-test_that("addPopulation aborts on a duplicate id in the batch", {
+test_that("addPopulation stops when several ids are given", {
   project <- testProject()
+  before <- project$definitions$populations
   expect_snapshot(
     error = TRUE,
     addPopulation(
       project,
-      c("a", "a"),
+      c("pediatric", "elderly"),
       species = "Human",
-      numberOfIndividuals = 5
+      numberOfIndividuals = 25
     )
   )
+  expect_identical(project$definitions$populations, before)
 })
 
 test_that("addPopulation aborts on an existing id, replaces it with overwrite", {
@@ -677,12 +593,8 @@ test_that("addPopulation aborts on an existing id, replaces it with overwrite", 
 
 test_that("setPopulation vectorizes a partial update across N ids", {
   project <- testProject()
-  addPopulation(
-    project,
-    c("a", "b"),
-    species = "Human",
-    numberOfIndividuals = 5
-  )
+  addPopulation(project, "a", species = "Human", numberOfIndividuals = 5)
+  addPopulation(project, "b", species = "Human", numberOfIndividuals = 5)
   setPopulation(project, c("a", "b"), numberOfIndividuals = c(50, 60))
   expect_identical(project$definitions$populations$a$numberOfIndividuals, 50)
   expect_identical(project$definitions$populations$b$numberOfIndividuals, 60)
@@ -691,12 +603,8 @@ test_that("setPopulation vectorizes a partial update across N ids", {
 
 test_that("removePopulation removes a vector of ids in one write-through", {
   project <- testProject()
-  addPopulation(
-    project,
-    c("a", "b"),
-    species = "Human",
-    numberOfIndividuals = 5
-  )
+  addPopulation(project, "a", species = "Human", numberOfIndividuals = 5)
+  addPopulation(project, "b", species = "Human", numberOfIndividuals = 5)
   removePopulation(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$populations)))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -806,13 +714,13 @@ test_that("addPopulation rejects extra fields when injecting a Population", {
   )
 })
 
-test_that("addPopulation rejects a vector of ids when injecting a Population", {
+test_that("addPopulation stops when several ids are given with a Population", {
   project <- testProject()
   pop <- .injectablePopulation()
-  expect_error(
-    addPopulation(project, c("a", "b"), pop),
-    regexp = "one id at a time"
-  )
+  before <- project$definitions$populations
+  expect_snapshot(error = TRUE, addPopulation(project, c("a", "b"), pop))
+  expect_identical(project$definitions$populations, before)
+  expect_null(project$getProgrammaticPopulation("a"))
 })
 
 test_that("addPopulation does not treat a non-Population .NET object as an injection", {
