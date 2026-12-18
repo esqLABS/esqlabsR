@@ -891,22 +891,6 @@ addObservedDataSource <- function(
   }
   savedFile <- paste0(id, ".pkml")
   targetFile <- .resolveProjectPath(savedFile, dataFolder, "file", call = call)
-  if (replacing) {
-    replaced <- self$definitions$observedDataSources[[idx]]
-    canReplace <- .dataSetCanReplace(
-      replaced,
-      targetFile,
-      dataFolder,
-      isPending = !is.null(oldStagedPath)
-    )
-    if (!canReplace) {
-      cli::cli_abort(
-        messages$observedDataNotReplaceableByDataSet(id),
-        call = call
-      )
-    }
-  }
-
   # The name must be free among the data sets of the sources this add leaves in
   # place. Their names are taken from the names cache while their files are
   # unchanged, and any other source is read now. A source that cannot be read
@@ -945,23 +929,46 @@ addObservedDataSource <- function(
   # Nor may the data folder hold that file unless the replaced source read it:
   # a file no source reads may be another project's data or an export not
   # declared yet. A replaced pending source passes on the file its own add was
-  # allowed to overwrite.
+  # allowed to overwrite. Any other replaced source owns that file only if it
+  # reads exactly it; an Excel source, or a `pkml` source reading another file,
+  # leaves its own file in the data folder.
   ownedFile <- NULL
-  if (replacing) {
-    if (!is.null(oldStagedPath)) {
-      ownedFile <- private$.pendingObservedDataOwnedFiles[[id]]
-    } else if (.sourceReadsFile(replaced, targetFile, dataFolder)) {
+  replaced <- NULL
+  if (replacing && !is.null(oldStagedPath)) {
+    ownedFile <- private$.pendingObservedDataOwnedFiles[[id]]
+  } else if (replacing) {
+    replaced <- self$definitions$observedDataSources[[idx]]
+    if (.sourceReadsFile(replaced, targetFile, dataFolder)) {
       ownedFile <- targetFile
     }
   }
   unreadFiles <- setdiff(.existingDataFiles(targetFile), ownedFile)
   if (length(unreadFiles) > 0L) {
+    # A file in the way may be the file the replaced source reads, under
+    # another case. When it is the only one, saving there on Windows and macOS
+    # would keep that spelling, which the new entry does not name. Next to a
+    # file no source reads (possible only where names differing in case are
+    # two files), it is left out of the message, which is about the other file.
+    readByReplacedSource <- rep(FALSE, length(unreadFiles))
+    if (!is.null(replaced)) {
+      readByReplacedSource <- vapply(
+        unreadFiles,
+        \(file) .sourceReadsFile(replaced, file, dataFolder),
+        logical(1),
+        USE.NAMES = FALSE
+      )
+    }
+    replacedReadsFiles <- all(readByReplacedSource)
+    if (!replacedReadsFiles) {
+      unreadFiles <- unreadFiles[!readByReplacedSource]
+    }
     cli::cli_abort(
       messages$observedDataAddFileExists(
         basename(unreadFiles),
         savedFile,
         readByReplaced = identical(ownedFile, targetFile),
-        replacing = replacing
+        replacing = replacing,
+        replacedReadsFiles = replacedReadsFiles
       ),
       call = call
     )
@@ -990,23 +997,6 @@ addObservedDataSource <- function(
   )
   private$.observedDataNamesCache <- namesCache
   invisible(self)
-}
-
-# Whether a `DataSet` may replace the existing source `entry` under the same
-# id (with `overwrite = TRUE`). Saving the `DataSet` writes `targetFile`
-# (`<dataFolder>/<id>.pkml`), so it may replace:
-#   - a pending source (`isPending`), whose file is not written yet;
-#   - a `pkml` source reading `targetFile`, the file a saved `DataSet` left.
-# Any other source reads a file that would stay in the data folder, unread.
-#
-# @keywords internal
-# @noRd
-.dataSetCanReplace <- function(entry, targetFile, dataFolder, isPending) {
-  if (isPending) {
-    return(TRUE)
-  }
-  identical(entry$type, "pkml") &&
-    .sourceReadsFile(entry, targetFile, dataFolder)
 }
 
 # Whether the source `entry` reads its data from exactly `targetFile` (an

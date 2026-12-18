@@ -2337,14 +2337,6 @@ messages$observedDataSetNameExists <- function(name) {
   )
 }
 
-messages$observedDataNotReplaceableByDataSet <- function(id) {
-  cliBullets(
-    "x" = "The observed-data source {.val {id}} reads its data from a file that saving a {.cls DataSet} would not replace, so a {.cls DataSet} cannot replace it.",
-    "i" = "A {.cls DataSet} can replace only a source that a {.cls DataSet} was added to.",
-    "i" = "Remove it first with {.fn removeObservedDataSource}, or add the {.cls DataSet} under another {.arg id}."
-  )
-}
-
 messages$observedDataNoIdSource <- function() {
   cliBullets(
     "x" = "Cannot take an id from this observed-data source.",
@@ -2388,7 +2380,17 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
 #
 # @keywords internal
 # @noRd
-.observedDataFileExistsProblem <- function(files, savedFile, readByReplaced) {
+.observedDataFileExistsProblem <- function(
+  files,
+  savedFile,
+  readByReplaced,
+  replacedReadsFiles = FALSE
+) {
+  if (replacedReadsFiles) {
+    return(
+      "The data folder holds {.file {files}}, the file the replaced source reads. Saving the {.cls DataSet} to {.file {savedFile}} would overwrite it on Windows and macOS, which do not tell file names apart by case, but the file would keep the name {.file {files}}. The project would then name {.file {savedFile}}, a file Linux cannot find."
+    )
+  }
   if (readByReplaced) {
     return(
       "The data folder holds {.file {files}}, whose name differs only in case from {.file {savedFile}}, the file the source reads. Windows and macOS treat such names as one file, so saving the {.cls DataSet} there would overwrite {cli::qty(files)}{?it/them}."
@@ -2443,14 +2445,22 @@ messages$observedDataAddFileCollision <- function(file, sourceIds) {
 # `replacing`: the add replaces a source, so the advice to replace instead of
 # removing is left out. The save gives no such advice: a file found then came
 # after the add, so adding again with `overwrite = TRUE` would be refused too.
+# `replacedReadsFiles`: `files` is the one file the replaced source reads, a
+# name differing from `savedFile` only in case.
 messages$observedDataAddFileExists <- function(
   files,
   savedFile,
   readByReplaced,
-  replacing
+  replacing,
+  replacedReadsFiles = FALSE
 ) {
   cliBullets(
-    "x" = .observedDataFileExistsProblem(files, savedFile, readByReplaced),
+    "x" = .observedDataFileExistsProblem(
+      files,
+      savedFile,
+      readByReplaced,
+      replacedReadsFiles
+    ),
     .observedDataFileExistsAdvice(
       unreadFile = !readByReplaced,
       caseOfOwnFile = readByReplaced,

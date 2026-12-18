@@ -49,6 +49,17 @@ default layout.
 A \code{DataSet} becomes a \code{pkml} source: its entry is
 \verb{list(id = <id>, type = "pkml", file = "<id>.pkml")}, and \code{\link[=saveProject]{saveProject()}}
 saves the \code{DataSet} as a \code{pkml} in the data folder.
+
+Saving never overwrites a file that no source of the project reads, such as
+a \code{DataSet} you exported yourself or the data of another project that uses
+the same data folder. So adding a \code{DataSet} is refused when the data folder
+already holds \verb{<id>.pkml}, with the name compared ignoring case, unless the
+source it replaces reads exactly that file. \code{\link[=saveProject]{saveProject()}} checks again
+before it writes anything. To replace the data of a source, add the new
+\code{DataSet} with the same \code{id} and \code{overwrite = TRUE}. Do not remove the source
+first: \code{\link[=removeObservedDataSource]{removeObservedDataSource()}} leaves its file in the data folder, and
+adding a \code{DataSet} under that id is then refused until you move or delete the
+file.
 }
 \examples{
 \dontrun{

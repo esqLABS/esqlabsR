@@ -490,14 +490,6 @@
       Error in `addObservedDataSource()`:
       ! observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
-    Code
-      addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"),
-      overwrite = TRUE)
-    Condition
-      Error in `addObservedDataSource()`:
-      x The observed-data source "cohort_b" reads its data from a file that saving a <DataSet> would not replace, so a <DataSet> cannot replace it.
-      i A <DataSet> can replace only a source that a <DataSet> was added to.
-      i Remove it first with `removeObservedDataSource()`, or add the <DataSet> under another `id`.
 
 # removeObservedDataSource warns and skips a not-found id in the batch
 
@@ -782,6 +774,33 @@
       Error in `addObservedDataSource()`:
       x The <DataSet> would be saved to 'cohort_b.pkml', the data file of source "cohort_b_lab".
       i Pass another `id`. Removing that source with `removeObservedDataSource()` leaves 'cohort_b.pkml' in the data folder, so it must also be moved or deleted before a <DataSet> can be saved there.
+
+# a DataSet replacing an Excel source is refused while the data folder holds its file
+
+    Code
+      addObservedDataSource(project, remeasured, id = sourceId, overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'aciclovir_timevaluesdata.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
+
+# a DataSet is refused when the replaced source reads its file under another case
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder holds 'Trial.pkml', the file the replaced source reads. Saving the <DataSet> to 'trial.pkml' would overwrite it on Windows and macOS, which do not tell file names apart by case, but the file would keep the name 'Trial.pkml'. The project would then name 'trial.pkml', a file Linux cannot find.
+      i Move or delete the file, or pass another `id`.
+
+# a DataSet is refused with the general message when its file is also there under its own name
+
+    Code
+      addObservedDataSource(project, corrected, id = "trial", overwrite = TRUE)
+    Condition
+      Error in `addObservedDataSource()`:
+      x The data folder already holds 'trial.pkml', which no observed-data source of the project reads. Saving the <DataSet> would overwrite it.
+      i Move or delete the file, or pass another `id`.
 
 # print.ObservedDataSource renders the source
 
