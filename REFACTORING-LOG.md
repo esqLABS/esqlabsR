@@ -840,3 +840,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 16:13: convertProjectToV6() no longer checks whether a workbook lies outside the project folder through a link, and its message, test and vignette mention are gone. (#1426)
 - 2026-12-18 16:14: The NEWS bullet of convertProjectToV6() says what it does in two sentences and points to the migration vignette for the details. (#1426)
 - 2026-12-18 16:15: Shortened the comment above the shared message for an unreadable Excel workbook.
+- 2026-12-18 16:21: convertProjectToV6() no longer refuses the esqlabsR 5 workbooks an earlier conversion kept in esqlabsR5/; converting them again is up to the modeler. (#1426)

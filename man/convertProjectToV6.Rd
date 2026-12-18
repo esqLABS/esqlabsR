@@ -56,8 +56,7 @@ The conversion refuses, before changing anything:
 \itemize{
 \item a folder that already holds a v6 project (\code{Project.json}, \code{Project.xlsx}
 or definition files (\code{.json}) in \verb{definitions/}) or an earlier conversion
-(an \verb{esqlabsR5/} folder), and the \verb{esqlabsR5/} folder of a converted
-project;
+(an \verb{esqlabsR5/} folder);
 \item a project configuration workbook that is already in the v6 layout (it has
 a \code{schemaVersion} row);
 \item a workbook name that points outside the configurations folder;

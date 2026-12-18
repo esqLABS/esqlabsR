@@ -603,29 +603,6 @@ test_that("convertProjectToV6() refuses a project whose workbooks it cannot find
   }
 })
 
-test_that("convertProjectToV6() refuses the esqlabsR 5 workbooks a conversion kept", {
-  projectDir <- localLegacyExcelProject()
-  convertExcelProject(projectDir)
-  before <- .folderState(projectDir)
-
-  expect_snapshot(
-    convertProjectToV6(
-      file.path(projectDir, "esqlabsR5", "ProjectConfiguration.xlsx")
-    ),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-  expect_identical(.folderState(projectDir), before)
-
-  # A file system that ignores case finds the folder under any spelling.
-  archive <- file.path(projectDir, "esqlabsr5")
-  file.rename(file.path(projectDir, "esqlabsR5"), archive)
-  expect_error(
-    convertProjectToV6(file.path(archive, "ProjectConfiguration.xlsx")),
-    "converted project"
-  )
-})
-
 test_that("convertProjectToV6() refuses a folder outside the project folder", {
   shared <- withr::local_tempdir()
   cases <- list(

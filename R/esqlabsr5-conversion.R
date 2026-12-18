@@ -72,17 +72,6 @@
   )
 }
 
-.esqlabsR5Messages$archiveOfConversion <- function(path, projectDir) {
-  cliBullets(
-    "x" = "{.file {path}} is in the {.file esqlabsR5} folder of the converted \\
-    project {.file {projectDir}}, which keeps the esqlabsR 5 workbooks of that \\
-    conversion.",
-    "i" = "Load the converted project with {.fn loadProject}. To convert the \\
-    esqlabsR 5 workbooks again, first move them back to where they were in \\
-    the project folder, and the files of the v6 project out of it."
-  )
-}
-
 .esqlabsR5Messages$noWorkbooks <- function(value) {
   problem <- if (is.null(value)) {
     "The property sheet names no {.field configurationsFolder}, so there is \\
@@ -420,8 +409,7 @@
 #' The conversion refuses, before changing anything:
 #' - a folder that already holds a v6 project (`Project.json`, `Project.xlsx`
 #'   or definition files (`.json`) in `definitions/`) or an earlier conversion
-#'   (an `esqlabsR5/` folder), and the `esqlabsR5/` folder of a converted
-#'   project;
+#'   (an `esqlabsR5/` folder);
 #' - a project configuration workbook that is already in the v6 layout (it has
 #'   a `schemaVersion` row);
 #' - a workbook name that points outside the configurations folder;
@@ -489,17 +477,6 @@ convertProjectToV6 <- function(
   }
 
   projectDir <- dirname(fs::path_abs(projectConfigPath))
-  # The `esqlabsR5/` folder of a converted project holds esqlabsR 5 workbooks
-  # too; converting them there would put a second project inside the first.
-  if (
-    identical(tolower(basename(projectDir)), tolower(.esqlabsR5Folder)) &&
-      length(.v5ProjectFiles(dirname(projectDir))) > 0L
-  ) {
-    cli::cli_abort(.esqlabsR5Messages$archiveOfConversion(
-      projectConfigPath,
-      dirname(projectDir)
-    ))
-  }
   found <- .v5ProjectFiles(projectDir)
   # The esqlabsR 5 workbook may itself be called `Project.xlsx`; it moves away
   # before the v6 one is written, so only another file of that name is in the
