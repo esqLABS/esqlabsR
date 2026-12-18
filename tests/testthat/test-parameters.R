@@ -842,9 +842,14 @@ test_that("addInitialConditions aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addInitialConditions(project, "dupset"))
 })
 
-test_that("addInitialConditions aborts on a duplicate id in the batch", {
+test_that("addInitialConditions stops when several ids are given", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addInitialConditions(project, c("a", "a")))
+  before <- project$definitions$initialConditions
+  expect_snapshot(
+    error = TRUE,
+    addInitialConditions(project, c("plasma_start", "liver_start"))
+  )
+  expect_identical(project$definitions$initialConditions, before)
 })
 
 test_that("addInitialConditions overwrite = TRUE replaces the set with an empty one", {
@@ -1000,24 +1005,6 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
     reloaded$definitions$initialConditions$tempset[[1]]$path,
     "Organism|B"
   )
-})
-
-test_that("addInitialConditions adds N sets in one saveProject()", {
-  project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addInitialConditions(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$initialConditions)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$initialConditions)
-  ))
 })
 
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {
