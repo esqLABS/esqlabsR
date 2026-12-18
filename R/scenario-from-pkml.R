@@ -621,23 +621,30 @@ createScenariosFromPKML <- function(
 
   tryCatch(
     {
-      # Canonicalize all new output-path ids together, so two of them that
-      # differ only by case abort as one collision before any is registered.
-      newOutputPathIds <- .canonicalizeId(as.character(names(pending)))
+      # Check the new output-path ids together before registering any, so the
+      # error names every id that differs from another only by letter case, or
+      # every id that is already taken.
+      newOutputPathIds <- .canonicalizeId(
+        names(pending) %||% character(),
+        call = .call
+      )
+      .assertNoOverwriteClash(
+        newOutputPathIds,
+        names(self$definitions$outputPaths),
+        "outputPath",
+        overwrite = FALSE,
+        call = .call
+      )
       for (i in seq_along(pending)) {
         # Reentrant call: this reaches the sibling `_impl` directly, not through
-        # `self$addOutputPath()` / `private$.impl()`, so it threads the
-        # attribution call itself. `caller_env(2)` here is the same frame the
-        # callee's own dispatch would have resolved: one up is this `_impl`'s
-        # caller (`private$.impl`), two up is the `createScenariosFromPKML`
-        # method, so an abort reads `Error in
-        # \`project$createScenariosFromPKML()\`:`.
+        # `self$addOutputPath()` / `private$.impl()`, so it passes on this
+        # call's `.call` and an abort names the public call.
         .addOutputPath_impl(
           self,
           private,
           id = newOutputPathIds[[i]],
           path = pending[[i]],
-          .call = rlang::caller_env(2)
+          .call = .call
         )
       }
       for (spec in specs) {

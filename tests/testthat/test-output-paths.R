@@ -29,7 +29,7 @@ test_that("addOutputPath aborts on a duplicate id", {
   )
 })
 
-test_that("addOutputPath() adds one output path per call and stops on several ids", {
+test_that("addOutputPath() stops on several ids and leaves the project unchanged", {
   project <- testProject()
   before <- project$definitions$outputPaths
   expect_snapshot(
@@ -58,6 +58,13 @@ test_that("addOutputPath() stops when `path` holds several paths", {
     )
   )
   expect_identical(project$definitions$outputPaths, before)
+})
+
+test_that("addOutputPath() stores a named path as the path alone", {
+  project <- testProject()
+  liverPath <- "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+  addOutputPath(project, "liver_conc", c(liver = liverPath))
+  expect_identical(project$definitions$outputPaths[["liver_conc"]], liverPath)
 })
 
 test_that("addOutputPath overwrite = TRUE replaces an existing id", {
