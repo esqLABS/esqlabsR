@@ -621,19 +621,22 @@ createScenariosFromPKML <- function(
 
   tryCatch(
     {
-      if (length(pending) > 0) {
+      # Canonicalize all new output-path ids together, so two of them that
+      # differ only by case abort as one collision before any is registered.
+      newOutputPathIds <- .canonicalizeId(as.character(names(pending)))
+      for (i in seq_along(pending)) {
         # Reentrant call: this reaches the sibling `_impl` directly, not through
         # `self$addOutputPath()` / `private$.impl()`, so it threads the
         # attribution call itself. `caller_env(2)` here is the same frame the
         # callee's own dispatch would have resolved: one up is this `_impl`'s
         # caller (`private$.impl`), two up is the `createScenariosFromPKML`
-        # method, so an abort still reads `Error in
-        # \`project$createScenariosFromPKML()\`:`, as before the shared helper.
+        # method, so an abort reads `Error in
+        # \`project$createScenariosFromPKML()\`:`.
         .addOutputPath_impl(
           self,
           private,
-          id = names(pending),
-          path = unname(pending),
+          id = newOutputPathIds[[i]],
+          path = pending[[i]],
           .call = rlang::caller_env(2)
         )
       }
