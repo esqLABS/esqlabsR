@@ -61,9 +61,8 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
   )
   # Not snapshots: the chained `readxl` error spells the path differently on
   # each platform.
-  # On Windows, `readxl` warns that it cannot open a folder before it fails.
   expect_error(
-    suppressWarnings(convertProjectToV6(file.path(projectDir, "Data"))),
+    convertProjectToV6(file.path(projectDir, "Data")),
     "cannot be read as an Excel workbook"
   )
   expect_error(
@@ -90,6 +89,49 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
     transform = .redactTmpDir
   )
 
+  expect_identical(.folderState(projectDir), before)
+})
+
+test_that("convertProjectToV6() names a damaged workbook of the project and changes nothing", {
+  projectDir <- localExcelProjectDir()
+  writeLines(
+    "not a workbook",
+    file.path(projectDir, "Configurations", "Plots.xlsx")
+  )
+  before <- .folderState(projectDir)
+
+  # Not a snapshot: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    "Plots\\.xlsx' cannot be read as an Excel workbook"
+  )
+  expect_identical(.folderState(projectDir), before)
+})
+
+# The parameter-identification workbook is converted against the sheets of the
+# data workbook, so a damaged data workbook stops the conversion.
+test_that("convertProjectToV6() names a damaged data workbook and changes nothing", {
+  projectDir <- localExcelProjectDir()
+  properties <- readExcel(legacyExcelProjectPath(projectDir))
+  property <- function(name) properties$Value[properties$Property == name]
+  dataWorkbook <- file.path(
+    projectDir,
+    property("dataFolder"),
+    property("dataFile")
+  )
+  writeLines("not a workbook", dataWorkbook)
+  before <- .folderState(projectDir)
+
+  # Not a snapshot: the chained `readxl` error spells the path differently on
+  # each platform.
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    paste0(
+      .escapeRegex(basename(dataWorkbook)),
+      "' cannot be read as an Excel workbook"
+    )
+  )
   expect_identical(.folderState(projectDir), before)
 })
 

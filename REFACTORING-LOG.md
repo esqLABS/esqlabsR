@@ -831,3 +831,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-11-30 15:31: The migration article says a converted project whose configurations folder is the project folder warns about the esqlabsR5/ workbooks on import. (#1426)
 - 2026-12-18 12:11: Merged v6 into the convertProjectToV6() branch; NEWS keeps v6's bullets with this branch's, and the esqlabsR 5 import tests it moved to the converter's tests are removed from the import tests again. (#1426)
 - 2026-12-18 12:16: The convertProjectToV6() tests check the observed-data-sources folder and section and read a converted grid's plots as a list, as v6 now stores them; a converter comment says observed-data source. (#1426)
+- 2026-12-18 15:09: importProjectFromExcel() and convertProjectToV6() name any workbook they cannot open, the project file, a Configurations workbook or the data workbook, with one shared message; the conversion no longer skips an unreadable data workbook. (#1426)

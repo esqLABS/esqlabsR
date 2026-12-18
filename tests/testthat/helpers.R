@@ -591,9 +591,9 @@ importLegacyExcelProject <- function(
 #' with backslash separators (`C:\\Users\\runneradmin\\...`) where `tempdir()`
 #' reports the 8.3 short name with forward slashes (`C:/Users/RUNNER~1/...`).
 #' Matching on the workbook basename instead catches every spelling. A separator
-#' before the basename is required, so the bare `'Project.xlsx'` the advice
-#' bullet mentions is left intact; either separator counts, since the two ends of
-#' one chained error do not agree on which one they use.
+#' before the basename is required, so a bare `'Project.xlsx'` is left intact;
+#' either separator counts, since the two ends of one chained error do not agree
+#' on which one they use.
 .redactProjectWorkbookPath <- function(lines) {
   gsub("'[^']*[/\\\\]Project\\.xlsx'", "'<tmp-path>/Project.xlsx'", lines)
 }

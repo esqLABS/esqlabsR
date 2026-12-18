@@ -19,12 +19,6 @@
   cliBullets("x" = "{.arg {argument}} must not be {.code NA}.")
 }
 
-.esqlabsR5Messages$unreadableWorkbook <- function(path) {
-  cliBullets(
-    "x" = "{.file {path}} cannot be read as an Excel workbook."
-  )
-}
-
 .esqlabsR5Messages$notProjectConfiguration <- function(path) {
   cliBullets(
     "x" = "{.file {path}} is not the project configuration of an esqlabsR 5 \\
@@ -505,15 +499,8 @@ convertProjectToV6 <- function(
   if (!file.exists(projectConfigPath)) {
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
-  properties <- tryCatch(
-    readExcel(projectConfigPath),
-    error = function(e) {
-      cli::cli_abort(
-        .esqlabsR5Messages$unreadableWorkbook(projectConfigPath),
-        parent = e
-      )
-    }
-  )
+  .excelWorkbookSheets(projectConfigPath)
+  properties <- readExcel(projectConfigPath)
   if (!all(c("Property", "Value") %in% names(properties))) {
     cli::cli_abort(
       .esqlabsR5Messages$notProjectConfiguration(projectConfigPath)
@@ -625,6 +612,11 @@ convertProjectToV6 <- function(
       props("configurationsFolder")
     ))
   }
+  # Every workbook is opened before any is converted, so a damaged one is named
+  # rather than reported by whichever sheet read reaches it first.
+  for (section in sections) {
+    .excelWorkbookSheets(section$path)
+  }
 
   # Every workbook read is carried over as it is, unless a converter below
   # writes it anew; a converter that leaves a workbook no sheet drops it.
@@ -658,7 +650,7 @@ convertProjectToV6 <- function(
         file,
         scenarios,
         .v5OutputPaths(scenarioSheets$OutputPaths),
-        .v5DataWorkbookSheets(props, projectDir)
+        .v5DataWorkbookSheets(props, projectDir, .call)
       )
     }
   )
@@ -2159,13 +2151,15 @@ convertProjectToV6 <- function(
 }
 
 # The sheets of the project's data workbook, or `NULL` when the project names
-# none or it cannot be read, in which case the import reports it.
+# none or it is not inside the data folder or not there, in which case the
+# import reports it. A data workbook that is there but cannot be read aborts.
 #
 # @param props The property lookup, with the folder values the v6 sheet holds.
 # @param projectDir The project folder.
+# @param .call The frame an unreadable data workbook is attributed to.
 # @keywords internal
 # @noRd
-.v5DataWorkbookSheets <- function(props, projectDir) {
+.v5DataWorkbookSheets <- function(props, projectDir, .call) {
   dataFile <- props("dataFile")
   if (is.null(dataFile)) {
     return(NULL)
@@ -2182,7 +2176,7 @@ convertProjectToV6 <- function(
   if (!file.exists(path)) {
     return(NULL)
   }
-  tryCatch(readxl::excel_sheets(path), error = function(e) NULL)
+  .excelWorkbookSheets(path, call = .call)
 }
 
 # The distinct `ObservedDataSheet` cells of the `PIOutputMappings` sheet.
