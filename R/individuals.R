@@ -263,10 +263,10 @@ addIndividual <- function(project, id, species, ...) {
       setdiff(names(fields), .individualFields)
     )
   )
-  # A named single value (`species = c(sp = "Human")`) is stored without its
-  # name, as a definition file has none to read back.
-  single <- setdiff(names(fields), c("parameterSets", "proteinOntogenies"))
-  fields[single] <- lapply(fields[single], unname)
+  # A value taken from a named vector (`species = c(sp = "Human")`,
+  # `parameterSets = c(adult = "global")`) is stored plain, as the definition
+  # file gives it back on reload.
+  fields[] <- lapply(fields, unname)
 
   .assertNoOverwriteClash(
     id,
