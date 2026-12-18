@@ -132,26 +132,25 @@ removeOutputPath <- function(project, id) {
   invisible(self)
 }
 
-#' Change the literal path of one or more existing output paths
+#' Change an output path of a Project
 #'
-#' @description Updates the OSPS-notation path string bound to existing
-#'   output-path ids, in memory; write the change to the output-path definition
-#'   files with [saveProject()]. The ids themselves are not changed (use
-#'   [removeOutputPath()] + [addOutputPath()] to rename), so
-#'   every scenario that records these output paths keeps referencing them,
-#'   and uses the new path at once when you print, build, or run it.
-#'   The `outputPaths` definitions accessor is read-only, so this is the way to
-#'   change a path in place. The call vectorizes over a vector of ids (see the
-#'   recycling rule under Details); `path` is scalar-per-definition (one path
-#'   recycled to every id, or a length-`id` vector aligned by position).
-#'
-#' @inherit vectorizedAuthoring details
+#' @description Changes the model path of an existing output path. Scenarios
+#'   that use the output path use the new path at once; the change is written
+#'   to the output-path files when you call [saveProject()]. The output paths
+#'   in `project$definitions$outputPaths` cannot be edited directly, so use
+#'   this function to change one. The id stays the same; to rename an output
+#'   path, add it under the new id with [addOutputPath()], point every scenario
+#'   that uses the old id to the new one (e.g. with [setScenario()]), and then
+#'   remove the old id with [removeOutputPath()]. Each call changes one output
+#'   path; to change several, call `setOutputPath()` once for each. Several ids
+#'   stop with an error.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector. The output-path ids to modify. Each must
-#'   already exist in `outputPaths` definitions.
-#' @param path Character vector of new non-empty OSPS-notation path strings,
-#'   length 1 (recycled) or the same length as `id`.
+#' @param id Character scalar, the id of the output path to change, converted
+#'   the same way [addOutputPath()] converts it. The output path must already
+#'   exist.
+#' @param path Character scalar, the new full model path of the output in OSPS
+#'   notation.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -167,28 +166,24 @@ setOutputPath <- function(project, id, path) {
 # @noRd
 .setOutputPath_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "setOutputPath", "output path")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$outputPaths))
-  if (length(missingIds) > 0L) {
+  if (!id %in% names(self$definitions$outputPaths)) {
     cli::cli_abort(c(
-      "Cannot modify output path {.val {missingIds}}: it does not exist.",
+      "Cannot modify output path {.val {id}}: it does not exist.",
       "i" = "Use {.fn addOutputPath} to create it first."
     ))
   }
-  perId <- .recycleField(path, n, "path")
-  for (i in seq_len(n)) {
-    one <- perId[[i]]
-    if (!.isNonEmptyString(one)) {
-      cli::cli_abort("{.arg path} must contain non-empty strings")
-    }
+  .assertSingleValueFields(list(path = path))
+  if (!.isNonEmptyString(path)) {
+    cli::cli_abort("{.arg path} must contain non-empty strings")
   }
 
   outputPaths <- private$.getSection("outputPaths")
-  for (i in seq_len(n)) {
-    outputPaths[[id[[i]]]] <- perId[[i]]
-  }
+  # A named path (e.g. `paths["liver"]`) is stored as the plain path, the
+  # value the output-path file gives back on reload.
+  outputPaths[[id]] <- unname(path)
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }
