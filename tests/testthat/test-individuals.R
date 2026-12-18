@@ -126,6 +126,70 @@ test_that("addIndividual rejects a non-numeric weight/height/age", {
   expect_false("bad" %in% names(project$definitions$individuals))
 })
 
+test_that("addIndividual stops when several ids are given", {
+  project <- testProject()
+  before <- project$definitions$individuals
+  expect_snapshot(
+    error = TRUE,
+    addIndividual(
+      project,
+      c("adult_female", "adult_male"),
+      species = "Human",
+      gender = "FEMALE"
+    )
+  )
+  expect_identical(project$definitions$individuals, before)
+})
+
+test_that("addIndividual stores a list of parameter-set ids as the individual's sets", {
+  # A definition file's JSON array of set ids is read as a list; given for one
+  # individual, it is that individual's sets, in order.
+  project <- testProject()
+  addIndividual(
+    project,
+    "adult_male_ckd",
+    species = "Human",
+    gender = "MALE",
+    parameterSets = list("global", "aciclovir")
+  )
+  expect_identical(
+    project$definitions$individuals$adult_male_ckd$parameterSets,
+    c("global", "aciclovir")
+  )
+})
+
+test_that("addIndividual stores no parameterSets field for an empty one", {
+  # `character(0)` and the empty list a definition file's `[]` reads as mean
+  # the same as leaving the field out: the individual uses no parameter sets.
+  project <- testProject()
+  addIndividual(project, "no_sets_list", "Human", parameterSets = list())
+  addIndividual(project, "no_sets_chr", "Human", parameterSets = character(0))
+  expected <- structure(
+    list(species = "Human", gender = "UNKNOWN"),
+    class = c("Individual", "list")
+  )
+  expect_identical(
+    project$definitions$individuals[c("no_sets_list", "no_sets_chr")],
+    list(no_sets_list = expected, no_sets_chr = expected)
+  )
+})
+
+test_that("addIndividual refuses a list of protein ontogenies", {
+  # A list is refused even with one entry, rather than read as that entry.
+  project <- testProject()
+  before <- project$definitions$individuals
+  expect_snapshot(
+    error = TRUE,
+    addIndividual(
+      project,
+      "adult_male_ontogeny",
+      species = "Human",
+      proteinOntogenies = list("CYP3A4:CYP3A4")
+    )
+  )
+  expect_identical(project$definitions$individuals, before)
+})
+
 test_that("removeIndividual warns when referenced by a scenario", {
   project <- testProject()
   referenced <- "indiv1"
@@ -297,99 +361,27 @@ test_that("setIndividual aborts on an undefined parameter set", {
 
 # Vectorized authoring ----
 
-test_that("addIndividual adds N individuals in one call equal to N scalar adds", {
-  vectorized <- testProject()
-  addIndividual(
-    vectorized,
-    c("adult_female", "adult_male"),
-    species = "Human",
-    gender = c("FEMALE", "MALE"),
-    weight = 60,
-    height = 165,
-    age = 35,
-    parameterSets = "global"
-  )
-
-  scalar <- testProject()
-  addIndividual(
-    scalar,
-    "adult_female",
-    species = "Human",
-    gender = "FEMALE",
-    weight = 60,
-    height = 165,
-    age = 35,
-    parameterSets = "global"
-  )
-  addIndividual(
-    scalar,
-    "adult_male",
-    species = "Human",
-    gender = "MALE",
-    weight = 60,
-    height = 165,
-    age = 35,
-    parameterSets = "global"
-  )
-
-  expect_identical(
-    vectorized$definitions$individuals[c("adult_female", "adult_male")],
-    scalar$definitions$individuals[c("adult_female", "adult_male")]
-  )
-})
-
-test_that("addIndividual recycles scalar fields and applies parameterSets whole", {
-  project <- testProject()
-  addIndividual(
-    project,
-    c("a", "b"),
-    species = "Human",
-    gender = c("FEMALE", "MALE"),
-    weight = 60,
-    parameterSets = c("global", "aciclovir")
-  )
-
-  expect_identical(project$definitions$individuals$a$species, "Human")
-  expect_identical(project$definitions$individuals$a$gender, "FEMALE")
-  expect_identical(project$definitions$individuals$b$gender, "MALE")
-  expect_identical(project$definitions$individuals$a$weight, 60)
-  expect_identical(project$definitions$individuals$b$weight, 60)
-  # parameterSets applied whole to both.
-  expect_identical(
-    project$definitions$individuals$a$parameterSets,
-    c("global", "aciclovir")
-  )
-  expect_identical(
-    project$definitions$individuals$b$parameterSets,
-    c("global", "aciclovir")
-  )
-})
-
-test_that("addIndividual applies an ontogeny vector whole and stores it as a vector", {
-  # One entry per ontogeny: the vector belongs to the individual as a whole and
-  # is never split across ids, and it survives the trip through JSON (where an
-  # array would otherwise read back as a list).
+test_that("addIndividual stores an ontogeny vector as a vector", {
+  # One entry per ontogeny: the vector belongs to the individual as a whole, and
+  # it survives the trip through JSON (where an array would otherwise read back
+  # as a list).
   project <- testProject()
   ontogenies <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
   addIndividual(
     project,
-    c("a", "b"),
+    "adult_male_ontogenies",
     species = "Human",
     proteinOntogenies = ontogenies
   )
   expect_identical(
-    project$definitions$individuals$a$proteinOntogenies,
-    ontogenies
-  )
-  expect_identical(
-    project$definitions$individuals$b$proteinOntogenies,
+    project$definitions$individuals$adult_male_ontogenies$proteinOntogenies,
     ontogenies
   )
 
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(
-    reloaded$definitions$individuals$a$proteinOntogenies,
+    reloaded$definitions$individuals$adult_male_ontogenies$proteinOntogenies,
     ontogenies
   )
 })
@@ -441,61 +433,35 @@ test_that("setIndividual refuses an ontogeny value it cannot store", {
   expect_no_error(saveProject(project))
 })
 
-test_that("addIndividual persists all N to disk in one saveProject()", {
+test_that("addIndividual stops when a field holds several values", {
   project <- testProject()
-  addIndividual(
-    project,
-    c("a", "b"),
-    species = "Human",
-    gender = "MALE"
-  )
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(c("a", "b") %in% names(reloaded$definitions$individuals)))
-})
-
-test_that("addIndividual aborts the whole batch and writes nothing on one bad entry", {
-  project <- testProject()
-  before <- names(project$definitions$individuals)
-  expect_error(
-    addIndividual(
-      project,
-      c("a", "b"),
-      species = "Human",
-      # b has no gender -> the whole batch must abort.
-      gender = c("MALE", "")
-    )
-  )
-  # Neither memory nor disk gained any individual.
-  expect_identical(names(project$definitions$individuals), before)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(names(reloaded$definitions$individuals), before)
-})
-
-test_that("addIndividual aborts on a mismatched scalar field length", {
-  project <- testProject()
+  before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
     addIndividual(
       project,
-      c("a", "b", "c"),
+      "adult",
       species = "Human",
       gender = c("MALE", "FEMALE")
     )
   )
+  expect_identical(project$definitions$individuals, before)
 })
 
-test_that("addIndividual aborts on a duplicate id in the batch", {
+test_that("addIndividual names an unknown field even when it holds several values", {
+  # The allowed fields are the useful hint for a mistyped name, so the
+  # unknown-field error wins over the single-value one.
   project <- testProject()
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, c("a", "a"), species = "Human", gender = "MALE")
+    addIndividual(project, "adult", species = "Human", wieght = c(70, 80))
   )
 })
 
 test_that("setIndividual vectorizes a partial update across N ids", {
   project <- testProject()
-  addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
+  addIndividual(project, "a", species = "Human", gender = "MALE")
+  addIndividual(project, "b", species = "Human", gender = "MALE")
   setIndividual(project, c("a", "b"), weight = c(80, 90), age = 40)
 
   expect_identical(project$definitions$individuals$a$weight, 80)
@@ -508,7 +474,8 @@ test_that("setIndividual vectorizes a partial update across N ids", {
 
 test_that("removeIndividual removes a vector of ids in one write-through", {
   project <- testProject()
-  addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
+  addIndividual(project, "a", species = "Human", gender = "MALE")
+  addIndividual(project, "b", species = "Human", gender = "MALE")
   removeIndividual(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$individuals)))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -517,7 +484,8 @@ test_that("removeIndividual removes a vector of ids in one write-through", {
 
 test_that("setIndividual parameterSets vectorizes whole across N ids", {
   project <- testProject()
-  addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
+  addIndividual(project, "a", species = "Human", gender = "MALE")
+  addIndividual(project, "b", species = "Human", gender = "MALE")
   setIndividual(project, c("a", "b"), parameterSets = c("global", "aciclovir"))
   expect_identical(
     project$definitions$individuals$a$parameterSets,

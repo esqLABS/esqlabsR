@@ -24,6 +24,27 @@
       ! Cannot add individual "newi":
       x gender must be one of MALE, FEMALE, UNKNOWN
 
+# addIndividual stops when several ids are given
+
+    Code
+      addIndividual(project, c("adult_female", "adult_male"), species = "Human",
+      gender = "FEMALE")
+    Condition
+      Error in `addIndividual()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addIndividual()` adds one individual per call. Call it once for each individual.
+
+# addIndividual refuses a list of protein ontogenies
+
+    Code
+      addIndividual(project, "adult_male_ontogeny", species = "Human",
+        proteinOntogenies = list("CYP3A4:CYP3A4"))
+    Condition
+      Error in `addIndividual()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
 # setIndividual aborts on a non-existent individual
 
     Code
@@ -95,23 +116,23 @@
       x It is a <MoleculeOntogeny> object.
       i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
 
-# addIndividual aborts on a mismatched scalar field length
+# addIndividual stops when a field holds several values
 
     Code
-      addIndividual(project, c("a", "b", "c"), species = "Human", gender = c("MALE",
-        "FEMALE"))
+      addIndividual(project, "adult", species = "Human", gender = c("MALE", "FEMALE"))
     Condition
       Error in `addIndividual()`:
-      ! `gender` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      ! `gender` must be a single value.
+      x It has 2 values.
 
-# addIndividual aborts on a duplicate id in the batch
+# addIndividual names an unknown field even when it holds several values
 
     Code
-      addIndividual(project, c("a", "a"), species = "Human", gender = "MALE")
+      addIndividual(project, "adult", species = "Human", wieght = c(70, 80))
     Condition
       Error in `addIndividual()`:
-      ! duplicate individual id in the batch: "a"
+      ! Cannot add individual "adult":
+      x unknown fields: wieght. Allowed: species, population, gender, weight, height, age, seed, proteinOntogenies, parameterSets
 
 # print.Individual renders the configured fields
 
