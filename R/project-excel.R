@@ -1028,6 +1028,15 @@ exportProjectToExcel <- function(
     if (!is.null(pcSheet)) {
       plotSheets[["plotConfiguration"]] <- pcSheet
     }
+    # A grid's plot ids share one comma-separated cell. Join them with the
+    # escapes the import reads back, so a comma inside an id does not split it.
+    # A grid that names no plots keeps an empty cell.
+    for (gridId in names(plotGrids)) {
+      gridPlots <- plotGrids[[gridId]]$plots
+      if (length(gridPlots) > 0L) {
+        plotGrids[[gridId]]$plots <- .formatArrayToCommaList(gridPlots)
+      }
+    }
     pgSheet <- .plotEntriesToExcelDf(plotGrids, "plotGridId")
     if (!is.null(pgSheet)) {
       plotSheets[["plotGrids"]] <- pgSheet
@@ -1779,21 +1788,7 @@ projectStatus <- function(project, silent = FALSE) {
       jsonData$plotGrids,
       function(grid) {
         grid$id <- canonScalar(grid$id)
-        # `plots` is the grid's plot-id set stored as one comma-separated
-        # string. A plot id may legally contain a comma, so decode and re-encode
-        # with the escape-aware pair (`.splitPlotIDs()` / `.joinPlotIDs()`) that
-        # every other reader/writer of this string uses; a plain
-        # `strsplit(",")` / `paste(collapse = ", ")` here shreds a comma-bearing
-        # id into several. Canonicalize each id in between.
-        if (!is.null(grid$plots)) {
-          ids <- .splitPlotIDs(as.character(grid$plots))
-          ids <- vapply(
-            ids,
-            \(id) .canonicalizeOneId(.stripWrappingQuotes(id)),
-            character(1)
-          )
-          grid$plots <- .joinPlotIDs(ids)
-        }
+        grid$plots <- canonVec(grid$plots)
         grid
       }
     )
@@ -3469,12 +3464,12 @@ projectStatus <- function(project, silent = FALSE) {
     }
     # A grid's membership is a multi-value cell, so decode it with the Excel
     # comma-list convention (`"A", "B, with comma"` as well as the backslash
-    # escaping this package writes) and re-encode it into the single escaped
-    # string the `plots` JSON key holds. Reading it with `.splitPlotIDs()`
-    # instead would keep a quoted cell's `"` characters, which canonicalization
-    # then turns into `_`, so every member of a quoted grid dangles.
+    # escaping this package writes) into the list of plot ids the `plots` JSON
+    # key holds. Splitting on the commas alone would keep a quoted cell's `"`
+    # characters, which canonicalization then turns into `_`, so every member
+    # of a quoted grid dangles.
     if (!is.null(fields$plots)) {
-      fields$plots <- .joinPlotIDs(
+      fields$plots <- as.list(
         .parseCommaListToArray(as.character(fields$plots))
       )
     }

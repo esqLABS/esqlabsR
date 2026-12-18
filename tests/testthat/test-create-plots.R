@@ -57,30 +57,6 @@ test_that("createPlots stops on a plot grid file without plots", {
   expect_snapshot(error = TRUE, createPlots(project))
 })
 
-test_that("a stray comma in the plots of a plot grid does not stop createPlots()", {
-  project <- exampleProject()
-  # Hand-edit the grid's definition file, adding a trailing comma after its
-  # one plot.
-  gridFile <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "plot-grids",
-    "individual_diagnostics.json"
-  )
-  grid <- jsonlite::read_json(gridFile)
-  grid$plots <- "p1, "
-  jsonlite::write_json(grid, gridFile, auto_unbox = TRUE, pretty = TRUE)
-  project <- loadProject(file.path(project$info$projectDirPath, "Project.json"))
-
-  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
-  result <- suppressWarnings(createPlots(project, scenarioResults = simulated))
-  expect_named(result, "individual_diagnostics")
-  # A grid of one plot holds no further plots next to it.
-  grid <- result$individual_diagnostics
-  expect_length(grid$patches$plots, 0L)
-  expect_identical(grid$labels$title, project$definitions$plots$p1$title)
-})
-
 # createPlots(project, ...) tests ----
 
 test_that("createPlots errors on non-Project input", {

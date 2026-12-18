@@ -86,15 +86,13 @@
       Plot 'pk_oral' is missing required field 'dataCombined'
       Plot 'pk_po' is missing required field 'plotType'
 
-# .validatePlots reports the plot grids that name no plots
+# validateProject() reports a plot grid file that names no plots
 
     Code
       cat(msgs, sep = "\n")
     Output
-      Plot grid 'no_field' names no plots: set its 'plots' field to the ids of the plots it shows
-      Plot grid 'empty_array' names no plots: set its 'plots' field to the ids of the plots it shows
-      Plot grid 'blank' names no plots: set its 'plots' field to the ids of the plots it shows
-      Plot grid 'only_commas' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
 
 # .validatePlots warns about plot fields that have no effect
 
@@ -209,12 +207,12 @@
 # print.PlotGrid renders a single plot grid
 
     Code
-      print(project$definitions$plotGrids[["individual_diagnostics"]])
+      print(project$definitions$plotGrids[["pair"]])
     Output
       <PlotGrid>
-        * Plot Grid Id: individual_diagnostics
-        * Plot Ids: p1
-        * Title: Aciclovir - Individual Diagnostics
+        * Plot Grid Id: pair
+        * Plot Ids: p1, p2
+        * Title: Aciclovir
 
 # print.DataCombined renders simulated and observed counts
 
