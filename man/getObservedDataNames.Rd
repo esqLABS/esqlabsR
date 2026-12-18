@@ -2,25 +2,36 @@
 % Please edit documentation in R/observed-data.R
 \name{getObservedDataNames}
 \alias{getObservedDataNames}
-\title{Get names of all observed data in a Project}
+\title{Get the names of the observed data in a Project}
 \usage{
-getObservedDataNames(project)
+getObservedDataNames(project, sources = NULL)
 }
 \arguments{
 \item{project}{A \code{Project} object (see \code{\link[=loadProject]{loadProject()}}).}
+
+\item{sources}{Character vector of the ids of the observed-data sources to
+list, or \code{NULL} (default) to list every source. \code{character(0)} returns an
+empty character vector.}
 }
 \value{
-A character vector of DataSet names.
+A character vector of DataSet names, in the order the project
+declares their sources.
 }
 \description{
-Returns the names of all DataSets that would be returned by
-\code{\link[=loadObservedData]{loadObservedData()}}. On first call this loads the data to discover
-names; subsequent calls return cached names until a mutation
-invalidates the cache.
+Returns the names of the \code{\link[ospsuite:DataSet]{ospsuite::DataSet}} objects that
+\code{\link[=loadObservedData]{loadObservedData()}} would return.
+}
+\examples{
+\dontrun{
+project <- loadProject("path/to/Project.json")
+getObservedDataNames(project)
+# Only the data sets of one source
+getObservedDataNames(project, sources = "aciclovir_timevaluesdata")
+}
 }
 \seealso{
 Other observedData:
-\code{\link[=addObservedData]{addObservedData()}},
-\code{\link[=removeObservedData]{removeObservedData()}}
+\code{\link[=addObservedDataSource]{addObservedDataSource()}},
+\code{\link[=removeObservedDataSource]{removeObservedDataSource()}}
 }
 \concept{observedData}

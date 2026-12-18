@@ -204,7 +204,7 @@ The project's own options are stored in `Project.xlsx`, the top-level file next 
 | `simulationsFolder`, `populationsFolder`, `dataFolder`, `outputFolder` | The working folders for models, population files, observed data, and results. | `project$paths$simulationsFolder`, and so on |
 | `configurationsFolder` | The folder that holds the other Excel files. | |
 | `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile` | The file name of each Excel file in `configurationsFolder`. | |
-| `dataFile`, `dataImporterConfigurationFile` | The observed-data workbook and the importer configuration that reads it, both in `dataFolder`. | `project$definitions$observedData` |
+| `dataFile`, `dataImporterConfigurationFile` | The observed-data workbook and the importer configuration that reads it, both in `dataFolder`. | `project$definitions$observedDataSources` |
 | `schemaVersion`, `esqlabsRVersion` | Written by the export for information. Leave them as they are. | |
 
 Folder paths are relative to the project folder. A folder outside the project folder needs an environment variable in its path, such as `${SHARED_DATA}`; "Name the project and choose its folders" above shows how to set one.
@@ -227,7 +227,7 @@ If you only want to change an option, you do not need Excel: assign the new valu
 
 **Solver settings are not exported.** A scenario's `solverSettings` has no column in the spreadsheets, so exporting warns and leaves it out, and a project imported from those spreadsheets has no scenario solver settings. The project's `defaultSolverSettings` are exported, to the `DefaultSolverSettings` sheet of `Project.xlsx`.
 
-**Only one observed-data workbook.** The Excel files can name only one observed-data workbook, the `dataFile` row in `Project.xlsx`. If the project has more than one observed-data source, or a PKML or programmatic source, the export writes one Excel source and warns about the others. A project imported from these files has only that one source, reading every sheet of its workbook, and re-importing over the existing project removes the other sources from it.
+**Only one observed-data workbook.** The Excel files can name only one observed-data workbook, the `dataFile` row in `Project.xlsx`. If the project has more than one observed-data source, or a PKML source, the export writes one Excel source and warns about the others. A project imported from these files has only that one source, reading every sheet of its workbook, and re-importing over the existing project removes the other sources from it.
 
 **Bringing over an esqlabsR 5 project.** If you are bringing over a project made with esqlabsR 5, rather than editing a current project in Excel, convert it with `convertProjectToV6()` first. `vignette("how-to-migrate-from-excel")` is the guide for that, and it lists the rest of what to check after the conversion.
 

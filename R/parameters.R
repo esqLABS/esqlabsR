@@ -729,6 +729,7 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 # @noRd
 .addParameterSet_impl <- function(self, private, id, overwrite = FALSE, .call) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -855,6 +856,7 @@ addParameterEntry <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   if (!.isNonEmptyString(id)) {
     cli::cli_abort("{.arg id} must be a non-empty string")
   }
@@ -1272,6 +1274,7 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -1387,6 +1390,7 @@ addInitialConditionEntry <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  overwrite <- .validateOverwriteFlag(overwrite)
   if (!.isNonEmptyString(id)) {
     cli::cli_abort("{.arg id} must be a non-empty string")
   }

@@ -750,7 +750,7 @@ test_that(".validateApplications warns on empty section but emits no critical er
   expect_length(result$warnings, 1)
 })
 
-# Section adapter: observedData ----
+# Section adapter: observedDataSources ----
 
 test_that(".validateObservedData flags unknown type and missing required fields", {
   observedData <- list(
@@ -760,9 +760,8 @@ test_that(".validateObservedData flags unknown type and missing required fields"
   )
   result <- .validateObservedData(observedData, NULL)
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "invalid type 'weird'", all = FALSE)
-  expect_match(msgs, "file", all = FALSE)
-  expect_match(msgs, "type", all = FALSE)
+  # Each message starts a sentence in the validation report with the source.
+  expect_snapshot(msgs)
 })
 
 test_that(".validateObservedData warns on missing files when dataFolder set", {
@@ -777,53 +776,21 @@ test_that(".validateObservedData warns on missing files when dataFolder set", {
 
 # The two observed-data validators, the project-validator adapter
 # (.validateObservedData) and the load/add-time guard (.validateObservedDataEntry),
-# share one required-field spec. Both must treat `sheets` on an Excel source the
-# same way: an absent `sheets` and a present-but-empty `sheets` are both a
-# missing required field.
+# share one required-field spec. An Excel source's `sheets` is optional: left
+# out or empty, every sheet of the workbook loads (#1371).
 
-test_that("both observed-data validators require a present, non-empty sheets on excel", {
-  missingSheets <- list(type = "excel", file = "x", importerConfiguration = "c")
-  emptySheets <- list(
-    type = "excel",
-    file = "x",
-    importerConfiguration = "c",
-    sheets = list()
+test_that("both observed-data validators accept an excel entry with missing, empty or listed sheets", {
+  base <- list(type = "excel", file = "x.xlsx", importerConfiguration = "c.xml")
+  entries <- list(
+    missing = base,
+    empty = c(base, list(sheets = list())),
+    listed = c(base, list(sheets = list("Sheet1")))
   )
-
-  # .validateObservedData (project validator): a critical error naming `sheets`.
-  missingResult <- .validateObservedData(list(missingSheets), NULL)
-  emptyResult <- .validateObservedData(list(emptySheets), NULL)
-  missingMsgs <- vapply(
-    missingResult$critical_errors,
-    \(e) e$message,
-    character(1)
-  )
-  emptyMsgs <- vapply(emptyResult$critical_errors, \(e) e$message, character(1))
-  expect_match(missingMsgs, "sheets", all = FALSE)
-  expect_match(emptyMsgs, "sheets", all = FALSE)
-
-  # .validateObservedDataEntry (load/add guard): aborts naming `sheets`.
-  # Before unification an empty-but-present `sheets` slipped through here.
-  expect_error(
-    .validateObservedDataEntry(missingSheets, 1L),
-    "sheets"
-  )
-  expect_error(
-    .validateObservedDataEntry(emptySheets, 1L),
-    "sheets"
-  )
-})
-
-test_that("both observed-data validators accept a well-formed excel entry", {
-  good <- list(
-    type = "excel",
-    file = "x.xlsx",
-    importerConfiguration = "c.xml",
-    sheets = list("Sheet1")
-  )
-  result <- .validateObservedData(list(good), NULL)
-  expect_length(result$critical_errors, 0)
-  expect_true(.validateObservedDataEntry(good, 1L))
+  for (case in names(entries)) {
+    result <- .validateObservedData(list(entries[[case]]), NULL)
+    expect_length(result$critical_errors, 0)
+    expect_true(.validateObservedDataEntry(entries[[case]], 1L), label = case)
+  }
 })
 
 # Section adapter: plots ----
@@ -856,7 +823,12 @@ test_that(".validatePlots flags duplicate plot ids and unknown dataCombined", {
   result <- .validatePlots(dataCombined, plotConfig, list())
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
   expect_match(msgs, "Duplicate id", all = FALSE)
-  expect_match(msgs, "unknown dataCombined", all = FALSE)
+  expect_match(
+    msgs,
+    "Plot 'b' draws from a DataCombined the project does not define: Unknown",
+    fixed = TRUE,
+    all = FALSE
+  )
 })
 
 test_that(".validatePlots warns on plotType-irrelevant fields (non-blocking)", {
@@ -1161,13 +1133,24 @@ test_that("every definition kind has a validator", {
   # `.definitionTreeSpecs()` is the source of truth for what a section is, and
   # `.validationAdapters` is a hand-written list beside it, so the two drift
   # apart silently: `initialConditions` sat unvalidated that way. `plotGrids`
-  # is the one deliberate absence -- `.plotsValidatorAdapter()` passes the
+  # is the one deliberate absence: `.plotsValidatorAdapter()` passes the
   # grids into `.validatePlots()` along with the plots they hold.
   validatedElsewhere <- "plotGrids"
   expect_setequal(
     setdiff(.definitionKindNames(), validatedElsewhere),
     names(.validationAdapters)
   )
+})
+
+test_that("every validator name refers to an adapter function", {
+  # The adapters are listed by name, so a misspelled name would only fail when
+  # validation reaches that section.
+  for (adapterName in .validationAdapters) {
+    expect_true(
+      is.function(get0(adapterName, envir = asNamespace("esqlabsR"))),
+      info = adapterName
+    )
+  }
 })
 
 test_that("every definition kind has a canonical empty JSON shape", {
@@ -1210,14 +1193,71 @@ test_that("ensureValid() aborts with a formatted summary on critical errors", {
   )
 })
 
+test_that("ensureValid() counts only the errors of the definitions in use", {
+  # `s1` has no model file; a call that uses only `s2` is told how many such
+  # problems it leaves aside, and goes on.
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  intact <- Scenario(id = "s2")
+  intact$modelFile <- "Aciclovir.pkml"
+  project <- .fakeProject(scenarios = list(s1 = broken, s2 = intact))
+  expect_snapshot(
+    problems <- project$ensureValid(
+      sections = "scenarios",
+      opName = "runScenarios",
+      used = list(scenarios = "s2")
+    )
+  )
+  expect_null(problems)
+})
+
+test_that("ensureValid(stopOnError = FALSE) returns the broken definitions in use", {
+  broken <- Scenario(id = "s1")
+  broken$modelFile <- ""
+  project <- .fakeProject(scenarios = list(s1 = broken))
+  problems <- project$ensureValid(
+    sections = "scenarios",
+    opName = "runScenarios",
+    used = list(scenarios = "s1"),
+    stopOnError = FALSE
+  )
+  expect_equal(
+    problems,
+    list(
+      broken = list(scenarios = "s1"),
+      lines = "[scenarios] Scenario 's1' has no modelFile",
+      otherCount = 0L
+    )
+  )
+})
+
+test_that("a critical error names every definition it belongs to", {
+  # One error lists two dangling references; each DataCombined that holds one
+  # owns it, and the one that holds none does not.
+  project <- .fakeProject(
+    scenarios = list(iv = Scenario(id = "iv")),
+    dataCombined = list(
+      dc_iv = list(simulated = list(list(label = "IV", scenario = "iv"))),
+      dc_po = list(simulated = list(list(label = "PO", scenario = "po"))),
+      dc_sc = list(simulated = list(list(label = "SC", scenario = "sc")))
+    )
+  )
+  result <- .validateCrossReferences(project, "dataCombined")
+  expect_equal(
+    result$critical_errors[[1]]$definitions,
+    list(dataCombined = c("dc_po", "dc_sc"))
+  )
+})
+
 test_that("the run gate validates the initial conditions a scenario build applies", {
   # A scenario build folds its referenced sets into the simulation
   # (`.mergeScenarioInitialConditions()`), so a set the validator grades
   # critical has to stop the build rather than fail inside `ospsuite`. Goes
-  # through `.scenarioBuildPreflight()` so it tests the gate's real section
-  # list, not a copy of it.
+  # through `buildSimulations()` so it tests the gate's real section list, not
+  # a copy of it.
   sc <- Scenario(id = "s1")
   sc$modelFile <- "m.pkml"
+  sc$initialConditions <- "presysset"
   project <- .fakeProject(
     scenarios = list(s1 = sc),
     initialConditions = list(
@@ -1226,16 +1266,7 @@ test_that("the run gate validates the initial conditions a scenario build applie
       )
     )
   )
-  expect_error(
-    .scenarioBuildPreflight(
-      project = project,
-      customParams = NULL,
-      simulationRunOptions = NULL,
-      validate = TRUE,
-      opName = "runScenarios"
-    ),
-    "without a unit"
-  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })
 
 test_that("a broken plots section leaves the run gate's cross-reference check in place", {
@@ -1304,12 +1335,7 @@ test_that("a plotting-only dangling reference does not block the run gate", {
   )
 })
 
-test_that("createPlots(validate = FALSE) skips the validation guard", {
-  project <- .fakeProject()
-  expect_equal(createPlots(project, validate = FALSE), list())
-})
-
-test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
+test_that("createPlots() aborts on a clearly broken project", {
   project <- .fakeProject(
     dataCombined = list(),
     plots = list(
@@ -1324,6 +1350,14 @@ test_that("createPlots(validate = TRUE) aborts on a clearly broken project", {
     )
   )
   expect_snapshot(error = TRUE, createPlots(project))
+})
+
+test_that("buildSimulations() aborts on a critical error in the parts it uses", {
+  sc <- Scenario(id = "s1")
+  sc$modelFile <- "m.pkml"
+  sc$individual <- "ghost_individual"
+  project <- .fakeProject(scenarios = list(s1 = sc))
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })
 
 # .abortValidationErrors: glue metacharacters in messages ----
@@ -1355,22 +1389,9 @@ test_that("validateProject() flags a scenario referencing a removed outputPath",
   expect_match(msgs, "aciclovir_fat_cell", all = FALSE)
 })
 
-test_that("removeObservedData warns when a dataCombined still references it", {
-  project <- .fakeProject()
-  ds <- ospsuite::DataSet$new(name = "MyObs")
-  ds$setValues(c(1, 2, 3), c(10, 20, 30))
-  suppressMessages(addObservedData(project, ds))
-  addDataCombined(
-    project,
-    id = "dc1",
-    observed = list(list(label = "obs", dataSet = "MyObs"))
-  )
-  expect_snapshot(removeObservedData(project, "MyObs"))
-})
-
 # Section adapter: plots, plotType enum ----
 
-test_that(".validatePlots flags an unknown plotType from JSON", {
+test_that(".validatePlots flags an unknown plotType from JSON, once per plot", {
   project <- .fakeProject()
   addDataCombined(
     project,
@@ -1388,12 +1409,18 @@ test_that(".validatePlots flags an unknown plotType from JSON", {
     project,
     "plots",
     list(
-      p1 = list(id = "p1", dataCombined = "dc1", plotType = "bogusType")
+      p_spaghetti = list(
+        id = "p_spaghetti",
+        dataCombined = "dc1",
+        plotType = "spaghetti"
+      ),
+      p_box = list(id = "p_box", dataCombined = "dc1", plotType = "boxWhisker")
     )
   )
   result <- .plotsValidatorAdapter(project)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "plotType", all = FALSE)
+  expect_snapshot(lapply(result$critical_errors, function(e) {
+    list(message = e$message, definitions = e$definitions)
+  }))
 })
 
 test_that(".validatePlots hard-errors on unknown plotGrid plotIDs", {
@@ -1557,6 +1584,238 @@ test_that("validateProject() flags a dataCombined referencing an unknown scenari
   expect_match(msgs, "ghostscenario", all = FALSE)
 })
 
+# Cross-reference: dataCombined observed dataSet -> observed data ----
+
+# The one data set the example project's observed-data source holds.
+laskinDataSet <- paste0(
+  "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_",
+  "Plasma_2.5 mg/kg_iv_"
+)
+
+# Add to `project` a DataCombined `profile` pairing the simulated aciclovir PVB
+# profile with one observed curve per name in `dataSets`.
+.addProfileDataCombined <- function(project, dataSets) {
+  observed <- lapply(seq_along(dataSets), function(i) {
+    list(
+      label = paste("Observed", i),
+      dataSet = dataSets[[i]],
+      group = "Aciclovir PVB"
+    )
+  })
+  addDataCombined(
+    project,
+    id = "profile",
+    simulated = list(list(
+      label = "Simulated",
+      scenario = "aciclovir_iv",
+      path = "aciclovir_pvb",
+      group = "Aciclovir PVB"
+    )),
+    observed = observed
+  )
+}
+
+test_that("validateProject() flags a dataCombined naming an undefined observed data set", {
+  project <- exampleProject()
+  .addProfileDataCombined(
+    project,
+    c(
+      # The year is mistyped, in two curves: reported once.
+      sub("1982", "1983", laskinDataSet),
+      sub("1982", "1983", laskinDataSet),
+      # Data set names match exactly, as when the figure is built.
+      tolower(laskinDataSet)
+    )
+  )
+
+  expect_snapshot(validateProject(project))
+})
+
+test_that("a dataCombined observed data set resolves against saved and added data", {
+  project <- exampleProject()
+  addObservedDataSource(
+    project,
+    ospsuite::DataSet$new(name = "Aciclovir plasma, study 2")
+  )
+  .addProfileDataCombined(
+    project,
+    c(laskinDataSet, "Aciclovir plasma, study 2", "Aciclovir plasma, study 3")
+  )
+
+  results <- validateProject(project)
+
+  # Only the name no source provides is reported.
+  expect_identical(
+    vapply(results$crossReferences$critical_errors, \(e) e$message, ""),
+    paste0(
+      "DataCombined 'profile' references undefined data set ",
+      "'Aciclovir plasma, study 3' (did you mean 'Aciclovir plasma, study 2'?)"
+    )
+  )
+  expect_length(results$crossReferences$warnings, 0L)
+})
+
+test_that("a missing observed-data file leaves dataCombined data sets unchecked", {
+  project <- exampleProject()
+  file.remove(
+    file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  # Only the observed-data section's own finding about the missing workbook.
+  expect_snapshot(validateProject(project))
+})
+
+test_that("a run without the observed-data section still reports a missing file", {
+  project <- exampleProject()
+  file.remove(
+    file.path(project$paths$dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  # The observed-data section is not in this run, so its finding about the
+  # missing workbook is not in the report either; the cross-reference check
+  # has to say that the data sets were not checked.
+  results <- .runProjectValidation(
+    project,
+    sections = c("dataCombined", "crossReferences")
+  )
+  expect_identical(
+    vapply(results$crossReferences$warnings, \(w) w$message, ""),
+    paste0(
+      "Observed-data source 'aciclovir_timevaluesdata' could not be loaded, ",
+      "so the observed data sets named by dataCombined entries were not ",
+      "checked; run loadObservedData(project) to see the error"
+    )
+  )
+})
+
+test_that("a data set name in two sources leaves dataCombined data sets unchecked", {
+  project <- exampleProject()
+  dataFolder <- project$paths$dataFolder
+  cohort <- ospsuite::DataSet$new(name = "Aciclovir plasma, cohort B")
+  ospsuite::saveDataSetToPKML(cohort, file.path(dataFolder, "cohort_b.pkml"))
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b.pkml"),
+    id = "cohort_b"
+  )
+  # Replaced outside R by a file holding the workbook's data set name: each
+  # source reads on its own, but the two together do not load.
+  cohort$name <- laskinDataSet
+  ospsuite::saveDataSetToPKML(cohort, file.path(dataFolder, "cohort_b.pkml"))
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  expect_snapshot(validateProject(project))
+})
+
+test_that("an unchecked-data warning leaves out a source the section reports", {
+  project <- exampleProject()
+  dataFolder <- project$paths$dataFolder
+  ospsuite::saveDataSetToPKML(
+    ospsuite::DataSet$new(name = "Aciclovir plasma, cohort B"),
+    file.path(dataFolder, "cohort_b.pkml")
+  )
+  addObservedDataSource(
+    project,
+    list(type = "pkml", file = "cohort_b.pkml"),
+    id = "cohort_b"
+  )
+  # One source's file is missing, the other's cannot be read.
+  file.remove(file.path(dataFolder, "cohort_b.pkml"))
+  writeLines(
+    "not a workbook",
+    file.path(dataFolder, "Aciclovir_TimeValuesData.xlsx")
+  )
+  .addProfileDataCombined(project, "Laskin 1982")
+
+  expect_snapshot(validateProject(project))
+})
+
+test_that("an added DataSet whose temporary copy is gone leaves data sets unchecked", {
+  project <- exampleProject()
+  trial <- ospsuite::DataSet$new(name = "Trial A")
+  trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
+  addObservedDataSource(project, trial, id = "trial")
+  unlink(.projectSeam(project)$.pendingObservedData[["trial"]])
+
+  # The source has no file on disk until the project is saved, so the
+  # observed-data section has nothing to report and the warning names it.
+  expect_snapshot(validateProject(project))
+})
+
+test_that("observed data is looked up only when a reference to it is in scope", {
+  # `loadProject()` already keeps the data set names of an unchanged file, so
+  # the lookup itself is counted rather than the file reads.
+  project <- exampleProject()
+  lookups <- 0L
+  loadFails <- FALSE
+  local_mocked_bindings(
+    .observedDataNamesForCrossReference = function(project) {
+      lookups <<- lookups + 1L
+      list(
+        names = if (!loadFails) character(0),
+        unreadable = character(0)
+      )
+    }
+  )
+
+  # The PI task and the observed dataCombined entry share one lookup.
+  validateProject(project)
+  expect_identical(lookups, 1L)
+
+  # A PI task whose output mappings name no observed data needs no lookup.
+  tasks <- .getSection(project, "parameterIdentification")
+  for (i in seq_along(tasks$aciclovirsimple$outputMappings)) {
+    tasks$aciclovirsimple$outputMappings[[i]]$observedDataId <- NULL
+  }
+  .setSection(project, "parameterIdentification", tasks)
+  withObservedEntries <- .getSection(project, "dataCombined")
+  simulatedOnly <- withObservedEntries
+  simulatedOnly$aciclovir_individual$observed <- list()
+  .setSection(project, "dataCombined", simulatedOnly)
+  lookups <- 0L
+  .runProjectValidation(project)
+  expect_identical(lookups, 0L)
+
+  # Beside an observed dataCombined entry, such a task is not named in the
+  # warning about data that could not be loaded.
+  .setSection(project, "dataCombined", withObservedEntries)
+  loadFails <- TRUE
+  results <- .runProjectValidation(project)
+  expect_identical(lookups, 1L)
+  expect_identical(
+    vapply(results$crossReferences$warnings, \(w) w$message, ""),
+    paste0(
+      "The observed data could not be loaded, so the observed data sets ",
+      "named by dataCombined entries were not checked; run ",
+      "loadObservedData(project) to see the error"
+    )
+  )
+  loadFails <- FALSE
+
+  # The sections a simulation is built from hold no reference to observed data.
+  lookups <- 0L
+  .runProjectValidation(
+    project,
+    sections = c("scenarios", "individuals", "crossReferences")
+  )
+  expect_identical(lookups, 0L)
+})
+
+test_that("createPlots() stops at validation on an undefined observed data set", {
+  project <- exampleProject()
+  .addProfileDataCombined(project, "Laskin 1982")
+  addPlot(
+    project,
+    id = "profile_plot",
+    dataCombined = "profile",
+    plotType = "individual"
+  )
+
+  expect_snapshot(error = TRUE, createPlots(project, plots = "profile_plot"))
+})
+
 test_that("validateProject() flags a PI outputMapping referencing a removed outputPath", {
   project <- testProject()
   # The bundled PI task maps Aciclovir_PVB; removing it strands the mapping.
@@ -1592,6 +1851,22 @@ test_that("validateProject() flags a PI outputMapping with no outputPath", {
   )
   expect_match(msgs, "does not define an outputPath", all = FALSE)
   expect_length(results$crossReferences$critical_errors, 0L)
+})
+
+test_that("validateProject() flags a PI outputMapping naming a data set in another letter case", {
+  project <- exampleProject()
+  # Data set names match exactly, as when the PI task is built.
+  addPIOutputMapping(
+    project,
+    task = "aciclovirsimple",
+    id = "pvb",
+    outputPath = "aciclovir_pvb",
+    observedData = tolower(laskinDataSet),
+    scenarios = "aciclovir_iv",
+    overwrite = TRUE
+  )
+
+  expect_snapshot(validateProject(project))
 })
 
 # print.ValidationResults ----

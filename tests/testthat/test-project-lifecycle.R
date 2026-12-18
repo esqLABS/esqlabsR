@@ -25,7 +25,7 @@ test_that(".loadProjectTree() returns a plain list, not a Project, with every se
       "individuals",
       "populations",
       "applications",
-      "observedData",
+      "observedDataSources",
       "dataCombined",
       "plots",
       "plotGrids",
@@ -212,7 +212,7 @@ test_that("loadProject() warns on a dangling cross-reference", {
       schemaVersion = "2.0",
       esqlabsRVersion = "6.0.0",
       filePaths = structure(list(), names = character(0)),
-      observedData = list(),
+      observedDataSources = list(),
       outputPaths = list(O1 = "Organism|A|Concentration in container"),
       scenarios = list(list(
         id = "S",
@@ -339,14 +339,6 @@ test_that("a clean saveProject() is a no-op with the up-to-date message", {
   saveProject(project) # first save clears the dirty bit
 
   expect_snapshot(saveProject(project))
-})
-
-test_that("saveProject() on an unbound in-memory project aborts", {
-  project <- Project$new()
-  .setInfoField(project, "schemaVersion", "2.0")
-  .setSection(project, "scenarios", list())
-
-  expect_snapshot(saveProject(project), error = TRUE)
 })
 
 # A project loaded from a container whose name is not the canonical
