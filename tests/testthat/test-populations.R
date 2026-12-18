@@ -810,12 +810,15 @@ test_that("addPopulation stops when several ids are given with a Population", {
 test_that("addPopulation does not treat a non-Population .NET object as an injection", {
   # A Simulation is a DotNetWrapper but not a Population; it must not be stored
   # as a programmatic population. It falls through to the demographics path and
-  # is rejected there (species is not a string) rather than silently accepted.
+  # is rejected there because species is not a string.
   project <- testProject()
   sim <- ospsuite::loadSimulation(
     system.file("extdata", "simple.pkml", package = "ospsuite")
   )
-  expect_error(addPopulation(project, "wrong", sim))
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(project, "wrong", sim, numberOfIndividuals = 5)
+  )
   expect_null(project$getProgrammaticPopulation("wrong"))
 })
 
