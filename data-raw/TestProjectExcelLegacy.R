@@ -2,9 +2,10 @@
 # =============================================================================
 #
 # Rebuilds `tests/testthat/data/TestProjectExcelLegacy/`, a plausible pre-5.6
-# esqlabsR project used to characterize how the 6.0.0 importer handles the
-# workbook shapes real legacy projects carry (issue #1213). Run it from the
-# package root:
+# esqlabsR project carrying the workbook shapes real legacy projects carry
+# (issue #1213). It is the input of the `convertProjectToV6()` tests, and
+# `data-raw/TestProjectExcelV6.R` converts it into the v6 twin the import tests
+# read. Run it from the package root:
 #
 #   Rscript data-raw/TestProjectExcelLegacy.R
 #
@@ -34,8 +35,9 @@
 #
 # `Models/Simulations/` holds only a placeholder: like every project fixture,
 # this one runs the example project's `Aciclovir.pkml`, which
-# `localLegacyExcelProject()` copies into each throwaway copy, so the fixture is
-# a runnable project when a test uses it while costing the repository nothing.
+# `.esqlabsR5LegacyProject()` in the conversion tests copies into each throwaway
+# copy, so the fixture is a runnable project when a test uses it while costing
+# the repository nothing.
 
 library(writexl)
 
@@ -119,14 +121,14 @@ write_xlsx(
 
 # Individuals.xlsx ----
 # `Adult` declares one ontogeny and `Child` two, through the legacy column pair.
-# Two ontogenies matter on their own: a repaired importer would hand a length-2
-# value to `.readOntogeniesFromList()`, which cannot take one.
+# Two ontogenies matter on their own: once converted and imported, `Child` hands
+# a length-2 value to `.readOntogeniesFromList()`.
 #
-# Both individuals also have a same-named parameter sheet, which is how the
-# importer links an individual to its own parametrization. `Individual Parameter
-# Sets` is the legacy spelling of that column, which the 6.0.0 importer does not
-# read (it looks for `ParameterSets`), so the linkage here rests on the sheet
-# names alone, exactly as it does on a real legacy workbook.
+# Both individuals also have a same-named parameter sheet, which is how esqlabsR
+# 5 linked an individual to its own parametrization, and which
+# `convertProjectToV6()` writes into the `ParameterSets` column. `Individual
+# Parameter Sets` is the esqlabsR 5 spelling of that column, so the linkage here
+# rests on the sheet names alone, exactly as it does on a real legacy workbook.
 gfrSheet <- function(value) {
   data.frame(
     `Container Path` = "Organism|Kidney",
@@ -349,7 +351,7 @@ write_xlsx(
       aggregation = c(NA, NA, "arithmetic"),
       quantiles = NA_character_,
       # Text, not a number: a hand-maintained workbook stores it this way, and
-      # the importer copies whatever type it reads.
+      # the conversion copies whatever type it reads.
       nsd = c(NA, NA, "1.96"),
       foldDistance = c(NA, "2, 3", NA),
       subtitle = c("PlotSubtitle", NA, NA),
@@ -363,7 +365,7 @@ write_xlsx(
       stringsAsFactors = FALSE
     ),
     # Legacy sheets a workbook carries whether or not they hold anything. The
-    # importer reads none of them.
+    # conversion carries none of them over.
     exportConfiguration = data.frame(
       plotGridName = character(),
       outputName = character(),

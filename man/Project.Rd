@@ -3,7 +3,6 @@
 \docType{class}
 \name{Project}
 \alias{Project}
-\alias{ProjectConfiguration}
 \title{Project}
 \description{
 An R6 class representing an esqlabsR project.

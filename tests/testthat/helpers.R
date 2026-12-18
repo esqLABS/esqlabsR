@@ -10,20 +10,24 @@
 #   - TestProject/        canonical JSON-first test project. Reached via
 #                         testProject().
 #
-#   - TestProjectExcel/   legacy Excel-shape project kept for round-trip
-#                         tests of the Excel import / export bridge.
-#                         Reached via testProjectExcelPath() (the entry .xlsx).
+#   - TestProjectExcelV6/ v6 Excel project for the tests of the Excel import
+#                         / export bridge. Reached via testProjectExcelPath()
+#                         (the entry .xlsx) and localExcelProjectDir().
 #
-#   - TestProjectExcelLegacy/
-#                         pre-5.6 Excel project, carrying the workbook shapes
-#                         real legacy projects have rather than the modern
-#                         spelling of each. Reached via
-#                         localLegacyExcelProject().
+#   - TestProjectExcelLegacyV6/
+#                         v6 Excel project converted from a pre-5.6 one, so it
+#                         keeps the cell spellings real converted projects
+#                         carry. Reached via localLegacyExcelProject().
 #
-# None of the three project fixtures holds its model: they all run the example
-# project's `Aciclovir.pkml` (testModelPath()), which each helper above copies
-# into the throwaway copy it makes. A test that reads a fixture in place
-# therefore sees no model.
+#   - TestProjectExcel/, TestProjectExcelLegacy/
+#                         the esqlabsR 5 projects the two above are converted
+#                         from (`data-raw/TestProjectExcelV6.R`), read by the
+#                         tests of convertProjectToV6().
+#
+# None of the project fixtures holds its model: they all run the example
+# project's `Aciclovir.pkml` (testModelPath()), which each helper above, and the
+# helpers of the convertProjectToV6() tests, copies into the throwaway copy it
+# makes. A test that reads a fixture in place therefore sees no model.
 #
 # For a writable, throwaway project use with_temp_project(), which calls
 # initProject(type = "example", createExcel = TRUE) in a temp dir.
@@ -301,7 +305,7 @@ scenarioSheetRow <- function(...) {
   data.frame(row, stringsAsFactors = FALSE)
 }
 
-#' A writable copy of the `TestProjectExcel` fixture, with the test model,
+#' A writable copy of the `TestProjectExcelV6` fixture, with the test model,
 #' returning its directory.
 #'
 #' The Excel-bridge tests import, export and re-import in place, so they need a
@@ -309,12 +313,9 @@ scenarioSheetRow <- function(...) {
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
   workDir <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    testthat::test_path("data", "TestProjectExcel"),
-    workDir,
-    recursive = TRUE
-  )
-  .addTestModel(file.path(workDir, "TestProjectExcel"))
+  projectDir <- file.path(workDir, "TestProjectExcel")
+  dir.create(projectDir)
+  .copyExcelFixture("TestProjectExcelV6", projectDir)
 }
 
 #' A writable copy of `TestProjectExcel` whose data folder is the project folder.
@@ -416,7 +417,7 @@ excelProjectProperties <- function(workbookPath) {
 }
 
 #' Path to the `ProjectConfiguration.xlsx` of a throwaway copy of the
-#' `TestProjectExcel` fixture, used by Excel-bridge round-trip tests.
+#' `TestProjectExcelV6` fixture, used by Excel-bridge round-trip tests.
 #'
 #' A copy rather than the fixture itself, because `importProjectFromExcel()`
 #' copies the project's folders, the model among them, into its `outputDir`, and
@@ -426,31 +427,41 @@ testProjectExcelPath <- function(envir = parent.frame()) {
   file.path(localExcelProjectDir(envir), "ProjectConfiguration.xlsx")
 }
 
+#' Copy an Excel fixture into `dest` and add its model file.
+#'
+#' Like every project fixture, the committed one holds no `.pkml`: the test
+#' model is copied into the copy's `Models/Simulations/` here, so the copy is a
+#' complete, runnable project.
+#'
+#' @returns `dest`.
+.copyExcelFixture <- function(fixture, dest) {
+  copied <- file.copy(
+    list.files(testthat::test_path("data", fixture), full.names = TRUE),
+    dest,
+    recursive = TRUE
+  )
+  stopifnot(all(copied))
+  .addTestModel(dest)
+}
+
 # Legacy Excel fixture (issue #1213) ----
 #
-# `TestProjectExcelLegacy/` is a pre-5.6 project: two-column `Protein` +
-# `Ontogeny` ontogenies, no `OverwriteFormulasInSS` column, quoted multi-value
-# cells, a populations CSV folder under the configurations folder, and the 5.x
-# parameter-identification sheet layout. The sibling `TestProjectExcel/` fixture
-# has the modern spelling of every one of those, so it cannot reproduce what the
-# importer does with the legacy ones.
+# `TestProjectExcelLegacyV6/` is the v6 conversion of `TestProjectExcelLegacy/`,
+# a pre-5.6 project. It keeps the cell spellings a converted project carries:
+# no `OverwriteFormulasInSS` column, a blank `SimulationTimeUnit`, quoted
+# multi-value cells, a number stored as text, and a populations CSV folder under
+# the configurations folder whose file keeps mixed case.
 #
-# `data-raw/TestProjectExcelLegacy.R` regenerates the workbooks and documents
-# each legacy trait.
+# `data-raw/TestProjectExcelLegacy.R` regenerates the esqlabsR 5 workbooks and
+# documents each legacy trait; `data-raw/TestProjectExcelV6.R` converts them.
 
 #' Copy the legacy Excel fixture to a throwaway directory and return it.
-#'
-#' Like the other project fixtures, the committed fixture holds no `.pkml`: the
-#' test model is copied into the throwaway project's `Models/Simulations/`, so
-#' the copy is a complete, runnable project.
 #'
 #' The copy is removed when the calling test finishes. Mutate one workbook of it
 #' with [editWorkbookSheets()] to derive a per-defect variant.
 localLegacyExcelProject <- function(envir = parent.frame()) {
-  src <- testthat::test_path("data", "TestProjectExcelLegacy")
   dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
-  file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
-  .addTestModel(dest)
+  .copyExcelFixture("TestProjectExcelLegacyV6", dest)
 }
 
 #' Path to the legacy fixture's entry workbook inside a copied project.
@@ -576,9 +587,17 @@ importLegacyExcelProject <- function(
   # `TMPDIR` ends in `/`, so `tempdir()` reads `/var/folders/.../T//RtmpXXXX`,
   # while a message prints the path made absolute with `fs::path_abs()`, which
   # collapses the double slash; the other way round must match too.
-  tmp <- gsub("/+", "/", tmp)
-  prefix <- gsub("/", "/+", .escapeRegex(tmp), fixed = TRUE)
-  gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
+  #
+  # A message can also print the path with its links resolved: on macOS `/var`
+  # is a link to `/private/var`, and on Windows the 8.3 short user name in
+  # `tempdir()` resolves to the long one. Both spellings of the prefix match.
+  realTmp <- normalizePath(tempdir(), winslash = "/", mustWork = FALSE)
+  for (prefixPath in unique(c(tmp, realTmp))) {
+    prefixPath <- gsub("/+", "/", prefixPath)
+    prefix <- gsub("/", "/+", .escapeRegex(prefixPath), fixed = TRUE)
+    lines <- gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
+  }
+  lines
 }
 
 #' Redact every quoted absolute path ending in a `Project.xlsx` workbook, so an
