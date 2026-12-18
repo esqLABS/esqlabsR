@@ -687,6 +687,21 @@ test_that("addPlot keeps a comma inside one value of a multi-value field", {
   )
 })
 
+test_that(".namedDotsAsFields stores a list value as the values it holds", {
+  expect_identical(
+    .namedDotsAsFields(
+      title = list("Aciclovir IV"),
+      quantiles = list(0.05, 0.5, 0.95),
+      xAxisTicksLabels = list("start", "12 h, dose 2")
+    ),
+    list(
+      title = "Aciclovir IV",
+      quantiles = "0.05, 0.5, 0.95",
+      xAxisTicksLabels = "start, \"12 h, dose 2\""
+    )
+  )
+})
+
 test_that("addPlotGrid vectorizes with per-grid plots and one write-through", {
   project <- exampleProject()
   addDataCombined(

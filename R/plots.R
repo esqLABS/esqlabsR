@@ -1174,6 +1174,9 @@ print.DataCombined <- function(x, ...) {
 #   strings, the parser keeps them as strings, and the plot builder splits
 #   them with `.parsePlotFieldValue()`, where double quotes protect a comma
 #   inside one value (`c("A, B", "C")` is stored as `"\"A, B\", C"`).
+# - A non-empty list is read as the values it holds: `title = list("A")` is
+#   stored as `"A"` and `quantiles = list(0.05, 0.5)` as `"0.05, 0.5"`, the
+#   same as the vectors `"A"` and `c(0.05, 0.5)`.
 #
 # @keywords internal
 # @noRd
@@ -1181,6 +1184,9 @@ print.DataCombined <- function(x, ...) {
   dots <- list(...)
   dots <- Filter(Negate(is.null), dots)
   lapply(dots, function(v) {
+    if (is.list(v) && length(v) > 0L) {
+      v <- unlist(v, use.names = FALSE)
+    }
     if (length(v) > 1L) {
       # Quote an element that holds a comma, so it reads back as one value.
       if (is.character(v)) {
