@@ -35,6 +35,27 @@
       Error in `setOutputPath()`:
       ! `path` must contain non-empty strings
 
+# setOutputPath() changes one output path per call and stops on several ids
+
+    Code
+      setOutputPath(project, c("aciclovir_pvb", "aciclovir_fat_cell"),
+      "Organism|Kidney|Urine|Aciclovir|Concentration")
+    Condition
+      Error in `setOutputPath()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setOutputPath()` changes one output path per call. Call it once for each output path.
+
+# setOutputPath() stops when `path` holds several paths
+
+    Code
+      setOutputPath(project, "aciclovir_pvb", c(
+        "Organism|Kidney|Urine|Aciclovir|Concentration",
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Error in `setOutputPath()`:
+      ! `path` must be a single value.
+      x It has 2 values.
+
 # addOutputPath aborts on a path length that is neither 1 nor N
 
     Code
