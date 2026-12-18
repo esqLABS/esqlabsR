@@ -16,6 +16,12 @@ on:
 
 permissions: read-all
 
+# A new push to a pull request cancels the run for the earlier push, so only
+# the latest commit uses runner time.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   R-CMD-Check:
     uses: Open-Systems-Pharmacology/Workflows/.github/workflows/R-CMD-check-build.yaml@main

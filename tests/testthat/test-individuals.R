@@ -606,3 +606,69 @@ test_that("an individual's record and file use the addIndividual() argument name
   )
   expect_setequal(names(jsonlite::read_json(file)), c("id", fields))
 })
+
+# Seed ----
+
+test_that("addIndividual and setIndividual store a seed, and NULL removes it", {
+  project <- testProject()
+  addIndividual(
+    project,
+    "seeded_adult",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE",
+    weight = 73,
+    seed = 2024
+  )
+  expect_identical(
+    project$definitions$individuals[["seeded_adult"]]$seed,
+    2024
+  )
+
+  setIndividual(project, "seeded_adult", seed = 7)
+  expect_identical(project$definitions$individuals[["seeded_adult"]]$seed, 7)
+
+  setIndividual(project, "seeded_adult", seed = NULL)
+  expect_false(
+    "seed" %in% names(project$definitions$individuals[["seeded_adult"]])
+  )
+})
+
+test_that("addIndividual and setIndividual refuse a seed that is not a whole number", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(error = TRUE, {
+    addIndividual(
+      project,
+      "seeded_adult",
+      species = "Human",
+      gender = "MALE",
+      seed = 1.5
+    )
+  })
+  expect_snapshot(error = TRUE, setIndividual(project, "indiv1", seed = 1e10))
+  expect_null(project$definitions$individuals[["seeded_adult"]])
+  expect_equal(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that(".validateIndividuals flags a seed that is not a whole number", {
+  individuals <- .parseIndividuals(list(
+    list(id = "adult", species = "Human", gender = "MALE", seed = 0.5)
+  ))
+  result <- .validateIndividuals(individuals)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in individual 'adult' must be a whole number"
+  )
+})
+
+test_that(".validateIndividuals flags a seed the file stores as text", {
+  individuals <- suppressWarnings(.parseIndividuals(list(
+    list(id = "adult", species = "Human", gender = "MALE", seed = "2024a")
+  )))
+  result <- .validateIndividuals(individuals)
+  expect_identical(
+    vapply(result$critical_errors, `[[`, "", "message"),
+    "Field 'seed' in individual 'adult' must be a whole number"
+  )
+})

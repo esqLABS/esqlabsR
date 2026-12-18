@@ -21,7 +21,7 @@ loaded project itself is one. Reading a definition (for example
 \code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
 copy, so changing \code{sc} does not change the project until you re-submit
 it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedData]{addObservedData()}}: the \code{DataSet} is
+added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
 shared, so changes to that object are seen by the project too.
 
 The public authoring methods (\code{project$addScenario(...)},
@@ -105,13 +105,10 @@ object.}
     \item{\code{definitions}}{The project's definition sections, as a read-only
 field group. Each section is one field: \code{outputPaths}, \code{scenarios},
 \code{parameterSets}, \code{initialConditions}, \code{individuals}, \code{populations},
-\code{applications}, \code{observedData}, \code{dataCombined}, \code{plots}, \code{plotGrids},
+\code{applications}, \code{observedDataSources}, \code{dataCombined}, \code{plots}, \code{plotGrids},
 \code{parameterIdentification}. Read a section with
 \code{project$definitions$scenarios} (returned as a printable, read-only
-named list keyed by id). \code{observedData} is the one section that is not
-keyed by id: it is a plain list of sources read by position
-(\code{project$definitions$observedData[[1]]}), and printing it shows the id
-each source is known by, which is the id \code{\link[=removeObservedData]{removeObservedData()}} takes.
+named list keyed by id).
 The group is read-only from the handle: every assignment form aborts.
 The only sanctioned way to change a section is
 an authoring function (\code{\link[=addScenario]{addScenario()}} / \code{\link[=setScenario]{setScenario()}} /
@@ -126,9 +123,8 @@ reconciles it to memory.}
 schema. Reflects any in-memory modifications. Read-only.}
 
     \item{\code{status}}{Read-only sync report as a structured list:
-\code{tree_in_sync} (\code{FALSE} when the project carries unsaved changes,
-\code{NA} for a project that exists only in the R session, without a
-folder on disk), \code{excel_in_sync} (\code{TRUE}/\code{FALSE}, or \code{NA} when the
+\code{tree_in_sync} (\code{FALSE} when the project carries unsaved changes),
+\code{excel_in_sync} (\code{TRUE}/\code{FALSE}, or \code{NA} when the
 project has no Excel file or it cannot be read), and \code{details} (the
 differences, empty when everything is in sync). The same information
 \code{\link[=projectStatus]{projectStatus()}} prints. Read-only; assignment aborts.}
@@ -172,8 +168,8 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removePlotGrid}{\code{Project$removePlotGrid()}}
     \item \href{#method-Project-addDataCombined}{\code{Project$addDataCombined()}}
     \item \href{#method-Project-removeDataCombined}{\code{Project$removeDataCombined()}}
-    \item \href{#method-Project-addObservedData}{\code{Project$addObservedData()}}
-    \item \href{#method-Project-removeObservedData}{\code{Project$removeObservedData()}}
+    \item \href{#method-Project-addObservedDataSource}{\code{Project$addObservedDataSource()}}
+    \item \href{#method-Project-removeObservedDataSource}{\code{Project$removeObservedDataSource()}}
     \item \href{#method-Project-loadObservedData}{\code{Project$loadObservedData()}}
     \item \href{#method-Project-getObservedDataNames}{\code{Project$getObservedDataNames()}}
     \item \href{#method-Project-addPITask}{\code{Project$addPITask()}}
@@ -189,6 +185,8 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-rawFilePaths}{\code{Project$rawFilePaths()}}
     \item \href{#method-Project-rawExcel}{\code{Project$rawExcel()}}
     \item \href{#method-Project-isModified}{\code{Project$isModified()}}
+    \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-print}{\code{Project$print()}}
   }
 }
@@ -196,11 +194,12 @@ differences, empty when everything is in sync). The same information
 \if{html}{\out{<a id="method-Project-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-initialize}{}}}
 \subsection{\code{Project$new()}}{
-  Construct a \code{Project} from a JSON file path, or create an
-empty in-memory project when called with no arguments.
+  Construct a \code{Project} from a JSON file path. A project
+always lives in a folder on disk: to start a new one, create the folder
+with \code{\link[=initProject]{initProject()}} and open it with \code{\link[=loadProject]{loadProject()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$new(projectFilePath = character(), sections = NULL)}
+    \preformatted{Project$new(projectFilePath, sections = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -936,20 +935,22 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-addObservedData"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-addObservedData}{}}}
-\subsection{\code{Project$addObservedData()}}{
-  Add observed data. See \code{\link[=addObservedData]{addObservedData()}}.
+\if{html}{\out{<a id="method-Project-addObservedDataSource"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addObservedDataSource}{}}}
+\subsection{\code{Project$addObservedDataSource()}}{
+  Add an observed-data source. See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$addObservedData(entry, overwrite = FALSE)}
+    \preformatted{Project$addObservedDataSource(entry, id = NULL, overwrite = FALSE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{entry}}{An observed-data source: a \code{DataSet} or a configuration list.
-See \code{\link[=addObservedData]{addObservedData()}}.}
+See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.}
+      \item{\code{id}}{Character scalar, the id of the new source, or \code{NULL} to take
+it from the entry or the source. See \code{\link[=addObservedDataSource]{addObservedDataSource()}}.}
       \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
 the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
     }
@@ -958,13 +959,14 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-removeObservedData"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-removeObservedData}{}}}
-\subsection{\code{Project$removeObservedData()}}{
-  Remove observed data. See \code{\link[=removeObservedData]{removeObservedData()}}.
+\if{html}{\out{<a id="method-Project-removeObservedDataSource"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-removeObservedDataSource}{}}}
+\subsection{\code{Project$removeObservedDataSource()}}{
+  Remove observed-data sources. See
+\code{\link[=removeObservedDataSource]{removeObservedDataSource()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$removeObservedData(id)}
+    \preformatted{Project$removeObservedDataSource(id)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -983,7 +985,16 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   Load the project's observed data. See \code{\link[=loadObservedData]{loadObservedData()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$loadObservedData()}
+    \preformatted{Project$loadObservedData(sources = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
+or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+\code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
+    }
     \if{html}{\out{</div>}}
   }
 }
@@ -996,7 +1007,16 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getObservedDataNames()}
+    \preformatted{Project$getObservedDataNames(sources = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
+or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+\code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
+    }
     \if{html}{\out{</div>}}
   }
 }
@@ -1230,7 +1250,7 @@ when the project is already validated. Called by the run/plot/parameter-
 identification entry points; not intended for end users.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$ensureValid(sections, opName)}
+    \preformatted{Project$ensureValid(sections, opName, used = NULL, stopOnError = TRUE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1240,8 +1260,22 @@ identification entry points; not intended for end users.
 operation requires.}
       \item{\code{opName}}{Short label used in the abort message (e.g.
 \code{"runScenarios"}).}
+      \item{\code{used}}{Optional named list of the definitions the operation uses,
+keyed by section (e.g. \code{list(scenarios = "iv", individuals = "adult")}).
+Only critical errors that belong to one of them, or to no definition,
+count. \code{NULL} (default) counts every critical error.}
+      \item{\code{stopOnError}}{If \code{TRUE} (default), counted critical errors abort.
+If \code{FALSE}, they are returned so the operation can leave out what uses
+them, except an error that belongs to no definition, which still
+aborts.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly, \code{NULL} when no critical error counts, otherwise
+\code{list(broken, lines, otherCount)}: the definitions with counted
+errors, one line per counted error, and the number of errors that
+were not counted.
   }
 }
 
@@ -1291,6 +1325,50 @@ state through \code{project$status} or \code{\link[=projectStatus]{projectStatus
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$isModified()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-loadObservedDataSets"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-loadObservedDataSets}{}}}
+\subsection{\code{Project$loadObservedDataSets()}}{
+  Package-internal loader of the observed data sets named
+\code{dataSetNames}, reading only the observed-data sources that can provide
+them. A source whose data is not named cannot stop the load. Used by
+\code{\link[=createDataCombined]{createDataCombined()}} and \code{\link[=runPI]{runPI()}}; not intended for end users, who
+load observed data with \code{\link[=loadObservedData]{loadObservedData()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$loadObservedDataSets(dataSetNames)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{dataSetNames}}{Character vector of observed data set names. \code{NA}
+values are ignored.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named list of the \code{DataSet} objects found, in the order the
+project declares their sources. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-knownObservedDataNames"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-knownObservedDataNames}{}}}
+\subsection{\code{Project$knownObservedDataNames()}}{
+  Package-internal reader of the observed data set names known
+without reading a file: those of the sources read so far, and those of
+the \code{DataSet}s added in this session. Used for the hint of an error
+about a missing data set; not intended for end users, who list the
+names with \code{\link[=getObservedDataNames]{getObservedDataNames()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$knownObservedDataNames()}
     \if{html}{\out{</div>}}
   }
 }

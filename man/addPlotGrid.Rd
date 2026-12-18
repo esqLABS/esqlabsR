@@ -13,10 +13,10 @@ addPlotGrid(project, id, plots, ...)
 add). Each is canonicalized to a safe, lowercase id (a warning names the
 result if it changed). Stored in the \code{id} field.}
 
-\item{plots}{The plot ids each grid includes (stored internally as a
-comma-separated string). A character vector is applied whole to every
-grid; to give a different set of plot ids per grid, pass a list of the
-same length as \code{id} (one character vector per grid).}
+\item{plots}{The plot ids each grid includes, in the order of its panels.
+A character vector is applied whole to every grid; to give a different set
+of plot ids per grid, pass a list of the same length as \code{id} (one
+character vector per grid).}
 
 \item{...}{Optional plot-grid fields, e.g. \code{title}, \code{subtitle}. A scalar
 field is recycled to every grid; to set one differently per grid, pass a
@@ -93,7 +93,7 @@ Two families of authoring functions sit outside this id-sets-\code{N} rule.
 entries (parallel \code{containerPath} / \code{parameterName} / \code{value} / \code{units}
 vectors) within a single named set, a different axis than the id-sets-\code{N}
 rule described here. \code{renameScenario()}, \code{duplicateScenario()},
-\code{addObservedData()}, \code{addPITask()}, \code{setPITask()}, and the per-task
+\code{addObservedDataSource()}, \code{addPITask()}, \code{setPITask()}, and the per-task
 parameter-identification sub-definition helpers act on a single definition per
 call.
 }

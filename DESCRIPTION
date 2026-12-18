@@ -19,7 +19,7 @@ License: GPL-2
 URL: https://github.com/esqLABS/esqlabsR, https://esqlabs.github.io/esqlabsR/
 BugReports: https://github.com/esqLABS/esqlabsR/issues
 Depends:
-    ospsuite (>= 13.0.0),
+    ospsuite (>= 13.0.1.9019),
     R (>= 4.4)
 Imports:
     colorspace,
@@ -32,7 +32,7 @@ Imports:
     jsonlite,
     lifecycle,
     methods,
-    ospsuite.parameteridentification,
+    ospsuite.parameteridentification (>= 2.3.0.9010),
     ospsuite.plots (>= 1.3.0),
     parallel,
     patchwork,
@@ -76,4 +76,4 @@ Remotes:
     ospsuite.parameteridentification=Open-Systems-Pharmacology/OSPSuite.ParameterIdentification,
     ospsuite.plots=Open-Systems-Pharmacology/OSPSuite.Plots,
     ospsuite.utils=Open-Systems-Pharmacology/OSPSuite.RUtils
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

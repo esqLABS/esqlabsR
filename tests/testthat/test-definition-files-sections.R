@@ -127,31 +127,49 @@ test_that("saveProject() rewrites only the changed definition's file (write-if-d
   expect_identical(changed, "setb.json")
 })
 
-# Adding N definitions one at a time must be ~linear in the number of
-# mutations, not quadratic. Each in-memory add touches only the one definition,
-# so the cost of adding the Nth definition is independent of how many already
-# exist. (A prior whole-section-serialize-on-every-add path was O(section size)
-# per add, i.e. O(N^2) for N adds.)
-test_that("adding many parameter sets one at a time scales linearly", {
-  skip_on_cran()
+# Adding a definition must change only that definition in memory, never
+# serialize the whole section: a serialize-on-every-add path costs
+# O(section size) per add, i.e. O(N^2) for N adds. Counting serializer calls
+# catches that without timing anything, so the check is immune to CI load.
+test_that("adding parameter sets one at a time serializes nothing until saveProject()", {
+  project <- exampleProject()
 
-  timeFor <- function(n) {
-    p <- exampleProject()
-    system.time(
-      for (i in seq_len(n)) {
-        addParameterSet(p, paste0("set", i))
-      }
-    )[["elapsed"]]
+  calls <- c(section = 0L, sectionJson = 0L, tree = 0L, project = 0L)
+  serializeParameterSetSet <- .serializeParameterSetSet
+  parameterSetsToJson <- .parameterSetsToJson
+  writeDefinitionTree <- .writeDefinitionTree
+  projectToJson <- .projectToJson
+  local_mocked_bindings(
+    .serializeParameterSetSet = function(...) {
+      calls[["section"]] <<- calls[["section"]] + 1L
+      serializeParameterSetSet(...)
+    },
+    .parameterSetsToJson = function(...) {
+      calls[["sectionJson"]] <<- calls[["sectionJson"]] + 1L
+      parameterSetsToJson(...)
+    },
+    .writeDefinitionTree = function(...) {
+      calls[["tree"]] <<- calls[["tree"]] + 1L
+      writeDefinitionTree(...)
+    },
+    .projectToJson = function(...) {
+      calls[["project"]] <<- calls[["project"]] + 1L
+      projectToJson(...)
+    }
+  )
+
+  for (i in seq_len(50L)) {
+    addParameterSet(project, paste0("set", i))
   }
+  expect_identical(
+    calls,
+    c(section = 0L, sectionJson = 0L, tree = 0L, project = 0L)
+  )
 
-  t100 <- timeFor(100L)
-  t1000 <- timeFor(1000L)
-
-  # 10x the work in O(N) is ~10x the time; the old O(N^2) path was ~100x. A
-  # generous ceiling keeps the test robust to machine noise while still failing
-  # loudly on a quadratic regression.
-  ratio <- t1000 / max(t100, 1e-3)
-  expect_lt(ratio, 40)
+  # The counters do see serialization: saving writes the parameter-set section
+  # once, through the same functions.
+  saveProject(project)
+  expect_identical(calls[["section"]], 1L)
 })
 
 test_that("addPITask writes a per-task definition file; removePITask deletes it", {
@@ -253,26 +271,6 @@ test_that("removing a plot definition deletes only its file on save, leaving sib
   saveProject(project)
   expect_false(file.exists(file.path(plotsDir, "p_extra.json")))
   expect_true(file.exists(file.path(plotsDir, "p1.json")))
-})
-
-test_that("saveProject() writes an observed-data (config) definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "observed-data")
-
-  addObservedData(
-    project,
-    list(type = "pkml", file = "extra.pkml")
-  )
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "extra.pkml.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  files <- vapply(
-    reloaded$definitions$observedData,
-    function(e) basename(e[["file"]] %||% ""),
-    character(1)
-  )
-  expect_true("extra.pkml" %in% files)
 })
 
 test_that("a section edit stays in memory until saveProject()", {
@@ -520,6 +518,40 @@ test_that("a grid pointing at a missing plot stays a lazy error after reload", {
     character(1)
   )
   expect_true(any(grepl("ghost_plot", msgs)))
+})
+
+test_that("a plot grid file keeps a plot id with a comma or a backslash as it is", {
+  ids <- c("p1", "dose, 250 mg", "c:\\plots")
+  project <- exampleProjectWithGridFiles(
+    list(grid = as.list(ids)),
+    envir = environment()
+  )
+  gridFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids",
+    "grid.json"
+  )
+
+  # Reading the file is not an edit.
+  expect_identical(project$definitions$plotGrids$grid$plots, ids)
+  expect_false(.isModified(project))
+
+  # Saving writes each id as it is, and the project file and the definition
+  # files read it back unchanged.
+  .markModified(project)
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$plots, as.list(ids))
+  expect_identical(
+    loadProject(
+      project$info$projectFilePath
+    )$definitions$plotGrids$grid$plots,
+    ids
+  )
+  expect_identical(
+    .reloadThroughInlineFile(project)$definitions$plotGrids$grid$plots,
+    ids
+  )
 })
 
 test_that("an emptied plots part clears its folder's files on save", {

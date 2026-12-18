@@ -76,6 +76,24 @@
       Plot "p_lloq_ovs" has lloqDirection "both" and lloqOnBothAxes FALSE, which disagree. "both" draws the LLOQ on both axes, "vertical" only on the observed axis: set one of the two fields.
       Plot "p_ticks" has 3 tick labels in xAxisTicksLabels but not the same number of ticks in xAxisTicks. Label texts need one tick each.
 
+# .validatePlots names the plots missing a required field
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot 'pk_iv_log' is missing required field 'id'
+      Plot 'pk_iv' is missing required field 'dataCombined'
+      Plot 'pk_oral' is missing required field 'dataCombined'
+      Plot 'pk_po' is missing required field 'plotType'
+
+# validateProject() reports a plot grid file that names no plots
+
+    Code
+      cat(msgs, sep = "\n")
+    Output
+      Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
+      Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
+
 # .validatePlots warns about plot fields that have no effect
 
     Code
@@ -94,8 +112,86 @@
     Code
       cat(vapply(result$critical_errors, function(e) e$message, character(1)), sep = "\n")
     Output
-      plotConfiguration references unknown dataCombined: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
-      plotGrids references unknown plots: p2 (did you mean 'p1'?)
+      Plot 'p1' draws from a DataCombined the project does not define: aciclovir_pbv (did you mean 'aciclovir_pvb'?)
+      Plot grid 'grid' names a plot the project does not define: p2 (did you mean 'p1'?)
+
+# .validatePlots reports an undefined reference once per plot and plot grid, owned by it
+
+    Code
+      lapply(result$critical_errors, function(e) {
+        list(message = e$message, definitions = e$definitions)
+      })
+    Output
+      [[1]]
+      [[1]]$message
+      [1] "Plot 'p_iv' draws from a DataCombined the project does not define: dc_iv_urine"
+      
+      [[1]]$definitions
+      [[1]]$definitions$plots
+      [1] "p_iv"
+      
+      
+      
+      [[2]]
+      [[2]]$message
+      [1] "Plot 'p_po' draws from DataCombined the project does not define: dc_po_bile, dc_po_feces"
+      
+      [[2]]$definitions
+      [[2]]$definitions$plots
+      [1] "p_po"
+      
+      
+      
+      [[3]]
+      [[3]]$message
+      [1] "Plot grid 'iv_grid' names a plot the project does not define: p_iv_liver"
+      
+      [[3]]$definitions
+      [[3]]$definitions$plotGrids
+      [1] "iv_grid"
+      
+      
+      
+      [[4]]
+      [[4]]$message
+      [1] "Plot grid 'po_grid' names plots the project does not define: p_po_bile, p_po_feces"
+      
+      [[4]]$definitions
+      [[4]]$definitions$plotGrids
+      [1] "po_grid"
+      
+      
+      
+
+# removePlot warns when a plot grid still lists the removed plot
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 1 plot grid:
+      * individual_diagnostics
+      i Update or remove this plot grid.
+
+# removePlot warning counts plots and plot grids separately
+
+    Code
+      removePlot(project, "p1")
+    Condition
+      Warning:
+      Removed plot "p1" is still listed in 2 plot grids:
+      * individual_diagnostics and p1_again
+      i Update or remove these plot grids.
+
+---
+
+    Code
+      removePlot(project, c("p2", "p3", "p4"))
+    Condition
+      Warning:
+      Removed plots "p2" and "p3" are still listed in 1 plot grid:
+      * pair
+      i Update or remove this plot grid.
 
 # print.Plot renders a single plot configuration
 
@@ -111,12 +207,12 @@
 # print.PlotGrid renders a single plot grid
 
     Code
-      print(project$definitions$plotGrids[["individual_diagnostics"]])
+      print(project$definitions$plotGrids[["pair"]])
     Output
       <PlotGrid>
-        * Plot Grid Id: individual_diagnostics
-        * Plot Ids: p1
-        * Title: Aciclovir - Individual Diagnostics
+        * Plot Grid Id: pair
+        * Plot Ids: p1, p2
+        * Title: Aciclovir
 
 # print.DataCombined renders simulated and observed counts
 
