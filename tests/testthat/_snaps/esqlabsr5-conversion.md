@@ -4,12 +4,17 @@
       convertProjectToV6(NA_character_)
     Condition
       Error in `convertProjectToV6()`:
-      x `projectConfigPath` must not be `NA`.
+      ! `projectConfigPath` must not be `NA`.
     Code
       convertProjectToV6("A.xlsx", silent = NA)
     Condition
       Error in `convertProjectToV6()`:
-      x `silent` must not be `NA`.
+      ! `silent` must be a single `TRUE` or `FALSE`.
+    Code
+      convertProjectToV6("A.xlsx", silent = c(TRUE, FALSE))
+    Condition
+      Error in `convertProjectToV6()`:
+      ! `silent` must be a single `TRUE` or `FALSE`.
 
 # convertProjectToV6() refuses a path that is not an esqlabsR 5 workbook
 

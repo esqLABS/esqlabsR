@@ -15,10 +15,6 @@
 # catalog so that the conversion stays in one file.
 .esqlabsR5Messages <- list()
 
-.esqlabsR5Messages$argumentIsNA <- function(argument) {
-  cliBullets("x" = "{.arg {argument}} must not be {.code NA}.")
-}
-
 .esqlabsR5Messages$notProjectConfiguration <- function(path) {
   cliBullets(
     "x" = "{.file {path}} is not the project configuration of an esqlabsR 5 \\
@@ -469,13 +465,8 @@ convertProjectToV6 <- function(
 ) {
   ospsuite.utils::validateIsString(projectConfigPath)
   ospsuite.utils::validateIsOfLength(projectConfigPath, 1L)
-  ospsuite.utils::validateIsLogical(silent)
-  ospsuite.utils::validateIsOfLength(silent, 1L)
-  for (argument in c("projectConfigPath", "silent")) {
-    if (is.na(get(argument))) {
-      cli::cli_abort(.esqlabsR5Messages$argumentIsNA(argument))
-    }
-  }
+  .assertNotNA(projectConfigPath, "projectConfigPath")
+  .assertFlag(silent, "silent")
   properties <- .v5CheckConvertible(projectConfigPath)
   plan <- .v5PlanConversion(projectConfigPath, properties)
   jsonPath <- .v5ApplyConversion(plan, silent)
