@@ -50,12 +50,13 @@ following parameters are considered: \code{"C_max"}, \code{"t_max"}, \code{"AUC_
 \code{NULL}, all available PK-parameters (including the user-defined) will be
 calculated.}
 
-\item{customOutputFunctions}{A named list with custom function(s) for output
-calculations. User-defined functions should have either 'x', 'y', or both
-'x' and 'y' as parameters which correspond to x-Dimension (time) or
-y-Dimension values from simulation results. The output of the function is a
-single numerical value for each output and parameter path, which is then
-included in the returned dataframe of PK parameters.}
+\item{customOutputFunctions}{A named list of functions for custom output
+calculations. User-defined functions should have
+either 'x', 'y', or both 'x' and 'y' as parameters which correspond to
+x-Dimension (time) or y-Dimension values from simulation results. The
+output of the function is a single numerical value for each output and
+parameter path, which is then included in the returned dataframe of PK
+parameters under the function's name.}
 
 \item{saOutputFilePath}{Path to excel file in which PK-parameter data should
 be saved. If a file already exists, it will be overwritten. Default is

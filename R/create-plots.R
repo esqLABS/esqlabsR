@@ -20,8 +20,10 @@
 #' @param scenarioResults Named list of Scenario Results from
 #'   [runScenarios()] (each entry has `simulation`, `results`,
 #'   `outputValues`, `population`). Not the OSPS `SimulationResults`.
-#' @param dataCombinedList Optional pre-built named list of `DataCombined`
-#'   objects. If `NULL`, the function builds them via [createDataCombined()].
+#' @param dataCombinedList Optional named list of `DataCombined` objects, named
+#'   by DataCombined id. `DataCombined`
+#'   provided in this list are used instead of the project's definitions.
+#'   Remaining `DataCombined` are built from the project definitions.
 #' @param stopIfNotFound If `TRUE` (default), the function stops when:
 #'   - an id requested in `plotGrids` or `plots` is not defined in the project;
 #'   - a requested figure uses a definition with a critical error: the figure
@@ -54,6 +56,13 @@ createPlots <- function(
   stopIfNotFound = TRUE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
+  dataCombinedList <- .assertNamedListOf(
+    dataCombinedList,
+    "DataCombined",
+    "dataCombinedList",
+    listSource = "createDataCombined",
+    canonicalizeNames = TRUE
+  )
   allPlotConfig <- .unwrapDefinitionList(project$definitions$plots) %||% list()
   allPlotGrids <- .unwrapDefinitionList(project$definitions$plotGrids) %||%
     list()
@@ -93,12 +102,16 @@ createPlots <- function(
   # Check what the requested figures use (`.plotGridUses()`, `.plotUses()`)
   # before anything is built. Under `stopIfNotFound = FALSE` a figure that uses
   # a broken definition is left out whole: a grid with a missing panel, or a
-  # plot missing a curve, would not match its definition.
+  # plot missing a curve, would not match its definition. A listed DataCombined
+  # replaces the project's definition of that id, which is then not checked.
+  suppliedIds <- names(dataCombinedList)
   gridUses <- lapply(names(selectedGrids), function(id) {
-    .plotGridUses(project, id)
+    .plotGridUses(project, id, suppliedIds)
   })
   names(gridUses) <- names(selectedGrids)
-  plotUses <- lapply(selectedPlotIds, function(id) .plotUses(project, id))
+  plotUses <- lapply(selectedPlotIds, function(id) {
+    .plotUses(project, id, suppliedIds)
+  })
   names(plotUses) <- selectedPlotIds
   problems <- project$ensureValid(
     sections = c(
@@ -136,20 +149,25 @@ createPlots <- function(
     return(list())
   }
 
-  # Build DataCombined for the configs referenced by both selectors: the
-  # requested grids and the explicitly requested standalone plots.
-  # `selectedGrids` and `selectedPlotIds` hold only defined ids that passed the
-  # check.
-  if (is.null(dataCombinedList)) {
-    # The check above already covers the DataCombined these figures use, so it
-    # is not run (and reported) a second time.
-    dataCombinedList <- .createDataCombinedFromProject(
-      project,
-      plotGrids = if (length(selectedGrids) > 0) names(selectedGrids),
-      plots = selectedPlotIds,
-      scenarioResults = scenarioResults,
-      stopIfNotFound = stopIfNotFound,
-      checkProject = FALSE
+  # Build the DataCombined of the plots to draw that `dataCombinedList` lacks.
+  # A listed DataCombined replaces the project's of that id, which is then not
+  # built. `plotConfig` holds only the plots of the figures that passed the
+  # check above, which already covers the DataCombined they use, so it is not
+  # run (and reported) a second time.
+  plotsToBuild <- names(Filter(
+    \(p) !isTRUE(p$dataCombined %in% names(dataCombinedList)),
+    plotConfig
+  ))
+  if (length(plotsToBuild) > 0) {
+    dataCombinedList <- c(
+      dataCombinedList,
+      .createDataCombinedFromProject(
+        project,
+        plots = plotsToBuild,
+        scenarioResults = scenarioResults,
+        stopIfNotFound = stopIfNotFound,
+        checkProject = FALSE
+      )
     )
   }
 
@@ -157,8 +175,7 @@ createPlots <- function(
     plotConfigurations = plotConfig,
     plotGrids = selectedGrids,
     standalonePlotIds = selectedPlotIds,
-    dataCombinedList = dataCombinedList,
-    call = rlang::current_env()
+    dataCombinedList = dataCombinedList
   )
 }
 
@@ -374,34 +391,6 @@ createPlots <- function(
   return(TRUE)
 }
 
-# Stop when a plot draws from a DataCombined that is not in the list the plots
-# are built from. The section check `createPlots()` runs first compares each
-# plot's `dataCombined` with the project's definitions, so this matters when the
-# caller passes its own `dataCombinedList`.
-#
-# @param plotConfigurations Keyed list (one entry per plot).
-# @param dataCombinedNames Ids of the DataCombined in the list.
-# @param call The frame the error is reported from (`createPlots()`).
-# @keywords internal
-# @noRd
-.abortOnMissingDataCombined <- function(
-  plotConfigurations,
-  dataCombinedNames,
-  call = rlang::caller_env()
-) {
-  missingDataCombined <- setdiff(
-    unlist(lapply(plotConfigurations, function(p) p$dataCombined)),
-    dataCombinedNames
-  )
-  if (length(missingDataCombined) != 0) {
-    cli::cli_abort(
-      messages$invalidDataCombinedName(missingDataCombined),
-      call = call
-    )
-  }
-  invisible(plotConfigurations)
-}
-
 #' Build named list of plot-grid (and optionally standalone plot) objects from
 #' keyed-list configurations.
 #'
@@ -410,30 +399,22 @@ createPlots <- function(
 #' @param plotConfigurations keyed list (one entry per plot), each entry a
 #'   named list with `id`, `dataCombined`, `plotType`, plus the fields of
 #'   `.plotFields`. Callers must pass only plots whose
-#'   `dataCombined` is built in `dataCombinedList`;
-#'   `.abortOnMissingDataCombined()` aborts on any `dataCombined` missing from
-#'   the list.
+#'   `dataCombined` is in `dataCombinedList`; `createPlots()` builds every
+#'   DataCombined its list lacks.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
 #'   with `id`, `plots` (character vector of plot ids), `title`.
 #' @param standalonePlotIds Character vector of plot ids to additionally
 #'   return as standalone single plots (each keyed by its `id` in the
 #'   result).
 #' @param dataCombinedList named list of DataCombined objects keyed by name.
-#' @param call The frame errors are reported from (`createPlots()`).
 #'
 #' @noRd
 .createPlotGridsFromEntries <- function(
   plotConfigurations,
   plotGrids,
   standalonePlotIds = character(),
-  dataCombinedList,
-  call = rlang::caller_env()
+  dataCombinedList
 ) {
-  .abortOnMissingDataCombined(
-    plotConfigurations,
-    names(dataCombinedList),
-    call = call
-  )
   configPlotIds <- vapply(
     plotConfigurations,
     function(p) p$id,

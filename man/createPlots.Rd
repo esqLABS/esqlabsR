@@ -27,8 +27,10 @@ renders no standalone plots.}
 \code{\link[=runScenarios]{runScenarios()}} (each entry has \code{simulation}, \code{results},
 \code{outputValues}, \code{population}). Not the OSPS \code{SimulationResults}.}
 
-\item{dataCombinedList}{Optional pre-built named list of \code{DataCombined}
-objects. If \code{NULL}, the function builds them via \code{\link[=createDataCombined]{createDataCombined()}}.}
+\item{dataCombinedList}{Optional named list of \code{DataCombined} objects, named
+by DataCombined id. \code{DataCombined}
+provided in this list are used instead of the project's definitions.
+Remaining \code{DataCombined} are built from the project definitions.}
 
 \item{stopIfNotFound}{If \code{TRUE} (default), the function stops when:
 \itemize{

@@ -268,6 +268,90 @@ messages$unsupportedSchemaVersion <- function(version) {
   )
 }
 
+# Raised from `.assertNamedListOf()`, for `runPI(observedData = )`,
+# `createPlots(dataCombinedList = )` and
+# `sensitivityCalculation(customOutputFunctions = )`. Give one of `valueClass`
+# (the value is not a list), `unnamedEntries` (positions of the entries with no
+# name), `wrongEntries` (names of the entries of another class, with their
+# classes in `wrongClasses`) and `duplicateNames` (names used by more than one
+# entry). `listSource` names the function whose list the argument takes, for
+# the hint on an entry that is itself a plain list. `nameUse` says what a name
+# is for, in the hints on a missing or repeated name: `"project"`, an entry
+# replaces the project's entry of its name; `"results"`, the results of an
+# entry are reported under its name.
+messages$notNamedListOf <- function(
+  argName,
+  className,
+  valueClass = NULL,
+  unnamedEntries = integer(0),
+  wrongEntries = character(0),
+  wrongClasses = character(0),
+  duplicateNames = character(0),
+  listSource = NULL,
+  nameUse = c("project", "results")
+) {
+  nameUse <- match.arg(nameUse)
+  if (!is.null(valueClass)) {
+    problem <- c("x" = "It is a {.cls {valueClass}}, not a list.")
+  } else if (length(unnamedEntries) > 0L) {
+    n <- length(unnamedEntries)
+    problem <- c(
+      "x" = "{cli::qty(n)}Entr{?y/ies} {unnamedEntries} {cli::qty(n)}ha{?s/ve} \\
+      no name.",
+      "i" = switch(
+        nameUse,
+        project = "Name each entry by the name the project uses for it, as in \\
+        {.code list(\"<name>\" = <object>)}.",
+        results = "Name each entry by the name its results are reported \\
+        under, as in {.code list(\"<name>\" = <{className}>)}."
+      )
+    )
+  } else if (length(duplicateNames) > 0L) {
+    problem <- c(
+      "x" = "Entry name{?s} {.val {duplicateNames}} {?is/are} used more than \\
+      once.",
+      "i" = switch(
+        nameUse,
+        project = "Give each name once; an entry replaces the project's entry \\
+        of that name.",
+        results = "Give each name once; the results of an entry are reported \\
+        under its name."
+      )
+    )
+  } else {
+    # One bullet per class, naming its entries. Each class and its entries are
+    # bound to an indexed variable, so a name holding `{` or `}` is never read
+    # as a template.
+    problem <- character(0)
+    classOrder <- unique(wrongClasses)
+    for (i in seq_along(classOrder)) {
+      isOfClass <- wrongClasses == classOrder[[i]]
+      assign(paste0("entries", i), wrongEntries[isOfClass])
+      assign(paste0("class", i), classOrder[[i]])
+      template <- if (sum(isOfClass) == 1L) {
+        "Entry {.val {entries%1$d}} is a {.cls {class%1$d}}, not a \\
+        {.cls {className}}."
+      } else {
+        "Entries {.val {entries%1$d}} are {.cls {class%1$d}} objects, not \\
+        {.cls {className}} objects."
+      }
+      problem <- c(problem, "x" = sprintf(template, i))
+    }
+    if (!is.null(listSource) && "list" %in% wrongClasses) {
+      problem <- c(
+        problem,
+        "i" = "Pass the list {.fn {listSource}} returns as it is, not inside \\
+        another list."
+      )
+    }
+  }
+  cliBullets(
+    "{.arg {argName}} must be {.code NULL} or a named list of \\
+    {.cls {className}} objects.",
+    problem
+  )
+}
+
 messages$invalidPathArgument <- function() {
   ospsuite.utils::cliFormat(
     "{.arg path} must be a single non-empty, non-NA string."
@@ -1577,12 +1661,6 @@ messages$tickLabelsWithoutTicks <- function(
   ))
 }
 
-messages$invalidDataCombinedName <- function(dataCombinedNames) {
-  cliBullets(
-    "The requested plots draw from DataCombined {.val {cli::cli_vec(dataCombinedNames, list('vec-trunc' = Inf))}}, but {?it is/they are} not in {.arg dataCombinedList}. Include every DataCombined these plots use, or leave {.arg dataCombinedList} as {.code NULL} to build them from the project."
-  )
-}
-
 messages$dataCombinedNamesNotFound <- function(dataCombinedNames) {
   ospsuite.utils::cliFormat(
     "The following DataCombined ids are not defined in the project:
@@ -1826,12 +1904,6 @@ messages$invalidCustomFunctionParameters <- function(providedParams) {
   ospsuite.utils::cliFormat(
     "The user-defined function must have either {.var x}, {.var y}, or both {.var x} and {.var y} as parameters.
     Provided parameters are: {.val {providedParams}}"
-  )
-}
-
-messages$notNamedList <- function(objectName, optionalMessage = "") {
-  ospsuite.utils::cliFormat(
-    "Argument {.arg {objectName}} is not a named list! {optionalMessage}"
   )
 }
 

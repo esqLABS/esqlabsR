@@ -28,12 +28,13 @@
 #'   following parameters are considered: `"C_max"`, `"t_max"`, `"AUC_inf"`. If
 #'   `NULL`, all available PK-parameters (including the user-defined) will be
 #'   calculated.
-#' @param customOutputFunctions A named list with custom function(s) for output
-#'   calculations. User-defined functions should have either 'x', 'y', or both
-#'   'x' and 'y' as parameters which correspond to x-Dimension (time) or
-#'   y-Dimension values from simulation results. The output of the function is a
-#'   single numerical value for each output and parameter path, which is then
-#'   included in the returned dataframe of PK parameters.
+#' @param customOutputFunctions A named list of functions for custom output
+#'   calculations. User-defined functions should have
+#'   either 'x', 'y', or both 'x' and 'y' as parameters which correspond to
+#'   x-Dimension (time) or y-Dimension values from simulation results. The
+#'   output of the function is a single numerical value for each output and
+#'   parameter path, which is then included in the returned dataframe of PK
+#'   parameters under the function's name.
 #' @param saOutputFilePath Path to excel file in which PK-parameter data should
 #'   be saved. If a file already exists, it will be overwritten. Default is
 #'   `NULL`, meaning the data will not be saved to a spreadsheet.
@@ -107,13 +108,20 @@ sensitivityCalculation <- function(
   # Check for non-standard PK parameters
   .validatePKParameters(pkParameters)
 
-  # Validate customOutputFunctions
-  .validateIsNamedList(customOutputFunctions, nullAllowed = TRUE)
-  ospsuite.utils::validateIsOfType(
+  # Validate customOutputFunctions. Each name becomes the PK parameter name of
+  # its function's values, so a function without a name, or the second of a
+  # name, would have no row of its own in the results. An empty list asks for
+  # no custom outputs, like `NULL`.
+  customOutputFunctions <- .assertNamedListOf(
     customOutputFunctions,
-    "function",
-    nullAllowed = TRUE
+    className = "function",
+    argName = "customOutputFunctions",
+    listSource = NULL,
+    nameUse = "results"
   )
+  if (length(customOutputFunctions) == 0L) {
+    customOutputFunctions <- NULL
+  }
 
   # Fail early to avoid costly failure after analysis is already carried out.
   if (!is.null(saOutputFilePath)) {

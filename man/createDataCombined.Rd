@@ -41,9 +41,8 @@ be found.
 If \code{FALSE}, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.}
 }
 \value{
-A named list of \code{DataCombined} objects, one per selected
-DataCombined, named by its id. An empty list when none of \code{dataCombined},
-\code{plotGrids} and \code{plots} is given.
+A named list of \code{DataCombined} objects, named by DataCombined id. An empty list when none of
+\code{dataCombined}, \code{plotGrids} and \code{plots} is given.
 }
 \description{
 Creates \code{\link[ospsuite:DataCombined]{ospsuite::DataCombined}} defined in the project - either by specifying the DataCombined IDs, or plots that use the DataCombined.

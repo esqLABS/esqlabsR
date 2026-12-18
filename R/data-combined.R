@@ -24,9 +24,8 @@
 #'
 #'   If `FALSE`, a DataCombined with a critical error is left out, the undefined entries are skipped, and the rest is built.
 #'
-#' @returns A named list of `DataCombined` objects, one per selected
-#'   DataCombined, named by its id. An empty list when none of `dataCombined`,
-#'   `plotGrids` and `plots` is given.
+#' @returns A named list of `DataCombined` objects, named by DataCombined id. An empty list when none of
+#'   `dataCombined`, `plotGrids` and `plots` is given.
 #'
 #' @export
 createDataCombined <- function(
