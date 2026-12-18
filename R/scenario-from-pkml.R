@@ -55,7 +55,12 @@
 #'   become the registered output-path ids, e.g.,
 #'   `c("plasma" = "Organism|VenousBlood|Plasma|Drug|Concentration")`. When a
 #'   literal path is already registered in `outputPaths` definitions, its existing
-#'   id is reused; unnamed new paths receive a readable generated id.
+#'   id is reused; unnamed new paths receive a readable generated id. Names are
+#'   converted to safe, lowercase ids the same way [addOutputPath()] converts
+#'   them. The call stops with an error naming the clashing ids, and leaves the
+#'   project unchanged, when two new names differ only in letter case, or when a
+#'   new name is the id of an output path the project already has for a
+#'   different path.
 #' @param simulationTime Optional simulation time to use for scenarios. One
 #'   interval is a length-3 numeric vector `c(start, end, resolution)` or the
 #'   same triplet as a string `"start, end, resolution"`, where `resolution` is
