@@ -295,6 +295,143 @@ test_that("setIndividual aborts on an undefined parameter set", {
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 
+test_that("setIndividual reads a list of parameter-set ids as one individual's sets", {
+  # A definition file's list of ids is read as a list, e.g.
+  # `list("global", "aciclovir")`; it is the individual's own list of sets.
+  project <- testProject()
+  setIndividual(
+    project,
+    "indiv1",
+    parameterSets = list("global", "aciclovir")
+  )
+  expect_identical(
+    project$definitions$individuals[["indiv1"]]$parameterSets,
+    c("global", "aciclovir")
+  )
+})
+
+test_that("setIndividual removes all parameter sets given NULL or an empty value", {
+  for (none in list(NULL, character(0), list())) {
+    project <- testProject()
+    expected <- project$definitions$individuals[["indiv1"]]
+    expected$parameterSets <- NULL
+    setIndividual(project, "indiv1", parameterSets = none)
+    expect_identical(project$definitions$individuals[["indiv1"]], expected)
+
+    # The individual's file no longer lists the sets after a save.
+    saveProject(project)
+    reloaded <- loadProject(project$info$projectFilePath)
+    expect_null(reloaded$definitions$individuals[["indiv1"]]$parameterSets)
+  }
+})
+
+test_that("setIndividual stops when several ids are given", {
+  project <- testProject()
+  addIndividual(project, "renal_impaired", species = "Human", gender = "MALE")
+  before <- project$definitions$individuals
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, c("indiv1", "renal_impaired"), weight = 80)
+  )
+  expect_identical(project$definitions$individuals, before)
+})
+
+test_that("setIndividual stops when a field has several values", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", weight = c(80, 90))
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual refuses ontogenies given as a list", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", proteinOntogenies = list("CYP3A4:CYP3A4"))
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual refuses a list for a single-value field", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", weight = list(80))
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual refuses parameter sets given as one list element", {
+  # `list(c(...))` is the one-vector-per-individual form; with one individual
+  # per call it is not a list of ids.
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(
+      project,
+      "indiv1",
+      parameterSets = list(c("global", "aciclovir"))
+    )
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual names a misspelled field and the allowed fields", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(error = TRUE, setIndividual(project, "indiv1", Weight = 80))
+  # A misspelled field holding two values gets the same error, not the
+  # single-value one.
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", wieght = c(70, 80))
+  )
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual stops on a field without a name", {
+  project <- testProject()
+  before <- project$definitions$individuals[["indiv1"]]
+  expect_snapshot(error = TRUE, setIndividual(project, "indiv1", "Rat"))
+  expect_identical(project$definitions$individuals[["indiv1"]], before)
+})
+
+test_that("setIndividual stores named values as plain values", {
+  # A value picked out of a named vector keeps its name in R; the definition
+  # file stores the plain value, so the individual must too.
+  project <- testProject()
+  expected <- project$definitions$individuals[["indiv1"]]
+  populations <- c(adult = "European_ICRP_2002")
+  genders <- c(adult = "FEMALE")
+  weights <- c(adult = 68)
+  setIndividual(
+    project,
+    "indiv1",
+    population = populations["adult"],
+    gender = genders["adult"],
+    weight = weights["adult"],
+    parameterSets = c(adult = "global"),
+    proteinOntogenies = c(liver = "CYP3A4:CYP3A4", gut = "CYP2D6:CYP2C8")
+  )
+  expected$population <- "European_ICRP_2002"
+  expected$gender <- "FEMALE"
+  expected$weight <- 68
+  expected$parameterSets <- "global"
+  expected$proteinOntogenies <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
+  stored <- project$definitions$individuals[["indiv1"]]
+  expect_identical(stored, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$individuals[["indiv1"]], stored)
+})
+
 # Vectorized authoring ----
 
 test_that("addIndividual adds N individuals in one call equal to N scalar adds", {
@@ -493,19 +630,6 @@ test_that("addIndividual aborts on a duplicate id in the batch", {
   )
 })
 
-test_that("setIndividual vectorizes a partial update across N ids", {
-  project <- testProject()
-  addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
-  setIndividual(project, c("a", "b"), weight = c(80, 90), age = 40)
-
-  expect_identical(project$definitions$individuals$a$weight, 80)
-  expect_identical(project$definitions$individuals$b$weight, 90)
-  expect_identical(project$definitions$individuals$a$age, 40)
-  expect_identical(project$definitions$individuals$b$age, 40)
-  # An unsupplied field is untouched.
-  expect_identical(project$definitions$individuals$a$gender, "MALE")
-})
-
 test_that("removeIndividual removes a vector of ids in one write-through", {
   project <- testProject()
   addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
@@ -513,20 +637,6 @@ test_that("removeIndividual removes a vector of ids in one write-through", {
   expect_false(any(c("a", "b") %in% names(project$definitions$individuals)))
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(c("a", "b") %in% names(reloaded$definitions$individuals)))
-})
-
-test_that("setIndividual parameterSets vectorizes whole across N ids", {
-  project <- testProject()
-  addIndividual(project, c("a", "b"), species = "Human", gender = "MALE")
-  setIndividual(project, c("a", "b"), parameterSets = c("global", "aciclovir"))
-  expect_identical(
-    project$definitions$individuals$a$parameterSets,
-    c("global", "aciclovir")
-  )
-  expect_identical(
-    project$definitions$individuals$b$parameterSets,
-    c("global", "aciclovir")
-  )
 })
 
 # Print method ----

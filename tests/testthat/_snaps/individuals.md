@@ -84,6 +84,79 @@
       ! `parameterSets` references undefined parameter sets:
       x "ghost"
 
+# setIndividual stops when several ids are given
+
+    Code
+      setIndividual(project, c("indiv1", "renal_impaired"), weight = 80)
+    Condition
+      Error in `setIndividual()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setIndividual()` changes one individual per call. Call it once for each individual.
+
+# setIndividual stops when a field has several values
+
+    Code
+      setIndividual(project, "indiv1", weight = c(80, 90))
+    Condition
+      Error in `setIndividual()`:
+      ! `weight` must be a single value.
+      x It has 2 values.
+
+# setIndividual refuses ontogenies given as a list
+
+    Code
+      setIndividual(project, "indiv1", proteinOntogenies = list("CYP3A4:CYP3A4"))
+    Condition
+      Error in `setIndividual()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
+# setIndividual refuses a list for a single-value field
+
+    Code
+      setIndividual(project, "indiv1", weight = list(80))
+    Condition
+      Error in `setIndividual()`:
+      ! `weight` must be a single value.
+      x It is a list.
+
+# setIndividual refuses parameter sets given as one list element
+
+    Code
+      setIndividual(project, "indiv1", parameterSets = list(c("global", "aciclovir")))
+    Condition
+      Error in `setIndividual()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# setIndividual names a misspelled field and the allowed fields
+
+    Code
+      setIndividual(project, "indiv1", Weight = 80)
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "indiv1":
+      x unknown fields: "Weight". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+
+---
+
+    Code
+      setIndividual(project, "indiv1", wieght = c(70, 80))
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "indiv1":
+      x unknown fields: "wieght". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+
+# setIndividual stops on a field without a name
+
+    Code
+      setIndividual(project, "indiv1", "Rat")
+    Condition
+      Error in `setIndividual()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
 # setIndividual refuses an ontogeny value it cannot store
 
     Code
