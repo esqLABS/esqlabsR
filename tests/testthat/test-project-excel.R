@@ -1160,15 +1160,7 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
   work <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcelV6"),
-      full.names = TRUE
-    ),
-    work,
-    recursive = TRUE
-  )
-  .addTestModel(work)
+  .copyExcelFixture("TestProjectExcelV6", work)
   xlsx <- file.path(work, "ProjectConfiguration.xlsx")
   df <- as.data.frame(readxl::read_excel(xlsx))
   if (property %in% df$Property) {
@@ -2697,15 +2689,7 @@ test_that("projectStatus() reports the Excel axis as NA (and warns) when the sid
 # re-import hits the collision.
 test_that("projectStatus() does not abort on a side-car canonicalization collision", {
   work <- withr::local_tempdir()
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcelV6"),
-      full.names = TRUE
-    ),
-    work,
-    recursive = TRUE
-  )
-  .addTestModel(work)
+  .copyExcelFixture("TestProjectExcelV6", work)
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),

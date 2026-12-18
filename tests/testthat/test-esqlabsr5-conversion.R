@@ -31,16 +31,14 @@
   jsonlite::read_json(file.path(projectDir, "Project.json"))$filePaths
 }
 
-# A throwaway copy of the esqlabsR 5 `TestProjectExcel/` fixture, returning its
-# directory. The copy is removed when the calling test finishes.
+# A throwaway copy of the esqlabsR 5 `TestProjectExcel/` fixture, with the test
+# model, returning its directory. The copy is removed when the calling test
+# finishes.
 .esqlabsR5ProjectDir <- function(envir = parent.frame()) {
   workDir <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    testthat::test_path("data", "TestProjectExcel"),
-    workDir,
-    recursive = TRUE
-  )
-  file.path(workDir, "TestProjectExcel")
+  projectDir <- file.path(workDir, "TestProjectExcel")
+  dir.create(projectDir)
+  .copyExcelFixture("TestProjectExcel", projectDir)
 }
 
 # A throwaway copy of the esqlabsR 5 `TestProjectExcelLegacy/` fixture, a pre-5.6
