@@ -116,6 +116,12 @@ test_that(".canonicalizeId errors on a post-canonicalization collision", {
   expect_snapshot(error = TRUE, .canonicalizeId(c("a/b", "a:b")))
 })
 
+test_that(".canonicalizeId names the function passed as `call` in its errors", {
+  caller <- function(ids) .canonicalizeId(ids, call = rlang::current_env())
+  expect_snapshot(error = TRUE, caller(1L))
+  expect_snapshot(error = TRUE, caller(c("ID", "id")))
+})
+
 test_that(".canonicalizeId does not treat an identically repeated id as a collision", {
   # One distinct id supplied twice canonicalizes to a single value with a
   # single pre-image; that is not ambiguity, so it must not abort.

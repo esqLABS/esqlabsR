@@ -1,9 +1,5 @@
-test_that("Project$new() creates an empty in-memory project", {
-  project <- Project$new()
-  expect_s3_class(project, "Project")
-  expect_null(project$info$projectFilePath)
-  expect_null(project$info$projectDirPath)
-  expect_false(.isValidated(project))
+test_that("Project$new() without a project file aborts", {
+  expect_snapshot(Project$new(), error = TRUE)
 })
 
 test_that("Project$new(path) loads a v2.0 JSON file", {
@@ -333,11 +329,11 @@ test_that("loadProject() preserves applications as a named list keyed by protoco
   expect_identical(app$parameterSets, "aciclovir_iv_250mg_default")
 })
 
-test_that("loadProject() preserves the observedData section", {
+test_that("loadProject() preserves the observedDataSources section", {
   project <- exampleProject()
 
-  expect_length(project$definitions$observedData, 1L)
-  source <- project$definitions$observedData[[1L]]
+  expect_length(project$definitions$observedDataSources, 1L)
+  source <- project$definitions$observedDataSources[[1L]]
   expect_identical(source$type, "excel")
   expect_identical(source$file, "Aciclovir_TimeValuesData.xlsx")
   expect_identical(source$sheets, list("Laskin 1982.Group A"))
@@ -459,7 +455,7 @@ test_that("loadProject() defaults missing optional sections to empty lists", {
     structure(list(), names = character(0L))
   )
   expect_identical(
-    .unwrapDefinitionList(project$definitions$observedData),
+    .unwrapDefinitionList(project$definitions$observedDataSources),
     list()
   )
   expect_identical(
@@ -623,7 +619,7 @@ test_that("a definitionsFolder pointing outside the project directory is rejecte
 })
 
 test_that("setting definitionsFolder to an escaping value is rejected", {
-  project <- Project$new()
+  project <- localEmptyProject()
 
   expect_error(
     project$paths$definitionsFolder <- "../elsewhere",
@@ -691,7 +687,7 @@ test_that("the excel field group cannot be replaced wholesale", {
 })
 
 test_that("a from-scratch project carries no excel block", {
-  project <- Project$new()
+  project <- localEmptyProject()
   expect_length(project$rawExcel(), 0L)
 })
 
@@ -765,11 +761,6 @@ test_that("changing definitionsFolder is a pure in-memory change", {
   # No tree moved on disk until a save.
   expect_true(dir.exists(file.path(temp$path, "definitions")))
   expect_false(dir.exists(file.path(temp$path, "other-defs")))
-
-  # An in-memory project (no directory) may re-point the folder freely too.
-  inMemory <- Project$new()
-  inMemory$paths$definitionsFolder <- "defs"
-  expect_identical(inMemory$paths$definitionsFolder, "defs")
 })
 
 test_that("the tree wins over a conflicting non-empty inline Project.json section", {
@@ -820,7 +811,7 @@ test_that("saveProject() writes an empty-sections container yet the tree restore
     "parameterSets",
     "applications",
     "outputPaths",
-    "observedData",
+    "observedDataSources",
     "dataCombined",
     "plots",
     "plotGrids",
@@ -860,7 +851,7 @@ test_that("saveProject() writes an empty-sections container yet the tree restore
 })
 
 test_that("Project$print() omits zero-count definition sections", {
-  project <- Project$new()
+  project <- localEmptyProject()
   addScenario(project, "s1", modelFile = "m.pkml")
 
   # Only the populated `Scenarios` section prints under `Definitions`; the
@@ -871,7 +862,7 @@ test_that("Project$print() omits zero-count definition sections", {
 })
 
 test_that("Project$print() hides the Excel section and says a project has no definitions yet", {
-  project <- Project$new()
+  project <- localEmptyProject()
 
   # A from-scratch JSON-only project has no metadata bullets, no working
   # folders, and no Excel side-car, so `Paths` carries only the definitions
@@ -881,7 +872,7 @@ test_that("Project$print() hides the Excel section and says a project has no def
 })
 
 test_that("printing the definitions accessor of an empty project says it is empty", {
-  project <- Project$new()
+  project <- localEmptyProject()
 
   # `project$definitions` renders through the same block `Project$print()` uses,
   # so a fresh project reports that it holds no definitions instead of printing
@@ -980,7 +971,7 @@ test_that("a project file's run options are reported and dropped", {
 })
 
 test_that("an Excel-bridge file field write targets the excel block", {
-  project <- Project$new()
+  project <- localEmptyProject()
   project$excel$modelParamsFile <- "X.xlsx"
   expect_match(project$excel$modelParamsFile, "X\\.xlsx$")
   expect_identical(project$rawExcel()$modelParamsFile$value, "X.xlsx")
@@ -1090,7 +1081,7 @@ test_that("the read-only block applies to every section accessor", {
     "individuals",
     "populations",
     "applications",
-    "observedData",
+    "observedDataSources",
     "dataCombined",
     "plots",
     "plotGrids",
@@ -1117,7 +1108,7 @@ test_that("sub-element and negative-index assignment are rejected on every secti
     "individuals",
     "populations",
     "applications",
-    "observedData",
+    "observedDataSources",
     "dataCombined",
     "plots",
     "plotGrids",
@@ -1215,12 +1206,6 @@ test_that("projectStatus() reports a clean bound project on both axes", {
   expect_true(status$tree_in_sync)
   expect_identical(status$excel_in_sync, NA)
   expect_identical(status$details, list())
-})
-
-test_that("projectStatus() reports NA on both axes for an in-memory project", {
-  status <- projectStatus(Project$new(), silent = TRUE)
-  expect_identical(status$tree_in_sync, NA)
-  expect_identical(status$excel_in_sync, NA)
 })
 
 test_that("projectStatus() reports unsaved edits on the tree axis", {

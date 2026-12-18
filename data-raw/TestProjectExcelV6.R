@@ -25,9 +25,8 @@
 #   - `Project.xlsx` is renamed `ProjectConfiguration.xlsx`, the name the
 #     esqlabsR 5 fixtures and the tests written against them use.
 #     `importProjectFromExcel()` reads the top-level workbook under any name.
-#   - `Models/Simulations/Aciclovir.pkml` (7 MB) is not committed a second time:
-#     the test helpers copy it from `TestProjectExcel/` into each throwaway copy
-#     of a twin.
+#   - Like every project fixture, a twin holds no model: the test helpers copy
+#     the example project's `Aciclovir.pkml` into each throwaway copy of a twin.
 
 pkgload::load_all(".", quiet = TRUE)
 
@@ -63,7 +62,6 @@ buildTwin <- function(source, twin) {
     file.path(work, c("esqlabsR5", "definitions", "Project.json")),
     recursive = TRUE
   )
-  unlink(file.path(work, "Models", "Simulations", "Aciclovir.pkml"))
   stopifnot(file.rename(
     file.path(work, "Project.xlsx"),
     file.path(work, "ProjectConfiguration.xlsx")

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Check that the staged R files are formatted with air (https://posit-dev.github.io/air/).
+# Enable once per clone: git config core.hooksPath .githooks
+#
+# air checks the files in the working tree, not the staged copies. If you stage
+# only part of a file, the check sees the whole file.
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.R' '*.r')
+[ -z "$files" ] && exit 0
+
+if ! command -v air >/dev/null 2>&1; then
+  echo "pre-commit: air is not installed, so the format check is skipped." >&2
+  echo "pre-commit: install air from https://posit-dev.github.io/air/" >&2
+  exit 0
+fi
+
+# File names in R/ and tests/ have no spaces, so word splitting is safe here.
+# shellcheck disable=SC2086
+if ! air format --check $files; then
+  echo >&2
+  echo "pre-commit: these files are not formatted with air. Run:" >&2
+  echo "  air format $(echo $files)" >&2
+  echo "then stage the files again." >&2
+  exit 1
+fi

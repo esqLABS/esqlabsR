@@ -420,7 +420,7 @@
       Warning:
       Removed population "testpopulation" is still referenced by 2 scenarios:
       * populationscenario and populationscenariofromcsv
-      i These scenarios now have a dangling reference. Update or remove them.
+      i Update these scenarios.
 
 # print.Population renders the configured fields
 
@@ -434,6 +434,7 @@
         * Age Range: 18 - 65
         * Weight Range: <empty string>
         * Height Range: <empty string>
+        * Seed: <empty string>
 
 # print.Population renders a minimal population
 
@@ -447,6 +448,26 @@
         * Age Range: <empty string>
         * Weight Range: <empty string>
         * Height Range: <empty string>
+        * Seed: <empty string>
+
+# saveProject aborts freezing an injected Population without a populations folder
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Cannot save the programmatic population "injected": populationsFolder is not declared in `filePaths`.
+      i A programmatic population is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
+
+# saveProject aborts when a frozen population CSV would collide with an existing file
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Saving a programmatic population would overwrite an existing population file: 'injected.csv'.
+      i A programmatic population is written to '<id>.csv'; this clashes with a file already filed under the same id.
+      i Rename the population (its id) so the file names differ.
 
 # print.PopulationSource renders a csv and a programmatic source
 
@@ -472,4 +493,22 @@
       Error in `addPopulation()`:
       ! Cannot add population "nanweight":
       x weightMin must be a single finite number
+
+# addPopulation and setPopulation refuse a seed that is not a whole number
+
+    Code
+      addPopulation(project, "seeded_adults", species = "Human", numberOfIndividuals = 20,
+        seed = 1.5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "seeded_adults":
+      x seed must be a whole number
+
+---
+
+    Code
+      setPopulation(project, "testpopulation", seed = 1e+10)
+    Condition
+      Error in `setPopulation()`:
+      ! seed must be a whole number
 
