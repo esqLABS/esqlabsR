@@ -134,22 +134,21 @@ removeOutputPath <- function(project, id) {
 
 #' Change an output path of a Project
 #'
-#' @description Changes the OSPS-notation path string of an existing output
-#'   path, in memory; write the change to the output-path definition files with
-#'   [saveProject()]. The id itself is not changed (use [removeOutputPath()] +
-#'   [addOutputPath()] to rename), so every scenario that records this output
-#'   path keeps referencing it, and uses the new path at once when you print,
-#'   build, or run it. The `outputPaths` definitions accessor is read-only, so
-#'   this is the way to change a path in place. Each call changes one output
-#'   path; to change several, call `setOutputPath()` once for each. Several ids
-#'   stop with an error.
+#' @description Changes the model path of an existing output path. Scenarios
+#'   that use the output path use the new path at once; the change is written
+#'   to the output-path files when you call [saveProject()]. The output paths
+#'   in `project$definitions$outputPaths` cannot be edited directly, so use
+#'   this function to change one. The id stays the same; to rename an output
+#'   path, use [removeOutputPath()] and [addOutputPath()]. Each call changes one
+#'   output path; to change several, call `setOutputPath()` once for each.
+#'   Several ids stop with an error.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, the id of the output path to change, converted
 #'   the same way [addOutputPath()] converts it. The output path must already
 #'   exist.
-#' @param path Character scalar, the new non-empty path of the output in OSPS
-#'   notation, e.g. `"Organism|Kidney|Urine|Aciclovir|Concentration"`.
+#' @param path Character scalar, the new full model path of the output in OSPS
+#'   notation.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -180,7 +179,9 @@ setOutputPath <- function(project, id, path) {
   }
 
   outputPaths <- private$.getSection("outputPaths")
-  outputPaths[[id]] <- path
+  # A named path (e.g. `paths["liver"]`) is stored as the plain path, the
+  # value the output-path file gives back on reload.
+  outputPaths[[id]] <- unname(path)
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }
