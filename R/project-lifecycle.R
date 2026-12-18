@@ -422,10 +422,11 @@ isProjectInitialized <- function(destination = ".") {
 # as unparseable JSON.
 #
 # A container is not always called `Project.json` (a container named through
-# the Excel import's `projectFileName`), so the folder is scanned with the same `.projectContainerPaths()` predicate
-# `isProjectInitialized()` uses. `Project.json` still wins when it is there, so
-# a project that also carries a differently-named container (a leftover, or a
-# second study file) opens the canonical one rather than a guess.
+# the Excel import's `projectFileName`), so the folder is scanned with the
+# same `.projectContainerPaths()` predicate `isProjectInitialized()` uses.
+# `Project.json` still wins when it is there, so a project that also carries a
+# differently-named container (a leftover, or a second study file) opens the
+# canonical one rather than a guess.
 #
 # @keywords internal
 # @noRd
