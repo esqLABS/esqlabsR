@@ -6,10 +6,8 @@
 \usage{
 importProjectFromExcel(
   projectConfigPath = "Project.xlsx",
-  outputDir = NULL,
   overwrite = FALSE,
   silent = FALSE,
-  copyAssets = TRUE,
   projectFileName = "Project.json"
 )
 }
@@ -17,41 +15,29 @@ importProjectFromExcel(
 \item{projectConfigPath}{Path to the project's top-level Excel file.
 Defaults to \code{"Project.xlsx"}.}
 
-\item{outputDir}{Directory where the JSON project is created. If \code{NULL}
-(default), it is created in the same directory as the Excel file.}
-
 \item{overwrite}{Logical. Guards against silently replacing an existing JSON
 project. With \code{overwrite = FALSE} (default), the import aborts when a
-project file or a non-empty \verb{definitions/} tree already exists in
-\code{outputDir}. Pass \code{overwrite = TRUE}
-to replace the existing JSON project.}
+project file or a non-empty \verb{definitions/} tree already exists in the
+folder of \code{projectConfigPath}. Pass \code{overwrite = TRUE} to replace the
+existing JSON project.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses the import summary (the project
-written, its per-section definition counts, and the folders and files
-that could not be copied). Defaults to \code{FALSE}.}
+written, its per-section definition counts, the sections that imported
+nothing, and the workbooks read without the project naming them). Defaults
+to \code{FALSE}.}
 
-\item{copyAssets}{Logical. Whether to copy the input folders the project
-references (models, data, csv populations) into \code{outputDir}, which is what
-makes the imported project runnable where it was written. Defaults to
-\code{TRUE}. From a data folder that is the project folder itself (\code{dataFolder}
-is \code{"."}), only the data workbook and its importer configuration are
-copied, and nothing else in that folder. Set it to \code{FALSE} when only
-the definitions are wanted and the assets would be wasted work, as when
-the import is only used for a comparison.}
+\item{projectFileName}{Name of the project file the import writes beside
+\code{projectConfigPath}. Defaults to \code{"Project.json"}, the same name
+\code{\link[=initProject]{initProject()}} and \code{\link[=loadProject]{loadProject()}} use, so an imported project opens like
+any other. Pass another name (for example \code{"MyStudy"}, or \code{"MyStudy.json"})
+to label the project file after the study rather than by the generic name;
+a \code{.json} extension is appended when the name does not already end in one.
+It must be a plain filename, not a path.
 
-\item{projectFileName}{Name of the project file the import writes in
-\code{outputDir}. Defaults to \code{"Project.json"}, the same name \code{\link[=initProject]{initProject()}}
-and \code{\link[=loadProject]{loadProject()}} use, so an imported project opens like any other. Pass
-another name (for example \code{"MyStudy"}, or \code{"MyStudy.json"}) to label the
-project file after the study rather than by the generic name; a \code{.json}
-extension is appended when the name does not already end in one. It must be
-a plain filename, not a path.
-
-This names the project file only. The \verb{definitions/} tree beside it, and
-the copied \verb{Models/} and \verb{Data/} folders, are shared by whatever is in
-\code{outputDir}, so a second import into the same folder still replaces the
-first project rather than sitting alongside it. Give each project its own
-\code{outputDir}.}
+This names the project file only. The \verb{definitions/} tree beside it is
+shared by every project file in the folder, so a second import in the same
+folder still replaces the first project rather than sitting alongside it.
+Keep each project in its own folder.}
 }
 \value{
 Invisibly returns the path to the created project file.
@@ -59,8 +45,16 @@ Invisibly returns the path to the created project file.
 \description{
 Reads the Excel workbooks of a project and writes the JSON
 project from them: a \code{Project.json} project file plus one file per
-definition in the \verb{definitions/} folder. The result is a ready-to-use
-project: \code{loadProject("<outputDir>/Project.json")} can open it directly.
+definition in the \verb{definitions/} folder. Both are written into the folder
+that holds \code{projectConfigPath}, beside the workbooks. That is the folder the
+relative paths of the definitions (to models, data and population files) are
+resolved against, so the result is a ready-to-use project that
+\code{\link[=loadProject]{loadProject()}} opens from that folder.
+
+After editing the workbooks, import them again with \code{overwrite = TRUE} to
+bring the edits into the JSON project. The import does not write the project
+anywhere else: to make a separate project from the same workbooks, copy the
+whole project folder and import the copy with \code{overwrite = TRUE}.
 
 The workbooks must be in the layout of esqlabsR 6, the one
 \code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{initProject(createExcel = TRUE)} write. In that

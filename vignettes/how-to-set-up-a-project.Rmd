@@ -164,14 +164,13 @@ Exporting refuses to write over Excel files that are already there; pass `overwr
 
 ### Read the Excel files back
 
-`importProjectFromExcel()` writes the project files (`Project.json` and the `definitions/` folder) from the Excel files. It does not load the project into your R session; call `loadProject()` afterwards.
+`importProjectFromExcel()` writes the project files (`Project.json` and the `definitions/` folder) from the Excel files, into the folder that holds `Project.xlsx`. It does not load the project into your R session; call `loadProject()` afterwards.
 
 Take care with the import, because it is the step that can lose work. It rewrites the whole `definitions/` tree from what the Excel files hold, which deletes any definition you created in R or in the JSON files and never exported. That is why it refuses to run over an existing project until you pass `overwrite = TRUE`. The safe habit is to work in one form at a time: either edit the spreadsheets and import, or edit the project in R and export, but not both at once.
 
 ```{r, eval = FALSE}
 importProjectFromExcel(
   projectConfigPath = "MyProject/Project.xlsx",
-  outputDir = "MyProject",
   overwrite = TRUE
 )
 # Now load the project as usual
