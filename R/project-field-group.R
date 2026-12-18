@@ -2,7 +2,7 @@
 # `Project` fields (`project$info`, `project$paths`, `project$excel`).
 #
 # The `Project` object gathers its ~30 flat accessors into four named groups so
-# the surface reads as `project$info$name`, `project$paths$modelFolder`,
+# the surface reads as `project$info$name`, `project$paths$simulationsFolder`,
 # `project$excel$modelParamsFile` instead of a flat wall of bindings. Three of
 # those groups (`info`, `paths`, `excel`) carry writable fields; this proxy
 # backs them. The read-only `definitions` group reuses `DefinitionList` instead.

@@ -20,54 +20,6 @@
   )
 }
 
-# Merge the parameter-set sections of a parsed `Project.json` into the single
-# unified `parameterSets` map. The canonical source is the `parameterSets`
-# section; a legacy project that still carries the three separate sections
-# (`modelParameterSets` / `individualParameterSets` /
-# `applicationParameterSets`) has them merged in. An id that appears in more
-# than one input section is a genuine collision and aborts, since the three
-# former namespaces now share one and a referrer cannot disambiguate.
-#
-# @keywords internal
-# @noRd
-.mergeParameterSetSections <- function(jsonData) {
-  legacy <- list(
-    modelParameterSets = jsonData$modelParameterSets %||% list(),
-    individualParameterSets = jsonData$individualParameterSets %||% list(),
-    applicationParameterSets = jsonData$applicationParameterSets %||% list()
-  )
-  hasLegacy <- any(vapply(legacy, length, integer(1)) > 0L)
-
-  # No legacy sections to fold in: the `parameterSets` section is used as-is,
-  # preserving its own shape (absent -> bare `list()`, empty `{}` -> a named
-  # empty list, exactly like the other map sections). `%||%` covers an absent
-  # section.
-  if (!hasLegacy) {
-    return(jsonData$parameterSets %||% list())
-  }
-
-  sources <- c(list(parameterSets = jsonData$parameterSets %||% list()), legacy)
-  merged <- list()
-  origin <- character()
-  for (section in names(sources)) {
-    sets <- sources[[section]]
-    for (id in names(sets)) {
-      if (id %in% names(merged)) {
-        cli::cli_abort(c(
-          "Parameter set id {.val {id}} is defined in more than one section.",
-          "i" = "It appears in both {.field {origin[[id]]}} and \\
-          {.field {section}}; the three former parameter-set kinds now share \\
-          one {.field parameterSets} namespace, so ids must be unique. Rename \\
-          one of them."
-        ))
-      }
-      merged[[id]] <- sets[[id]]
-      origin[[id]] <- section
-    }
-  }
-  merged
-}
-
 #' The columns that make an Excel sheet a parameter sheet
 #'
 #' What [readParametersFromXLS()] requires, what `exportProjectToExcel()`
