@@ -64,8 +64,7 @@
       importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
-      ! '<tmp-path>/Project.xlsx' is not a readable Excel project file.
-      i It must be a valid .xlsx workbook (the project's 'Project.xlsx').
+      ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
       Caused by error in `utils::unzip()`:
       ! zip file '<tmp-path>/Project.xlsx' cannot be opened
 
@@ -75,7 +74,7 @@
       importProjectFromExcel(snapshot)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -83,7 +82,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json"))
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 # importProjectFromExcel refuses any other file that is not an Excel file and writes nothing
 
@@ -91,7 +90,7 @@
       importProjectFromExcel(project$info$projectFilePath)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -99,7 +98,7 @@
       importProjectFromExcel(broken)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 ---
 
@@ -107,7 +106,7 @@
       importProjectFromExcel(table)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
+      ! '<tmp-path>' cannot be read as an Excel workbook.
 
 # exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
 
@@ -208,8 +207,7 @@
       Cannot compare the Excel configuration files to the project.
       i The excel_in_sync status is reported as "NA".
       Caused by error in `.compareJsonToExcel()`:
-      ! '<tmp-path>/Project.xlsx' is not a readable Excel project file.
-      i It must be a valid .xlsx workbook (the project's 'Project.xlsx').
+      ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
       Caused by error in `utils::unzip()`:
       ! zip file '<tmp-path>/Project.xlsx' cannot be opened
 
