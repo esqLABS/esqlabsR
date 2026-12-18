@@ -30,6 +30,35 @@
       ! `id` must be a single id, but 2 were given.
       i `setApplicationParameterSets()` changes one application per call. Call it once for each application.
 
+# setApplicationParameterSets stores a list of set ids as that application's sets
+
+    Code
+      setApplicationParameterSets(project, "aciclovir_iv_250mg", list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# setApplicationParameterSets names a converted id and its converted sets in one warning
+
+    Code
+      setApplicationParameterSets(project, "Aciclovir_IV_250mg", c("Global",
+        "Aciclovir"))
+    Condition
+      Warning:
+      Canonicalized 3 ids to a safe form:
+      * "Aciclovir_IV_250mg" -> "aciclovir_iv_250mg"
+      * "Global" -> "global"
+      * "Aciclovir" -> "aciclovir"
+
+# setApplicationParameterSets stops on a missing application and changes nothing
+
+    Code
+      setApplicationParameterSets(project, "ghostapp", "global")
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! application "ghostapp" not found
+
 # addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message
 
     Code

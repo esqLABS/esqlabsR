@@ -136,20 +136,23 @@ removeApplication <- function(project, id) {
 
 #' Change the parameter sets of an application in a Project
 #'
-#' @description Replaces the list of parameter sets an application applies, in
-#'   memory; write the change to the application definition files with
-#'   [saveProject()]. Each call changes one application; to change several,
-#'   call `setApplicationParameterSets()` once for each. Several ids stop with
-#'   an error.
+#' @description Replaces the parameter sets an application uses. The change is
+#'   written to the definition files when you call [saveProject()]. Each call
+#'   changes one application; to change several, call
+#'   `setApplicationParameterSets()` once for each. Several ids stop with an
+#'   error.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, the id of the application to change, converted
 #'   the same way [addApplication()] converts it. The application must already
 #'   exist.
-#' @param parameterSets Character vector of the ids of the application's
-#'   parameter sets (from `parameterSets` definitions), replacing its current
-#'   ones. A list of ids, as a definition file's list is read, is accepted too.
-#'   Use `NULL`, `character(0)` or `list()` to remove all its parameter sets.
+#' @param parameterSets Ids of the parameter sets the application uses,
+#'   replacing its current ones, from the project's `parameterSets`
+#'   definitions, as a character vector or a list of ids (the form a definition
+#'   file's list of ids is read as). Each id is converted the same way `id` is
+#'   and must already be a parameter set of the project; an unknown id stops
+#'   with an error. `NULL`, `character(0)` and an empty list remove all its
+#'   parameter sets.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application

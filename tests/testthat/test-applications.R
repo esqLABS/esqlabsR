@@ -111,6 +111,44 @@ test_that("setApplicationParameterSets stores a list of set ids as that applicat
     project$definitions$applications[["aciclovir_iv_250mg"]]$parameterSets,
     c("global", "aciclovir")
   )
+
+  # A list holding one vector of ids per application is not a list of ids.
+  before <- project$definitions$applications
+  expect_snapshot(
+    error = TRUE,
+    setApplicationParameterSets(
+      project,
+      "aciclovir_iv_250mg",
+      list(c("global", "aciclovir"))
+    )
+  )
+  expect_identical(project$definitions$applications, before)
+})
+
+test_that("setApplicationParameterSets names a converted id and its converted sets in one warning", {
+  project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
+  expect_snapshot(
+    setApplicationParameterSets(
+      project,
+      "Aciclovir_IV_250mg",
+      c("Global", "Aciclovir")
+    )
+  )
+  expect_identical(
+    project$definitions$applications[["aciclovir_iv_250mg"]]$parameterSets,
+    c("global", "aciclovir")
+  )
+})
+
+test_that("setApplicationParameterSets stops on a missing application and changes nothing", {
+  project <- testProject()
+  before <- project$definitions$applications
+  expect_snapshot(
+    error = TRUE,
+    setApplicationParameterSets(project, "ghostapp", "global")
+  )
+  expect_identical(project$definitions$applications, before)
 })
 
 test_that("setApplicationParameterSets clears the sets on NULL, character(0) and list()", {
