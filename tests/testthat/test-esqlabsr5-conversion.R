@@ -659,7 +659,7 @@ test_that("convertProjectToV6() writes a folder on a drive named by a variable a
 
   expect_identical(.convertedFilePaths(projectDir)$dataFolder, "${SHARED}/Data")
   expect_identical(
-    list.files(file.path(projectDir, "definitions", "observed-data")),
+    list.files(file.path(projectDir, "definitions", "observed-data-sources")),
     "testproject_timevaluesdata.json"
   )
   expect_false(any(grepl("not found", converted$warnings, fixed = TRUE)))
@@ -704,7 +704,7 @@ test_that("convertProjectToV6() writes a variable naming a folder of the project
     paths$populationsFolder,
     "TestPopulation.csv"
   )))
-  expect_length(converted$project$definitions$observedData, 1L)
+  expect_length(converted$project$definitions$observedDataSources, 1L)
 })
 
 test_that("convertProjectToV6() keeps a part of a folder value that holds 'path'", {
@@ -720,7 +720,7 @@ test_that("convertProjectToV6() keeps a part of a folder value that holds 'path'
   converted <- convertExcelProject(projectDir)
 
   expect_identical(.convertedFilePaths(projectDir)$dataFolder, "DataPath")
-  expect_length(converted$project$definitions$observedData, 1L)
+  expect_length(converted$project$definitions$observedDataSources, 1L)
 })
 
 test_that("the conversion summary names each folder value it rewrote", {
@@ -1556,11 +1556,8 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
   project <- convertExcelProject(projectDir)$project
 
   grids <- .unwrapDefinitionList(project$definitions$plotGrids)
-  expect_identical(
-    .splitPlotIDs(grids[["aciclovir"]]$plots),
-    c("p1", "p2", "p3")
-  )
-  expect_identical(.splitPlotIDs(grids[["aciclovir2"]]$plots), "p2")
+  expect_identical(grids[["aciclovir"]]$plots, c("p1", "p2", "p3"))
+  expect_identical(grids[["aciclovir2"]]$plots, "p2")
 
   # The converted project does not report the grid members as unknown plot ids.
   plotErrors <- vapply(
@@ -1568,7 +1565,10 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
     function(e) e$message,
     character(1)
   )
-  expect_false(any(grepl("references unknown plots", plotErrors)))
+  expect_false(any(grepl(
+    "^Plot grid .* the project does not define",
+    plotErrors
+  )))
 })
 
 # A sheet named after an individual (the `Indiv1` sheet in the fixture) is that
