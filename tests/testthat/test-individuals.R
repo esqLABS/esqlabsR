@@ -151,7 +151,7 @@ test_that("addIndividual stops on a field passed without a name", {
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("addIndividual stores a named single value without its name", {
+test_that("addIndividual stores a named value without its names", {
   # A definition file holds no names, so the value in memory has to equal the
   # one a reloaded project reads back.
   project <- testProject()
@@ -160,13 +160,17 @@ test_that("addIndividual stores a named single value without its name", {
     "adult_male",
     species = c(sp = "Human"),
     population = c(pop = "European_ICRP_2002"),
-    gender = c(g = "MALE")
+    gender = c(g = "MALE"),
+    proteinOntogenies = c(liver = "CYP3A4:CYP3A4"),
+    parameterSets = c(adult = "global")
   )
   expected <- structure(
     list(
       species = "Human",
       gender = "MALE",
-      population = "European_ICRP_2002"
+      population = "European_ICRP_2002",
+      proteinOntogenies = "CYP3A4:CYP3A4",
+      parameterSets = "global"
     ),
     class = c("Individual", "list")
   )
