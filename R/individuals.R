@@ -218,8 +218,10 @@ print.Individual <- function(x, ...) {
 #'   - `parameterSets`: the ids of the parameter sets applied to this
 #'     individual, in the order they are applied, as a character vector or a
 #'     list of ids (the form a definition file's list of ids is read as).
-#'     Each id is converted the same way `id` is. `NULL`, `character(0)` and
-#'     an empty list all mean the individual uses no parameter sets.
+#'     Each id is converted the same way `id` is. Each id must already be a
+#'     parameter set of the project; an unknown id stops with an error. `NULL`,
+#'     `character(0)` and an empty list all mean the individual uses no
+#'     parameter sets.
 #'   - `overwrite`: logical scalar. `FALSE` (default): an id that already
 #'     exists stops with an error. `TRUE`: the existing individual is
 #'     replaced.
@@ -261,6 +263,10 @@ addIndividual <- function(project, id, species, ...) {
       setdiff(names(fields), .individualFields)
     )
   )
+  # A named single value (`species = c(sp = "Human")`) is stored without its
+  # name, as a definition file has none to read back.
+  single <- setdiff(names(fields), c("parameterSets", "proteinOntogenies"))
+  fields[single] <- lapply(fields[single], unname)
 
   .assertNoOverwriteClash(
     id,
@@ -280,7 +286,9 @@ addIndividual <- function(project, id, species, ...) {
 # required non-empty; `gender` optional, defaulting to `UNKNOWN`;
 # `parameterSets` ids of existing sets, as a character vector or the list a
 # definition file's id array reads as, with no field stored when there are
-# none). Aborts on the first problem.
+# none). Every problem with the fields themselves is listed in one error naming
+# the individual; only then are the ontogenies and the parameter sets checked,
+# each aborting on its own.
 #
 # @keywords internal
 # @noRd

@@ -34,6 +34,34 @@
       ! `id` must be a single id, but 2 were given.
       i `addIndividual()` adds one individual per call. Call it once for each individual.
 
+# addIndividual stops on a field passed without a name
+
+    Code
+      addIndividual(project, "adult_male", "Human", "MALE")
+    Condition
+      Error in `addIndividual()`:
+      ! Every field must be named.
+      x No name on field 2.
+      i Pass each field as `name = value`.
+
+# addIndividual refuses parameter sets it cannot resolve
+
+    Code
+      addIndividual(project, "adult_male", "Human", parameterSets = "ckd")
+    Condition
+      Error in `addIndividual()`:
+      ! `parameterSets` references undefined parameter sets:
+      x "ckd"
+
+---
+
+    Code
+      addIndividual(project, "adult_male", "Human", parameterSets = list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `addIndividual()`:
+      ! `parameterSets` must be a character vector of set ids
+
 # addIndividual refuses a list of protein ontogenies
 
     Code

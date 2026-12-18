@@ -195,14 +195,15 @@ setApplicationParameterSets <- function(
 
 # Internal helpers ----
 
-# Validate and canonicalize the `parameterSets` reference vector of an
+# Validate and canonicalize a `parameterSets` reference vector for an
 # application or an individual, checking it is a character vector of ids that
 # resolve against `parameterSets` definitions, and returning the canonicalized
 # ids (`NULL` when there are none). The single source of truth for this check,
-# shared by the authoring functions that take `parameterSets` for either, so
-# their messages cannot drift. `.canonicalizeIdRef()` runs inside
-# `.canonicalizeVectorIdRef()`, so the `.collectCanonicalizedRefs()` around the
-# authoring call still surfaces any canonicalization warning.
+# shared by `.buildApplicationEntry()` and `.buildIndividualEntry()` (the add
+# paths) and `setApplicationParameterSets()`
+# (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
+# inside `.canonicalizeVectorIdRef()`, so the caller's
+# `.collectCanonicalizedRefs()` still surfaces any canonicalization warning.
 #
 # @keywords internal
 # @noRd

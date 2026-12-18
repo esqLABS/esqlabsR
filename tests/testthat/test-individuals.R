@@ -141,6 +141,66 @@ test_that("addIndividual stops when several ids are given", {
   expect_identical(project$definitions$individuals, before)
 })
 
+test_that("addIndividual stops on a field passed without a name", {
+  project <- testProject()
+  before <- project$definitions$individuals
+  expect_snapshot(
+    error = TRUE,
+    addIndividual(project, "adult_male", "Human", "MALE")
+  )
+  expect_identical(project$definitions$individuals, before)
+})
+
+test_that("addIndividual stores a named single value without its name", {
+  # A definition file holds no names, so the value in memory has to equal the
+  # one a reloaded project reads back.
+  project <- testProject()
+  addIndividual(
+    project,
+    "adult_male",
+    species = c(sp = "Human"),
+    population = c(pop = "European_ICRP_2002"),
+    gender = c(g = "MALE")
+  )
+  expected <- structure(
+    list(
+      species = "Human",
+      gender = "MALE",
+      population = "European_ICRP_2002"
+    ),
+    class = c("Individual", "list")
+  )
+  expect_identical(project$definitions$individuals$adult_male, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$individuals$adult_male[names(expected)],
+    project$definitions$individuals$adult_male[names(expected)]
+  )
+})
+
+test_that("addIndividual refuses parameter sets it cannot resolve", {
+  # An id that names no parameter set, and a list holding a vector of ids
+  # rather than single ids, both stop and add nothing.
+  project <- testProject()
+  before <- project$definitions$individuals
+  expect_snapshot(
+    error = TRUE,
+    addIndividual(project, "adult_male", "Human", parameterSets = "ckd")
+  )
+  expect_snapshot(
+    error = TRUE,
+    addIndividual(
+      project,
+      "adult_male",
+      "Human",
+      parameterSets = list(c("global", "aciclovir"))
+    )
+  )
+  expect_identical(project$definitions$individuals, before)
+})
+
 test_that("addIndividual stores a list of parameter-set ids as the individual's sets", {
   # A definition file's JSON array of set ids is read as a list; given for one
   # individual, it is that individual's sets, in order.
@@ -452,10 +512,12 @@ test_that("addIndividual names an unknown field even when it holds several value
   # The allowed fields are the useful hint for a mistyped name, so the
   # unknown-field error wins over the single-value one.
   project <- testProject()
+  before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
     addIndividual(project, "adult", species = "Human", wieght = c(70, 80))
   )
+  expect_identical(project$definitions$individuals, before)
 })
 
 test_that("setIndividual vectorizes a partial update across N ids", {
