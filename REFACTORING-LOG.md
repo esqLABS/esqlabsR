@@ -799,3 +799,8 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
+- 2026-12-18 14:17: A test covers `createScenariosFromPKML()` stopping when two new output-path names differ only by letter case. (#1476)
+- 2026-12-18 14:17: `addOutputPath()` adds one output path per call and stops when several ids are given. (#1476)
+- 2026-12-18 15:01: `createScenariosFromPKML()` names every new output-path id that is already taken and reports an id collision under its own name; `addOutputPath()` stores a named path as the path alone. (#1476)
+- 2026-12-18 15:10: Errors from the output-path checks of `createScenariosFromPKML()` name the same call as its other errors. (#1476)
+- 2026-12-18 15:50: The `createScenariosFromPKML()` help says when output-path names stop the call with an error. (#1476)
