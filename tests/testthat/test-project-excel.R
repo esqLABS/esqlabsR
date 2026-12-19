@@ -5596,3 +5596,40 @@ test_that("a silent re-export removes the workbook without a message", {
 
   expect_identical(list.files(file.path(out, "Configurations")), character())
 })
+
+test_that("a re-export stops when a workbook it should remove cannot be deleted", {
+  project <- blankExcelProject()
+  addParameterSet(project, "fed_state")
+  addApplicationParameterSet(project, "iv_dose")
+  out <- withr::local_tempdir()
+  configDir <- file.path(out, "Configurations")
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+  removeParameterSet(project, c("fed_state", "iv_dose"))
+
+  # The container runs as root, which may delete any file, so a workbook that
+  # another program holds open is stood in for: Applications.xlsx refuses to be
+  # deleted, ModelParameters.xlsx is deleted.
+  local({
+    local_mocked_bindings(
+      .removeFiles = function(paths) {
+        refused <- basename(paths) == "Applications.xlsx"
+        file.remove(paths[!refused])
+        !refused
+      }
+    )
+    expect_snapshot(
+      exportProjectToExcel(project, outputDir = out, overwrite = TRUE),
+      error = TRUE
+    )
+  })
+  expect_identical(list.files(configDir), "Applications.xlsx")
+
+  # Once the workbook can be deleted, exporting again just works.
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+  expect_identical(list.files(configDir), character())
+})

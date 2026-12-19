@@ -2390,19 +2390,48 @@ projectStatus <- function(project, silent = FALSE) {
 #' @param configDir The export's `Configurations/` folder.
 #' @param written The parameter-set workbooks this export wrote.
 #' @param silent Whether to leave out the message naming the removed workbooks.
-#' @returns The removed workbooks' file names, invisibly.
+#' @param call The call an error is reported for.
+#' @returns The removed workbooks' file names, invisibly. A workbook that cannot
+#'   be deleted stops the export, after the ones that could be are named.
 #' @keywords internal
 #' @noRd
-.removeUnwrittenParameterSetWorkbooks <- function(configDir, written, silent) {
+.removeUnwrittenParameterSetWorkbooks <- function(
+  configDir,
+  written,
+  silent,
+  call = rlang::caller_env()
+) {
   stale <- setdiff(.parameterSetWorkbooks, written)
   stale <- stale[file.exists(file.path(configDir, stale))]
-  if (length(stale) > 0L) {
-    file.remove(file.path(configDir, stale))
-    if (!silent) {
-      cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale))
-    }
+  if (length(stale) == 0L) {
+    return(invisible(stale))
+  }
+  removed <- .removeFiles(file.path(configDir, stale))
+  if (any(removed) && !silent) {
+    cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale[removed]))
+  }
+  # A workbook that stays would be read by the next re-import, so the export
+  # must not end as if it succeeded.
+  if (!all(removed)) {
+    cli::cli_abort(
+      messages$exportFailedToRemoveStaleWorkbooks(stale[!removed]),
+      call = call
+    )
   }
   invisible(stale)
+}
+
+#' Delete files, one result per file
+#'
+#' A wrapper around [file.remove()], so a test can stand in for a file the
+#' operating system refuses to delete.
+#'
+#' @param paths The files to delete.
+#' @returns A logical vector: whether each file was deleted.
+#' @keywords internal
+#' @noRd
+.removeFiles <- function(paths) {
+  file.remove(paths)
 }
 
 #' Stop an export that would write a parameter set over a sheet of its workbook
