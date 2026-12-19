@@ -109,6 +109,131 @@ test_that(".assertAuthoringFieldsNamed names the unnamed positions", {
   )
 })
 
+test_that(".assertSingleId passes one id", {
+  expect_identical(
+    .assertSingleId("aciclovir_iv", "addScenario", "scenario"),
+    "aciclovir_iv"
+  )
+  # No id at all is left to the caller's own id check, which says what an id
+  # must be.
+  expect_identical(
+    .assertSingleId(character(0), "addScenario", "scenario"),
+    character(0)
+  )
+  # So is an object passed as the id: its length counts its bindings, not ids.
+  notAnId <- new.env()
+  notAnId$species <- "Human"
+  notAnId$weight <- 73
+  expect_identical(
+    .assertSingleId(notAnId, "addIndividual", "individual"),
+    notAnId
+  )
+  # One scenario record passed back is one definition, not one per field.
+  record <- Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml")
+  expect_identical(
+    .assertSingleId(record, "addScenario", "scenario"),
+    record
+  )
+})
+
+test_that(".assertSingleId names the function and the definition for several ids", {
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleId(
+      c("aciclovir_iv", "aciclovir_po"),
+      "addScenario",
+      "scenario"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleId(
+      c("healthy_adult", "renal_impaired", "elderly"),
+      "setIndividual",
+      "individual"
+    )
+  )
+  # Two scenario records passed back at once, as a list of the two.
+  records <- list(
+    Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
+    Scenario(id = "aciclovir_po", modelFile = "Aciclovir.pkml")
+  )
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleId(records, "addScenario", "scenario")
+  )
+})
+
+test_that(".assertSingleValueFields passes absent and single values", {
+  fields <- list(
+    species = "Human",
+    weight = 73,
+    gender = NULL,
+    seed = NA
+  )
+  expect_identical(.assertSingleValueFields(fields), fields)
+  expect_identical(.assertSingleValueFields(list()), list())
+})
+
+test_that(".assertSingleValueFields names a field with several, no or a list of values", {
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(list(species = "Human", weight = c(73, 81)))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(list(weight = numeric(0)))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(list(gender = list("MALE")))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(list(population = new.env()))
+  )
+  # A table is described by its kind, not as a list.
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(
+      list(population = data.frame(weight = c(73, 81)))
+    )
+  )
+})
+
+test_that(".assertSingleValueFields lets the named fields hold several values", {
+  fields <- list(
+    species = "Human",
+    parameterSets = list("global", "aciclovir"),
+    proteinOntogenies = c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
+  )
+  expect_identical(
+    .assertSingleValueFields(
+      fields,
+      except = c("parameterSets", "proteinOntogenies")
+    ),
+    fields
+  )
+  # The other fields are still checked.
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(
+      list(
+        gender = c("MALE", "FEMALE"),
+        parameterSets = c("global", "aciclovir")
+      ),
+      except = "parameterSets"
+    )
+  )
+})
+
+test_that(".assertSingleValueFields does not skip a field without a name", {
+  expect_snapshot(
+    error = TRUE,
+    .assertSingleValueFields(list(species = "Human", c("MALE", "FEMALE")))
+  )
+})
+
 test_that("setIndividual() rejects a positionally passed field", {
   project <- .fakeProject(
     individuals = list(indiv1 = list(species = "Human"))
