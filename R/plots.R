@@ -1115,27 +1115,6 @@ print.DataCombined <- function(x, ...) {
   invisible(x)
 }
 
-# Recycle / align a scalar-per-definition argument to N definitions. A length-1 value
-# is recycled to all N; a length-N value is aligned by position. Any other
-# length aborts naming the argument and the lengths. Used by the vectorized
-# plot mutators so a scalar field follows the same recycling rule as the id
-# vector.
-#
-# @keywords internal
-# @noRd
-.recycleScalarArg <- function(x, n, arg) {
-  if (length(x) == 1L) {
-    return(rep(x, n))
-  }
-  if (length(x) == n) {
-    return(x)
-  }
-  cli::cli_abort(c(
-    "{.arg {arg}} must be length 1 or length {n} (the number of ids).",
-    "x" = "It is length {length(x)}."
-  ))
-}
-
 # Build the N per-definition `...` field sets for a vectorized plot / grid add. A
 # `...` field that is a list of length N aligns by position (one element per
 # definition); any other `...` field (a scalar, or an atomic vector, e.g.
@@ -1309,25 +1288,21 @@ print.DataCombined <- function(x, ...) {
 
 #' Add a plot configuration to a Project
 #'
-#' Add one or more entries to `plots` definitions (a keyed list, one entry per
-#' plot). Errors if an `id` already exists, if a `dataCombined` is not
-#' present in `dataCombined` definitions, if a `plotType` is not one of the
+#' Adds one plot to the project's `plots` definitions. Each call adds one plot;
+#' to add several, call `addPlot()` once for each. Several ids stop with an
+#' error. It also stops, and adds nothing, if the id already exists, if the
+#' DataCombined is not in the project, if `plotType` is not one of the
 #' supported types, or if a field in `...` is not supported or has an invalid
-#' value. Nothing is added when one plot fails these checks.
-#'
-#' @inherit vectorizedAuthoring details
+#' value.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique plot identifiers (the number of plots
-#'   to add). Each is canonicalized to a safe, lowercase id (a warning names
-#'   the result if it changed). Stored in the `id` field.
-#' @param dataCombined Character, length 1 (recycled to all plots) or the
-#'   same length as `id` (aligned by position). Each must reference an
-#'   existing DataCombined id on the project.
-#' @param plotType Character, length 1 (recycled) or the same length as `id`.
-#'   Each one of `"individual"`, `"population"`, `"observedVsSimulated"`,
-#'   `"residualsVsSimulated"`, `"residualsVsTime"`.
-#' @param ... Optional plot-configuration fields: the plot settings of
+#' @param id Character scalar, the id of the new plot. It is converted to a
+#'   safe, lowercase id; a warning names the result if it changed.
+#' @param dataCombined Character scalar, the id of an existing DataCombined of
+#'   the project that the plot draws.
+#' @param plotType Character scalar, one of `"individual"`, `"population"`,
+#'   `"observedVsSimulated"`, `"residualsVsSimulated"`, `"residualsVsTime"`.
+#' @param ... Optional named plot-configuration fields: the plot settings of
 #'   esqlabsR 5.x (titles and their text style, legend, axes, ticks, grid,
 #'   backgrounds, watermark, colors, line, point, ribbon, and error bar style,
 #'   LLOQ, fold lines) plus `aggregation`, `quantiles`, `nsd`, `foldDistance`,
@@ -1341,25 +1316,14 @@ print.DataCombined <- function(x, ...) {
 #'   `displayLLOQ`, and `foldLinesLegendDiagonal` are accepted but have no
 #'   effect yet, and [validateProject()] warns about them too.
 #'
-#'   A multi-value field (e.g. `quantiles = c(0.05, 0.5, 0.95)`) is applied
-#'   whole to every plot and stored as a comma-separated string (an element
-#'   that holds a comma is put in double quotes); to set a
-#'   scalar field differently per plot, pass a list of the same length as
-#'   `id`.
+#'   A field with several values (e.g. `quantiles = c(0.05, 0.5, 0.95)`) is
+#'   stored as one comma-separated value, `"0.05, 0.5, 0.95"`; a value that
+#'   holds a comma is put in double quotes. A list is read as the values it
+#'   holds, so `quantiles = list(0.05, 0.5, 0.95)` is stored the same way.
 #'
-#'   Note the deliberate asymmetry with the positional scalar args above: a
-#'   length-`N` *vector* passed to `dataCombined` or `plotType` aligns to the
-#'   ids **by position** (one value per plot), whereas a length-`N` *atomic
-#'   vector* passed as a `...` field is treated as one multi-value field and
-#'   applied **whole** to every plot (collapsed to a comma-separated string),
-#'   not split one-per-plot. So `title = c("A", "B")` gives every plot the
-#'   single title `"A, B"`, not plot 1 `"A"` and plot 2 `"B"`. To vary a
-#'   `...` field per plot, pass a length-`N` **list** (`title = list("A",
-#'   "B")`).
-#'
-#'   `...` also accepts `overwrite`, a logical scalar (default `FALSE`): a
-#'   plot id that already exists aborts unless `overwrite = TRUE`, which
-#'   replaces it (last-write-wins).
+#'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
+#'   that already exists stops with an error. `TRUE`: the existing plot is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1382,52 +1346,43 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   .call
 ) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "addPlot", "plot")
   .requireNonEmptyStringVector(id, "id")
+  # Both are required, so `NULL` is a missing value here, not an absent field.
+  .assertSingleValueFields(list(
+    dataCombined = dataCombined %||% character(),
+    plotType = plotType %||% character()
+  ))
   id <- .canonicalizeId(id)
-  n <- length(id)
-  dataCombined <- .canonicalizeIdRef(
-    .recycleScalarArg(dataCombined, n, "dataCombined")
-  )
-  plotType <- .recycleScalarArg(plotType, n, "plotType")
+  # A definition file stores no names, so a named value such as
+  # `plotType = c(type = "individual")` is stored without its name and
+  # reloads equal.
+  dataCombined <- .canonicalizeIdRef(unname(dataCombined))
+  plotType <- unname(plotType)
   dots <- list(...)
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a plot field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  perDefinitionFields <- .dotsToPerDefinitionFields(dots, n)
+  .assertAuthoringFieldsNamed(dots)
+  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
-  # Validate the whole batch first (all-or-nothing): no entry is folded in (and
-  # so nothing is written through) unless every entry is valid. A within-batch
-  # duplicate id or an existing id aborts unless overwriting, in which case the
-  # last one wins.
   .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)
-  unknownDc <- setdiff(dataCombined, names(self$definitions$dataCombined))
-  if (length(unknownDc) > 0L) {
-    cli::cli_abort("dataCombined {.val {unknownDc}} not found in project")
+  if (!dataCombined %in% names(self$definitions$dataCombined)) {
+    cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
   }
-  badType <- setdiff(plotType, .validPlotTypes)
-  if (length(badType) > 0L) {
+  if (!plotType %in% .validPlotTypes) {
+    validTypes <- .validPlotTypes
     cli::cli_abort(c(
-      "Invalid plotType {.val {badType}}.",
-      "i" = "Must be one of: {.val {.validPlotTypes}}."
+      "Invalid plotType {.val {plotType}}.",
+      "i" = "Must be one of: {.val {validTypes}}."
     ))
   }
-  newEntries <- lapply(seq_len(n), function(i) {
-    .buildPlotEntry(
-      id[[i]],
-      dataCombined[[i]],
-      plotType[[i]],
-      perDefinitionFields[[i]]
-    )
-  })
-  .abortOnPlotEntryFieldErrors(newEntries, call = .call)
+  entry <- .buildPlotEntry(id, dataCombined, plotType, fields)
+  .abortOnPlotEntryFieldErrors(list(entry), call = .call)
 
-  # Fold all N entries into the section in memory, then ONE assignment triggers
-  # exactly one write-through.
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
-  for (i in seq_len(n)) {
-    plotConfig[[id[[i]]]] <- newEntries[[i]]
-  }
+  plotConfig[[id]] <- entry
   private$.setSection("plots", plotConfig)
   invisible(self)
 }

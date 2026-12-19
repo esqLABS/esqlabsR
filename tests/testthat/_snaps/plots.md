@@ -37,28 +37,86 @@
       ! plot grid "g" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addPlot aborts on a mismatched scalar-field length
+# addPlot adds one plot per call and stops on several ids
 
     Code
-      addPlot(project, id = c("p1x", "p2x", "p3x"), dataCombined = c("dc_a", "dc_b"),
+      addPlot(project, id = c("aciclovir_profile", "aciclovir_ovs"), dataCombined = "aciclovir_individual",
       plotType = "individual")
     Condition
-      Error in `.recycleScalarArg()`:
-      ! `dataCombined` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      Error in `addPlot()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPlot()` adds one plot per call. Call it once for each plot.
+
+# addPlot stops when dataCombined or plotType holds several values or none
+
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = c("aciclovir_individual",
+        "aciclovir_population"), plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a single value.
+      x It has 2 values.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = list(
+        "aciclovir_individual"), plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a single value.
+      x It is a list.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = c("individual", "observedVsSimulated"))
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a single value.
+      x It has 2 values.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = NULL, plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a single value.
+      x It has 0 values.
+
+# addPlot stops on a plot type it does not know
+
+    Code
+      addPlot(project, "aciclovir_profile", "aciclovir_individual", "timeProfile")
+    Condition
+      Error in `addPlot()`:
+      ! Invalid plotType "timeProfile".
+      i Must be one of: "individual", "population", "observedVsSimulated", "residualsVsSimulated", and "residualsVsTime".
+
+# addPlot stops on a field given without a name
+
+    Code
+      addPlot(project, "aciclovir_profile", "aciclovir_individual", "individual",
+        "Aciclovir plasma")
+    Condition
+      Error in `addPlot()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
+# addPlot adds nothing when its DataCombined does not exist
+
+    Code
+      addPlot(project, id = "aciclovir_profile", dataCombined = "aciclovir_renal",
+        plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! dataCombined "aciclovir_renal" not found in project
 
 # addPlot rejects unknown fields and invalid values, writing nothing
 
     Code
-      addPlot(project, id = c("p_style", "p_scale"), dataCombined = "dc_ok",
-      plotType = "individual", lineColour = list("red", NULL), linesColor = list(NULL,
-        "reddish"), yAxisScale = list(NULL, "lin"))
+      addPlot(project, id = "p_style", dataCombined = "dc_ok", plotType = "individual",
+        lineColour = "red", linesColor = "reddish", yAxisScale = "lin")
     Condition
       Error in `addPlot()`:
       ! Invalid plot configuration fields:
       x Plot "p_style" has unknown field lineColour. See `vignette("reference-definition-fields")` for the plot fields.
-      x Plot "p_scale" has linesColor "reddish". Expected: color names or hexadecimal color codes.
-      x Plot "p_scale" has yAxisScale "lin". Allowed values: "linear" and "log". Use "linear" instead of "lin".
+      x Plot "p_style" has linesColor "reddish". Expected: color names or hexadecimal color codes.
+      x Plot "p_style" has yAxisScale "lin". Allowed values: "linear" and "log". Use "linear" instead of "lin".
 
 # .validatePlots reports field problems as critical errors
 

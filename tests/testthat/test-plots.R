@@ -152,123 +152,101 @@ test_that("addPlotGrid aborts on an existing id, replaces it with overwrite", {
   expect_identical(project$definitions$plotGrids$g$title, "second")
 })
 
-# Vectorized plot mutators ----
+# Adding plots and plot grids ----
 
-test_that("addPlot adds N plots in one call (recycle + align + whole-vector)", {
+test_that("addPlot adds one plot per call and stops on several ids", {
   project <- exampleProject()
-  addDataCombined(
-    project,
-    "dc_a",
-    simulated = list(list(
-      label = "s",
-      scenario = "aciclovir_iv",
-      path = project$definitions$outputPaths$aciclovir_pvb
-    ))
-  )
-  addDataCombined(
-    project,
-    "dc_b",
-    simulated = list(list(
-      label = "s",
-      scenario = "aciclovir_iv_population",
-      path = project$definitions$outputPaths$aciclovir_pvb
-    ))
-  )
+  before <- project$definitions$plots
 
-  addPlot(
-    project,
-    id = c("pa", "pb"),
-    dataCombined = c("dc_a", "dc_b"), # length-N, aligned
-    plotType = "individual", # length-1, recycled
-    title = list("Plot A", "Plot B"), # per-definition list aligns
-    xUnit = "h", # scalar recycled
-    quantiles = c(0.05, 0.5, 0.95) # whole-vector applied to both
-  )
-
-  cfg <- project$definitions$plots
-  expect_true(all(c("pa", "pb") %in% names(cfg)))
-  expect_identical(cfg$pa$dataCombined, "dc_a")
-  expect_identical(cfg$pb$dataCombined, "dc_b")
-  expect_identical(cfg$pa$plotType, "individual")
-  expect_identical(cfg$pa$title, "Plot A")
-  expect_identical(cfg$pb$title, "Plot B")
-  expect_identical(cfg$pa$xUnit, "h")
-  expect_identical(cfg$pb$xUnit, "h")
-  # Whole-vector field applied to both, stored as CSV.
-  expect_identical(cfg$pa$quantiles, "0.05, 0.5, 0.95")
-  expect_identical(cfg$pb$quantiles, "0.05, 0.5, 0.95")
-})
-
-test_that("addPlot vectorized equals N scalar adds and persists once", {
-  project <- exampleProject()
-  addDataCombined(
-    project,
-    "dc_x",
-    simulated = list(list(
-      label = "s",
-      scenario = "aciclovir_iv",
-      path = project$definitions$outputPaths$aciclovir_pvb
-    ))
-  )
-
-  addPlot(
-    project,
-    id = c("p_one", "p_two"),
-    dataCombined = "dc_x",
-    plotType = c("individual", "observedVsSimulated")
-  )
-
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("p_one", "p_two") %in% names(reloaded$definitions$plots)
-  ))
-  expect_identical(
-    reloaded$definitions$plots$p_two$plotType,
-    "observedVsSimulated"
-  )
-})
-
-test_that("addPlot aborts on a mismatched scalar-field length", {
-  project <- exampleProject()
   expect_snapshot(
     error = TRUE,
     addPlot(
       project,
-      id = c("p1x", "p2x", "p3x"),
-      dataCombined = c("dc_a", "dc_b"),
+      id = c("aciclovir_profile", "aciclovir_ovs"),
+      dataCombined = "aciclovir_individual",
       plotType = "individual"
     )
   )
+  expect_identical(project$definitions$plots, before)
 })
 
-test_that("addPlot is all-or-nothing: an invalid entry writes nothing", {
+test_that("addPlot stops when dataCombined or plotType holds several values or none", {
   project <- exampleProject()
-  addDataCombined(
-    project,
-    "dc_ok",
-    simulated = list(list(
-      label = "s",
-      scenario = "aciclovir_iv",
-      path = project$definitions$outputPaths$aciclovir_pvb
-    ))
+  before <- project$definitions$plots
+
+  expect_snapshot(error = TRUE, {
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = c("aciclovir_individual", "aciclovir_population"),
+      plotType = "individual"
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = list("aciclovir_individual"),
+      plotType = "individual"
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = "aciclovir_individual",
+      plotType = c("individual", "observedVsSimulated")
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = NULL,
+      plotType = "individual"
+    )
+  })
+  expect_identical(project$definitions$plots, before)
+})
+
+test_that("addPlot stops on a plot type it does not know", {
+  project <- exampleProject()
+  before <- project$definitions$plots
+
+  expect_snapshot(
+    error = TRUE,
+    addPlot(project, "aciclovir_profile", "aciclovir_individual", "timeProfile")
   )
-  before <- names(project$definitions$plots)
+  expect_identical(project$definitions$plots, before)
+})
+
+test_that("addPlot stops on a field given without a name", {
+  project <- exampleProject()
+  before <- project$definitions$plots
+
+  expect_snapshot(
+    error = TRUE,
+    addPlot(
+      project,
+      "aciclovir_profile",
+      "aciclovir_individual",
+      "individual",
+      "Aciclovir plasma"
+    )
+  )
+  expect_identical(project$definitions$plots, before)
+})
+
+test_that("addPlot adds nothing when its DataCombined does not exist", {
+  project <- exampleProject()
+  before <- project$definitions$plots
   plotsDir <- file.path(project$info$projectDirPath, "definitions", "plots")
   filesBefore <- list.files(plotsDir)
 
-  # The second plot references an unknown dataCombined, so the whole call aborts
-  # and neither plot is folded in or written.
-  expect_error(
+  expect_snapshot(
+    error = TRUE,
     addPlot(
       project,
-      id = c("good", "bad"),
-      dataCombined = c("dc_ok", "ghost_dc"),
+      id = "aciclovir_profile",
+      dataCombined = "aciclovir_renal",
       plotType = "individual"
-    ),
-    "not found"
+    )
   )
-  expect_identical(names(project$definitions$plots), before)
+  expect_identical(project$definitions$plots, before)
   expect_setequal(list.files(plotsDir), filesBefore)
 })
 
@@ -291,12 +269,12 @@ test_that("addPlot rejects unknown fields and invalid values, writing nothing", 
     error = TRUE,
     addPlot(
       project,
-      id = c("p_style", "p_scale"),
+      id = "p_style",
       dataCombined = "dc_ok",
       plotType = "individual",
-      lineColour = list("red", NULL),
-      linesColor = list(NULL, "reddish"),
-      yAxisScale = list(NULL, "lin")
+      lineColour = "red",
+      linesColor = "reddish",
+      yAxisScale = "lin"
     )
   )
   expect_identical(names(project$definitions$plots), before)
@@ -336,6 +314,37 @@ test_that("addPlot stores the supported fields as given", {
       foldDistance = "1.5, 2",
       lloqOnBothAxes = FALSE
     )
+  )
+})
+
+test_that("addPlot stores named and list values as the plain values a reload gives", {
+  project <- exampleProject()
+
+  addPlot(
+    project,
+    c(plot = "aciclovir_population_range"),
+    dataCombined = c(dc = "aciclovir_individual"),
+    plotType = c(type = "population"),
+    title = c(main = "Aciclovir IV"),
+    quantiles = list(0.05, 0.5, 0.95)
+  )
+
+  expected <- list(
+    id = "aciclovir_population_range",
+    dataCombined = "aciclovir_individual",
+    plotType = "population",
+    title = "Aciclovir IV",
+    quantiles = "0.05, 0.5, 0.95"
+  )
+  expect_identical(
+    unclass(project$definitions$plots$aciclovir_population_range),
+    expected
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    unclass(reloaded$definitions$plots$aciclovir_population_range),
+    expected
   )
 })
 
@@ -718,7 +727,8 @@ test_that("addPlotGrid vectorizes with per-grid plots and one write-through", {
       path = project$definitions$outputPaths$aciclovir_pvb
     ))
   )
-  addPlot(project, c("g_p1", "g_p2"), "dc_g", "individual")
+  addPlot(project, "g_p1", "dc_g", "individual")
+  addPlot(project, "g_p2", "dc_g", "individual")
 
   addPlotGrid(
     project,
@@ -773,7 +783,8 @@ test_that("addPlotGrid accepts a plain list of plot ids for a single grid", {
       path = project$definitions$outputPaths$aciclovir_pvb
     ))
   )
-  addPlot(project, c("sp1", "sp2"), "dc_s", "individual")
+  addPlot(project, "sp1", "dc_s", "individual")
+  addPlot(project, "sp2", "dc_s", "individual")
 
   addPlotGrid(project, "single_grid", plots = list("sp1", "sp2"))
 
@@ -892,7 +903,8 @@ test_that("removePlot removes a vector of ids in one pass and warns on misses", 
       path = project$definitions$outputPaths$aciclovir_pvb
     ))
   )
-  addPlot(project, c("rp1", "rp2"), "dc_r", "individual")
+  addPlot(project, "rp1", "dc_r", "individual")
+  addPlot(project, "rp2", "dc_r", "individual")
 
   suppressWarnings(removePlot(project, c("rp1", "rp2", "ghost")))
   saveProject(project)
@@ -916,7 +928,9 @@ test_that("removePlot warning counts plots and plot grids separately", {
   expect_snapshot(removePlot(project, "p1"))
 
   project <- exampleProject()
-  addPlot(project, c("p2", "p3", "p4"), "aciclovir_individual", "individual")
+  addPlot(project, "p2", "aciclovir_individual", "individual")
+  addPlot(project, "p3", "aciclovir_individual", "individual")
+  addPlot(project, "p4", "aciclovir_individual", "individual")
   addPlotGrid(project, "pair", plots = c("p2", "p3"))
   # Two plots listed in one grid. p4 is in no grid, so the warning leaves it
   # out.
