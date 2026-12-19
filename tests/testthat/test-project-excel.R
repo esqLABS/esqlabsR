@@ -2732,7 +2732,7 @@ test_that("importProjectFromExcel re-points a case-differing parameter-set refer
     lapply(indivSheets, function(s) readExcel(individualsFile, sheet = s)),
     indivSheets
   )
-  contents$IndividualBiometrics$`Individual Parameter Sets` <- "indiv1"
+  contents$IndividualBiometrics$ParameterSets <- "indiv1"
   .writeExcel(contents, individualsFile)
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
