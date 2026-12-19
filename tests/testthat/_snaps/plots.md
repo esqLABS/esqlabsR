@@ -107,6 +107,25 @@
       Plot 'p_ovs' sets 'foldLinesLegendDiagonal', which the OSP Suite plot functions cannot draw yet. The setting has no effect.
       Plot 'p_ovs' of plotType 'observedVsSimulated' sets 'linesLinetype', which only applies to plotType 'individual', 'population', 'residualsVsSimulated', 'residualsVsTime' and is ignored.
 
+# addPlotGrid stops when several ids are given
+
+    Code
+      addPlotGrid(project, c("iv_overview", "po_overview"), plots = "p1")
+    Condition
+      Error in `addPlotGrid()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPlotGrid()` adds one plot grid per call. Call it once for each plot grid.
+
+# addPlotGrid stops on a field without a name and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", "Aciclovir")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
 # .validatePlots names the closest existing id for a dangling reference
 
     Code
