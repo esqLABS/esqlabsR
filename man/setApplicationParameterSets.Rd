@@ -12,11 +12,11 @@ setApplicationParameterSets(project, id, parameterSets)
 \item{id}{Character vector of application ids. Each is canonicalized the
 same way \code{\link[=addApplication]{addApplication()}} canonicalizes it.}
 
-\item{parameterSets}{Character vector of set ids (from
-\code{parameterSets} definitions), applied whole to every application; use
-\code{character(0)}, \code{list()} or \code{NULL} to clear. To set a different list per
-application, pass a list of the same length as \code{id} (one character vector
-per application).}
+\item{parameterSets}{Character vector of the ids of parameter sets of any
+kind (general or application parameter sets), applied whole to every
+application; use \code{character(0)}, \code{list()} or \code{NULL} to clear. To set a
+different list per application, pass a list of the same length as \code{id}
+(one character vector per application).}
 }
 \value{
 The \code{project} object, invisibly.

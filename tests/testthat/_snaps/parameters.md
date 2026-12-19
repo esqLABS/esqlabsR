@@ -136,6 +136,78 @@
       Error in `removeInitialConditionEntry()`:
       ! `id` must be a non-empty string
 
+# addApplicationParameterSet canonicalizes its id
+
+    Code
+      addApplicationParameterSet(project, "Oral 500mg Fed")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Oral 500mg Fed" -> "oral_500mg_fed"
+
+# addApplicationParameterSet aborts on an id of its own section
+
+    Code
+      addApplicationParameterSet(project, "aciclovir_iv_250mg_default")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! parameter set "aciclovir_iv_250mg_default" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addApplicationParameterSet overwrite = TRUE empties a set of its own section
+
+    Code
+      addApplicationParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Warning:
+      Removed parameterSet "aciclovir_iv_250mg_default" is still referenced by 1 definition:
+      * application 'aciclovir_iv_250mg'
+      i Update this definition.
+
+# addApplicationParameterSet stops on an id held by the general section, also with overwrite
+
+    Code
+      addApplicationParameterSet(project, "global")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+---
+
+    Code
+      addApplicationParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# addParameterSet stops on an id held by the application section, also with overwrite
+
+    Code
+      addParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Error in `addParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# an id with braces from another section is named as typed
+
+    Code
+      addApplicationParameterSet(project, "fit_{old}")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "fit_{old}" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# removeParameterEntry removes an emptied application set from its section
+
+    Code
+      removeParameterEntry(project, "aciclovir_iv_250mg_default",
+        "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+        "Dose")
+    Condition
+      Warning:
+      Removed parameterSet "aciclovir_iv_250mg_default" is still referenced by 1 definition:
+      * application 'aciclovir_iv_250mg'
+      i Update this definition.
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code

@@ -13,11 +13,12 @@ addApplication(project, id, parameterSets = NULL, overwrite = FALSE)
 to add). Each is canonicalized to a safe, lowercase id (a warning names
 the result if it changed).}
 
-\item{parameterSets}{Optional character vector of set ids referencing
-\code{parameterSets} definitions, applied whole to every protocol. Defaults to
-\code{NULL}; \code{character(0)} and the empty list a definition file's \verb{[]} reads as
-mean the same thing (there are none). Use a list of the same length as \code{id}
-for a per-protocol set.}
+\item{parameterSets}{Optional character vector of the ids of parameter sets
+of any kind (usually application parameter sets, see
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}), applied whole to every protocol.
+Defaults to \code{NULL}; \code{character(0)} and the empty list a definition file's
+\verb{[]} reads as mean the same thing (there are none). Use a list of the
+same length as \code{id} for a per-protocol set.}
 
 \item{overwrite}{Logical scalar. When \code{FALSE} (default), an id that already
 exists aborts. When \code{TRUE}, the existing protocol is replaced

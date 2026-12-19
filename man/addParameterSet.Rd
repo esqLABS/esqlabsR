@@ -14,18 +14,24 @@ lowercase id (a warning names the result if it changed); each canonical
 id must not already exist.}
 
 \item{overwrite}{Logical scalar. When \code{FALSE} (default), an id that already
-exists aborts. When \code{TRUE}, the existing set is replaced with a new empty
-set (last-write-wins).}
+exists stops with an error. When \code{TRUE}, a new empty set replaces the
+existing one. A set of another kind (for example an application parameter
+set) is never replaced: its id always stops with an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Adds empty parameter sets to the project's single \code{parameterSets} section,
-vectorizing over a vector of ids (all N added in one in-memory edit). A
-scenario, an individual or an application references the sets it applies
-through its \code{parameterSets} field; all three resolve against this one
-section.
+Adds empty general parameter sets to the project; pass several ids to add
+them all in one call. They are listed under
+\code{project$definitions$parameterSets} and saved in
+\verb{definitions/parameter-sets/}. A scenario, an individual or an application
+applies a set by naming its id in its \code{parameterSets} field.
+
+Parameter sets can also be kept with the definitions they belong to: use
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}} for the sets of an application. All parameter
+sets share one list of ids, so an id can be used only once across them, and
+every \code{parameterSets} field can name a set of any kind.
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot
@@ -85,6 +91,7 @@ call.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

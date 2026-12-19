@@ -38,20 +38,25 @@ the existing entry (last-write-wins).}
 The \code{project} object, invisibly.
 }
 \description{
-Adds parameter entries to the named set in \code{parameterSets} definitions.
-\code{containerPath}, \code{parameterName}, \code{value}, and \code{units} accept parallel
-vectors of equal length N to add all N entries in a single call; a scalar
-call (length-1 vectors) adds one entry.
+Adds parameter entries to the named parameter set, whatever its kind: a
+general set (\code{\link[=addParameterSet]{addParameterSet()}}) or an application parameter set
+(\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). \code{containerPath}, \code{parameterName}, \code{value},
+and \code{units} accept parallel vectors of equal length N to add all N entries
+in a single call; a scalar call (length-1 vectors) adds one entry.
 }
 \details{
 Unlike the other \verb{add*} functions, which abort on a missing parent, this
 creates the parent set on demand if it does not yet exist (informing you
-when it does). A duplicate \verb{(containerPath, parameterName)} pair (already in
-the set, or repeated within a single vectorized call) aborts unless
-\code{overwrite = TRUE}, in which case the last value wins.
+when it does). A set created this way is a general set; to start an
+application parameter set, create it first with
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}. A duplicate
+\verb{(containerPath, parameterName)} pair (already in the set, or repeated
+within a single vectorized call) aborts unless \code{overwrite = TRUE}, in which
+case the last value wins.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterSet]{addParameterSet()}},

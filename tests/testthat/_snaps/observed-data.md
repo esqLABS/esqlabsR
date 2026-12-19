@@ -339,7 +339,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 1
-        * Parameter Sets: 4
+        * Parameter Sets: 3
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 2

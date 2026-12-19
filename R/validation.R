@@ -382,6 +382,7 @@ validationSummary <- function(validationResults) {
   scenarios = ".scenariosValidatorAdapter",
   outputPaths = ".outputPathsValidatorAdapter",
   parameterSets = ".parameterSetsValidatorAdapter",
+  applicationParameterSets = ".applicationParameterSetsValidatorAdapter",
   initialConditions = ".initialConditionsValidatorAdapter",
   applications = ".applicationsValidatorAdapter",
   plots = ".plotsValidatorAdapter",
@@ -576,7 +577,10 @@ validationSummary <- function(validationResults) {
 # What a scenario uses, as a `definitions` list: the scenario itself, its
 # individual, population and application, the parameter sets of the scenario,
 # its individual and its application, its initial conditions and its output
-# paths. A broken definition among them leaves the scenario out of a run.
+# paths. Each parameter set is listed under the section that holds it, since a
+# set's errors are reported under that section; an id no section holds is
+# listed under `parameterSets`. A broken definition among them leaves the
+# scenario out of a run.
 # @keywords internal
 # @noRd
 .scenarioUses <- function(project, scenarioId) {
@@ -585,20 +589,29 @@ validationSummary <- function(validationResults) {
   applications <- project$definitions$applications %||% list()
   individual <- .resolveDefinitionKey(sc$individual, names(individuals))
   application <- .resolveDefinitionKey(sc$application, names(applications))
-  .mergeDefinitions(list(list(
-    scenarios = scenarioId,
-    individuals = sc$individual,
-    populations = sc$population,
-    applications = sc$application,
-    parameterSets = c(
-      unlist(sc$parameterSets),
-      if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
-      if (!is.null(application)) {
-        unlist(applications[[application]]$parameterSets)
-      }
+  setIds <- as.character(c(
+    unlist(sc$parameterSets),
+    if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
+    if (!is.null(application)) {
+      unlist(applications[[application]]$parameterSets)
+    }
+  ))
+  # Matched canonically, like every reference check: a reference spelled in
+  # another case still belongs to the section of the set it resolves to.
+  setSections <- .parameterSetSectionsOf(project, setIds, canonical = TRUE)
+  setSections[is.na(setSections)] <- "parameterSets"
+  .mergeDefinitions(list(c(
+    list(
+      scenarios = scenarioId,
+      individuals = sc$individual,
+      populations = sc$population,
+      applications = sc$application
     ),
-    initialConditions = unlist(sc$initialConditions),
-    outputPaths = names(sc$outputPaths)
+    split(setIds, factor(setSections, levels = .parameterSetSectionNames())),
+    list(
+      initialConditions = unlist(sc$initialConditions),
+      outputPaths = names(sc$outputPaths)
+    )
   )))
 }
 
@@ -951,19 +964,28 @@ validationSummary <- function(validationResults) {
 
 #' Validate a parameter-set structure
 #'
-#' Shared body used by the model / individual / application
-#' parameter-set adapters. Each parameter set is the array-of-records
-#' shape the parser and the `add*ParameterEntry()` mutators produce: a
-#' list of `list(containerPath, parameterName, value, units)` entries.
-#' The full parameter path is `containerPath|parameterName`.
+#' Shared body used by the adapters of the parameter-set sections
+#' (`parameterSets`, `applicationParameterSets`). Each parameter set is the
+#' array-of-records shape the parser and the `addParameterEntry()` mutator
+#' produce: a list of `list(containerPath, parameterName, value, units)`
+#' entries. The full parameter path is `containerPath|parameterName`.
 #'
+#' @param warnIfEmpty Whether an empty section is a warning. The adapters
+#'   pass `TRUE` for one section only, and only when the project has no
+#'   parameter set in any section.
 #' @keywords internal
 #' @noRd
-.validateParameterSets <- function(parameterSets, sectionName) {
+.validateParameterSets <- function(
+  parameterSets,
+  sectionName,
+  warnIfEmpty = TRUE
+) {
   result <- validationResult$new()
 
   if (is.null(parameterSets) || length(parameterSets) == 0) {
-    result$addWarning("Data", paste0("No ", sectionName, " defined"))
+    if (warnIfEmpty) {
+      result$addWarning("Data", paste0("No ", sectionName, " defined"))
+    }
     return(result)
   }
 
@@ -1413,7 +1435,8 @@ validationSummary <- function(validationResults) {
   # dangling.
   individualIds <- names(project$definitions$individuals %||% list())
   populationIds <- names(project$definitions$populations %||% list())
-  parameterSetKeys <- names(project$definitions$parameterSets %||% list())
+  # A parameter-set reference resolves against every parameter-set section.
+  parameterSetKeys <- .parameterSetIds(project)
   initialConditionKeys <- names(
     project$definitions$initialConditions %||% list()
   )

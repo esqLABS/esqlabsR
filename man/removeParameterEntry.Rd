@@ -22,12 +22,14 @@ The \code{project} object, invisibly.
 Removes parameter entries from the named set. \code{containerPath} and
 \code{parameterName} accept parallel vectors of equal length N to remove all N
 entries in a single call; a scalar call (length-1 vectors) removes one
-entry. If every entry of the set is removed, the set itself is auto-removed
-from \code{parameterSets} definitions. Warns if the set or any named entry
-doesn't exist.
+entry. The set can be of any kind: a general set (\code{\link[=addParameterSet]{addParameterSet()}}) or an
+application parameter set (\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). If every entry
+of the set is removed, the set itself is removed from the project. Warns if
+the set or any named entry doesn't exist.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

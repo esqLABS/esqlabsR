@@ -1975,3 +1975,113 @@ test_that("crossReferences warns on a path that looks like an undefined output p
     )
   )
 })
+
+# Application parameter sets ----
+
+# An IV dose set as an application parameter set holds it.
+.ivDoseSet <- function(units = "mg") {
+  .asParameterSet(list(list(
+    containerPath = "Events|IV 250mg|Application_1|ProtocolSchemaItem",
+    parameterName = "Dose",
+    value = 250,
+    units = units
+  )))
+}
+
+test_that("an empty application parameter-set section gives no warning", {
+  project <- .fakeProject()
+  warningsOf <- function(result) {
+    vapply(result$warnings, \(w) w$message, character(1))
+  }
+  expect_identical(
+    list(
+      general = warningsOf(.parameterSetsValidatorAdapter(project)),
+      application = warningsOf(
+        .applicationParameterSetsValidatorAdapter(project)
+      )
+    ),
+    list(general = "No parameterSets defined", application = character())
+  )
+})
+
+test_that("a project whose sets are all application sets gives no empty-section warning", {
+  project <- .fakeProject(
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  results <- validateProject(project)
+  expect_identical(
+    list(
+      general = results$parameterSets$warnings,
+      application = results$applicationParameterSets$warnings
+    ),
+    list(general = list(), application = list())
+  )
+})
+
+test_that("a set in the application section resolves for a scenario, an individual and an application", {
+  sc <- Scenario(id = "iv_250mg")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$parameterSets <- "iv_250mg_default"
+  project <- .fakeProject(
+    scenarios = list(iv_250mg = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "iv_250mg_default"
+      )
+    ),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  result <- .validateCrossReferences(project)
+  expect_identical(result$critical_errors, list())
+})
+
+test_that("a scenario uses each parameter set under the section that holds it", {
+  sc <- Scenario(id = "iv_250mg")
+  sc$modelFile <- "Aciclovir.pkml"
+  # A hand-edited file may spell a reference in another case; it still belongs
+  # to the section of the set it resolves to.
+  sc$parameterSets <- c("global", "IV_250mg_Default", "missing_set")
+  sc$application <- "iv_250mg"
+  project <- .fakeProject(
+    scenarios = list(iv_250mg = sc),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    parameterSets = list(global = .asParameterSet(list())),
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  expect_identical(
+    .scenarioUses(project, "iv_250mg"),
+    list(
+      scenarios = "iv_250mg",
+      individuals = character(),
+      populations = character(),
+      applications = "iv_250mg",
+      parameterSets = c("global", "missing_set"),
+      applicationParameterSets = c("IV_250mg_Default", "iv_250mg_default"),
+      initialConditions = character(),
+      outputPaths = character()
+    )
+  )
+})
+
+test_that("the run gate validates the application parameter sets a scenario applies", {
+  sc <- Scenario(id = "iv_250mg")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$application <- "iv_250mg"
+  brokenSet <- .ivDoseSet()
+  brokenSet[[1]]$containerPath <- ""
+  project <- .fakeProject(
+    scenarios = list(iv_250mg = sc),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    applicationParameterSets = list(iv_250mg_default = brokenSet)
+  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
+})

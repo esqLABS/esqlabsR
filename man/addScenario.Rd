@@ -47,8 +47,9 @@ to model folder).}
 \item{application}{Character or \code{NULL}. Id of the application protocol
 referencing \code{applications} definitions.}
 
-\item{parameterSets}{Character vector or \code{NULL}. Parameter-set ids
-referencing \code{parameterSets} definitions. Applied whole to every scenario.}
+\item{parameterSets}{Character vector or \code{NULL}. Ids of parameter sets of
+any kind (general or application parameter sets). Applied whole to every
+scenario.}
 
 \item{initialConditions}{Character vector or \code{NULL}. Initial-condition set
 ids referencing \code{initialConditions} definitions. Applied whole to every

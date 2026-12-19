@@ -101,6 +101,7 @@ reference:
       - addPlotGrid
       - removePlotGrid
       - addParameterSet
+      - addApplicationParameterSet
       - removeParameterSet
       - addParameterEntry
       - removeParameterEntry

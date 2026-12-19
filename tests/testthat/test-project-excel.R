@@ -2944,11 +2944,14 @@ test_that("importProjectFromExcel renames a duplicate parameter-set id and re-po
   project <- suppressWarnings(loadProject(jsonPath))
 
   # Both sets survive: the model-parameters sheet keeps the plain id, the later
-  # workbook's sheet gets the suffixed one.
-  sets <- .unwrapDefinitionList(project$definitions$parameterSets)
+  # workbook's sheet gets the suffixed one, in the section of its workbook.
   expect_contains(
-    names(sets),
-    c("indiv1", "indiv1_2", "protocol_250mg", "protocol_250mg_2")
+    names(project$definitions$parameterSets),
+    c("indiv1", "indiv1_2", "protocol_250mg")
+  )
+  expect_contains(
+    names(project$definitions$applicationParameterSets),
+    "protocol_250mg_2"
   )
 
   # The individual still carries its OWN parameter set, not the model-parameters
@@ -5182,5 +5185,283 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
       1
     ]]$path,
     "aciclovir_pvb"
+  )
+})
+
+# Application parameter sets ----
+#
+# Application parameter sets travel as the parameter sheets of Applications.xlsx,
+# beside its `ApplicationProtocols` sheet; general sets stay in
+# ModelParameters.xlsx. Import routes each sheet back to the section of the
+# workbook it came from.
+
+# An export and re-import of `project`. The export writes no workbook for an
+# empty section, so the import notes each workbook the exported property sheet
+# names but that is not there; that note is not about parameter sets.
+applicationSetsRoundTrip <- function(project, envir = parent.frame()) {
+  withCallingHandlers(
+    excelRoundTrip(project, envir = envir),
+    esqlabsR_importMissingWorkbooks = function(w) {
+      invokeRestart("muffleWarning")
+    }
+  )
+}
+
+# The names of the general and the application parameter sets of `project`.
+parameterSetSectionIds <- function(project) {
+  list(
+    parameterSets = sort(names(project$definitions$parameterSets)),
+    applicationParameterSets = sort(names(
+      project$definitions$applicationParameterSets
+    ))
+  )
+}
+
+test_that("exportProjectToExcel() writes application sets to Applications.xlsx", {
+  project <- testProject()
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  configDir <- file.path(out, "Configurations")
+  expect_identical(
+    list(
+      applications = readxl::excel_sheets(
+        file.path(configDir, "Applications.xlsx")
+      ),
+      modelParameters = sort(readxl::excel_sheets(
+        file.path(configDir, "ModelParameters.xlsx")
+      ))
+    ),
+    list(
+      applications = c("ApplicationProtocols", "aciclovir_iv_250mg_default"),
+      modelParameters = c("aciclovir", "global", "indiv1_default")
+    )
+  )
+})
+
+test_that("an export and re-import keeps each parameter set in its section", {
+  project <- testProject()
+  reimported <- applicationSetsRoundTrip(project)
+
+  expect_identical(
+    parameterSetSectionIds(reimported),
+    parameterSetSectionIds(project)
+  )
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$applicationParameterSets),
+    .unwrapDefinitionList(project$definitions$applicationParameterSets)
+  )
+  expect_identical(
+    reimported$definitions$applications[["aciclovir_iv_250mg"]]$parameterSets,
+    "aciclovir_iv_250mg_default"
+  )
+})
+
+test_that("projectStatus() finds the parameter sets in sync after an export", {
+  project <- testProject()
+  exportProjectToExcel(project, silent = TRUE)
+
+  status <- suppressWarnings(projectStatus(project, silent = TRUE))
+
+  expect_identical(
+    intersect(
+      c("parameterSets", "applicationParameterSets"),
+      c(
+        names(status$details$excel$file_changes),
+        names(status$details$excel$data_changes)
+      )
+    ),
+    character()
+  )
+})
+
+test_that("a project with every set in parameter-sets/ exports and re-imports them all as general sets", {
+  project <- testProject()
+  defs <- file.path(project$info$projectDirPath, "definitions")
+  file.rename(
+    file.path(
+      defs,
+      "application-parameter-sets",
+      "aciclovir_iv_250mg_default.json"
+    ),
+    file.path(defs, "parameter-sets", "aciclovir_iv_250mg_default.json")
+  )
+  project <- loadProject(project$info$projectFilePath)
+  exportProjectToExcel(project, silent = TRUE)
+
+  status <- suppressWarnings(projectStatus(project, silent = TRUE))
+  reimported <- applicationSetsRoundTrip(project)
+
+  expect_identical(
+    list(
+      changedSections = intersect(
+        c("parameterSets", "applicationParameterSets"),
+        c(
+          names(status$details$excel$file_changes),
+          names(status$details$excel$data_changes)
+        )
+      ),
+      reimported = parameterSetSectionIds(reimported)
+    ),
+    list(
+      changedSections = character(),
+      reimported = list(
+        parameterSets = c(
+          "aciclovir",
+          "aciclovir_iv_250mg_default",
+          "global",
+          "indiv1_default"
+        ),
+        applicationParameterSets = character()
+      )
+    )
+  )
+})
+
+test_that("importProjectFromExcel() reads the 5.x protocol sheets as application sets", {
+  out <- withr::local_tempdir()
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    testProjectExcelPath(),
+    outputDir = out,
+    silent = TRUE
+  ))
+  project <- suppressWarnings(loadProject(jsonPath))
+
+  expect_identical(
+    parameterSetSectionIds(project),
+    list(
+      parameterSets = c(
+        "aciclovir",
+        "global",
+        "indiv1",
+        "missingparam",
+        "sheet__with_comma"
+      ),
+      applicationParameterSets = c(
+        "aciclovir_iv_250mg",
+        "protocol_250mg",
+        "protocol_500mg"
+      )
+    )
+  )
+})
+
+test_that("an application sheet named like a general set is renamed on import", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Applications.xlsx"),
+    function(sheets) {
+      names(sheets)[names(sheets) == "Protocol_500mg"] <- "Global"
+      sheets
+    }
+  )
+
+  out <- withr::local_tempdir()
+  expect_snapshot(
+    jsonPath <- importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = out,
+      silent = TRUE
+    ),
+    transform = .redactTmpPath
+  )
+  project <- suppressWarnings(loadProject(jsonPath))
+
+  expect_identical(
+    list(
+      applicationParameterSets = sort(names(
+        project$definitions$applicationParameterSets
+      )),
+      globalApplication = project$definitions$applications[[
+        "global"
+      ]]$parameterSets
+    ),
+    list(
+      applicationParameterSets = c(
+        "aciclovir_iv_250mg",
+        "global_2",
+        "protocol_250mg"
+      ),
+      globalApplication = "global_2"
+    )
+  )
+})
+
+test_that("application sets without applications survive an export and re-import", {
+  # The blank project template names the Excel workbooks, which the re-import
+  # needs to find them.
+  projectDir <- withr::local_tempdir()
+  file.copy(
+    system.file(
+      "extdata",
+      "projects",
+      "Blank",
+      "Project.json",
+      package = "esqlabsR"
+    ),
+    projectDir
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  addApplicationParameterSet(project, "oral_500mg_fed")
+  addParameterEntry(
+    project,
+    "oral_500mg_fed",
+    "Events|Oral 500mg|Application_1|ProtocolSchemaItem",
+    "Dose",
+    500,
+    "mg"
+  )
+
+  reimported <- applicationSetsRoundTrip(project)
+
+  expect_equal(
+    list(
+      applications = names(reimported$definitions$applications),
+      applicationParameterSets = .unwrapDefinitionList(
+        reimported$definitions$applicationParameterSets
+      )
+    ),
+    list(
+      applications = character(),
+      applicationParameterSets = .unwrapDefinitionList(
+        project$definitions$applicationParameterSets
+      )
+    )
+  )
+})
+
+test_that("exportProjectToExcel() stops on an application set named like the protocols sheet", {
+  project <- localEmptyProject()
+  addApplicationParameterSet(project, "applicationprotocols")
+
+  expect_snapshot(
+    exportProjectToExcel(
+      project,
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    error = TRUE
+  )
+})
+
+test_that("the import summary does not name an empty application parameter-set section", {
+  # A project without application parameter sets is normal, so the summary's
+  # list of sections that imported nothing leaves that section out.
+  expect_identical(
+    .emptyProjectSections(.fakeProject()),
+    c(
+      "applications",
+      "dataCombined",
+      "individuals",
+      "initialConditions",
+      "observedDataSources",
+      "outputPaths",
+      "parameterIdentification",
+      "parameterSets",
+      "plotGrids",
+      "plots",
+      "populations",
+      "scenarios"
+    )
   )
 })

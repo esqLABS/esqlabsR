@@ -80,8 +80,8 @@ parse it to this shape.}
 \item{overwriteFormulasInSS}{Logical. Overwrite formula parameters
 during steady-state.}
 
-\item{parameterSets}{Character vector. Parameter-set ids
-referencing \code{parameterSets} definitions.}
+\item{parameterSets}{Character vector. Ids of parameter sets of any kind
+(general or application parameter sets).}
 
 \item{initialConditions}{Character vector. Initial-condition set ids
 referencing \code{initialConditions} definitions.}

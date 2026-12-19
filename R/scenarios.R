@@ -83,8 +83,8 @@
 #'   `steadyStateTime`, preserved for round-trip serialization.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters
 #'   during steady-state.
-#' @param parameterSets Character vector. Parameter-set ids
-#'   referencing `parameterSets` definitions.
+#' @param parameterSets Character vector. Ids of parameter sets of any kind
+#'   (general or application parameter sets).
 #' @param initialConditions Character vector. Initial-condition set ids
 #'   referencing `initialConditions` definitions.
 #' @param solverSettings How the solver behaves, as a named list of
@@ -1022,8 +1022,9 @@ buildSimulations <- function(
 #'   `populations` definitions.
 #' @param application Character or `NULL`. Id of the application protocol
 #'   referencing `applications` definitions.
-#' @param parameterSets Character vector or `NULL`. Parameter-set ids
-#'   referencing `parameterSets` definitions. Applied whole to every scenario.
+#' @param parameterSets Character vector or `NULL`. Ids of parameter sets of
+#'   any kind (general or application parameter sets). Applied whole to every
+#'   scenario.
 #' @param initialConditions Character vector or `NULL`. Initial-condition set
 #'   ids referencing `initialConditions` definitions. Applied whole to every
 #'   scenario.
@@ -1266,8 +1267,8 @@ addScenario <- function(
     .checkVectorScenarioFK(
       parameterSets,
       "parameterSets",
-      project$definitions$parameterSets,
-      "project$definitions$parameterSets"
+      .allParameterSets(project),
+      "the project's parameter sets"
     ),
     .checkVectorScenarioFK(
       initialConditions,
@@ -1646,8 +1647,8 @@ setScenario <- function(project, id, ...) {
       .checkVectorScenarioFK(
         fields$parameterSets,
         "parameterSets",
-        project$definitions$parameterSets,
-        "project$definitions$parameterSets"
+        .allParameterSets(project),
+        "the project's parameter sets"
       )
     )
   }

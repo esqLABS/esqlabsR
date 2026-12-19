@@ -32,11 +32,12 @@ print.Application <- function(x, ...) {
 #' @param id Character vector of unique protocol ids (the number of protocols
 #'   to add). Each is canonicalized to a safe, lowercase id (a warning names
 #'   the result if it changed).
-#' @param parameterSets Optional character vector of set ids referencing
-#'   `parameterSets` definitions, applied whole to every protocol. Defaults to
-#'   `NULL`; `character(0)` and the empty list a definition file's `[]` reads as
-#'   mean the same thing (there are none). Use a list of the same length as `id`
-#'   for a per-protocol set.
+#' @param parameterSets Optional character vector of the ids of parameter sets
+#'   of any kind (usually application parameter sets, see
+#'   [addApplicationParameterSet()]), applied whole to every protocol.
+#'   Defaults to `NULL`; `character(0)` and the empty list a definition file's
+#'   `[]` reads as mean the same thing (there are none). Use a list of the
+#'   same length as `id` for a per-protocol set.
 #' @param overwrite Logical scalar. When `FALSE` (default), an id that already
 #'   exists aborts. When `TRUE`, the existing protocol is replaced
 #'   (last-write-wins).
@@ -141,11 +142,11 @@ removeApplication <- function(project, id) {
 #' @param project A `Project` object.
 #' @param id Character vector of application ids. Each is canonicalized the
 #'   same way [addApplication()] canonicalizes it.
-#' @param parameterSets Character vector of set ids (from
-#'   `parameterSets` definitions), applied whole to every application; use
-#'   `character(0)`, `list()` or `NULL` to clear. To set a different list per
-#'   application, pass a list of the same length as `id` (one character vector
-#'   per application).
+#' @param parameterSets Character vector of the ids of parameter sets of any
+#'   kind (general or application parameter sets), applied whole to every
+#'   application; use `character(0)`, `list()` or `NULL` to clear. To set a
+#'   different list per application, pass a list of the same length as `id`
+#'   (one character vector per application).
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -197,10 +198,11 @@ setApplicationParameterSets <- function(
 
 # Validate and canonicalize a `parameterSets` reference vector for an
 # application, checking it is a character vector of ids that resolve against
-# `parameterSets` definitions, and returning the canonicalized ids (`NULL` when
-# there are none). The single source of truth for this check, shared by
-# `.buildApplicationEntry()` (the add path) and `setApplicationParameterSets()`
-# (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
+# the project's parameter sets (of any section), and returning the
+# canonicalized ids (`NULL` when there are none). The single source of truth
+# for this check, shared by `.buildApplicationEntry()` (the add path) and
+# `setApplicationParameterSets()` (the set path) so their messages cannot
+# drift. `.canonicalizeIdRef()` runs
 # inside `.canonicalizeVectorIdRef()`, so the caller's
 # `.collectCanonicalizedRefs()` still surfaces any canonicalization warning.
 #
@@ -226,7 +228,7 @@ setApplicationParameterSets <- function(
       call = call
     )
   }
-  bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
+  bad <- setdiff(sets, .parameterSetIds(project))
   if (length(bad) > 0L) {
     cli::cli_abort(
       c(

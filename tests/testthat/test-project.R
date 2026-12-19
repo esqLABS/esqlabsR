@@ -251,20 +251,19 @@ test_that("loadProject() parses scenarios into Scenario objects keyed by name", 
   expect_identical(first$parameterSets, c("global", "aciclovir"))
 })
 
-test_that("loadProject() preserves parameterSets as a single named list of sets", {
+test_that("loadProject() reads the general and the application parameter sets", {
   project <- exampleProject()
 
-  # The three former parameter-set kinds (model / individual / application)
-  # now share one `parameterSets` map keyed by set id.
+  # The general sets (model and individual) are in `parameterSets`; the
+  # application set is in `applicationParameterSets`. Both are keyed by set id.
   expect_named(
     project$definitions$parameterSets,
-    c(
-      "global",
-      "aciclovir",
-      "adult_male_default",
-      "aciclovir_iv_250mg_default"
-    ),
+    c("global", "aciclovir", "adult_male_default"),
     ignore.order = TRUE
+  )
+  expect_named(
+    project$definitions$applicationParameterSets,
+    "aciclovir_iv_250mg_default"
   )
   expect_length(project$definitions$parameterSets$global, 1L)
   expect_identical(
@@ -276,7 +275,7 @@ test_that("loadProject() preserves parameterSets as a single named list of sets"
     "GFR"
   )
   expect_identical(
-    project$definitions$parameterSets$aciclovir_iv_250mg_default[[
+    project$definitions$applicationParameterSets$aciclovir_iv_250mg_default[[
       1L
     ]]$parameterName,
     "Dose"

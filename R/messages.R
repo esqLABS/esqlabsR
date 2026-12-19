@@ -386,8 +386,8 @@ messages$importRenamedDuplicateParameterSets <- function(bullets) {
     {cli::qty(renamedCount)}reuse{?s/} an id that is already taken, so \\
     {?it was/they were} renamed:",
     bullets,
-    "i" = "The three former parameter-set kinds now share one \\
-    {.field parameterSets} namespace, so one sheet name cannot serve two sets. \\
+    "i" = "All parameter sets share one list of ids, whichever workbook \\
+    holds them, so one sheet name cannot serve two sets. \\
     References made in {.file {sourceLabel}} point at the \\
     {cli::qty(renamedCount)}renamed set{?s}; rename the sheet in Excel to \\
     choose the id yourself."
@@ -2152,6 +2152,56 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
     {length(scenarioIds)} scenario{?s}:",
     "*" = "{scenarioIds}",
     "i" = "Update {cli::qty(length(scenarioIds))}{?this/these} scenario{?s}."
+  )
+}
+
+# Raised by `add*ParameterSet()` when the id is already a set of another
+# parameter-set section; `label` names that section's kind ("general parameter
+# set", "application parameter set"). All sections share one set of ids, so the
+# set cannot be replaced from here, `overwrite` or not. Built with
+# `cliBullets()`, since an id may hold `{` or `}`.
+messages$parameterSetExistsInOtherSection <- function(id, label) {
+  article <- if (grepl("^[aeiou]", label)) "an" else "a"
+  cliBullets(
+    "Parameter set {.val {id}} already exists as {article} {label}. Remove it \\
+    first with {.fn removeParameterSet}, or choose another id."
+  )
+}
+
+# Raised by the project load when one set id is found in two parameter-set
+# folders (`folders`, e.g. "parameter-sets" and "application-parameter-sets").
+messages$parameterSetIdInSeveralFolders <- function(id, folders) {
+  cliBullets(
+    "Parameter set {.val {id}} is defined in more than one folder: \\
+    {.val {folders}}. Keep one of the two files or rename one."
+  )
+}
+
+# Raised by the project load when one set id is found under two parameter-set
+# keys of a project file that holds its sections itself (`sections`, e.g.
+# "parameterSets" and "applicationParameterSets", or "parameterSets" and
+# "modelParameterSets").
+messages$parameterSetIdInSeveralFileSections <- function(id, sections) {
+  cliBullets(
+    "Parameter set {.val {id}} is defined in more than one section of the \\
+    project file: {.val {sections}}. Keep one of the two or rename one."
+  )
+}
+
+# Raised by `exportProjectToExcel()` when an application parameter set would be
+# written as a sheet of Applications.xlsx under the name of its protocols sheet.
+# Excel compares sheet names without regard to case.
+messages$exportParameterSetNamedLikeSheet <- function(id, sheet, workbook) {
+  cliBullets(
+    "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
+    "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
+    not tell sheet names apart by case.",
+    "i" = "Create a set with another id ({.fn addApplicationParameterSet}, \\
+    {.fn addParameterEntry}), name it in the applications that use this one \\
+    ({.fn setApplicationParameterSets}), and remove this one \\
+    ({.fn removeParameterSet}). Or move its file to the \\
+    {.file parameter-sets} folder, which exports it to \\
+    {.file ModelParameters.xlsx}."
   )
 }
 

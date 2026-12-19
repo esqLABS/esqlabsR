@@ -381,7 +381,7 @@ addIndividual <- function(project, id, species, ...) {
       )
     }
     sets <- .canonicalizeIdRef(fields$parameterSets)
-    bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
+    bad <- setdiff(sets, .parameterSetIds(project))
     if (length(bad) > 0L) {
       cli::cli_abort(
         c(
@@ -582,10 +582,7 @@ setIndividual <- function(project, id, ...) {
       )
     }
     fields$parameterSets <- .canonicalizeIdRef(fields$parameterSets)
-    bad <- setdiff(
-      fields$parameterSets,
-      names(project$definitions$parameterSets %||% list())
-    )
+    bad <- setdiff(fields$parameterSets, .parameterSetIds(project))
     if (length(bad) > 0L) {
       cli::cli_abort(
         c(

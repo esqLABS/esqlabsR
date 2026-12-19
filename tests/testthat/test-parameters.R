@@ -729,14 +729,287 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   expect_true(.isValidated(project))
 })
 
-test_that("the three former parameter-set kinds are merged into project$definitions$parameterSets", {
+test_that("the TestProject keeps its application set in its own section", {
   project <- testProject()
-  # The TestProject fixture has model sets (global, aciclovir), one individual
-  # set (indiv1_default), and one application set (aciclovir_iv_250mg_default);
-  # all live under the single parameterSets section now.
-  expect_setequal(
-    names(project$definitions$parameterSets),
-    c("global", "aciclovir", "indiv1_default", "aciclovir_iv_250mg_default")
+  # The TestProject fixture has model sets (global, aciclovir) and one
+  # individual set (indiv1_default) in `parameter-sets/`, and its one
+  # application set (aciclovir_iv_250mg_default) in
+  # `application-parameter-sets/`.
+  expect_identical(
+    list(
+      parameterSets = sort(names(project$definitions$parameterSets)),
+      applicationParameterSets = names(
+        project$definitions$applicationParameterSets
+      )
+    ),
+    list(
+      parameterSets = c("aciclovir", "global", "indiv1_default"),
+      applicationParameterSets = "aciclovir_iv_250mg_default"
+    )
+  )
+})
+
+# Application parameter sets ----
+
+test_that("addApplicationParameterSet adds an empty set to the application section", {
+  project <- testProject()
+  generalBefore <- names(project$definitions$parameterSets)
+
+  addApplicationParameterSet(project, "oral_500mg_fed")
+
+  expect_identical(
+    project$definitions$applicationParameterSets[["oral_500mg_fed"]],
+    .asParameterSet(list())
+  )
+  expect_identical(names(project$definitions$parameterSets), generalBefore)
+})
+
+test_that("addApplicationParameterSet writes the set to application-parameter-sets/ on save", {
+  project <- testProject()
+  addApplicationParameterSet(project, "oral_500mg_fed")
+  addParameterEntry(
+    project,
+    "oral_500mg_fed",
+    "Events|Oral 500mg|Application_1|ProtocolSchemaItem",
+    "Dose",
+    500,
+    "mg"
+  )
+  saveProject(project)
+
+  setFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "application-parameter-sets",
+    "oral_500mg_fed.json"
+  )
+  expect_identical(
+    jsonlite::read_json(setFile),
+    list(
+      id = "oral_500mg_fed",
+      parameters = list(list(
+        containerPath = "Events|Oral 500mg|Application_1|ProtocolSchemaItem",
+        parameterName = "Dose",
+        value = 500L,
+        units = "mg"
+      ))
+    )
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$applicationParameterSets[["oral_500mg_fed"]],
+    project$definitions$applicationParameterSets[["oral_500mg_fed"]]
+  )
+})
+
+test_that("addApplicationParameterSet canonicalizes its id", {
+  project <- testProject()
+  expect_snapshot(addApplicationParameterSet(project, "Oral 500mg Fed"))
+  expect_true(
+    "oral_500mg_fed" %in% names(project$definitions$applicationParameterSets)
+  )
+})
+
+test_that("addApplicationParameterSet aborts on an id of its own section", {
+  project <- testProject()
+  expect_snapshot(
+    error = TRUE,
+    addApplicationParameterSet(project, "aciclovir_iv_250mg_default")
+  )
+})
+
+test_that("addApplicationParameterSet overwrite = TRUE empties a set of its own section", {
+  project <- testProject()
+  # The application `aciclovir_iv_250mg` references the set, so wiping it warns.
+  expect_snapshot(
+    addApplicationParameterSet(
+      project,
+      "aciclovir_iv_250mg_default",
+      overwrite = TRUE
+    )
+  )
+  expect_identical(
+    project$definitions$applicationParameterSets[[
+      "aciclovir_iv_250mg_default"
+    ]],
+    .asParameterSet(list())
+  )
+})
+
+test_that("addApplicationParameterSet stops on an id held by the general section, also with overwrite", {
+  project <- testProject()
+  expect_snapshot(error = TRUE, addApplicationParameterSet(project, "global"))
+  expect_snapshot(
+    error = TRUE,
+    addApplicationParameterSet(project, "global", overwrite = TRUE)
+  )
+  expect_false(
+    "global" %in% names(project$definitions$applicationParameterSets)
+  )
+})
+
+test_that("addParameterSet stops on an id held by the application section, also with overwrite", {
+  project <- testProject()
+  expect_snapshot(
+    error = TRUE,
+    addParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+  )
+  expect_false(
+    "aciclovir_iv_250mg_default" %in% names(project$definitions$parameterSets)
+  )
+})
+
+test_that("an id with braces from another section is named as typed", {
+  project <- testProject()
+  addParameterSet(project, "fit_{old}")
+  expect_snapshot(
+    error = TRUE,
+    addApplicationParameterSet(project, "fit_{old}")
+  )
+})
+
+test_that("every parameterSets argument accepts an application parameter set", {
+  project <- testProject()
+  addApplicationParameterSet(project, c("iv_500mg_default", "iv_fast_infusion"))
+
+  # Mixed case: the reference is canonicalized onto the set's id.
+  suppressWarnings(addScenario(
+    project,
+    "iv_500mg",
+    modelFile = "Aciclovir.pkml",
+    parameterSets = "IV_500mg_Default"
+  ))
+  setScenario(project, "testscenario", parameterSets = "iv_fast_infusion")
+  addIndividual(
+    project,
+    "adult_female",
+    species = "Human",
+    gender = "FEMALE",
+    parameterSets = "iv_500mg_default"
+  )
+  setIndividual(project, "indiv1", parameterSets = "iv_fast_infusion")
+  addApplication(project, "iv_500mg", parameterSets = "iv_500mg_default")
+  setApplicationParameterSets(
+    project,
+    "aciclovir_iv_250mg",
+    c("aciclovir_iv_250mg_default", "iv_fast_infusion")
+  )
+
+  defs <- project$definitions
+  expect_identical(
+    list(
+      addScenario = defs$scenarios[["iv_500mg"]]$parameterSets,
+      setScenario = defs$scenarios[["testscenario"]]$parameterSets,
+      addIndividual = defs$individuals[["adult_female"]]$parameterSets,
+      setIndividual = defs$individuals[["indiv1"]]$parameterSets,
+      addApplication = defs$applications[["iv_500mg"]]$parameterSets,
+      setApplicationParameterSets = defs$applications[[
+        "aciclovir_iv_250mg"
+      ]]$parameterSets
+    ),
+    list(
+      addScenario = "iv_500mg_default",
+      setScenario = "iv_fast_infusion",
+      addIndividual = "iv_500mg_default",
+      setIndividual = "iv_fast_infusion",
+      addApplication = "iv_500mg_default",
+      setApplicationParameterSets = c(
+        "aciclovir_iv_250mg_default",
+        "iv_fast_infusion"
+      )
+    )
+  )
+})
+
+test_that("addParameterEntry adds to an application set in its own section", {
+  project <- testProject()
+  generalBefore <- project$definitions$parameterSets
+
+  addParameterEntry(
+    project,
+    "aciclovir_iv_250mg_default",
+    "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+    "Infusion time",
+    10,
+    "min"
+  )
+
+  expect_identical(
+    project$definitions$applicationParameterSets[[
+      "aciclovir_iv_250mg_default"
+    ]],
+    .asParameterSet(list(
+      list(
+        containerPath = "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+        parameterName = "Dose",
+        value = 250L,
+        units = "mg"
+      ),
+      list(
+        containerPath = "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+        parameterName = "Infusion time",
+        value = 10,
+        units = "min"
+      )
+    ))
+  )
+  expect_identical(project$definitions$parameterSets, generalBefore)
+})
+
+test_that("removeParameterEntry removes an emptied application set from its section", {
+  project <- testProject()
+  generalBefore <- project$definitions$parameterSets
+
+  # The application `aciclovir_iv_250mg` still references the emptied set.
+  expect_snapshot(
+    removeParameterEntry(
+      project,
+      "aciclovir_iv_250mg_default",
+      "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+      "Dose"
+    )
+  )
+
+  expect_identical(
+    .unwrapDefinitionList(project$definitions$applicationParameterSets),
+    structure(list(), names = character(0))
+  )
+  expect_identical(project$definitions$parameterSets, generalBefore)
+})
+
+test_that("removeParameterSet removes sets from every section in one call", {
+  project <- testProject()
+  addParameterSet(project, "fed_state")
+  addApplicationParameterSet(project, "oral_500mg_fed")
+
+  removeParameterSet(project, c("fed_state", "oral_500mg_fed"))
+
+  expect_identical(
+    list(
+      parameterSets = sort(names(project$definitions$parameterSets)),
+      applicationParameterSets = names(
+        project$definitions$applicationParameterSets
+      )
+    ),
+    list(
+      parameterSets = c("aciclovir", "global", "indiv1_default"),
+      applicationParameterSets = "aciclovir_iv_250mg_default"
+    )
+  )
+})
+
+test_that("addParameterEntry creates an unknown set in the general section", {
+  project <- testProject()
+  suppressMessages(
+    addParameterEntry(project, "fed_state", "Organism|Stomach", "pH", 5, "")
+  )
+  expect_identical(
+    list(
+      inGeneral = "fed_state" %in% names(project$definitions$parameterSets),
+      inApplication = "fed_state" %in%
+        names(project$definitions$applicationParameterSets)
+    ),
+    list(inGeneral = TRUE, inApplication = FALSE)
   )
 })
 

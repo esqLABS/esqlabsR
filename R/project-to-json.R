@@ -30,8 +30,9 @@
 #'   persisted as a definition tree alongside the container, not inline. Ignored
 #'   when `containerOnly` is `TRUE` (every section is emptied then).
 #' @param containerOnly Logical. When `TRUE`, every tree-owned section
-#'   (scenarios, individuals, populations, parameterSets, initialConditions,
-#'   applications, outputPaths, observedDataSources, dataCombined, plots, plotGrids,
+#'   (scenarios, individuals, populations, parameterSets,
+#'   applicationParameterSets, initialConditions, applications, outputPaths,
+#'   observedDataSources, dataCombined, plots, plotGrids,
 #'   parameterIdentification) is emitted in its canonical empty shape rather
 #'   than serialized, leaving only the container itself (metadata, filePaths,
 #'   defaultSolverSettings, excel). This is the on-disk `Project.json`
@@ -71,19 +72,27 @@
   sections <- if (containerOnly) {
     .emptyTreeSectionsJson()
   } else {
-    list(
-      observedDataSources = .observedDataToJson(project),
-      outputPaths = .outputPathsToJson(project),
-      scenarios = if (includeScenarios) .scenariosToJson(project) else list(),
-      parameterSets = .parameterSetsToJson(project),
-      initialConditions = .initialConditionsToJson(project),
-      individuals = .individualsToJson(project),
-      populations = .populationsToJson(project),
-      applications = .applicationsToJson(project),
-      dataCombined = .dataCombinedSectionToJson(project),
-      plots = .plotsSectionToJson(project),
-      plotGrids = .plotGridsSectionToJson(project),
-      parameterIdentification = .parameterIdentificationToJson(project)
+    parameterSetSections <- .parameterSetSectionNames()
+    c(
+      list(
+        observedDataSources = .observedDataToJson(project),
+        outputPaths = .outputPathsToJson(project),
+        scenarios = if (includeScenarios) .scenariosToJson(project) else list()
+      ),
+      stats::setNames(
+        lapply(parameterSetSections, \(s) .parameterSetsToJson(project, s)),
+        parameterSetSections
+      ),
+      list(
+        initialConditions = .initialConditionsToJson(project),
+        individuals = .individualsToJson(project),
+        populations = .populationsToJson(project),
+        applications = .applicationsToJson(project),
+        dataCombined = .dataCombinedSectionToJson(project),
+        plots = .plotsSectionToJson(project),
+        plotGrids = .plotGridsSectionToJson(project),
+        parameterIdentification = .parameterIdentificationToJson(project)
+      )
     )
   }
   out <- c(
@@ -126,28 +135,37 @@
 # `definitions/<kind>/` tree owning the sections. Each value matches what the
 # section's serializer returns for an empty project: the array-shaped sections
 # (`observedDataSources`, `scenarios`, `individuals`, `populations`) emit `[]`; the
-# map-shaped sections (`outputPaths`, `parameterSets`, `initialConditions`,
-# `applications`) emit `{}`; the sections that round-trip an absent key
-# (`dataCombined`, `plots`, `plotGrids`, `parameterIdentification`) emit `NULL`.
+# map-shaped sections (`outputPaths`, the parameter-set sections,
+# `initialConditions`, `applications`) emit `{}`; the sections that round-trip
+# an absent key (`dataCombined`, `plots`, `plotGrids`,
+# `parameterIdentification`) emit `NULL`.
 #
 # @keywords internal
 # @noRd
 .emptyTreeSectionsJson <- function() {
   emptyArray <- list()
   emptyObject <- structure(list(), names = character(0L))
-  list(
-    observedDataSources = emptyArray,
-    outputPaths = emptyObject,
-    scenarios = emptyArray,
-    parameterSets = emptyObject,
-    initialConditions = emptyObject,
-    individuals = emptyArray,
-    populations = emptyArray,
-    applications = emptyObject,
-    dataCombined = NULL,
-    plots = NULL,
-    plotGrids = NULL,
-    parameterIdentification = NULL
+  parameterSetSections <- .parameterSetSectionNames()
+  c(
+    list(
+      observedDataSources = emptyArray,
+      outputPaths = emptyObject,
+      scenarios = emptyArray
+    ),
+    stats::setNames(
+      rep(list(emptyObject), length(parameterSetSections)),
+      parameterSetSections
+    ),
+    list(
+      initialConditions = emptyObject,
+      individuals = emptyArray,
+      populations = emptyArray,
+      applications = emptyObject,
+      dataCombined = NULL,
+      plots = NULL,
+      plotGrids = NULL,
+      parameterIdentification = NULL
+    )
   )
 }
 
@@ -375,11 +393,11 @@
   entry
 }
 
-# JSON object (map of parameter-set id → array of parameter entries). The
-# single unified parameter-set section; a scenario / individual / application
-# all reference into it.
-.parameterSetsToJson <- function(project) {
-  sets <- project$definitions$parameterSets
+# JSON object (map of parameter-set id → array of parameter entries) of one
+# parameter-set section (`parameterSets`, `applicationParameterSets`). A
+# scenario / individual / application references sets of any of them.
+.parameterSetsToJson <- function(project, section = "parameterSets") {
+  sets <- project$definitions[[section]]
   # Strip the `ParameterSet` class wrapper from each set's array-of-entries so
   # it never reaches JSON (the wrapper exists only for the print method).
   sets <- lapply(sets, unclass)

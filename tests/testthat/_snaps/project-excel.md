@@ -195,7 +195,7 @@
     Output
       ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
       * "Global" -> "Global_2"
-      i The three former parameter-set kinds now share one parameterSets namespace, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
+      i All parameter sets share one list of ids, whichever workbook holds them, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
 
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
 
@@ -243,4 +243,25 @@
       ! 2 imported data combinations have an observed curve that names no data set: "plasma" and "fat".
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
+
+# an application sheet named like a general set is renamed on import
+
+    Code
+      jsonPath <- importProjectFromExcel(file.path(projectDir,
+        "ProjectConfiguration.xlsx"), outputDir = out, silent = TRUE)
+    Condition
+      Warning:
+      ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
+      * "Global" -> "Global_2"
+      i All parameter sets share one list of ids, whichever workbook holds them, so one sheet name cannot serve two sets. References made in 'Applications.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
+
+# exportProjectToExcel() stops on an application set named like the protocols sheet
+
+    Code
+      exportProjectToExcel(project, outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export parameter set "applicationprotocols" as a sheet of 'Applications.xlsx':
+      x The workbook already has the sheet "ApplicationProtocols", and Excel does not tell sheet names apart by case.
+      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it in the applications that use this one (`setApplicationParameterSets()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
