@@ -79,3 +79,12 @@
       x The map key is "task1" but id is "task2".
       i They must agree so the on-disk filename stays the authoritative key; store the task under its id.
 
+# a set id under parameterSets and modelParameterSets of an inline project file stops the load
+
+    Code
+      loadProject(jsonPath)
+    Condition
+      Error in `.mergeParameterSetSections()`:
+      ! Parameter set id "global" is defined in more than one section.
+      i It appears in both parameterSets and modelParameterSets; the three former parameter-set kinds now share one parameterSets namespace, so ids must be unique. Rename one of them.
+

@@ -629,3 +629,18 @@ test_that("a PI task whose $id differs from its map key aborts", {
     error = TRUE
   )
 })
+
+test_that("a set id under parameterSets and modelParameterSets of an inline project file stops the load", {
+  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
+  jsonlite::write_json(
+    list(
+      schemaVersion = "2.0",
+      parameterSets = list(global = list()),
+      modelParameterSets = list(global = list())
+    ),
+    jsonPath,
+    auto_unbox = TRUE
+  )
+
+  expect_snapshot(loadProject(jsonPath), error = TRUE)
+})
