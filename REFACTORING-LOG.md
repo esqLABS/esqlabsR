@@ -813,3 +813,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 18:15: An export stops when it cannot delete a parameter-set workbook of an earlier export, instead of reporting it removed. (#1316)
 - 2026-12-19 18:36: Merged the application parameter-set branch again, bringing in the stop when a stale workbook cannot be deleted. (#1316)
 - 2026-12-19 18:50: The case-differing reference test names its set in the `ParameterSets` column, so it covers the column's rename handling. (#1316)
+- 2026-12-19 20:25: The glossary in CLAUDE.md names the application parameter-set section. (#1316)
