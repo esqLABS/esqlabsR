@@ -119,7 +119,7 @@ addParameterEntry(
 project$definitions$parameterSets[["ckd"]]
 ```
 
-Scenarios, individuals, and applications all take their parameter sets from this one collection, so a set such as `global` can be shared by many scenarios. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
+A set made with `addParameterSet()` is a general parameter set: it is listed under `project$definitions$parameterSets` and saved in `definitions/parameter-sets/`. The parameter sets of applications have their own list, described under [Applications](#applications) below. Scenarios, individuals, and applications can use a set of either kind, so a set such as `global` can be shared by many scenarios. All parameter sets share one list of ids: an id can be used only once, whichever kind of set it names. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
 
 To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. If that was the last entry, the set itself is removed too, and anything that still names the set is left with a broken reference (you get a warning naming them). `removeParameterSet()` removes a whole set from the project.
 
@@ -213,8 +213,10 @@ An individual takes a `seed` as well. When PK-Sim creates an individual, it vari
 
 An **Application** names the parameter sets that change the dosing in the model file, such as the dose, the start time, or the infusion time. It can only change administrations the model already contains: a parameter path that is not in the model stops the run. Here a new parameter set doubles the dose of the model's IV infusion. In the model, the event is called `IV 250mg 10min`.
 
+The parameter sets of applications are kept apart from the general ones, so the dosing of each application is easy to find. Create them with `addApplicationParameterSet()`: they are listed under `project$definitions$applicationParameterSets` and saved in `definitions/application-parameter-sets/`. Otherwise they work like any parameter set: fill them with `addParameterEntry()`, and remove them with `removeParameterEntry()` or `removeParameterSet()`. If you move a set's file between `definitions/parameter-sets/` and `definitions/application-parameter-sets/`, the project keeps working.
+
 ```{r}
-addParameterSet(project, "aciclovir_iv_500mg")
+addApplicationParameterSet(project, "aciclovir_iv_500mg")
 addParameterEntry(
   project,
   "aciclovir_iv_500mg",
@@ -392,11 +394,12 @@ The definitions of this article are in the Excel files in the project's `Configu
 | --- | --- | --- |
 | `Scenarios.xlsx` | `Scenarios` | One row per scenario. |
 | `Scenarios.xlsx` | `OutputPaths` | One row per output path: its id in `OutputPathId` and its full model path in `OutputPath`. |
-| `ModelParameters.xlsx` | one sheet per parameter set, named by its id | One row per parameter, in the columns `Container Path`, `Parameter Name`, `Value`, and `Units`. |
+| `ModelParameters.xlsx` | one sheet per general parameter set, named by its id | One row per parameter, in the columns `Container Path`, `Parameter Name`, `Value`, and `Units`. |
 | `InitialConditions.xlsx` | one sheet per initial-condition set, named by its id | One row per molecule, in the columns `Container Path`, `Molecule Name`, `Is Present`, `Value`, `Units`, `Scale Divisor`, and `Neg. Values Allowed`. |
 | `Individuals.xlsx` | `IndividualBiometrics` | One row per individual. The parameter sets named in its `ParameterSets` column are sheets of `ModelParameters.xlsx`. |
 | `Populations.xlsx` | the first sheet | One row per population. |
-| `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. The parameter sets named there are sheets of `ModelParameters.xlsx`. |
+| `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. |
+| `Applications.xlsx` | one sheet per application parameter set, named by its id | The same columns as a sheet of `ModelParameters.xlsx`. |
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 

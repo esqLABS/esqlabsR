@@ -101,14 +101,14 @@ Before 6.0.0, a project *was* its Excel workbooks: a top-level file pointing at 
 Three things were reshaped rather than copied:
 
 - **Many workbooks became one project plus a definitions tree.** Each scenario became its own file, so scenarios are edited and versioned independently rather than as rows in a shared sheet.
-- **Three parameter-set sources became one collection.** The Excel format kept parameter sets in the model-parameters workbook, in the non-biometrics sheets of the individuals workbook, and in the non-protocol sheets of the applications workbook. These merge into a single `parameterSets` collection that scenarios, individuals and applications all reference by id.
+- **Three parameter-set sources share one list of ids.** The Excel format kept parameter sets in the model-parameters workbook, in the non-biometrics sheets of the individuals workbook, and in the non-protocol sheets of the applications workbook, each with its own names. The sets of the applications workbook become application parameter sets (`applicationParameterSets`), the others general parameter sets (`parameterSets`). All of them share one list of ids, and scenarios, individuals and applications reference a set of either kind by its id.
 - **Plots and parameter identification moved inside the project.** What were separate spreadsheets are now sections of the project itself.
 
 The reason for the demotion is that a spreadsheet is a poor authoritative store for an analysis that people review and share. A row cannot be diffed usefully, a sheet couples unrelated concerns into one binary file that cannot be merged, and an identifier written in a cell has no relationship to any filename, so nothing enforces that a reference and its target agree.
 
 Excel remains a fully supported secondary entrypoint, because handing a workbook to a collaborator is sometimes the only practical option: `importProjectFromExcel()` migrates a legacy project, `exportProjectToExcel()` writes the workbooks back out, and `projectStatus()` reports whether an Excel side-car is still a faithful export.
 
-One asymmetry is worth stating plainly rather than discovering: the export does not reconstruct the original three-workbook parameter-set split. It writes the unified collection as a single model-parameters workbook, one sheet per set. Exporting a migrated project and re-importing it is stable under the new unified model, but it is not a route back to your old workbooks verbatim. Treat the export as a way to share, not as a way to undo the migration.
+One asymmetry is worth stating plainly rather than discovering: the export does not reconstruct the original three-workbook parameter-set split. It writes the general parameter sets to the model-parameters workbook and the application parameter sets to the applications workbook, one sheet per set; the sets that came from the individuals workbook come back in the model-parameters workbook. Exporting a migrated project and re-importing it is stable, but it is not a route back to your old workbooks verbatim. Treat the export as a way to share, not as a way to undo the migration.
 
 ## Where to go next
 

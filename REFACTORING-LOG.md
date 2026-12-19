@@ -798,3 +798,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)
 - 2026-12-19 12:24: A test pins the load error for a set id under both `parameterSets` and `modelParameterSets` of a project file. (#1316)
 - 2026-12-19 12:24: Application parameter sets get their own section, folder and Excel workbook, with `addApplicationParameterSet()`. (#1316)
+- 2026-12-19 12:24: The vignettes describe application parameter sets. (#1316)

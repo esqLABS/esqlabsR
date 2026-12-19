@@ -181,11 +181,11 @@ The `<id>.csv` derivation belongs to a different mechanism: a scenario carrying 
 | --- | --- | --- | --- |
 | `parameterSets` | no | character vector of ids | The application carries no dosing parameters of its own. |
 
-An application is a thin record: the dose, start time, and other administration parameters live in the parameter sets it references.
+An application is a thin record: the dose, start time, and other administration parameters live in the parameter sets it references, usually application parameter sets (see below).
 
 ## Parameter set
 
-Two functions. `addParameterSet(project, id)` creates an empty set; `addParameterEntry(project, id, containerPath, parameterName, value, units = NULL)` fills it. One call can add several entries: give each field as a vector with one element per entry, all of the same length.
+`addParameterSet(project, id)` creates an empty general parameter set and `addApplicationParameterSet(project, id)` an empty application parameter set; `addParameterEntry(project, id, containerPath, parameterName, value, units = NULL)` fills a set of either kind. One call can add several entries: give each field as a vector with one element per entry, all of the same length.
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
@@ -194,9 +194,9 @@ Two functions. `addParameterSet(project, id)` creates an empty set; `addParamete
 | `value` | **yes** | numbers, one per entry | Aborts. |
 | `units` | no | strings, one per entry | The value is taken to be in the parameter's base unit. Use `""` for a dimensionless parameter. |
 
-`containerPath` is the container in OSPS path notation. `addParameterEntry()` creates the set on demand if it does not yet exist. A repeated `(containerPath, parameterName)` pair **aborts** unless you pass `overwrite = TRUE`, which replaces the existing entry (last write wins), so building a set incrementally does not silently overwrite what is already there. `removeParameterEntry()` takes an entry back out and auto-removes the set if it becomes empty; `removeParameterSet()` drops a whole set.
+`containerPath` is the container in OSPS path notation. `addParameterEntry()` creates the set on demand if it does not yet exist, as a general parameter set. A repeated `(containerPath, parameterName)` pair **aborts** unless you pass `overwrite = TRUE`, which replaces the existing entry (last write wins), so building a set incrementally does not silently overwrite what is already there. `removeParameterEntry()` takes an entry back out and auto-removes the set if it becomes empty; `removeParameterSet()` drops a whole set.
 
-Scenarios, individuals and applications all reference parameter sets from this one collection by id.
+The two kinds differ only in where they are kept: general sets in `project$definitions$parameterSets` (`definitions/parameter-sets/`), application parameter sets in `project$definitions$applicationParameterSets` (`definitions/application-parameter-sets/`). They share one list of ids, and scenarios, individuals and applications reference a set of either kind by its id. `addParameterSet()` and `addApplicationParameterSet()` stop on an id that a set of the other kind already uses, also with `overwrite = TRUE`.
 
 ## Initial conditions
 
