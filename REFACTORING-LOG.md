@@ -800,3 +800,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
 - 2026-12-19 12:36: `addPlot()` adds one plot per call and stops when several ids are given. (#1476)
+- 2026-12-19 13:05: `addPlot()` keeps the first value of a field given twice, as before. (#1476)

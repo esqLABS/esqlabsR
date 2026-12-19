@@ -1365,6 +1365,9 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
   .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value, so the plot holds one value per
+  # field name.
+  dots <- dots[!duplicated(names(dots))]
   fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
   .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)

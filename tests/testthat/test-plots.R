@@ -348,6 +348,36 @@ test_that("addPlot stores named and list values as the plain values a reload giv
   )
 })
 
+test_that("addPlot keeps the first value of a field given twice", {
+  project <- exampleProject()
+
+  addPlot(
+    project,
+    "aciclovir_profile",
+    "aciclovir_individual",
+    "individual",
+    title = "Aciclovir IV",
+    title = "Aciclovir oral"
+  )
+
+  expected <- list(
+    id = "aciclovir_profile",
+    dataCombined = "aciclovir_individual",
+    plotType = "individual",
+    title = "Aciclovir IV"
+  )
+  expect_identical(
+    unclass(project$definitions$plots$aciclovir_profile),
+    expected
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    unclass(reloaded$definitions$plots$aciclovir_profile),
+    expected
+  )
+})
+
 test_that(".validatePlots reports field problems as critical errors", {
   dataCombined <- list(
     DC1 = list(
