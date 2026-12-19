@@ -805,14 +805,63 @@ test_that("addDataCombined names the DataCombined of an entry without its path",
   expect_snapshot(error = TRUE, {
     addDataCombined(
       project,
-      c("dc_complete", "dc_no_path"),
+      "dc_no_path",
       simulated = list(
-        list(list(scenario = "testscenario", path = "aciclovir_pvb")),
-        list(list(scenario = "testscenario"))
+        list(scenario = "testscenario", path = "aciclovir_pvb"),
+        list(scenario = "testscenario")
       )
     )
   })
-  expect_false("dc_complete" %in% names(project$definitions$dataCombined))
+  expect_false("dc_no_path" %in% names(project$definitions$dataCombined))
+})
+
+test_that("addDataCombined stops when several ids are given and leaves the project unchanged", {
+  project <- testProject()
+  before <- project$definitions$dataCombined
+  simulated <- list(list(scenario = "testscenario", path = "aciclovir_pvb"))
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      c("aciclovir_pvb_iv", "aciclovir_pvb_po"),
+      simulated = simulated
+    )
+  })
+  expect_identical(project$definitions$dataCombined, before)
+})
+
+test_that("addDataCombined reads simulated and observed as the entries of its one DataCombined", {
+  project <- testProject()
+  simulated <- list(
+    list(
+      label = "Simulated IV",
+      scenario = "testscenario",
+      path = "aciclovir_pvb"
+    ),
+    list(
+      label = "Simulated IV, grouped",
+      scenario = "testscenario",
+      path = "aciclovir_pvb",
+      group = "Aciclovir IV"
+    )
+  )
+  observed <- list(
+    list(label = "Laskin 1982", dataSet = testObservedDataId)
+  )
+  addDataCombined(
+    project,
+    "aciclovir_pvb_iv",
+    simulated = simulated,
+    observed = observed
+  )
+  expected <- structure(
+    list(simulated = simulated, observed = observed),
+    class = c("DataCombined", "list")
+  )
+  expect_identical(project$definitions$dataCombined$aciclovir_pvb_iv, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$dataCombined$aciclovir_pvb_iv, expected)
 })
 
 test_that("an entry naming its output by id names both id and path when not simulated", {
