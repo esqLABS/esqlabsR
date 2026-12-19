@@ -2258,6 +2258,23 @@ messages$exportRemovedStaleWorkbooks <- function(files) {
   )
 }
 
+# Raised by `exportProjectToExcel()` when a parameter-set workbook of an
+# earlier export that this project no longer fills cannot be deleted. `files`
+# are the workbooks' file names in the `Configurations` folder. Worded like
+# `failedToRemoveStaleDefinitionFiles`.
+messages$exportFailedToRemoveStaleWorkbooks <- function(files) {
+  n <- length(files)
+  cliBullets(
+    "Failed to delete {n} workbook{?s} of an earlier export from the \\
+    {.file Configurations} folder.",
+    "x" = "{.file {files}}",
+    "i" = "{cli::qty(n)}The project no longer fills {?it/them}, and a \\
+    re-import would read {?its/their} parameter sets. Delete {?it/them} \\
+    manually, or close the program that has {?it/them} open, then export \\
+    again."
+  )
+}
+
 # `holders` are already labeled by kind (`scenario 'a'`, `individual 'b'`),
 # since a parameter set can be referenced by scenarios, individuals and
 # applications alike.

@@ -810,3 +810,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 17:32: Merged the application parameter-set branch, which brings in v6; no conflict in the code. (#1316)
 - 2026-12-19 17:46: An export with `overwrite = TRUE` removes a parameter-set workbook the project no longer fills, and the Excel bridge docs name the workbook of each kind of parameter set. (#1316)
 - 2026-12-19 18:09: Merged the application parameter-set branch; one table now lists every parameter-set workbook, and an export with `overwrite = TRUE` also removes an `Individuals.xlsx` the project no longer fills. (#1316)
+- 2026-12-19 18:15: An export stops when it cannot delete a parameter-set workbook of an earlier export, instead of reporting it removed. (#1316)
+- 2026-12-19 18:36: Merged the application parameter-set branch again, bringing in the stop when a stale workbook cannot be deleted. (#1316)
