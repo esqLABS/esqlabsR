@@ -588,6 +588,22 @@ test_that("setPopulation names an unknown field even when it has several values"
   expect_identical(project$definitions$populations[["testpopulation"]], before)
 })
 
+test_that("setPopulation refuses an object given as species", {
+  # A table given as `species` is not a species name; the error says so
+  # instead of counting the table's columns as values.
+  project <- testProject()
+  before <- project$definitions$populations[["testpopulation"]]
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(
+      project,
+      "testpopulation",
+      species = data.frame(species = "Human")
+    )
+  )
+  expect_identical(project$definitions$populations[["testpopulation"]], before)
+})
+
 test_that("setPopulation stops on a field without a name", {
   project <- testProject()
   before <- project$definitions$populations[["testpopulation"]]
