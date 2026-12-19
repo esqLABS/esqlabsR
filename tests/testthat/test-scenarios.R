@@ -941,27 +941,6 @@ test_that("setScenario clears the solverSettings block with NULL", {
   expect_true("solverSettings" %in% names(sc))
 })
 
-test_that("setScenario gives every id the same intact solverSettings block", {
-  project <- testProject()
-  addScenario(
-    project,
-    c("stiff_a", "stiff_b"),
-    modelFile = "Aciclovir.pkml"
-  )
-
-  setScenario(
-    project,
-    c("stiff_a", "stiff_b"),
-    solverSettings = list(relTol = 1e-6, hMax = 0.5)
-  )
-  for (id in c("stiff_a", "stiff_b")) {
-    expect_identical(
-      project$definitions$scenarios[[id]]$solverSettings,
-      list(relTol = 1e-6, hMax = 0.5)
-    )
-  }
-})
-
 test_that("a scenario's solverSettings survives a save and reload", {
   project <- testProject()
   addScenario(
@@ -1272,29 +1251,6 @@ test_that("setScenario refuses to clear the required modelFile", {
   expect_equal(project$definitions$scenarios, before)
 })
 
-test_that("setScenario leaves every scenario unchanged when one of several ids gets an empty modelFile", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-
-  expect_snapshot(
-    error = TRUE,
-    setScenario(
-      project,
-      c("testscenario", "populationscenario"),
-      modelFile = c("Aciclovir.pkml", "")
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    setScenario(
-      project,
-      c("testscenario", "populationscenario"),
-      modelFile = NULL
-    )
-  )
-  expect_equal(project$definitions$scenarios, before)
-})
-
 test_that("setScenario rejects an unknown foreign key like addScenario", {
   project <- testProject()
   expect_snapshot(
@@ -1374,6 +1330,168 @@ test_that("setScenario with steadyStateTime still converts under the effective u
   setScenario(project, "ss", steadyStateTime = 5)
   expect_equal(project$definitions$scenarios[["ss"]]$steadyStateTime, 300)
   expect_equal(project$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
+})
+
+test_that("setScenario() stops when given several ids and changes nothing", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      c("testscenario", "populationscenario"),
+      simulationTimeUnit = "min"
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("setScenario() stops when given a list of several scenario records", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  records <- list(
+    before[["testscenario"]],
+    before[["testscenario_steadystate"]]
+  )
+  expect_snapshot(error = TRUE, setScenario(project, records))
+  expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("setScenario() stops when a field holds several values", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario", simulationTimeUnit = c("h", "min"))
+  )
+  # A one-element list is not a single value either.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario", modelFile = list("Aciclovir.pkml"))
+  )
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario", individual = list("indiv1"))
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("setScenario() refuses a reference list wrapped in a list", {
+  # A list holding one vector of ids is not a list of ids.
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      parameterSets = list(c("global", "aciclovir"))
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      outputPaths = list(c("aciclovir_pvb", "aciclovir_fat_cell"))
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      initialConditions = list(c("testinitialset", "testinitialset"))
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("setScenario() takes each reference list as a list of ids", {
+  project <- testProject()
+  setScenario(
+    project,
+    "testscenario",
+    parameterSets = list("global", "aciclovir"),
+    initialConditions = list("testinitialset"),
+    outputPaths = list("aciclovir_pvb", "aciclovir_fat_cell")
+  )
+  sc <- project$definitions$scenarios[["testscenario"]]
+  expect_equal(
+    list(
+      parameterSets = sc$parameterSets,
+      initialConditions = sc$initialConditions,
+      outputPaths = names(sc$outputPaths)
+    ),
+    list(
+      parameterSets = c("global", "aciclovir"),
+      initialConditions = "testinitialset",
+      outputPaths = c("aciclovir_pvb", "aciclovir_fat_cell")
+    )
+  )
+})
+
+test_that("setScenario() reads a list of intervals as the scenario's time grid", {
+  project <- testProject()
+  setScenario(
+    project,
+    "testscenario",
+    simulationTime = list(c(0, 42, 48), c(48, 96, 24))
+  )
+  expect_equal(
+    project$definitions$scenarios[["testscenario"]]$simulationTime,
+    list(c(0, 42, 48), c(48, 96, 24))
+  )
+
+  # A list of one interval is that scenario's one interval.
+  setScenario(project, "testscenario", simulationTime = list(c(0, 24, 60)))
+  expect_equal(
+    project$definitions$scenarios[["testscenario"]]$simulationTime,
+    list(c(0, 24, 60))
+  )
+})
+
+test_that("setScenario() stores a named single value without its name", {
+  # A value picked from a named vector carries its name; `loadProject()` reads
+  # the stored field back without one.
+  project <- testProject()
+  models <- c(iv = "Aciclovir.pkml", po = "Aciclovir_po.pkml")
+  units <- c(short = "min", long = "h")
+  setScenario(
+    project,
+    "testscenario",
+    modelFile = models["iv"],
+    individual = c(adult = "indiv1"),
+    simulationTimeUnit = units["short"],
+    label = c(iv = "Aciclovir IV"),
+    parameterSets = c(base = "global", drug = "aciclovir"),
+    initialConditions = list(start = "testinitialset"),
+    outputPaths = c(plasma = "aciclovir_pvb")
+  )
+  sc <- project$definitions$scenarios[["testscenario"]]
+  expect_identical(
+    list(
+      modelFile = sc$modelFile,
+      individual = sc$individual,
+      simulationTimeUnit = sc$simulationTimeUnit,
+      label = sc$label,
+      parameterSets = sc$parameterSets,
+      initialConditions = sc$initialConditions,
+      outputPaths = names(sc$outputPaths)
+    ),
+    list(
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      simulationTimeUnit = "min",
+      label = "Aciclovir IV",
+      parameterSets = c("global", "aciclovir"),
+      initialConditions = "testinitialset",
+      outputPaths = "aciclovir_pvb"
+    )
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["testscenario"]], sc)
 })
 
 # renameScenario ----
@@ -1671,15 +1789,6 @@ test_that("addScenario aborts on a mismatched scalar field length", {
       modelFile = c("A.pkml", "B.pkml")
     )
   )
-})
-
-test_that("setScenario vectorizes a partial update across N ids", {
-  project <- testProject()
-  addScenario(project, c("s1", "s2"), modelFile = "Aciclovir.pkml")
-  setScenario(project, c("s1", "s2"), simulationTimeUnit = c("min", "s"))
-  expect_identical(project$definitions$scenarios$s1$simulationTimeUnit, "min")
-  expect_identical(project$definitions$scenarios$s2$simulationTimeUnit, "s")
-  expect_identical(project$definitions$scenarios$s1$modelFile, "Aciclovir.pkml")
 })
 
 test_that("removeScenario removes a vector of ids in one write-through", {
