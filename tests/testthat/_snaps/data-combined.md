@@ -98,11 +98,20 @@
 # addDataCombined names the DataCombined of an entry without its path
 
     Code
-      addDataCombined(project, c("dc_complete", "dc_no_path"), simulated = list(list(
-        list(scenario = "testscenario", path = "aciclovir_pvb")), list(list(scenario = "testscenario"))))
+      addDataCombined(project, "dc_no_path", simulated = list(list(scenario = "testscenario",
+        path = "aciclovir_pvb"), list(scenario = "testscenario")))
     Condition
       Error in `addDataCombined()`:
       ! The DataCombined "dc_no_path" has an entry in `simulated` without path. Give every entry in `simulated` a path.
+
+# addDataCombined stops when several ids are given and leaves the project unchanged
+
+    Code
+      addDataCombined(project, c("aciclovir_pvb_iv", "aciclovir_pvb_po"), simulated = simulated)
+    Condition
+      Error in `addDataCombined()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addDataCombined()` adds one DataCombined per call. Call it once for each DataCombined.
 
 # createDataCombined aborts on a repeated label in a hand-written definition
 
