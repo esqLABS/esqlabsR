@@ -826,6 +826,13 @@ test_that("addDataCombined stops when several ids are given and leaves the proje
       simulated = simulated
     )
   })
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      list("aciclovir_pvb_iv", "aciclovir_pvb_po"),
+      simulated = simulated
+    )
+  })
   expect_identical(project$definitions$dataCombined, before)
 })
 
@@ -834,7 +841,7 @@ test_that("addDataCombined reads simulated and observed as the entries of its on
   simulated <- list(
     list(
       label = "Simulated IV",
-      scenario = "testscenario",
+      scenario = "TestScenario",
       path = "aciclovir_pvb"
     ),
     list(
@@ -847,14 +854,21 @@ test_that("addDataCombined reads simulated and observed as the entries of its on
   observed <- list(
     list(label = "Laskin 1982", dataSet = testObservedDataId)
   )
-  addDataCombined(
-    project,
-    "aciclovir_pvb_iv",
-    simulated = simulated,
-    observed = observed
+  # The scenario id is stored converted, so it matches the scenario definition.
+  expect_warning(
+    addDataCombined(
+      project,
+      "aciclovir_pvb_iv",
+      simulated = simulated,
+      observed = observed
+    ),
+    '"TestScenario" -> "testscenario"',
+    fixed = TRUE
   )
+  expectedSimulated <- simulated
+  expectedSimulated[[1]]$scenario <- "testscenario"
   expected <- structure(
-    list(simulated = simulated, observed = observed),
+    list(simulated = expectedSimulated, observed = observed),
     class = c("DataCombined", "list")
   )
   expect_identical(project$definitions$dataCombined$aciclovir_pvb_iv, expected)

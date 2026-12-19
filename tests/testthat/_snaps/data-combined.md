@@ -113,6 +113,16 @@
       ! `id` must be a single id, but 2 were given.
       i `addDataCombined()` adds one DataCombined per call. Call it once for each DataCombined.
 
+---
+
+    Code
+      addDataCombined(project, list("aciclovir_pvb_iv", "aciclovir_pvb_po"),
+      simulated = simulated)
+    Condition
+      Error in `addDataCombined()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addDataCombined()` adds one DataCombined per call. Call it once for each DataCombined.
+
 # createDataCombined aborts on a repeated label in a hand-written definition
 
     Code

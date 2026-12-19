@@ -1672,17 +1672,21 @@ removePlotGrid <- function(project, id) {
 #' @param simulated A list of the DataCombined's simulated entries, each a
 #'   named list including `scenario` and `path` (optional `label`, `group`,
 #'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
-#'   `xScaleFactors`, `yScaleFactors`). `path` may be either a model quantity
-#'   path or an output-path id (a key of the project's `outputPaths`
-#'   definitions); an id is resolved to its model path when the DataCombined is
-#'   built by [createDataCombined()], and is matched the way the project's
-#'   other references are matched, so its spelling need not be the canonical
-#'   one. When `label` is left out, the curve is named by whatever is written
-#'   in `path`. The `scenario` is converted the same way a scenario id is, so
-#'   it matches its scenario definition.
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry in `list()`:
+#'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
+#'   `path` may be either a model quantity path or an output-path id (a key of
+#'   the project's `outputPaths` definitions); an id is resolved to its model
+#'   path when the DataCombined is built by [createDataCombined()], and is
+#'   matched the way the project's other references are matched, so
+#'   `Aciclovir_PVB` finds the output path `aciclovir_pvb`. When `label` is left
+#'   out, the curve is named by whatever is written in `path`. The `scenario`
+#'   is converted the same way a scenario id is, so it matches its scenario
+#'   definition.
 #' @param observed A list of the DataCombined's observed entries, each a named
 #'   list including `label` and `dataSet` (optional fields as `simulated` minus
-#'   `scenario` and `path`). `label` is required here.
+#'   `scenario` and `path`). `label` is required here. Wrap even a single entry
+#'   in `list()`:
+#'   `observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))`.
 #' @param overwrite Logical scalar. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
