@@ -5263,6 +5263,8 @@ test_that("projectStatus() finds the parameter sets in sync after an export", {
 
   status <- suppressWarnings(projectStatus(project, silent = TRUE))
 
+  # The comparison ran: a status that could not compare would report no section.
+  expect_false(is.na(status$excel_in_sync))
   expect_identical(
     intersect(
       c("parameterSets", "applicationParameterSets"),
@@ -5291,6 +5293,8 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
 
   status <- suppressWarnings(projectStatus(project, silent = TRUE))
   reimported <- applicationSetsRoundTrip(project)
+
+  expect_false(is.na(status$excel_in_sync))
 
   expect_identical(
     list(
@@ -5464,4 +5468,131 @@ test_that("the import summary does not name an empty application parameter-set s
       "scenarios"
     )
   )
+})
+
+# An export with `overwrite = TRUE` into the folder of an earlier export leaves
+# the folder as a fresh export of the project would: a parameter-set workbook
+# the project no longer fills is removed, not left to be read on re-import.
+
+# A copy of the blank project template, which names the Excel workbooks the
+# re-import reads.
+blankExcelProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  file.copy(
+    system.file(
+      "extdata",
+      "projects",
+      "Blank",
+      "Project.json",
+      package = "esqlabsR"
+    ),
+    projectDir
+  )
+  loadProject(file.path(projectDir, "Project.json"))
+}
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
+  project <- blankExcelProject()
+  doseContainer <- "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem"
+  addParameterSet(project, "iv_dose")
+  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 250, "mg")
+  addScenario(
+    project,
+    "iv",
+    modelFile = "Aciclovir.pkml",
+    parameterSets = "iv_dose"
+  )
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  # The set becomes an application set with a new dose.
+  suppressWarnings(removeParameterSet(project, "iv_dose"))
+  addApplicationParameterSet(project, "iv_dose")
+  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 500, "mg")
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  jsonPath <- withCallingHandlers(
+    importProjectFromExcel(
+      file.path(out, "Project.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    esqlabsR_importMissingWorkbooks = function(w) {
+      invokeRestart("muffleWarning")
+    }
+  )
+  reimported <- loadProject(jsonPath)
+
+  expect_equal(
+    list(
+      configurations = sort(list.files(file.path(out, "Configurations"))),
+      parameterSets = names(reimported$definitions$parameterSets),
+      applicationParameterSets = .unwrapDefinitionList(
+        reimported$definitions$applicationParameterSets
+      ),
+      scenarioParameterSets = reimported$definitions$scenarios[[
+        "iv"
+      ]]$parameterSets,
+      merged = .mergeScenarioParameters(
+        reimported$definitions$scenarios[["iv"]],
+        reimported
+      )
+    ),
+    list(
+      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
+      parameterSets = character(),
+      applicationParameterSets = list(
+        iv_dose = .asParameterSet(list(list(
+          containerPath = doseContainer,
+          parameterName = "Dose",
+          value = 500,
+          units = "mg"
+        )))
+      ),
+      scenarioParameterSets = "iv_dose",
+      merged = list(
+        paths = paste0(doseContainer, "|Dose"),
+        values = 500,
+        units = "mg"
+      )
+    )
+  )
+})
+
+test_that("a re-export removes Applications.xlsx and says so when no application set is left", {
+  project <- blankExcelProject()
+  addApplicationParameterSet(project, "iv_dose")
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  removeParameterSet(project, "iv_dose")
+  expect_snapshot(
+    exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
+  )
+
+  expect_identical(list.files(file.path(out, "Configurations")), character())
+})
+
+test_that("a silent re-export removes the workbook without a message", {
+  project <- blankExcelProject()
+  addApplicationParameterSet(project, "iv_dose")
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  removeParameterSet(project, "iv_dose")
+  expect_no_message(
+    exportProjectToExcel(
+      project,
+      outputDir = out,
+      overwrite = TRUE,
+      silent = TRUE
+    )
+  )
+
+  expect_identical(list.files(file.path(out, "Configurations")), character())
 })

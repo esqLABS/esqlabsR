@@ -804,3 +804,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 12:24: The vignettes describe application parameter sets. (#1316)
 - 2026-12-19 12:24: NEWS describes the two parameter-set sections. (#1316)
 - 2026-12-19 17:31: Merged v6; no conflict in the code. (#1316)
+- 2026-12-19 17:46: An export with `overwrite = TRUE` removes a parameter-set workbook the project no longer fills, and the Excel bridge docs name the workbook of each kind of parameter set. (#1316)

@@ -22,7 +22,12 @@ workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
 project's own workbook or any \verb{Configurations/} workbook already exists in
 \code{outputDir}, because the export replaces each workbook wholesale and would
 discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks.}
+existing workbooks. With \code{overwrite = TRUE}, a \code{ModelParameters.xlsx} or
+\code{Applications.xlsx} left by an earlier export is removed when the project
+no longer has parameter sets for it (for example after its last general
+set became an application parameter set), so the folder holds what a
+fresh export would and a re-import does not read sets the project no
+longer has. A message names each removed workbook unless \code{silent = TRUE}.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages.
 Defaults to \code{FALSE}.}
@@ -46,6 +51,17 @@ sheet of that workbook, one row per setting, and \code{\link[=importProjectFromE
 reads them back. A scenario's own \code{solverSettings} has no column in the
 scenario sheet, so it is not written, and the export warns naming the
 scenarios that carry one.
+
+Each parameter set is a sheet of the workbook of its kind, named by its id:
+the general parameter sets (\code{project$definitions$parameterSets}) are the
+sheets of \code{ModelParameters.xlsx}, and the application parameter sets
+(\code{project$definitions$applicationParameterSets}) are the sheets of
+\code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
+the applications. \code{ApplicationProtocols} is written whenever the project has
+applications or application parameter sets, so \code{\link[=importProjectFromExcel]{importProjectFromExcel()}}
+reads every set back into its own kind. Because of that sheet, an
+application parameter set cannot be named \code{ApplicationProtocols} (in any
+letter case): the export stops before writing anything and says what to do.
 }
 \seealso{
 Other projectPersistence:

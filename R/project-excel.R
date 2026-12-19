@@ -302,6 +302,18 @@
 #' import and names the sheet. A workbook without the sheet gives a project
 #' without `defaultSolverSettings`.
 #'
+#' Each parameter sheet becomes a parameter set of the kind its workbook holds:
+#' every sheet of `ModelParameters.xlsx`, and every sheet of `Individuals.xlsx`
+#' other than `IndividualBiometrics`, becomes a general parameter set
+#' (`project$definitions$parameterSets`); every sheet of `Applications.xlsx`
+#' other than `ApplicationProtocols` becomes an application parameter set
+#' (`project$definitions$applicationParameterSets`). The `ApplicationProtocols`
+#' sheet is optional: without it, as in workbooks of esqlabsR 5.x, each
+#' parameter sheet is read as an application parameter set and also becomes an
+#' application of the same name. All parameter sets share one list of ids, so
+#' when two workbooks use the same sheet name, the sheet read later is renamed
+#' (`Indiv1` becomes `Indiv1_2`) and a warning names it.
+#'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
@@ -807,6 +819,17 @@ importProjectFromExcel <- function(
 #' scenario sheet, so it is not written, and the export warns naming the
 #' scenarios that carry one.
 #'
+#' Each parameter set is a sheet of the workbook of its kind, named by its id:
+#' the general parameter sets (`project$definitions$parameterSets`) are the
+#' sheets of `ModelParameters.xlsx`, and the application parameter sets
+#' (`project$definitions$applicationParameterSets`) are the sheets of
+#' `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
+#' the applications. `ApplicationProtocols` is written whenever the project has
+#' applications or application parameter sets, so [importProjectFromExcel()]
+#' reads every set back into its own kind. Because of that sheet, an
+#' application parameter set cannot be named `ApplicationProtocols` (in any
+#' letter case): the export stops before writing anything and says what to do.
+#'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults
 #'   to the directory of the source JSON file.
@@ -815,7 +838,12 @@ importProjectFromExcel <- function(
 #'   project's own workbook or any `Configurations/` workbook already exists in
 #'   `outputDir`, because the export replaces each workbook wholesale and would
 #'   discard any hand-edits it carries. Pass `overwrite = TRUE` to replace the
-#'   existing workbooks.
+#'   existing workbooks. With `overwrite = TRUE`, a `ModelParameters.xlsx` or
+#'   `Applications.xlsx` left by an earlier export is removed when the project
+#'   no longer has parameter sets for it (for example after its last general
+#'   set became an application parameter set), so the folder holds what a
+#'   fresh export would and a re-import does not read sets the project no
+#'   longer has. A message names each removed workbook unless `silent = TRUE`.
 #' @param silent Logical. If `TRUE`, suppresses informational messages.
 #'   Defaults to `FALSE`.
 #'
@@ -920,6 +948,10 @@ exportProjectToExcel <- function(
   projConfigPath <- file.path(outputDir, workbookName)
   .writeExcel(projSheets, projConfigPath)
 
+  # The parameter-set workbooks this export writes; one it does not write is
+  # removed below if an earlier export left it in `Configurations/`.
+  writtenParameterSetWorkbooks <- character()
+
   # --- ModelParameters.xlsx ---
   # The general `parameterSets` section is exported as one workbook, one sheet
   # per set. Re-importing reads them all back into the same section. The
@@ -932,6 +964,10 @@ exportProjectToExcel <- function(
       project$definitions$parameterSets
     )
     .writeExcel(sheets, file.path(configDir, "ModelParameters.xlsx"))
+    writtenParameterSetWorkbooks <- c(
+      writtenParameterSetWorkbooks,
+      "ModelParameters.xlsx"
+    )
   }
 
   # --- InitialConditions.xlsx ---
@@ -1030,7 +1066,16 @@ exportProjectToExcel <- function(
   }
   if (length(appSheets) > 0) {
     .writeExcel(appSheets, file.path(configDir, "Applications.xlsx"))
+    writtenParameterSetWorkbooks <- c(
+      writtenParameterSetWorkbooks,
+      "Applications.xlsx"
+    )
   }
+  .removeUnwrittenParameterSetWorkbooks(
+    configDir,
+    writtenParameterSetWorkbooks,
+    silent
+  )
 
   # --- Plots.xlsx ---
   # The three plots sections are keyed lists; render each back to the Excel
@@ -2322,6 +2367,42 @@ projectStatus <- function(project, silent = FALSE) {
     stats::setNames(incoming, newIds)
   )
   list(jsonData = jsonData, renames = renames)
+}
+
+#' The workbooks an export writes parameter sets to
+#'
+#' One per parameter-set section: the general sets go to `ModelParameters.xlsx`
+#' and the application parameter sets to the sheets of `Applications.xlsx`.
+#'
+#' @keywords internal
+#' @noRd
+.parameterSetWorkbooks <- c("ModelParameters.xlsx", "Applications.xlsx")
+
+#' Remove the parameter-set workbooks an earlier export left behind
+#'
+#' A parameter-set workbook is written only when its section holds something,
+#' so an export with `overwrite = TRUE` into the folder of an earlier export can
+#' leave a workbook the project no longer fills (its last general set became an
+#' application set, say). Re-importing would read it, and its sets would take
+#' the ids of the project's current sets. Removing it leaves the folder as a
+#' fresh export of the project would be.
+#'
+#' @param configDir The export's `Configurations/` folder.
+#' @param written The parameter-set workbooks this export wrote.
+#' @param silent Whether to leave out the message naming the removed workbooks.
+#' @returns The removed workbooks' file names, invisibly.
+#' @keywords internal
+#' @noRd
+.removeUnwrittenParameterSetWorkbooks <- function(configDir, written, silent) {
+  stale <- setdiff(.parameterSetWorkbooks, written)
+  stale <- stale[file.exists(file.path(configDir, stale))]
+  if (length(stale) > 0L) {
+    file.remove(file.path(configDir, stale))
+    if (!silent) {
+      cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale))
+    }
+  }
+  invisible(stale)
 }
 
 #' Stop an export that would write a parameter set over a sheet of its workbook
