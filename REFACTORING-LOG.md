@@ -801,3 +801,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
 - 2026-12-19 12:19: `addDataCombined()` adds one DataCombined per call and stops when several ids are given. (#1476)
 - 2026-12-19 12:27: The `addDataCombined()` help shows that even one entry is wrapped in a list, and its tests cover a list of ids and a scenario id that is converted. (#1476)
+- 2026-12-19 13:31: Tested that `addDataCombined()` without any entry stops and leaves the project unchanged. (#1476)

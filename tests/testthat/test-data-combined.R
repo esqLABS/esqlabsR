@@ -836,6 +836,15 @@ test_that("addDataCombined stops when several ids are given and leaves the proje
   expect_identical(project$definitions$dataCombined, before)
 })
 
+test_that("addDataCombined stops without any entry and leaves the project unchanged", {
+  project <- testProject()
+  before <- project$definitions$dataCombined
+  expect_snapshot(error = TRUE, {
+    addDataCombined(project, "dc_empty")
+  })
+  expect_identical(project$definitions$dataCombined, before)
+})
+
 test_that("addDataCombined reads simulated and observed as the entries of its one DataCombined", {
   project <- testProject()
   simulated <- list(

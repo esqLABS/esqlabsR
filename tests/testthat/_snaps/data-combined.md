@@ -123,6 +123,14 @@
       ! `id` must be a single id, but 2 were given.
       i `addDataCombined()` adds one DataCombined per call. Call it once for each DataCombined.
 
+# addDataCombined stops without any entry and leaves the project unchanged
+
+    Code
+      addDataCombined(project, "dc_empty")
+    Condition
+      Error in `addDataCombined()`:
+      ! addDataCombined requires at least one simulated or observed entry
+
 # createDataCombined aborts on a repeated label in a hand-written definition
 
     Code
