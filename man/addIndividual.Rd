@@ -35,7 +35,8 @@ pairs as one comma-separated string, as in the Excel sheets. The ontogeny
 name must be one of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}; this is checked when
 the scenario runs.
 \item \code{parameterSets}: the ids of the parameter sets applied to this
-individual.
+individual, of any kind (usually individual parameter sets, see
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}).
 \item \code{overwrite}: \code{TRUE} to replace an individual with the same id. By
 default (\code{FALSE}), adding an id that already exists is an error.
 }

@@ -265,3 +265,13 @@
       x The workbook already has the sheet "ApplicationProtocols", and Excel does not tell sheet names apart by case.
       i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it in the applications that use this one (`setApplicationParameterSets()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
+# exportProjectToExcel() stops on an individual set named like the biometrics sheet
+
+    Code
+      exportProjectToExcel(project, outputDir = out, silent = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export parameter set "individualbiometrics" as a sheet of 'Individuals.xlsx':
+      x The workbook already has the sheet "IndividualBiometrics", and Excel does not tell sheet names apart by case.
+      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it in the individuals that use this one (`setIndividual()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
+

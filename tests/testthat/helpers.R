@@ -874,3 +874,12 @@ cohortBPlasmaDataSet <- function() {
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
 }
+
+# The sorted ids of each parameter-set section of `project`, keyed by section.
+parameterSetSectionIds <- function(project) {
+  ids <- lapply(
+    .parameterSetSectionNames(),
+    \(section) sort(names(project$definitions[[section]]) %||% character())
+  )
+  stats::setNames(ids, .parameterSetSectionNames())
+}

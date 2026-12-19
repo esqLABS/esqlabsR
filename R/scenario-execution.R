@@ -305,9 +305,9 @@
 # `parameterSets` -> application `parameterSets` -> caller-supplied
 # `customParams`. Each of those reference fields is a
 # list of set ids, iterated in listed order; every id is looked up in
-# all of the project's parameter-set sections (general and application sets
-# alike). Unknown ids are silently skipped (consistent across all three
-# layers).
+# all of the project's parameter-set sections (general, individual and
+# application sets alike). Unknown ids are silently skipped (consistent across
+# all three layers).
 #
 # Every layer here is authored by the user, which is what lets
 # `initializeSimulation()` apply the merged result strictly: a path the user

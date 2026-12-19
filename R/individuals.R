@@ -222,7 +222,8 @@ print.Individual <- function(x, ...) {
 #'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
 #'     the scenario runs.
 #'   - `parameterSets`: the ids of the parameter sets applied to this
-#'     individual.
+#'     individual, of any kind (usually individual parameter sets, see
+#'     [addIndividualParameterSet()]).
 #'   - `overwrite`: `TRUE` to replace an individual with the same id. By
 #'     default (`FALSE`), adding an id that already exists is an error.
 #'

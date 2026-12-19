@@ -22,6 +22,12 @@
 
 #' @keywords internal
 #' @noRd
+.individualParameterSetsValidatorAdapter <- function(project) {
+  .parameterSetSectionValidatorAdapter(project, "individualParameterSets")
+}
+
+#' @keywords internal
+#' @noRd
 .applicationParameterSetsValidatorAdapter <- function(project) {
   .parameterSetSectionValidatorAdapter(project, "applicationParameterSets")
 }
@@ -30,7 +36,8 @@
 #
 # Parameter sets are kept in several project sections, one folder each: the
 # general `parameterSets` (`definitions/parameter-sets/`) and the sections that
-# group the sets of one kind of definition, such as `applicationParameterSets`
+# group the sets of one kind of definition: `individualParameterSets`
+# (`definitions/individual-parameter-sets/`) and `applicationParameterSets`
 # (`definitions/application-parameter-sets/`). The sections hold the same
 # `ParameterSet` records in the same file format and share one set of ids: a
 # reference (a scenario's, an individual's or an application's `parameterSets`)
@@ -65,8 +72,16 @@
     definitionLabel = "parameterSet",
     label = "general parameter set",
     printLabel = "Parameter Sets",
-    legacyInlineKeys = c("modelParameterSets", "individualParameterSets"),
+    legacyInlineKeys = "modelParameterSets",
     warnIfEmpty = TRUE
+  ),
+  individualParameterSets = list(
+    kind = "individual-parameter-sets",
+    definitionLabel = "individualParameterSet",
+    label = "individual parameter set",
+    printLabel = "Individual Parameter Sets",
+    legacyInlineKeys = character(),
+    warnIfEmpty = FALSE
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
@@ -996,6 +1011,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' applies a set by naming its id in its `parameterSets` field.
 #'
 #' Parameter sets can also be kept with the definitions they belong to: use
+#' [addIndividualParameterSet()] for the sets of an individual and
 #' [addApplicationParameterSet()] for the sets of an application. All parameter
 #' sets share one list of ids, so an id can be used only once across them, and
 #' every `parameterSets` field can name a set of any kind.
@@ -1018,6 +1034,71 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   project$addParameterSet(id, overwrite)
 }
 
+#' Create one or more individual parameter sets
+#'
+#' @description
+#' Adds empty parameter sets for individuals to the project; pass several ids
+#' to add them all in one call. They are listed under
+#' `project$definitions$individualParameterSets` and saved in
+#' `definitions/individual-parameter-sets/`, apart from the general sets of
+#' [addParameterSet()], so the parameters that describe each individual are
+#' easy to find, even when an individual changes only one or two of them.
+#'
+#' An individual parameter set works like any other parameter set. Fill it
+#' with [addParameterEntry()], take entries out with [removeParameterEntry()],
+#' and remove the whole set with [removeParameterSet()]. An individual applies
+#' it when the set's id is among the individual's `parameterSets`: name it when
+#' you create the individual with [addIndividual()], or change the sets of an
+#' existing individual with [setIndividual()]. A scenario or an application can
+#' name it in its `parameterSets` too.
+#'
+#' All parameter sets share one list of ids, so an id can be used only once
+#' across them. Moving a set's file between the parameter-set folders
+#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
+#' `definitions/application-parameter-sets/`) keeps the project working.
+#'
+#' @inherit vectorizedAuthoring details
+#'
+#' @param project A `Project` object.
+#' @param id Character vector of set ids. Each is canonicalized to a safe,
+#'   lowercase id (a warning names the result if it changed); each canonical
+#'   id must not already exist.
+#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
+#'   exists stops with an error. When `TRUE`, a new empty set replaces an
+#'   existing individual parameter set. A set of another kind (for example a
+#'   general parameter set) is never replaced: its id always stops with an
+#'   error.
+#' @returns The `project` object, invisibly.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' addIndividualParameterSet(project, "adult_male_ckd")
+#' addParameterEntry(
+#'   project,
+#'   "adult_male_ckd",
+#'   containerPath = "Organism|Kidney",
+#'   parameterName = "GFR",
+#'   value = 30,
+#'   units = "ml/min"
+#' )
+#' addIndividual(
+#'   project,
+#'   "adult_male_ckd",
+#'   species = "Human",
+#'   population = "European_ICRP_2002",
+#'   gender = "MALE",
+#'   weight = 73,
+#'   height = 176,
+#'   age = 30,
+#'   parameterSets = "adult_male_ckd"
+#' )
+#' project$definitions$individualParameterSets
+#' @export
+#' @family parameters
+addIndividualParameterSet <- function(project, id, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addIndividualParameterSet(id, overwrite)
+}
+
 #' Create one or more application parameter sets
 #'
 #' @description
@@ -1037,8 +1118,9 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' scenario or an individual can name it in its `parameterSets` too.
 #'
 #' All parameter sets share one list of ids, so an id can be used only once
-#' across them. Moving a set's file between `definitions/parameter-sets/` and
-#' `definitions/application-parameter-sets/` keeps the project working.
+#' across them. Moving a set's file between the parameter-set folders
+#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
+#' `definitions/application-parameter-sets/`) keeps the project working.
 #'
 #' @inherit vectorizedAuthoring details
 #'
@@ -1076,7 +1158,8 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
   project$addApplicationParameterSet(id, overwrite)
 }
 
-# Implementation behind `project$addParameterSet()` / `addParameterSet()` and
+# Implementation behind `project$addParameterSet()` / `addParameterSet()`,
+# `project$addIndividualParameterSet()` / `addIndividualParameterSet()` and
 # `project$addApplicationParameterSet()` / `addApplicationParameterSet()`.
 # `section` is the parameter-set section the sets go to; an id held by any other
 # parameter-set section aborts, `overwrite` or not.
@@ -1118,9 +1201,10 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
 #' Remove one or more parameter sets
 #'
 #' Removes the parameter sets with matching ids in one call, whatever their
-#' kind: a general set ([addParameterSet()]) or an application parameter
-#' set ([addApplicationParameterSet()]). Warns (and skips) any id not present,
-#' and warns when a removed set is still referenced.
+#' kind: a general set ([addParameterSet()]), an individual parameter set
+#' ([addIndividualParameterSet()]) or an application parameter set
+#' ([addApplicationParameterSet()]). Warns (and skips) any id not present, and
+#' warns when a removed set is still referenced.
 #'
 #' @inherit vectorizedAuthoring details
 #' @inheritParams addParameterSet
@@ -1168,7 +1252,8 @@ removeParameterSet <- function(project, id) {
 #' Add one or many parameter entries to a named parameter set
 #'
 #' Adds parameter entries to the named parameter set, whatever its kind: a
-#' general set ([addParameterSet()]) or an application parameter set
+#' general set ([addParameterSet()]), an individual parameter set
+#' ([addIndividualParameterSet()]) or an application parameter set
 #' ([addApplicationParameterSet()]). `containerPath`, `parameterName`, `value`,
 #' and `units` accept parallel vectors of equal length N to add all N entries
 #' in a single call; a scalar call (length-1 vectors) adds one entry.
@@ -1176,8 +1261,8 @@ removeParameterSet <- function(project, id) {
 #' Unlike the other `add*` functions, which abort on a missing parent, this
 #' creates the parent set on demand if it does not yet exist (informing you
 #' when it does). A set created this way is a general set; to start an
-#' application parameter set, create it first with
-#' [addApplicationParameterSet()]. A duplicate
+#' individual or application parameter set, create it first with
+#' [addIndividualParameterSet()] or [addApplicationParameterSet()]. A duplicate
 #' `(containerPath, parameterName)` pair (already in the set, or repeated
 #' within a single vectorized call) aborts unless `overwrite = TRUE`, in which
 #' case the last value wins.
@@ -1280,10 +1365,11 @@ addParameterEntry <- function(
 #' Removes parameter entries from the named set. `containerPath` and
 #' `parameterName` accept parallel vectors of equal length N to remove all N
 #' entries in a single call; a scalar call (length-1 vectors) removes one
-#' entry. The set can be of any kind: a general set ([addParameterSet()]) or an
-#' application parameter set ([addApplicationParameterSet()]). If every entry
-#' of the set is removed, the set itself is removed from the project. Warns if
-#' the set or any named entry doesn't exist.
+#' entry. The set can be of any kind: a general set ([addParameterSet()]), an
+#' individual parameter set ([addIndividualParameterSet()]) or an application
+#' parameter set ([addApplicationParameterSet()]). If every entry of the set is
+#' removed, the set itself is removed from the project. Warns if the set or any
+#' named entry doesn't exist.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.

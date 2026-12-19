@@ -48,8 +48,8 @@ to model folder).}
 referencing \code{applications} definitions.}
 
 \item{parameterSets}{Character vector or \code{NULL}. Ids of parameter sets of
-any kind (general or application parameter sets). Applied whole to every
-scenario.}
+any kind (general, individual or application parameter sets). Applied
+whole to every scenario.}
 
 \item{initialConditions}{Character vector or \code{NULL}. Initial-condition set
 ids referencing \code{initialConditions} definitions. Applied whole to every

@@ -18,9 +18,10 @@ The \code{project} object, invisibly.
 }
 \description{
 Removes the parameter sets with matching ids in one call, whatever their
-kind: a general set (\code{\link[=addParameterSet]{addParameterSet()}}) or an application parameter
-set (\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). Warns (and skips) any id not present,
-and warns when a removed set is still referenced.
+kind: a general set (\code{\link[=addParameterSet]{addParameterSet()}}), an individual parameter set
+(\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}) or an application parameter set
+(\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). Warns (and skips) any id not present, and
+warns when a removed set is still referenced.
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot
@@ -81,6 +82,7 @@ call.
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

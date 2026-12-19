@@ -2063,6 +2063,7 @@ test_that("a scenario uses each parameter set under the section that holds it", 
       populations = character(),
       applications = "iv_250mg",
       parameterSets = c("global", "missing_set"),
+      individualParameterSets = character(),
       applicationParameterSets = c("IV_250mg_Default", "iv_250mg_default"),
       initialConditions = character(),
       outputPaths = character()
@@ -2082,6 +2083,126 @@ test_that("the run gate validates the application parameter sets a scenario appl
       iv_250mg = list(parameterSets = "iv_250mg_default")
     ),
     applicationParameterSets = list(iv_250mg_default = brokenSet)
+  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
+})
+
+# Individual parameter sets ----
+
+# A kidney function set as an individual parameter set holds it.
+.renalSet <- function() {
+  .asParameterSet(list(list(
+    containerPath = "Organism|Kidney",
+    parameterName = "GFR",
+    value = 90,
+    units = "ml/min"
+  )))
+}
+
+test_that("an empty individual parameter-set section gives no warning", {
+  project <- .fakeProject(parameterSets = list(global = .renalSet()))
+  expect_identical(
+    validateProject(project)$individualParameterSets$warnings,
+    list()
+  )
+})
+
+test_that("a project whose sets are all individual sets gives no empty-section warning", {
+  project <- .fakeProject(
+    individualParameterSets = list(adult_male_default = .renalSet())
+  )
+  results <- validateProject(project)
+  expect_identical(
+    list(
+      general = results$parameterSets$warnings,
+      individual = results$individualParameterSets$warnings,
+      application = results$applicationParameterSets$warnings
+    ),
+    list(general = list(), individual = list(), application = list())
+  )
+})
+
+test_that("a set in the individual section resolves for a scenario, an individual and an application", {
+  sc <- Scenario(id = "adult_male_iv")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$parameterSets <- "adult_male_default"
+  project <- .fakeProject(
+    scenarios = list(adult_male_iv = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "adult_male_default"
+      )
+    ),
+    applications = list(
+      iv_250mg = list(parameterSets = "adult_male_default")
+    ),
+    individualParameterSets = list(adult_male_default = .renalSet())
+  )
+  result <- .validateCrossReferences(project)
+  expect_identical(result$critical_errors, list())
+})
+
+test_that("a scenario uses each parameter set under the section that holds it, individual sets included", {
+  sc <- Scenario(id = "adult_male_iv")
+  sc$modelFile <- "Aciclovir.pkml"
+  # A hand-edited file may spell a reference in another case; it still belongs
+  # to the section of the set it resolves to.
+  sc$parameterSets <- c("global", "Adult_Male_Default")
+  sc$individual <- "adult_male"
+  sc$application <- "iv_250mg"
+  project <- .fakeProject(
+    scenarios = list(adult_male_iv = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "renal_impaired"
+      )
+    ),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    parameterSets = list(global = .asParameterSet(list())),
+    individualParameterSets = list(
+      adult_male_default = .renalSet(),
+      renal_impaired = .renalSet()
+    ),
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  expect_identical(
+    .scenarioUses(project, "adult_male_iv"),
+    list(
+      scenarios = "adult_male_iv",
+      individuals = "adult_male",
+      populations = character(),
+      applications = "iv_250mg",
+      parameterSets = "global",
+      individualParameterSets = c("Adult_Male_Default", "renal_impaired"),
+      applicationParameterSets = "iv_250mg_default",
+      initialConditions = character(),
+      outputPaths = character()
+    )
+  )
+})
+
+test_that("the run gate validates the individual parameter sets a scenario applies", {
+  sc <- Scenario(id = "adult_male_iv")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$individual <- "adult_male"
+  brokenSet <- .renalSet()
+  brokenSet[[1]]$containerPath <- ""
+  project <- .fakeProject(
+    scenarios = list(adult_male_iv = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "adult_male_default"
+      )
+    ),
+    individualParameterSets = list(adult_male_default = brokenSet)
   )
   expect_snapshot(error = TRUE, buildSimulations(project))
 })

@@ -104,9 +104,9 @@ object.}
 
     \item{\code{definitions}}{The project's definition sections, as a read-only
 field group. Each section is one field: \code{outputPaths}, \code{scenarios},
-\code{parameterSets}, \code{applicationParameterSets}, \code{initialConditions},
-\code{individuals}, \code{populations},
-\code{applications}, \code{observedDataSources}, \code{dataCombined}, \code{plots}, \code{plotGrids},
+\code{parameterSets}, \code{individualParameterSets}, \code{applicationParameterSets},
+\code{initialConditions}, \code{individuals}, \code{populations}, \code{applications},
+\code{observedDataSources}, \code{dataCombined}, \code{plots}, \code{plotGrids},
 \code{parameterIdentification}. Read a section with
 \code{project$definitions$scenarios} (returned as a printable, read-only
 named list keyed by id).
@@ -156,6 +156,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removeOutputPath}{\code{Project$removeOutputPath()}}
     \item \href{#method-Project-setOutputPath}{\code{Project$setOutputPath()}}
     \item \href{#method-Project-addParameterSet}{\code{Project$addParameterSet()}}
+    \item \href{#method-Project-addIndividualParameterSet}{\code{Project$addIndividualParameterSet()}}
     \item \href{#method-Project-addApplicationParameterSet}{\code{Project$addApplicationParameterSet()}}
     \item \href{#method-Project-removeParameterSet}{\code{Project$removeParameterSet()}}
     \item \href{#method-Project-addParameterEntry}{\code{Project$addParameterEntry()}}
@@ -631,6 +632,28 @@ parameter/initial-condition path (\code{\link[=addParameterEntry]{addParameterEn
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$addParameterSet(id, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addIndividualParameterSet"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addIndividualParameterSet}{}}}
+\subsection{\code{Project$addIndividualParameterSet()}}{
+  Add an individual parameter set. See
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addIndividualParameterSet(id, overwrite = FALSE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

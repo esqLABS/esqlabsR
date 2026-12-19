@@ -143,10 +143,10 @@ removeApplication <- function(project, id) {
 #' @param id Character vector of application ids. Each is canonicalized the
 #'   same way [addApplication()] canonicalizes it.
 #' @param parameterSets Character vector of the ids of parameter sets of any
-#'   kind (general or application parameter sets), applied whole to every
-#'   application; use `character(0)`, `list()` or `NULL` to clear. To set a
-#'   different list per application, pass a list of the same length as `id`
-#'   (one character vector per application).
+#'   kind (general, individual or application parameter sets), applied whole
+#'   to every application; use `character(0)`, `list()` or `NULL` to clear. To
+#'   set a different list per application, pass a list of the same length as
+#'   `id` (one character vector per application).
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application

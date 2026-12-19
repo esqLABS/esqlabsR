@@ -25,6 +25,7 @@
 #   individuals              -> individuals/                one per individual
 #   populations              -> populations/                one per population
 #   parameterSets            -> parameter-sets/             one per set
+#   individualParameterSets  -> individual-parameter-sets/  one per set
 #   applicationParameterSets -> application-parameter-sets/ one per set
 #   initialConditions        -> initial-conditions/         one per set
 #   applications             -> applications/               one per application
@@ -184,9 +185,8 @@
     ),
     # The parameter-set sections share one file format and one set of ids; their
     # specs come from the list `.parameterSetSections` in `R/parameters.R`. The
-    # general section's inline fallback also merges the `modelParameterSets` /
-    # `individualParameterSets` keys of an earlier `Project.json` layout into it
-    # (a clash aborts).
+    # general section's inline fallback also merges the `modelParameterSets` key
+    # of an earlier `Project.json` layout into it (a clash aborts).
     .parameterSetTreeSpecs(),
     list(
       initialConditions = list(
@@ -576,9 +576,9 @@
   out
 }
 
-# Parameter-set sections (`parameterSets`, `applicationParameterSets`): one
-# file per set, `{id, parameters: [entries]}`. `definitionLabel` names the
-# section's kind in an error.
+# Parameter-set sections (`parameterSets`, `individualParameterSets`,
+# `applicationParameterSets`): one file per set, `{id, parameters: [entries]}`.
+# `definitionLabel` names the section's kind in an error.
 #
 # @keywords internal
 # @noRd

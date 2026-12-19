@@ -208,6 +208,94 @@
       * application 'aciclovir_iv_250mg'
       i Update this definition.
 
+# addIndividualParameterSet canonicalizes its id
+
+    Code
+      addIndividualParameterSet(project, "Adult Female Default")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Adult Female Default" -> "adult_female_default"
+
+# addIndividualParameterSet aborts on an id of its own section
+
+    Code
+      addIndividualParameterSet(project, "indiv1_default")
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! parameter set "indiv1_default" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addIndividualParameterSet overwrite = TRUE empties a set of its own section
+
+    Code
+      addIndividualParameterSet(project, "indiv1_default", overwrite = TRUE)
+    Condition
+      Warning:
+      Removed parameterSet "indiv1_default" is still referenced by 1 definition:
+      * individual 'indiv1'
+      i Update this definition.
+
+# addIndividualParameterSet stops on an id held by another section, also with overwrite
+
+    Code
+      addIndividualParameterSet(project, "global")
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+    Code
+      addIndividualParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+---
+
+    Code
+      addIndividualParameterSet(project, "aciclovir_iv_250mg_default")
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+    Code
+      addIndividualParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# addParameterSet and addApplicationParameterSet stop on an id held by the individual section, also with overwrite
+
+    Code
+      addParameterSet(project, "indiv1_default", overwrite = TRUE)
+    Condition
+      Error in `addParameterSet()`:
+      ! Parameter set "indiv1_default" already exists as an individual parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+---
+
+    Code
+      addApplicationParameterSet(project, "indiv1_default", overwrite = TRUE)
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "indiv1_default" already exists as an individual parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# an individual set id with braces is named as typed
+
+    Code
+      addParameterSet(project, "fit_{old}")
+    Condition
+      Error in `addParameterSet()`:
+      ! Parameter set "fit_{old}" already exists as an individual parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# removeParameterEntry removes an emptied individual set from its section
+
+    Code
+      removeParameterEntry(project, "indiv1_default", "Organism|Kidney", "GFR")
+    Condition
+      Warning:
+      Removed parameterSet "indiv1_default" is still referenced by 1 definition:
+      * individual 'indiv1'
+      i Update this definition.
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code

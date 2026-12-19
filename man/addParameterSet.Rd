@@ -29,6 +29,7 @@ them all in one call. They are listed under
 applies a set by naming its id in its \code{parameterSets} field.
 
 Parameter sets can also be kept with the definitions they belong to: use
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}} for the sets of an individual and
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}} for the sets of an application. All parameter
 sets share one list of ids, so an id can be used only once across them, and
 every \code{parameterSets} field can name a set of any kind.
@@ -92,6 +93,7 @@ call.
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

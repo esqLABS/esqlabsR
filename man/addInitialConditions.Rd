@@ -86,6 +86,7 @@ call.
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},
 \code{\link[=addParameterSet]{addParameterSet()}},

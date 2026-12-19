@@ -81,7 +81,7 @@ parse it to this shape.}
 during steady-state.}
 
 \item{parameterSets}{Character vector. Ids of parameter sets of any kind
-(general or application parameter sets).}
+(general, individual or application parameter sets).}
 
 \item{initialConditions}{Character vector. Initial-condition set ids
 referencing \code{initialConditions} definitions.}
