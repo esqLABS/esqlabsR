@@ -1297,6 +1297,36 @@ messages$unnamedAuthoringFields <- function(positions) {
   )
 }
 
+# Raised by `.assertSingleId()` when an `add*()` / `set*()` function that takes
+# one definition per call is given several ids. `fn` is the function's name as
+# a string, `definition` the singular label of what it adds or changes, and `n`
+# the number of ids given (always more than one).
+messages$singleDefinitionPerCall <- function(fn, definition, n) {
+  verb <- if (startsWith(fn, "add")) "adds" else "changes"
+  cliBullets(
+    "{.arg id} must be a single id, but {n} were given.",
+    "i" = "{.fn {fn}} {verb} one {definition} per call. Call it once for each {definition}."
+  )
+}
+
+# Raised by `.assertSingleValueFields()` for a field that has to hold one value.
+# The problem line says what was given instead: how many values for an atomic
+# vector (zero included), that it is a list, or what other kind of object it is
+# (a data.frame is a list too, but is described as a data frame).
+messages$authoringFieldNotSingleValue <- function(field, value) {
+  problem <- if (is.list(value) && !is.object(value)) {
+    "It is a list."
+  } else if (is.atomic(value)) {
+    "It has {length(value)} value{?s}."
+  } else {
+    "It is {.obj_type_friendly {value}}."
+  }
+  cliBullets(
+    "{.arg {field}} must be a single value.",
+    "x" = problem
+  )
+}
+
 # One problem line of the `setScenario()` abort, for a `modelFile` passed as
 # `NULL`, `NA` or `""`. The model file is the one required scenario field, so
 # unlike the optional ones it cannot be cleared.
