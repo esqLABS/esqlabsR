@@ -433,6 +433,14 @@
       ! Cannot modify population "testpopulation":
       x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
 
+# setPopulation refuses an object given as species
+
+    Code
+      setPopulation(project, "testpopulation", species = data.frame(species = "Human"))
+    Condition
+      Error in `setPopulation()`:
+      ! `species` must be a non-empty string
+
 # setPopulation stops on a field without a name
 
     Code

@@ -892,7 +892,9 @@ setPopulation <- function(project, id, ...) {
   dots <- list(...)
   # `proteinOntogenies` holds several values; every other known field holds
   # one. An unknown field is left to the unknown-field error in
-  # `.setOnePopulation()`, which lists the allowed fields.
+  # `.setOnePopulation()`, which lists the allowed fields, and an object given
+  # as `species` (a Simulation, a data frame) to its "non-empty string" error,
+  # which names the actual problem.
   known <- c(
     "species",
     "numberOfIndividuals",
@@ -901,7 +903,11 @@ setPopulation <- function(project, id, ...) {
   )
   .assertSingleValueFields(
     dots,
-    except = c("proteinOntogenies", setdiff(names(dots), known))
+    except = c(
+      "proteinOntogenies",
+      setdiff(names(dots), known),
+      if (is.object(dots$species)) "species"
+    )
   )
 
   # Only the fields the caller supplied are changed (partial update).
