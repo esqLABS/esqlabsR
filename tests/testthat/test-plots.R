@@ -170,7 +170,7 @@ test_that("addPlot adds one plot per call and stops on several ids", {
   expect_identical(project$definitions$plots, before)
 })
 
-test_that("addPlot stops when dataCombined or plotType holds several values or none", {
+test_that("addPlot stops when dataCombined or plotType is not one non-empty string", {
   project <- exampleProject()
   before <- project$definitions$plots
 
@@ -196,8 +196,26 @@ test_that("addPlot stops when dataCombined or plotType holds several values or n
     addPlot(
       project,
       "aciclovir_profile",
+      dataCombined = "aciclovir_individual",
+      plotType = list("individual")
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
       dataCombined = NULL,
       plotType = "individual"
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = NA_character_,
+      plotType = "individual"
+    )
+    addPlot(
+      project,
+      "aciclovir_profile",
+      dataCombined = "aciclovir_individual",
+      plotType = NA
     )
   })
   expect_identical(project$definitions$plots, before)
@@ -375,6 +393,30 @@ test_that("addPlot keeps the first value of a field given twice", {
   expect_identical(
     unclass(reloaded$definitions$plots$aciclovir_profile),
     expected
+  )
+})
+
+test_that("addPlot keeps the first of two overwrite values", {
+  project <- exampleProject()
+
+  # The example project has plot "p1"; the first `overwrite` lets it be
+  # replaced.
+  addPlot(
+    project,
+    "p1",
+    "aciclovir_individual",
+    "population",
+    overwrite = TRUE,
+    overwrite = FALSE
+  )
+
+  expect_identical(
+    unclass(project$definitions$plots$p1),
+    list(
+      id = "p1",
+      dataCombined = "aciclovir_individual",
+      plotType = "population"
+    )
   )
 })
 

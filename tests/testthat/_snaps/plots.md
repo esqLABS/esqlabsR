@@ -47,7 +47,7 @@
       ! `id` must be a single id, but 2 were given.
       i `addPlot()` adds one plot per call. Call it once for each plot.
 
-# addPlot stops when dataCombined or plotType holds several values or none
+# addPlot stops when dataCombined or plotType is not one non-empty string
 
     Code
       addPlot(project, "aciclovir_profile", dataCombined = c("aciclovir_individual",
@@ -71,11 +71,28 @@
       ! `plotType` must be a single value.
       x It has 2 values.
     Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = list("individual"))
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a single value.
+      x It is a list.
+    Code
       addPlot(project, "aciclovir_profile", dataCombined = NULL, plotType = "individual")
     Condition
       Error in `addPlot()`:
-      ! `dataCombined` must be a single value.
-      x It has 0 values.
+      ! `dataCombined` must be a non-empty string
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = NA_character_, plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a non-empty string
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = NA)
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a non-empty string
 
 # addPlot stops on a plot type it does not know
 

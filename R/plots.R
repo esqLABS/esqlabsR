@@ -1299,10 +1299,10 @@ print.DataCombined <- function(x, ...) {
 #' @param id Character scalar, the id of the new plot. It is converted to a
 #'   safe, lowercase id; a warning names the result if it changed.
 #' @param dataCombined Character scalar, the id of an existing DataCombined of
-#'   the project that the plot draws.
+#'   the project, whose data the plot shows.
 #' @param plotType Character scalar, one of `"individual"`, `"population"`,
 #'   `"observedVsSimulated"`, `"residualsVsSimulated"`, `"residualsVsTime"`.
-#' @param ... Optional named plot-configuration fields: the plot settings of
+#' @param ... Optional plot-configuration fields: the plot settings of
 #'   esqlabsR 5.x (titles and their text style, legend, axes, ticks, grid,
 #'   backgrounds, watermark, colors, line, point, ribbon, and error bar style,
 #'   LLOQ, fold lines) plus `aggregation`, `quantiles`, `nsd`, `foldDistance`,
@@ -1316,10 +1316,10 @@ print.DataCombined <- function(x, ...) {
 #'   `displayLLOQ`, and `foldLinesLegendDiagonal` are accepted but have no
 #'   effect yet, and [validateProject()] warns about them too.
 #'
-#'   A field with several values (e.g. `quantiles = c(0.05, 0.5, 0.95)`) is
-#'   stored as one comma-separated value, `"0.05, 0.5, 0.95"`; a value that
-#'   holds a comma is put in double quotes. A list is read as the values it
-#'   holds, so `quantiles = list(0.05, 0.5, 0.95)` is stored the same way.
+#'   Each field must be named. A field given as several values (a vector or a
+#'   list), such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one
+#'   comma-separated value (`"0.05, 0.5, 0.95"`); a value that holds a comma
+#'   is put in double quotes.
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot is
@@ -1348,11 +1348,12 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlot", "plot")
   .requireNonEmptyStringVector(id, "id")
-  # Both are required, so `NULL` is a missing value here, not an absent field.
   .assertSingleValueFields(list(
-    dataCombined = dataCombined %||% character(),
-    plotType = plotType %||% character()
+    dataCombined = dataCombined,
+    plotType = plotType
   ))
+  .assertNonEmptyString(dataCombined, "dataCombined")
+  .assertNonEmptyString(plotType, "plotType")
   id <- .canonicalizeId(id)
   # A definition file stores no names, so a named value such as
   # `plotType = c(type = "individual")` is stored without its name and
@@ -1360,14 +1361,13 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   dataCombined <- .canonicalizeIdRef(unname(dataCombined))
   plotType <- unname(plotType)
   dots <- list(...)
+  .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value.
+  dots <- dots[!duplicated(names(dots))]
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a plot field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  .assertAuthoringFieldsNamed(dots)
-  # A field given twice keeps its first value, so the plot holds one value per
-  # field name.
-  dots <- dots[!duplicated(names(dots))]
   fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
   .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)
@@ -1375,6 +1375,7 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
     cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
   }
   if (!plotType %in% .validPlotTypes) {
+    # cli reads `{.validPlotTypes}` as a style, so the list goes in a local.
     validTypes <- .validPlotTypes
     cli::cli_abort(c(
       "Invalid plotType {.val {plotType}}.",
