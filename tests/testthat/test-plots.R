@@ -707,7 +707,7 @@ test_that(".namedDotsAsFields stores a list value as the values it holds", {
   )
 })
 
-test_that("addPlotGrid accepts a plain list of plot ids for a single grid", {
+test_that("addPlotGrid accepts a list of plot ids", {
   project <- exampleProject()
   addDataCombined(
     project,
@@ -808,6 +808,51 @@ test_that("addPlotGrid stops on a field without a name and adds nothing", {
   expect_snapshot(
     error = TRUE,
     addPlotGrid(project, "aciclovir_overview", plots = "p1", "Aciclovir")
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid keeps the first value of a field given twice", {
+  project <- exampleProject()
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    title = "Aciclovir IV",
+    title = "Aciclovir PO"
+  )
+  expected <- structure(
+    list(id = "aciclovir_overview", plots = "p1", title = "Aciclovir IV"),
+    class = c("PlotGrid", "list")
+  )
+  expect_identical(
+    project$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+})
+
+test_that("addPlotGrid stops on an unknown plot id given in a list and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on an empty list of plot ids and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = list())
   )
   expect_identical(project$definitions$plotGrids, before)
 })

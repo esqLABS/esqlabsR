@@ -1517,10 +1517,12 @@ removePlot <- function(project, id) {
 #'   a safe, lowercase id; a warning names the result if it changed.
 #' @param plots The plot ids of the grid, in panel order; a character vector or
 #'   a list of ids. Each is converted the same way [addPlot()] converts its
-#'   `id`.
+#'   `id`. Each plot must already be in the project; add it with [addPlot()]
+#'   first.
 #' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. Each field
-#'   must be named. A field given as several values, such as
-#'   `title = c("A", "B")`, is stored as one comma-separated value (`"A, B"`).
+#'   must be named. A field given as several values (a vector or a list), such
+#'   as `title = c("A", "B")`, is stored as one comma-separated value
+#'   (`"A, B"`).
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot grid is
@@ -1544,6 +1546,8 @@ addPlotGrid <- function(project, id, plots, ...) {
   id <- .canonicalizeId(id)
   dots <- list(...)
   .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value.
+  dots <- dots[!duplicated(names(dots))]
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a grid field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])

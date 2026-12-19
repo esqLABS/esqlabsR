@@ -126,6 +126,23 @@
       x No name on field 1.
       i Pass each field as `name = value`.
 
+# addPlotGrid stops on an unknown plot id given in a list and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
+    Condition
+      Error in `addPlotGrid()`:
+      ! `plots` references unknown plot ids:
+      x "p_oral"
+
+# addPlotGrid stops on an empty list of plot ids and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = list())
+    Condition
+      Error in `.requireNonEmptyStringVector()`:
+      ! `plots` must be a non-empty character vector
+
 # .validatePlots names the closest existing id for a dangling reference
 
     Code
