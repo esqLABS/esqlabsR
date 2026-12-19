@@ -844,27 +844,26 @@ removePopulation <- function(project, id) {
   invisible(self)
 }
 
-#' Modify fields of an existing population
+#' Change a population of a Project
 #'
-#' @description Changes one or more fields of the population identified by
-#'   `id`, in memory; write the change to the population's definition file with
-#'   [saveProject()]. The `populations` definitions accessor is read-only, so this
-#'   is the way to revise an existing population in place.
-#'
-#'   Only the arguments you pass via `...` are changed; every other field
-#'   keeps its current value. The values are checked as in
-#'   [addPopulation()].
-#'
-#' @inherit vectorizedAuthoring details
+#' @description Changes fields of an existing population. Only the fields you
+#'   pass in `...` change; every other field keeps its value. The values are
+#'   checked as in [addPopulation()]. The populations in
+#'   `project$definitions$populations` cannot be edited directly, so use this
+#'   function to change one. The change is written to the definition files when
+#'   you call [saveProject()]. Each call changes one population; to change
+#'   several, call `setPopulation()` once for each. Several ids stop with an
+#'   error.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector. Ids of the populations to modify. Each is
-#'   canonicalized the same way [addPopulation()] canonicalizes it, and must
-#'   already exist in `populations` definitions.
+#' @param id Character scalar, the id of the population to change, converted
+#'   the same way [addPopulation()] converts it. The population must already
+#'   exist.
 #' @param ... Named fields to change: `species`, `numberOfIndividuals`, and
-#'   the optional fields of [addPopulation()], with the same meaning. Set an
-#'   optional field to `NULL` to remove it; for `seed`, each run then draws a
-#'   new population again. Any other field is an error.
+#'   the optional fields of [addPopulation()], with the same meaning. Every
+#'   field except `proteinOntogenies` takes a single value. Set an optional
+#'   field to `NULL` to remove it; for `seed`, each run then draws a new
+#'   population again. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -880,41 +879,42 @@ setPopulation <- function(project, id, ...) {
 # @noRd
 .setPopulation_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "setPopulation", "population")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
+  if (!id %in% names(self$definitions$populations)) {
     cli::cli_abort(c(
-      "Cannot modify population {.val {missingIds}}: it does not exist.",
+      "Cannot modify population {.val {id}}: it does not exist.",
       "i" = "Use {.fn addPopulation} to create it first."
     ))
   }
 
   dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  wholeNames <- intersect("proteinOntogenies", names(dots))
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = dots[setdiff(names(dots), wholeNames)],
-    wholeFields = dots[wholeNames]
+  # `proteinOntogenies` holds several values; every other known field holds
+  # one. An unknown field is left to the unknown-field error in
+  # `.setOnePopulation()`, which lists the allowed fields, and an object given
+  # as `species` (a Simulation, a data frame) to its "non-empty string" error,
+  # which names the actual problem.
+  known <- c(
+    "species",
+    "numberOfIndividuals",
+    .populationNumericFields,
+    .populationStringFields
   )
-  suppliedNames <- names(dots)
-
-  call <- .call
-  entries <- lapply(seq_len(n), function(i) {
-    .setOnePopulation(
-      self,
-      id[[i]],
-      perDefinition[[i]][suppliedNames],
-      call = call
+  .assertSingleValueFields(
+    dots,
+    except = c(
+      "proteinOntogenies",
+      setdiff(names(dots), known),
+      if (is.object(dots$species)) "species"
     )
-  })
+  )
+
+  # Only the fields the caller supplied are changed (partial update).
+  entry <- .setOnePopulation(self, id, dots, call = .call)
 
   populations <- private$.getSection("populations")
-  for (i in seq_len(n)) {
-    populations[[id[[i]]]] <- entries[[i]]
-  }
+  populations[[id]] <- entry
   private$.setSection("populations", populations)
   invisible(self)
 }
@@ -981,7 +981,9 @@ setPopulation <- function(project, id, ...) {
     if (field %in% numericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
-      entry[[field]] <- fields[[field]]
+      # A value taken from a named vector (e.g. `populations["adult"]`) is
+      # stored plain, as the definition file gives it back on reload.
+      entry[[field]] <- unname(fields[[field]])
     }
   }
   class(entry) <- c("Population", "list")
