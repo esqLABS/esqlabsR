@@ -1369,6 +1369,10 @@ test_that("setScenario() stops when a field holds several values", {
     error = TRUE,
     setScenario(project, "testscenario", modelFile = list("Aciclovir.pkml"))
   )
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario", individual = list("indiv1"))
+  )
   expect_identical(project$definitions$scenarios, before)
 })
 

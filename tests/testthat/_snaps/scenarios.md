@@ -291,6 +291,15 @@
       ! `modelFile` must be a single value.
       x It is a list.
 
+---
+
+    Code
+      setScenario(project, "testscenario", individual = list("indiv1"))
+    Condition
+      Error in `setScenario()`:
+      ! `individual` must be a single value.
+      x It is a list.
+
 # setScenario() refuses a reference list wrapped in a list
 
     Code

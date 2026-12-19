@@ -1371,11 +1371,10 @@ removeScenario <- function(project, id) {
 #'   `id`, the same way [addScenario()] sets them. Each call changes one
 #'   scenario; to change several, call `setScenario()` once for each. Several
 #'   ids stop with an error. The change is written to the definition files when
-#'   you call [saveProject()]. The section accessor
-#'   `project$definitions$scenarios` is read-only, so this is the way to revise
-#'   an existing scenario: read it if you need the current values
-#'   (`sc <- project$definitions$scenarios[[name]]`), then pass the changes here
-#'   (`setScenario(project, name, ...)`).
+#'   you call [saveProject()]. `project$definitions$scenarios` can only be
+#'   read, so this is the way to change an existing scenario: read it if you
+#'   need the current values (`sc <- project$definitions$scenarios[[name]]`),
+#'   then pass the changes here (`setScenario(project, name, ...)`).
 #'
 #'   Only the arguments you pass are changed; every other field keeps its
 #'   current value. For an optional field, passing `NULL` clears it (e.g.
@@ -1391,7 +1390,7 @@ removeScenario <- function(project, id) {
 #'   later in [validateProject()].
 #'
 #'   There is no `overwrite` argument: `setScenario()` always updates the
-#'   scenario named by `id`, and passing the name is an error. Use
+#'   scenario named by `id`, and passing `overwrite` stops with an error. Use
 #'   [addScenario()] for the `overwrite` that replaces a definition, and spell
 #'   `overwriteFormulasInSS` out in full for the steady-state model option.
 #'
@@ -1409,10 +1408,10 @@ removeScenario <- function(project, id) {
 #'   [addScenario()] documents for it, but has no default here: an omitted
 #'   field is left untouched, a field passed as `NULL` is cleared. Every field
 #'   takes a single value, except the reference lists `parameterSets`,
-#'   `initialConditions` and `outputPaths`, which take the ids of this
-#'   scenario, `simulationTime`, which takes the forms [addScenario()] lists,
-#'   and `solverSettings`, which replaces the scenario's settings rather than
-#'   adding to them. Each id in `individual`, `population`, `application` and
+#'   `initialConditions` and `outputPaths`, which take the ids this scenario
+#'   uses, as a character vector or a list of ids, `simulationTime`, which
+#'   takes the forms [addScenario()] lists, and `solverSettings`, which
+#'   replaces the scenario's settings rather than adding to them. Each id in `individual`, `population`, `application` and
 #'   the reference lists is converted the same way `id` is and must already be
 #'   a definition of the project (an individual, a parameter set, an output
 #'   path, and so on); an unknown id stops with an error. An unknown or unnamed
