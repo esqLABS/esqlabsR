@@ -107,19 +107,19 @@ Model parameters are organized into named **Parameter Sets**. A parameter set is
 You create an empty set with `addParameterSet()` and fill it with `addParameterEntry()`. Each entry names the container path, the parameter name, the value, and its unit. To add several entries in one call, give each of these as a vector with one element per entry. All the vectors must have the same length:
 
 ```{r}
-addParameterSet(project, "ckd")
+addParameterSet(project, "aciclovir_lipophilic")
 addParameterEntry(
   project,
-  "ckd",
-  containerPath = "Organism|Kidney",
-  parameterName = "GFR",
-  value = 30,
-  units = "ml/min"
+  "aciclovir_lipophilic",
+  containerPath = "Aciclovir",
+  parameterName = "Lipophilicity",
+  value = 0.5,
+  units = "Log Units"
 )
-project$definitions$parameterSets[["ckd"]]
+project$definitions$parameterSets[["aciclovir_lipophilic"]]
 ```
 
-A set made with `addParameterSet()` is a general parameter set: it is listed under `project$definitions$parameterSets` and saved in `definitions/parameter-sets/`. The parameter sets of applications have their own list, described under [Applications](#applications) below. Scenarios, individuals, and applications can use a set of either kind, so a set such as `global` can be shared by many scenarios. All parameter sets share one list of ids: an id can be used only once, whichever kind of set it names. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
+A set made with `addParameterSet()` is a general parameter set: it is listed under `project$definitions$parameterSets` and saved in `definitions/parameter-sets/`. The parameter sets of individuals and of applications have their own lists, described under [Individuals](#individuals) and [Applications](#applications) below. Scenarios, individuals, and applications can use a set of any kind, so a set such as `global` can be shared by many scenarios. All parameter sets share one list of ids: an id can be used only once, whichever kind of set it names. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
 
 To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. If that was the last entry, the set itself is removed too, and anything that still names the set is left with a broken reference (you get a warning naming them). `removeParameterSet()` removes a whole set from the project.
 
@@ -145,7 +145,22 @@ A scenario uses the set through its `initialConditions` argument.
 
 An **Individual** carries the biometrics of a single simulated subject plus any individual-specific parameter sets. When an individual is defined in a scenario, a parameter set describing the physiology of the defined individual is applied to the simulation. This way it is possible to simulate different individuals (including different populations) using the same original simulation. An individual can be of a different species than the model. A scenario that uses a Beagle, Dog, Minipig, Monkey, Mouse, Rabbit, or Rat individual with a model exported for a human scales the model to that species: it takes the species' values from PK-Sim (organ volumes, blood flows, tissue composition, gut physiology, lumen pH), and these follow the individual's body weight. Scaling between two animal species, for example from a rat model to a mouse, works the same way. A model exported for an animal cannot be scaled to a human: the scenario stops with an error when it is run.
 
-For the definition of an individual, Only `species` is required; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease:
+The parameter sets of individuals are kept apart from the general ones, so the parameters that describe each individual are easy to find, even when an individual changes only one or two of them. Create them with `addIndividualParameterSet()`: they are listed under `project$definitions$individualParameterSets` and saved in `definitions/individual-parameter-sets/`. Otherwise they work like any parameter set: fill them with `addParameterEntry()`, and remove them with `removeParameterEntry()` or `removeParameterSet()`. Here a new set lowers the kidney function, as in chronic kidney disease:
+
+```{r}
+addIndividualParameterSet(project, "ckd")
+addParameterEntry(
+  project,
+  "ckd",
+  containerPath = "Organism|Kidney",
+  parameterName = "GFR",
+  value = 30,
+  units = "ml/min"
+)
+project$definitions$individualParameterSets[["ckd"]]
+```
+
+For the definition of an individual, only `species` is required; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease, who applies the example project's `adult_male_default` set and the new `ckd` set:
 
 ```{r}
 addIndividual(
@@ -213,7 +228,7 @@ An individual takes a `seed` as well. When PK-Sim creates an individual, it vari
 
 An **Application** names the parameter sets that change the dosing in the model file, such as the dose, the start time, or the infusion time. It can only change administrations the model already contains: a parameter path that is not in the model stops the run. Here a new parameter set doubles the dose of the model's IV infusion. In the model, the event is called `IV 250mg 10min`.
 
-The parameter sets of applications are kept apart from the general ones, so the dosing of each application is easy to find. Create them with `addApplicationParameterSet()`: they are listed under `project$definitions$applicationParameterSets` and saved in `definitions/application-parameter-sets/`. Otherwise they work like any parameter set: fill them with `addParameterEntry()`, and remove them with `removeParameterEntry()` or `removeParameterSet()`. If you move a set's file between `definitions/parameter-sets/` and `definitions/application-parameter-sets/`, the project keeps working.
+The parameter sets of applications are kept apart from the general ones, so the dosing of each application is easy to find. Create them with `addApplicationParameterSet()`: they are listed under `project$definitions$applicationParameterSets` and saved in `definitions/application-parameter-sets/`. Otherwise they work like any parameter set: fill them with `addParameterEntry()`, and remove them with `removeParameterEntry()` or `removeParameterSet()`. If you move a set's file between the parameter-set folders (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and `definitions/application-parameter-sets/`), the project keeps working.
 
 ```{r}
 addApplicationParameterSet(project, "aciclovir_iv_500mg")
@@ -396,7 +411,8 @@ The definitions of this article are in the Excel files in the project's `Configu
 | `Scenarios.xlsx` | `OutputPaths` | One row per output path: its id in `OutputPathId` and its full model path in `OutputPath`. |
 | `ModelParameters.xlsx` | one sheet per general parameter set, named by its id | One row per parameter, in the columns `Container Path`, `Parameter Name`, `Value`, and `Units`. |
 | `InitialConditions.xlsx` | one sheet per initial-condition set, named by its id | One row per molecule, in the columns `Container Path`, `Molecule Name`, `Is Present`, `Value`, `Units`, `Scale Divisor`, and `Neg. Values Allowed`. |
-| `Individuals.xlsx` | `IndividualBiometrics` | One row per individual. The parameter sets named in its `ParameterSets` column are sheets of `ModelParameters.xlsx`. |
+| `Individuals.xlsx` | `IndividualBiometrics` | One row per individual: its id in `IndividualId`, its biometrics, and its parameter sets in `ParameterSets`. |
+| `Individuals.xlsx` | one sheet per individual parameter set, named by its id | The same columns as a sheet of `ModelParameters.xlsx`. |
 | `Populations.xlsx` | the first sheet | One row per population. |
 | `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. |
 | `Applications.xlsx` | one sheet per application parameter set, named by its id | The same columns as a sheet of `ModelParameters.xlsx`. |

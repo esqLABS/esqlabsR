@@ -801,3 +801,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 12:24: The vignettes describe application parameter sets. (#1316)
 - 2026-12-19 12:24: NEWS describes the two parameter-set sections. (#1316)
 - 2026-12-19 13:58: Individual parameter sets get their own section, folder and sheets in the individuals workbook, with `addIndividualParameterSet()`. (#1316)
+- 2026-12-19 13:58: The vignettes describe individual parameter sets. (#1316)

@@ -31,6 +31,7 @@ MyProject/
 │   ├── individuals/
 │   ├── populations/
 │   ├── parameter-sets/
+│   ├── individual-parameter-sets/
 │   ├── application-parameter-sets/
 │   ├── initial-conditions/
 │   ├── applications/
@@ -54,7 +55,7 @@ Each working folder ships with a short `README.md` so it stays under version con
 
 ## Definition sections and their folders
 
-Thirteen sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
+Fourteen sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
 
 | Section on the project | Folder under `definitions/` |
 | --- | --- |
@@ -62,6 +63,7 @@ Thirteen sections. Each is a folder under `definitions/` holding one JSON file p
 | `project$definitions$individuals` | `individuals/` |
 | `project$definitions$populations` | `populations/` |
 | `project$definitions$parameterSets` | `parameter-sets/` |
+| `project$definitions$individualParameterSets` | `individual-parameter-sets/` |
 | `project$definitions$applicationParameterSets` | `application-parameter-sets/` |
 | `project$definitions$initialConditions` | `initial-conditions/` |
 | `project$definitions$applications` | `applications/` |
@@ -151,7 +153,7 @@ The `Project` object gathers these fields into five groups.
 | `project$paths` | `project$paths$dataFolder` | yes | the four `filePaths` folders plus `definitionsFolder` |
 | `project$excel` | `project$excel$modelParamsFile` | yes | the Excel workbook names |
 | `project$defaultSolverSettings` | direct | yes | the solver-settings list, or `NULL` |
-| `project$definitions` | `project$definitions$scenarios` | no | the thirteen definition sections |
+| `project$definitions` | `project$definitions$scenarios` | no | the fourteen definition sections |
 
 Two asymmetries to note when reading and writing paths:
 
