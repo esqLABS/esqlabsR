@@ -5286,6 +5286,8 @@ test_that("projectStatus() finds the parameter sets in sync after an export", {
 
   status <- suppressWarnings(projectStatus(project, silent = TRUE))
 
+  # The comparison ran: a status that could not compare would report no section.
+  expect_false(is.na(status$excel_in_sync))
   expect_identical(
     intersect(
       c(.parameterSetSectionNames(), "individuals", "applications"),
@@ -5318,6 +5320,8 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
 
   status <- suppressWarnings(projectStatus(project, silent = TRUE))
   reimported <- parameterSetsRoundTrip(project)
+
+  expect_false(is.na(status$excel_in_sync))
 
   expect_identical(
     list(
@@ -5661,5 +5665,257 @@ test_that("with a ParameterSets column, a skipped sheet named like an individual
       unparametrized = "esqlabsR_importUnparametrizedIndividuals" %in% classes
     ),
     c(skipped = TRUE, unparametrized = FALSE)
+  )
+})
+
+# An export with `overwrite = TRUE` into the folder of an earlier export leaves
+# the folder as a fresh export of the project would: a parameter-set workbook
+# the project no longer fills is removed, not left to be read on re-import.
+
+# A copy of the blank project template, which names the Excel workbooks the
+# re-import reads.
+blankExcelProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  file.copy(
+    system.file(
+      "extdata",
+      "projects",
+      "Blank",
+      "Project.json",
+      package = "esqlabsR"
+    ),
+    projectDir
+  )
+  loadProject(file.path(projectDir, "Project.json"))
+}
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
+  project <- blankExcelProject()
+  doseContainer <- "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem"
+  addParameterSet(project, "iv_dose")
+  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 250, "mg")
+  addScenario(
+    project,
+    "iv",
+    modelFile = "Aciclovir.pkml",
+    parameterSets = "iv_dose"
+  )
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  # The set becomes an application set with a new dose.
+  suppressWarnings(removeParameterSet(project, "iv_dose"))
+  addApplicationParameterSet(project, "iv_dose")
+  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 500, "mg")
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  jsonPath <- withCallingHandlers(
+    importProjectFromExcel(
+      file.path(out, "Project.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    esqlabsR_importMissingWorkbooks = function(w) {
+      invokeRestart("muffleWarning")
+    }
+  )
+  reimported <- loadProject(jsonPath)
+
+  expect_equal(
+    list(
+      configurations = sort(list.files(file.path(out, "Configurations"))),
+      parameterSets = names(reimported$definitions$parameterSets),
+      applicationParameterSets = .unwrapDefinitionList(
+        reimported$definitions$applicationParameterSets
+      ),
+      scenarioParameterSets = reimported$definitions$scenarios[[
+        "iv"
+      ]]$parameterSets,
+      merged = .mergeScenarioParameters(
+        reimported$definitions$scenarios[["iv"]],
+        reimported
+      )
+    ),
+    list(
+      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
+      parameterSets = character(),
+      applicationParameterSets = list(
+        iv_dose = .asParameterSet(list(list(
+          containerPath = doseContainer,
+          parameterName = "Dose",
+          value = 500,
+          units = "mg"
+        )))
+      ),
+      scenarioParameterSets = "iv_dose",
+      merged = list(
+        paths = paste0(doseContainer, "|Dose"),
+        values = 500,
+        units = "mg"
+      )
+    )
+  )
+})
+
+test_that("a re-export removes Applications.xlsx and says so when no application set is left", {
+  project <- blankExcelProject()
+  addApplicationParameterSet(project, "iv_dose")
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  removeParameterSet(project, "iv_dose")
+  expect_snapshot(
+    exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
+  )
+
+  expect_identical(list.files(file.path(out, "Configurations")), character())
+})
+
+test_that("a silent re-export removes the workbook without a message", {
+  project <- blankExcelProject()
+  addApplicationParameterSet(project, "iv_dose")
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  removeParameterSet(project, "iv_dose")
+  expect_no_message(
+    exportProjectToExcel(
+      project,
+      outputDir = out,
+      overwrite = TRUE,
+      silent = TRUE
+    )
+  )
+
+  expect_identical(list.files(file.path(out, "Configurations")), character())
+})
+
+# The kidney set `renal`, applied by scenario `iv`, is exported, then moved to
+# another kind of parameter set with a new GFR and exported again into the same
+# folder. Returns the files of `Configurations/` after the second export and
+# what a re-import of it holds.
+reexportMovedRenalSet <- function(addBefore, addAfter, envir = parent.frame()) {
+  project <- blankExcelProject(envir = envir)
+  addBefore(project, "renal")
+  addParameterEntry(project, "renal", "Organism|Kidney", "GFR", 30, "ml/min")
+  addScenario(
+    project,
+    "iv",
+    modelFile = "Aciclovir.pkml",
+    parameterSets = "renal"
+  )
+  out <- withr::local_tempdir(.local_envir = envir)
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  suppressWarnings(removeParameterSet(project, "renal"))
+  addAfter(project, "renal")
+  addParameterEntry(project, "renal", "Organism|Kidney", "GFR", 60, "ml/min")
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  jsonPath <- withCallingHandlers(
+    importProjectFromExcel(
+      file.path(out, "Project.xlsx"),
+      outputDir = withr::local_tempdir(.local_envir = envir),
+      silent = TRUE
+    ),
+    esqlabsR_importMissingWorkbooks = function(w) {
+      invokeRestart("muffleWarning")
+    }
+  )
+  reimported <- loadProject(jsonPath)
+  list(
+    configurations = sort(list.files(file.path(out, "Configurations"))),
+    parameterSets = parameterSetSectionIds(reimported),
+    scenarioParameterSets = reimported$definitions$scenarios[[
+      "iv"
+    ]]$parameterSets,
+    merged = .mergeScenarioParameters(
+      reimported$definitions$scenarios[["iv"]],
+      reimported
+    )
+  )
+}
+
+# The parameters scenario `iv` applies with `renal` at its second GFR.
+renalAt60 <- list(
+  paths = "Organism|Kidney|GFR",
+  values = 60,
+  units = "ml/min"
+)
+
+test_that("a re-export removes the Individuals.xlsx of an individual set that became a general set", {
+  expect_equal(
+    reexportMovedRenalSet(addIndividualParameterSet, addParameterSet),
+    list(
+      configurations = c("ModelParameters.xlsx", "Scenarios.xlsx"),
+      parameterSets = list(
+        parameterSets = "renal",
+        individualParameterSets = character(),
+        applicationParameterSets = character()
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an individual set", {
+  expect_equal(
+    reexportMovedRenalSet(addParameterSet, addIndividualParameterSet),
+    list(
+      configurations = c("Individuals.xlsx", "Scenarios.xlsx"),
+      parameterSets = list(
+        parameterSets = character(),
+        individualParameterSets = "renal",
+        applicationParameterSets = character()
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export keeps Individuals.xlsx while the project has individuals", {
+  project <- blankExcelProject()
+  addIndividualParameterSet(project, "renal")
+  addIndividual(
+    project,
+    "adult_male",
+    species = "Human",
+    gender = "MALE",
+    parameterSets = "renal"
+  )
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  suppressWarnings(removeParameterSet(project, "renal"))
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  expect_identical(
+    list(
+      configurations = list.files(file.path(out, "Configurations")),
+      sheets = readxl::excel_sheets(
+        file.path(out, "Configurations", "Individuals.xlsx")
+      )
+    ),
+    list(
+      configurations = "Individuals.xlsx",
+      sheets = "IndividualBiometrics"
+    )
   )
 })

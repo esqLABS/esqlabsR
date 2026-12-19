@@ -76,6 +76,23 @@ checks \code{Project.json}: an unknown setting, a value of the wrong type, a
 setting named in two rows, or a value with no setting beside it stops the
 import and names the sheet. A workbook without the sheet gives a project
 without \code{defaultSolverSettings}.
+
+Each parameter sheet becomes a parameter set of the kind its workbook holds:
+every sheet of \code{ModelParameters.xlsx} becomes a general parameter set
+(\code{project$definitions$parameterSets}); every sheet of \code{Individuals.xlsx}
+other than \code{IndividualBiometrics} becomes an individual parameter set
+(\code{project$definitions$individualParameterSets}); every sheet of
+\code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an application
+parameter set (\code{project$definitions$applicationParameterSets}). An
+individual applies the sets its \code{ParameterSets} cell in \code{IndividualBiometrics}
+names. When that sheet has no \code{ParameterSets} column, as in workbooks of
+esqlabsR 5.x, a sheet named after an individual is linked to that individual
+instead. The \code{ApplicationProtocols} sheet is optional: without it, as in
+workbooks of esqlabsR 5.x, each parameter sheet is read as an application
+parameter set and also becomes an application of the same name. All
+parameter sets share one list of ids, so
+when two workbooks use the same sheet name, the sheet read later is renamed
+(\code{Indiv1} becomes \code{Indiv1_2}) and a warning names it.
 }
 \seealso{
 Other projectPersistence:
