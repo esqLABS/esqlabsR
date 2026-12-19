@@ -799,3 +799,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 12:24: A test pins the load error for a set id under both `parameterSets` and `modelParameterSets` of a project file. (#1316)
 - 2026-12-19 12:24: Application parameter sets get their own section, folder and Excel workbook, with `addApplicationParameterSet()`. (#1316)
 - 2026-12-19 12:24: The vignettes describe application parameter sets. (#1316)
+- 2026-12-19 12:24: NEWS describes the two parameter-set sections. (#1316)
