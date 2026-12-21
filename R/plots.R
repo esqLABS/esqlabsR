@@ -1656,19 +1656,12 @@ removePlotGrid <- function(project, id) {
   invisible(self)
 }
 
-#' Add a DataCombined to a Project
+#' Add a DataCombined definition to a Project
 #'
-#' Adds one DataCombined, with one or more simulated and/or observed entries,
-#' to the project's `dataCombined` definitions. The labels of the curves in one
-#' DataCombined must be distinct, counting default labels and simulated and
-#' observed curves together; a repeated label stops with an error, so a project
-#' that cannot be plotted is never written to disk. Each call adds one
-#' DataCombined; to add several, call `addDataCombined()` once for each.
-#' Several ids stop with an error.
-#'
+#' Adds one DataCombined definition, with one or more simulated and/or observed entries,
+#' to the project.#'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new DataCombined. It is converted
-#'   to a safe, lowercase id; a warning names the result if it changed.
+#' @param id Character, the id of the new DataCombined.
 #' @param simulated A list of the DataCombined's simulated entries, each a
 #'   named list including `scenario` and `path` (optional `label`, `group`,
 #'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
@@ -1676,18 +1669,16 @@ removePlotGrid <- function(project, id) {
 #'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
 #'   `path` may be either a model quantity path or an output-path id (a key of
 #'   the project's `outputPaths` definitions); an id is resolved to its model
-#'   path when the DataCombined is built by [createDataCombined()], and is
-#'   matched the way the project's other references are matched, so
-#'   `Aciclovir_PVB` finds the output path `aciclovir_pvb`. When `label` is left
-#'   out, the curve is named by whatever is written in `path`. The `scenario`
-#'   is converted the same way a scenario id is, so it matches its scenario
-#'   definition.
+#'   path when the DataCombined is built by [createDataCombined()]. When `label` is left
+#'   out, the curve is named by whatever is written in `path`. The labels of the data sets (observed and simulated) in one
+#' DataCombined must be distinct.
 #' @param observed A list of the DataCombined's observed entries, each a named
-#'   list including `label` and `dataSet` (optional fields as `simulated` minus
-#'   `scenario` and `path`). `label` is required here. Wrap even a single entry
+#'   list including `label` and `dataSet` (optional, `group`,
+#'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
 #'   in `list()`:
 #'   `observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))`.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already
+#' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
 #'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
 #' @export
