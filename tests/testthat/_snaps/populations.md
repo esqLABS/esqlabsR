@@ -342,7 +342,7 @@
 ---
 
     Code
-      setPopulation(project, "testpopulation", proteinOntogenies = list(onto))
+      setPopulation(project, "testpopulation", proteinOntogenies = onto)
     Condition
       Error in `setPopulation()`:
       ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
@@ -395,6 +395,73 @@
     Condition
       Error in `setPopulation()`:
       ! `numberOfIndividuals` must be a positive whole number
+
+# setPopulation stops when several ids are given
+
+    Code
+      setPopulation(project, c("testpopulation", "elderly_europeans"),
+      numberOfIndividuals = 50)
+    Condition
+      Error in `setPopulation()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setPopulation()` changes one population per call. Call it once for each population.
+
+# setPopulation stops when a field has several values
+
+    Code
+      setPopulation(project, "testpopulation", population = c("European_ICRP_2002",
+        "Asian_Tanaka_1996"))
+    Condition
+      Error in `setPopulation()`:
+      ! `population` must be a single value.
+      x It has 2 values.
+
+# setPopulation refuses a list for a single-value field
+
+    Code
+      setPopulation(project, "testpopulation", ageMin = list(20))
+    Condition
+      Error in `setPopulation()`:
+      ! `ageMin` must be a single value.
+      x It is a list.
+
+# setPopulation refuses ontogenies given as a list
+
+    Code
+      setPopulation(project, "testpopulation", proteinOntogenies = list(
+        "CYP3A4:CYP3A4"))
+    Condition
+      Error in `setPopulation()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
+# setPopulation names an unknown field even when it has several values
+
+    Code
+      setPopulation(project, "testpopulation", numberOfIndividual = c(10, 20))
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot modify population "testpopulation":
+      x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+
+# setPopulation refuses an object given as species
+
+    Code
+      setPopulation(project, "testpopulation", species = data.frame(species = "Human"))
+    Condition
+      Error in `setPopulation()`:
+      ! `species` must be a non-empty string
+
+# setPopulation stops on a field without a name
+
+    Code
+      setPopulation(project, "testpopulation", "Rat")
+    Condition
+      Error in `setPopulation()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
 
 # addPopulation rejects a numberOfIndividuals that is not a positive whole number
 
