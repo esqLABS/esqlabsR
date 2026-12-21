@@ -707,62 +707,7 @@ test_that(".namedDotsAsFields stores a list value as the values it holds", {
   )
 })
 
-test_that("addPlotGrid vectorizes with per-grid plots and one write-through", {
-  project <- exampleProject()
-  addDataCombined(
-    project,
-    "dc_g",
-    simulated = list(list(
-      label = "s",
-      scenario = "aciclovir_iv",
-      path = project$definitions$outputPaths$aciclovir_pvb
-    ))
-  )
-  addPlot(project, c("g_p1", "g_p2"), "dc_g", "individual")
-
-  addPlotGrid(
-    project,
-    id = c("grid_one", "grid_two"),
-    plots = list("g_p1", c("g_p1", "g_p2")), # per-grid list
-    title = list("One", "Two")
-  )
-
-  expect_identical(project$definitions$plotGrids$grid_one$plots, "g_p1")
-  expect_identical(
-    project$definitions$plotGrids$grid_two$plots,
-    c("g_p1", "g_p2")
-  )
-
-  # A grid file lists the plot ids, also when the grid shows one plot.
-  saveProject(project)
-  gridsDir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "plot-grids"
-  )
-  expect_identical(
-    jsonlite::read_json(file.path(gridsDir, "grid_one.json"))$plots,
-    list("g_p1")
-  )
-  expect_identical(
-    jsonlite::read_json(file.path(gridsDir, "grid_two.json"))$plots,
-    list("g_p1", "g_p2")
-  )
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(
-    reloaded$definitions$plotGrids[c("grid_one", "grid_two")],
-    project$definitions$plotGrids[c("grid_one", "grid_two")]
-  )
-  # `project$asList` holds the same list as the file.
-  asListGrids <- project$asList$plotGrids
-  gridIds <- vapply(asListGrids, \(g) g$id, character(1))
-  expect_identical(
-    asListGrids[[which(gridIds == "grid_one")]]$plots,
-    list("g_p1")
-  )
-})
-
-test_that("addPlotGrid accepts a plain list of plot ids for a single grid", {
+test_that("addPlotGrid accepts a list of plot ids", {
   project <- exampleProject()
   addDataCombined(
     project,
@@ -804,6 +749,112 @@ test_that("addPlotGrid canonicalizes a comma out of a plot id and still resolves
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(reloaded$definitions$plotGrids$comma_grid$plots, "p_evil")
+})
+
+test_that("addPlotGrid stops when several ids are given", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, c("iv_overview", "po_overview"), plots = "p1")
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stores list-valued and named values as the grid's plain values", {
+  # A definition file's JSON array is read as a list, and a value picked from a
+  # named vector keeps its name; the grid stores the plain values either way,
+  # the same values a reload of its file gives back.
+  project <- exampleProject()
+  addPlotGrid(
+    project,
+    c(grid = "aciclovir_overview"),
+    plots = list(first = "p1"),
+    title = list("Aciclovir overview"),
+    subtitle = c(compartment = "Plasma, venous blood")
+  )
+
+  expected <- structure(
+    list(
+      id = "aciclovir_overview",
+      plots = "p1",
+      title = "Aciclovir overview",
+      subtitle = "Plasma, venous blood"
+    ),
+    class = c("PlotGrid", "list")
+  )
+  expect_identical(
+    project$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+  # `project$asList` lists the plot ids like the file does, also for one plot.
+  asListGrids <- project$asList$plotGrids
+  gridIds <- vapply(asListGrids, \(g) g$id, character(1))
+  expect_identical(
+    asListGrids[[which(gridIds == "aciclovir_overview")]]$plots,
+    list("p1")
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+})
+
+test_that("addPlotGrid stops on a field without a name and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = "p1", "Aciclovir")
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid keeps the first value of a field given twice", {
+  project <- exampleProject()
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    title = "Aciclovir IV",
+    title = "Aciclovir PO"
+  )
+  expected <- structure(
+    list(id = "aciclovir_overview", plots = "p1", title = "Aciclovir IV"),
+    class = c("PlotGrid", "list")
+  )
+  expect_identical(
+    project$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$plotGrids[["aciclovir_overview"]],
+    expected
+  )
+})
+
+test_that("addPlotGrid stops on an unknown plot id given in a list and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on an empty list of plot ids and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = list())
+  )
+  expect_identical(project$definitions$plotGrids, before)
 })
 
 # Validation ----
