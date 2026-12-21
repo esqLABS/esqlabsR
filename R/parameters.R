@@ -988,9 +988,16 @@ removeParameterEntry <- function(
   result <- .removeParameterEntries(
     self$definitions$parameterSets[[id]],
     containerPath,
-    parameterName,
-    setId = id
+    parameterName
   )
+  if (length(result$missing) > 0L) {
+    cli::cli_warn(messages$entriesNotFoundInSet(
+      "parameter",
+      result$missing,
+      "parameter set",
+      id
+    ))
+  }
   if (!result$removed) {
     return(invisible(self))
   }
@@ -1186,21 +1193,17 @@ removeParameterEntry <- function(
 }
 
 # Drop N parameter entries (parallel vectors) from a parameter set in one
-# pass, returning the same `list(parameters=, removed=)` shape as
-# `.removeParameterEntry`. `removed` is `TRUE` if ANY named entry was actually
-# removed (a not-found entry warns and is skipped, as in the scalar case);
-# `parameters` is `NULL` when the removals emptied the set, so the caller
-# auto-removes it. N=1 is the scalar case. Folding into a copy first lets the
-# caller update the section once.
+# pass, returning `list(parameters=, removed=, missing=)`. `removed` is `TRUE`
+# if ANY named entry was actually removed; `missing` holds the
+# `containerPath|parameterName` paths of the entries the set does not hold,
+# which are skipped and which the caller names in one warning; `parameters` is
+# `NULL` when the removals emptied the set, so the caller auto-removes it. N=1
+# is the scalar case. Folding into a copy first lets the caller update the
+# section once.
 #
 # @keywords internal
 # @noRd
-.removeParameterEntries <- function(
-  parameters,
-  containerPath,
-  parameterName,
-  setId
-) {
+.removeParameterEntries <- function(parameters, containerPath, parameterName) {
   if (length(containerPath) != length(parameterName)) {
     cli::cli_abort(c(
       "{.arg containerPath} and {.arg parameterName} must be vectors of \\
@@ -1210,19 +1213,25 @@ removeParameterEntry <- function(
     ))
   }
   anyRemoved <- FALSE
+  missing <- character()
   for (i in seq_along(containerPath)) {
     result <- .removeParameterEntry(
       parameters,
       containerPath[[i]],
-      parameterName[[i]],
-      setId
+      parameterName[[i]]
     )
     anyRemoved <- anyRemoved || result$removed
+    if (!result$removed) {
+      missing <- c(
+        missing,
+        paste(containerPath[[i]], parameterName[[i]], sep = "|")
+      )
+    }
     # A removal that empties the set yields `NULL`; preserve it so a later
-    # not-found entry warns against the empty set, matching the scalar path.
+    # entry is looked up in the empty set.
     parameters <- result$parameters
   }
-  list(parameters = parameters, removed = anyRemoved)
+  list(parameters = parameters, removed = anyRemoved, missing = missing)
 }
 
 # Drop one parameter entry from a JSON-faithful array-of-records
@@ -1231,28 +1240,16 @@ removeParameterEntry <- function(
 #     (callers use the `NULL` to auto-remove the named set).
 #   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
 #     entry was not found. Callers gate the section update on this so a
-#     not-found warning doesn't touch the section (and so doesn't invalidate
-#     the validation cache).
-# `setId` is the id of the set, named in that warning.
+#     not-found entry doesn't touch the section (and so doesn't invalidate the
+#     validation cache).
 #
 # @keywords internal
 # @noRd
-.removeParameterEntry <- function(
-  parameters,
-  containerPath,
-  parameterName,
-  setId
-) {
+.removeParameterEntry <- function(parameters, containerPath, parameterName) {
   idx <- if (length(parameters) > 0L) {
     .findParameterEntryIndex(parameters, containerPath, parameterName)
   }
   if (length(idx) == 0L) {
-    cli::cli_warn(messages$entriesNotFoundInSet(
-      "parameter",
-      paste(containerPath, parameterName, sep = "|"),
-      "parameter set",
-      setId
-    ))
     return(list(parameters = parameters, removed = FALSE))
   }
   parameters <- parameters[-idx]
@@ -1508,9 +1505,16 @@ removeInitialConditionEntry <- function(project, id, path) {
   # once, and not at all when nothing was removed.
   result <- .removeInitialConditionEntries(
     self$definitions$initialConditions[[id]],
-    path,
-    setId = id
+    path
   )
+  if (length(result$missing) > 0L) {
+    cli::cli_warn(messages$entriesNotFoundInSet(
+      "initial condition",
+      result$missing,
+      "initial-condition set",
+      id
+    ))
+  }
   if (!result$removed) {
     return(invisible(self))
   }
@@ -1658,25 +1662,29 @@ removeInitialConditionEntry <- function(project, id, path) {
 }
 
 # Drop N initial-condition entries (parallel vector) from a set in one pass,
-# returning the same `list(entries=, removed=)` shape as
-# `.removeInitialConditionEntry`. `removed` is `TRUE` if ANY named entry was
-# actually removed (a not-found entry warns and is skipped, as in the scalar
-# case); `entries` is `NULL` when the removals emptied the set, so the caller
-# auto-removes it. N=1 is the scalar case. Folding into a copy first lets the
-# caller update the section once.
+# returning `list(entries=, removed=, missing=)`. `removed` is `TRUE` if ANY
+# named entry was actually removed; `missing` holds the paths the set does not
+# hold, which are skipped and which the caller names in one warning; `entries`
+# is `NULL` when the removals emptied the set, so the caller auto-removes it.
+# N=1 is the scalar case. Folding into a copy first lets the caller update the
+# section once.
 #
 # @keywords internal
 # @noRd
-.removeInitialConditionEntries <- function(entries, path, setId) {
+.removeInitialConditionEntries <- function(entries, path) {
   anyRemoved <- FALSE
+  missing <- character()
   for (i in seq_along(path)) {
-    result <- .removeInitialConditionEntry(entries, path[[i]], setId)
+    result <- .removeInitialConditionEntry(entries, path[[i]])
     anyRemoved <- anyRemoved || result$removed
+    if (!result$removed) {
+      missing <- c(missing, path[[i]])
+    }
     # A removal that empties the set yields `NULL`; preserve it so a later
-    # not-found entry warns against the empty set, matching the scalar path.
+    # entry is looked up in the empty set.
     entries <- result$entries
   }
-  list(entries = entries, removed = anyRemoved)
+  list(entries = entries, removed = anyRemoved, missing = missing)
 }
 
 # Drop one initial-condition entry from a JSON-faithful array-of-records set.
@@ -1685,23 +1693,16 @@ removeInitialConditionEntry <- function(project, id, path) {
 #     use the `NULL` to auto-remove the named set).
 #   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
 #     entry was not found. Callers gate the section update on this so a
-#     not-found warning doesn't touch the section (and so doesn't invalidate the
+#     not-found entry doesn't touch the section (and so doesn't invalidate the
 #     validation cache).
-# `setId` is the id of the set, named in that warning.
 #
 # @keywords internal
 # @noRd
-.removeInitialConditionEntry <- function(entries, path, setId) {
+.removeInitialConditionEntry <- function(entries, path) {
   idx <- if (length(entries) > 0L) {
     .findInitialConditionEntryIndex(entries, path)
   }
   if (length(idx) == 0L) {
-    cli::cli_warn(messages$entriesNotFoundInSet(
-      "initial condition",
-      path,
-      "initial-condition set",
-      setId
-    ))
     return(list(entries = entries, removed = FALSE))
   }
   entries <- entries[-idx]

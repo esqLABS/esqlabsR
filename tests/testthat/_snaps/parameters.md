@@ -154,9 +154,7 @@
         "K{2}"))
     Condition
       Warning:
-      Skipped "Organism|A|Ghost": no parameter with this path in parameter set "mset".
-      Warning:
-      Skipped "Organism|A|K{2}": no parameter with this path in parameter set "mset".
+      Skipped "Organism|A|Ghost" and "Organism|A|K{2}": no parameter with these paths in parameter set "mset".
 
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
@@ -290,9 +288,7 @@
         "Organism|A{plasma}"))
     Condition
       Warning:
-      Skipped "Organism|Ghost": no initial condition with this path in initial-condition set "mset".
-      Warning:
-      Skipped "Organism|A{plasma}": no initial condition with this path in initial-condition set "mset".
+      Skipped "Organism|Ghost" and "Organism|A{plasma}": no initial condition with these paths in initial-condition set "mset".
 
 # removeInitialConditions warns when still referenced by a scenario, removes anyway
 
