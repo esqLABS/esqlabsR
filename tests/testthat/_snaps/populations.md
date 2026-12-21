@@ -369,7 +369,7 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setPopulation()`:
-      ! Cannot modify population "ghost": it does not exist.
+      ! Cannot change population "ghost": it does not exist.
       i Use `addPopulation()` to create it first.
 
 # setPopulation rejects a non-positive numberOfIndividuals
@@ -442,7 +442,7 @@
       setPopulation(project, "testpopulation", numberOfIndividual = c(10, 20))
     Condition
       Error in `setPopulation()`:
-      ! Cannot modify population "testpopulation":
+      ! Cannot change population "testpopulation":
       x unknown fields: "numberOfIndividual". Allowed: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species

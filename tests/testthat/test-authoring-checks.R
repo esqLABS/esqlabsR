@@ -190,15 +190,6 @@ test_that(".assertSingleValueFields does not skip a field without a name", {
   )
 })
 
-test_that("setIndividual() rejects a positionally passed field", {
-  project <- .fakeProject(
-    individuals = list(indiv1 = list(species = "Human"))
-  )
-  expect_error(setIndividual(project, "indiv1", "Rat"), "must be named")
-  # The silent-drop version left the individual untouched and said nothing.
-  expect_identical(project$definitions$individuals$indiv1$species, "Human")
-})
-
 test_that("the unnamed-field hint points at no one set*() function", {
   # `setScenario()`, `setIndividual()` and `setPopulation()` all raise it, and
   # they share no field, so an example written for one misdirects the other two.

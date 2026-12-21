@@ -70,7 +70,7 @@
         0, 42))
     Condition
       Error in `addScenario()`:
-      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give a different grid per id, pass a list with one element per id.
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). Several intervals can also be given as a list of length-3 numeric vectors.
 
 # setScenario aborts eagerly on a dangling initialConditions ref
 
@@ -105,7 +105,7 @@
       * "Output1" -> "output1"
       Error in `addScenario()`:
       ! Cannot add scenario "s":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 # addScenario keeps rejecting a reference list holding a non-string
 
@@ -115,7 +115,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "badlist":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 # addScenario aborts on an existing id, replaces it with overwrite
 
@@ -230,7 +230,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x parameterSets must be a non-empty character vector with no NA or empty entries
+      x parameterSets must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 ---
 
@@ -240,7 +240,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 ---
 
@@ -250,7 +250,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x initialConditions must be a non-empty character vector with no NA or empty entries
+      x initialConditions must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 # addScenario() stops when given several ids and adds nothing
 
@@ -279,7 +279,7 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot modify scenario "ghost": it does not exist.
+      ! Cannot change scenario "ghost": it does not exist.
       i Use `addScenario()` to create it first.
 
 # setScenario refuses to clear the required modelFile
@@ -375,7 +375,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
-      x parameterSets must be a non-empty character vector with no NA or empty entries
+      x parameterSets must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 ---
 
@@ -385,7 +385,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 ---
 
@@ -395,7 +395,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
-      x initialConditions must be a non-empty character vector with no NA or empty entries
+      x initialConditions must be ids given as a character vector or a list of ids, with no NA or empty entries
 
 # renameScenario errors clearly on a non-existent id
 

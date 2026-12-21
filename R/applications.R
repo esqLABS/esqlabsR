@@ -80,13 +80,13 @@ addApplication <- function(
 
 #' Remove one or more application protocols from a Project
 #'
-#' Drop the protocols with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed protocol is still
-#' referenced.
+#' Removes the application protocols with these ids. An id that is not in the
+#' project is skipped with a warning; a warning also names any scenario that
+#' still uses a removed protocol.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids to remove. Each is
-#'   canonicalized the same way [addApplication()] canonicalizes it.
+#' @param id Character vector of application ids to remove. Each is converted
+#'   the same way [addApplication()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -160,7 +160,9 @@ setApplicationParameterSets <- function(
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$applications)) {
-    cli::cli_abort("application {.val {id}} not found")
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("application", id, "addApplication")
+    )
   }
   resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)
 

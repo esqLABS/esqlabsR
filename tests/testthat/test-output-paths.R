@@ -167,6 +167,14 @@ test_that("setOutputPath rejects an empty path", {
   expect_equal(project$definitions$outputPaths[[id]], before)
 })
 
+test_that("setOutputPath checks the path before the id, as addOutputPath does", {
+  # Both functions report an empty path the same way, whether or not the id
+  # names an output path of the project.
+  project <- testProject()
+  expect_snapshot(error = TRUE, setOutputPath(project, "Ghost", ""))
+  expect_snapshot(error = TRUE, addOutputPath(project, "Ghost", ""))
+})
+
 test_that("setOutputPath() stores a named path as the plain path a reload gives back", {
   project <- testProject()
   paths <- c(

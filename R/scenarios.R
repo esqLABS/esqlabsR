@@ -991,7 +991,8 @@ buildSimulations <- function(
 #'   empty reference vector) is empty in the scenario too, so
 #'   `sc$individual <- NULL; setScenario(project, sc)` removes the individual. A
 #'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
-#'   is left to `addScenario()`'s default.
+#'   is left to `addScenario()`'s default; `setScenario()` keeps the scenario's
+#'   current unit.
 #'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
@@ -1294,11 +1295,15 @@ addScenario <- function(
 }
 
 #' Remove one or more scenarios from a Project
+#'
+#' Removes the scenarios with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any DataCombined that still
+#' uses a removed scenario.
+#'
 #' @param project A `Project` object.
-#' @param id Character vector of scenario ids to remove in one in-memory edit.
-#'   Each is canonicalized the same way [addScenario()] canonicalizes it, so
-#'   the same typed id removes what it created. A not-found id warns and is
-#'   skipped.
+#' @param id Character vector of scenario ids to remove. Each is converted the
+#'   same way [addScenario()] converts it, so the id you typed when adding a
+#'   scenario removes it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family scenario
@@ -1424,10 +1429,9 @@ setScenario <- function(project, id, ...) {
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
-    cli::cli_abort(c(
-      "Cannot modify scenario {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addScenario} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("scenario", id, "addScenario")
+    )
   }
 
   fields <- list(...)
@@ -1986,6 +1990,7 @@ duplicateScenario <- function(project, id, newId) {
       simulationTime,
       .simulationTimeIntervalString,
       character(1),
+      perScenario = TRUE,
       call = call
     ))
   }
@@ -1997,22 +2002,36 @@ duplicateScenario <- function(project, id, newId) {
 # intervals (the parsed record's shape) into "a, b, c; d, e, f"; anything else
 # aborts naming the accepted forms. The intervals themselves (positive
 # resolution, start before end) are checked later, by
-# `.parseSimulationTimeIntervals()`.
+# `.parseSimulationTimeIntervals()`. `perScenario` only picks the hint of the
+# error message (see `.asSimulationTimeString()`).
 #
 # @keywords internal
 # @noRd
-.simulationTimeIntervalString <- function(value, call = rlang::caller_env()) {
+.simulationTimeIntervalString <- function(
+  value,
+  perScenario = FALSE,
+  call = rlang::caller_env()
+) {
   if (is.character(value) && length(value) == 1L && !is.na(value)) {
     return(value)
   }
   if (is.list(value)) {
     return(paste(
-      vapply(value, .simulationTimeIntervalString, character(1), call = call),
+      vapply(
+        value,
+        .simulationTimeIntervalString,
+        character(1),
+        perScenario = perScenario,
+        call = call
+      ),
       collapse = "; "
     ))
   }
   if (!is.numeric(value) || length(value) != 3L || anyNA(value)) {
-    cli::cli_abort(messages$invalidSimulationTimeArgument(), call = call)
+    cli::cli_abort(
+      messages$invalidSimulationTimeArgument(perScenario),
+      call = call
+    )
   }
   paste(value, collapse = ", ")
 }
@@ -2067,10 +2086,7 @@ duplicateScenario <- function(project, id, newId) {
       any(is.na(value)) ||
       any(nchar(value) == 0)
   ) {
-    return(paste0(
-      argName,
-      " must be a non-empty character vector with no NA or empty entries"
-    ))
+    return(messages$scenarioReferenceListInvalid(argName))
   }
   bad <- setdiff(value, names(lookup))
   if (length(bad) > 0L) {

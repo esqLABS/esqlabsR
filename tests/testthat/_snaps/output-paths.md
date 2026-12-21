@@ -4,7 +4,7 @@
       addOutputPath(project, existing, "Organism|other|Concentration in container")
     Condition
       Error in `addOutputPath()`:
-      ! outputPath "aciclovir_fat_cell" already exists.
+      ! output path "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addOutputPath() stops on several ids and leaves the project unchanged
@@ -37,7 +37,7 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setOutputPath()`:
-      ! Cannot modify output path "ghost": it does not exist.
+      ! Cannot change output path "ghost": it does not exist.
       i Use `addOutputPath()` to create it first.
 
 # setOutputPath rejects an empty path
@@ -46,7 +46,23 @@
       setOutputPath(project, id, "")
     Condition
       Error in `setOutputPath()`:
-      ! `path` must contain non-empty strings
+      ! `path` must be a non-empty string, the full model path of the output.
+
+# setOutputPath checks the path before the id, as addOutputPath does
+
+    Code
+      setOutputPath(project, "Ghost", "")
+    Condition
+      Error in `setOutputPath()`:
+      ! `path` must be a non-empty string, the full model path of the output.
+
+---
+
+    Code
+      addOutputPath(project, "Ghost", "")
+    Condition
+      Error in `addOutputPath()`:
+      ! `path` must be a non-empty string, the full model path of the output.
 
 # setOutputPath() changes one output path per call and stops on several ids
 

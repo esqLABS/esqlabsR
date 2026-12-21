@@ -57,7 +57,8 @@
       setApplicationParameterSets(project, "ghostapp", "global")
     Condition
       Error in `setApplicationParameterSets()`:
-      ! application "ghostapp" not found
+      ! Cannot change application "ghostapp": it does not exist.
+      i Use `addApplication()` to create it first.
 
 # addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message
 

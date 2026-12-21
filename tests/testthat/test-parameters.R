@@ -373,15 +373,13 @@ test_that("addParameterSet overwrite = TRUE replaces the set with an empty one",
 
 test_that("addParameterSet overwrite warns when the replaced set is referenced", {
   project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
   # A fresh, unreferenced set overwritten in place must NOT warn.
   addParameterSet(project, "loose")
   expect_no_warning(addParameterSet(project, "loose", overwrite = TRUE))
-  # "global" is referenced by a scenario in the fixture; overwriting it (which
-  # discards its entries) warns, matching removeParameterSet().
-  expect_warning(
-    addParameterSet(project, "global", overwrite = TRUE),
-    "referenced"
-  )
+  # "global" is used by scenarios of the fixture; replacing it with an empty
+  # set discards its entries, so the warning names them.
+  expect_snapshot(addParameterSet(project, "global", overwrite = TRUE))
 })
 
 test_that("addParameterEntry creates the set on demand and appends entries", {

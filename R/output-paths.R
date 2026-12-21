@@ -42,18 +42,12 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addOutputPath", "output path")
   .assertIdVector(id)
-  path <- .assertSingleValueFields(list(path = path))$path
-  if (!.isNonEmptyString(path)) {
-    cli::cli_abort(c(
-      "Cannot add outputPath:",
-      "x" = "path must contain non-empty strings"
-    ))
-  }
+  path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
     names(self$definitions$outputPaths),
-    "outputPath",
+    "output path",
     overwrite
   )
 
@@ -67,13 +61,13 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
 
 #' Remove one or more output paths from a Project
 #'
-#' Drop the output paths with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed output path is still
-#' referenced.
+#' Removes the output paths with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any scenario or parameter
+#' identification task that still uses a removed output path.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of output-path ids to remove. Each is
-#'   canonicalized the same way [addOutputPath()] canonicalizes it.
+#' @param id Character vector of output-path ids to remove. Each is converted
+#'   the same way [addOutputPath()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family outputPath
@@ -137,22 +131,31 @@ setOutputPath <- function(project, id, path) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setOutputPath", "output path")
   .assertIdVector(id)
+  path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$outputPaths)) {
-    cli::cli_abort(c(
-      "Cannot modify output path {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addOutputPath} to create it first."
-    ))
-  }
-  path <- .assertSingleValueFields(list(path = path))$path
-  if (!.isNonEmptyString(path)) {
-    cli::cli_abort("{.arg path} must contain non-empty strings")
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("output path", id, "addOutputPath")
+    )
   }
 
   outputPaths <- private$.getSection("outputPaths")
   outputPaths[[id]] <- path
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
+}
+
+# The `path` of `addOutputPath()` / `setOutputPath()`: one non-empty string,
+# returned without the name a value picked from a named vector carries.
+#
+# @keywords internal
+# @noRd
+.checkedOutputPath <- function(path, call = rlang::caller_env()) {
+  path <- .assertSingleValueFields(list(path = path), call = call)$path
+  if (!.isNonEmptyString(path)) {
+    cli::cli_abort(messages$outputPathNotString(), call = call)
+  }
+  path
 }
 
 # Section validation adapter ----

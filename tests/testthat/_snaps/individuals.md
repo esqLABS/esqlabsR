@@ -82,7 +82,7 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setIndividual()`:
-      ! Cannot modify individual "ghost": it does not exist.
+      ! Cannot change individual "ghost": it does not exist.
       i Use `addIndividual()` to create it first.
 
 # setIndividual rejects an empty gender like addIndividual
@@ -183,7 +183,7 @@
       setIndividual(project, "indiv1", Weight = 80)
     Condition
       Error in `setIndividual()`:
-      ! Cannot modify individual "indiv1":
+      ! Cannot change individual "indiv1":
       x unknown fields: "Weight". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
 
 ---
@@ -192,7 +192,7 @@
       setIndividual(project, "indiv1", wieght = c(70, 80))
     Condition
       Error in `setIndividual()`:
-      ! Cannot modify individual "indiv1":
+      ! Cannot change individual "indiv1":
       x unknown fields: "wieght". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
 
 # setIndividual stops on a field without a name

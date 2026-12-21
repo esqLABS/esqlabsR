@@ -1104,14 +1104,18 @@ print.DataCombined <- function(x, ...) {
 #
 # @keywords internal
 # @noRd
-.requireNonEmptyStringVector <- function(x, arg) {
+.requireNonEmptyStringVector <- function(
+  x,
+  arg,
+  call = rlang::caller_env()
+) {
   if (
     !is.character(x) ||
       length(x) == 0L ||
       any(is.na(x)) ||
       any(nchar(x) == 0)
   ) {
-    cli::cli_abort("{.arg {arg}} must be a non-empty character vector")
+    cli::cli_abort(messages$nonEmptyCharacterVectorRequired(arg), call = call)
   }
   invisible(x)
 }
@@ -1350,15 +1354,10 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
     dots$overwrite
   )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
-    cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
+    cli::cli_abort(messages$plotDataCombinedNotFound(dataCombined))
   }
   if (!plotType %in% .validPlotTypes) {
-    # cli reads `{.validPlotTypes}` as a style, so the list goes in a local.
-    validTypes <- .validPlotTypes
-    cli::cli_abort(c(
-      "Invalid plotType {.val {plotType}}.",
-      "i" = "Must be one of: {.val {validTypes}}."
-    ))
+    cli::cli_abort(messages$invalidPlotType(plotType, .validPlotTypes))
   }
   entry <- .buildPlotEntry(id, dataCombined, plotType, dots$fields)
   .abortOnPlotEntryFieldErrors(list(entry), call = .call)
@@ -1389,8 +1388,13 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 
 #' Remove one or more plot configurations from a Project
 #'
+#' Removes the plots with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any plot grid that still lists
+#' a removed plot.
+#'
 #' @param project A `Project` object.
-#' @param id Character vector of plot ids to remove.
+#' @param id Character vector of plot ids to remove. Each is converted the same
+#'   way [addPlot()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1483,10 +1487,7 @@ addPlotGrid <- function(project, id, plots, ...) {
   )
   existingPlotIDs <- names(self$definitions$plots)
   if (is.null(existingPlotIDs)) {
-    cli::cli_abort(c(
-      "no plots are defined; add plots before creating a plot grid.",
-      "i" = "use {.fn addPlot} to add plots referenced by {.arg plots}."
-    ))
+    cli::cli_abort(messages$plotGridWithoutProjectPlots())
   }
   # A definition file's JSON array of plot ids is read as a list; it holds the
   # grid's plot ids like a character vector does.
@@ -1497,10 +1498,7 @@ addPlotGrid <- function(project, id, plots, ...) {
   plots <- unname(.canonicalizeIdRef(plots))
   unknown <- setdiff(unique(plots), existingPlotIDs)
   if (length(unknown) > 0L) {
-    cli::cli_abort(c(
-      "{.arg plots} references unknown plot ids:",
-      "x" = "{.val {unknown}}"
-    ))
+    cli::cli_abort(messages$plotGridUnknownPlots(unknown))
   }
 
   entry <- c(list(id = id, plots = plots), dots$fields)
@@ -1514,12 +1512,12 @@ addPlotGrid <- function(project, id, plots, ...) {
 
 #' Remove one or more plot grids from a Project
 #'
-#' Drop the entries with matching `id`s. Warns (and skips) any `id`
-#' not present. All removals are written through in a single pass.
+#' Removes the plot grids with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of plot-grid ids. Each is canonicalized the same
-#'   way [addPlotGrid()] canonicalizes it.
+#' @param id Character vector of plot-grid ids to remove. Each is converted the
+#'   same way [addPlotGrid()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1618,9 +1616,7 @@ addDataCombined <- function(
     overwrite
   )
   if (length(simulated) == 0L && length(observed) == 0L) {
-    cli::cli_abort(
-      "addDataCombined requires at least one simulated or observed entry"
-    )
+    cli::cli_abort(messages$dataCombinedWithoutEntries())
   }
   for (e in simulated) {
     .checkDataCombinedEntry(e, "simulated", id)
@@ -1655,13 +1651,13 @@ addDataCombined <- function(
 
 #' Remove one or more DataCombined from a Project
 #'
-#' Drop the named entries from `dataCombined` definitions. Warns (and skips) any
-#' `id` not present, and warns about any plot entries that still reference a
-#' removed id. All removals are written through in one pass.
+#' Removes the DataCombined with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any plot that still uses a
+#' removed DataCombined.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of DataCombined ids to remove. Each is
-#'   canonicalized the same way [addDataCombined()] canonicalizes it.
+#' @param id Character vector of DataCombined ids to remove. Each is converted
+#'   the same way [addDataCombined()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family dataCombined

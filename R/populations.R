@@ -788,13 +788,13 @@ addPopulation <- function(
 
 #' Remove one or more populations from a Project
 #'
-#' Drop the populations with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed population is still
-#' referenced.
+#' Removes the populations with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any scenario that still uses a
+#' removed population.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of population ids to remove. Each is
-#'   canonicalized the same way [addPopulation()] canonicalizes it.
+#' @param id Character vector of population ids to remove. Each is converted the
+#'   same way [addPopulation()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population
@@ -868,10 +868,9 @@ setPopulation <- function(project, id, ...) {
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$populations)) {
-    cli::cli_abort(c(
-      "Cannot modify population {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addPopulation} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("population", id, "addPopulation")
+    )
   }
 
   dots <- list(...)
@@ -907,12 +906,12 @@ setPopulation <- function(project, id, ...) {
   numericFields <- c("numberOfIndividuals", .populationNumericFields)
   unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
-    # Bound to a local: cli reads `{.populationFields}` as a style tag.
-    allowed <- .populationFields
     cli::cli_abort(
-      c(
-        "Cannot modify population {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+      messages$unknownFieldsToChange(
+        "population",
+        id,
+        unknown,
+        .populationFields
       ),
       call = call
     )

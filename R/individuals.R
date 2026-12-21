@@ -362,13 +362,13 @@ addIndividual <- function(project, id, species, ...) {
 
 #' Remove one or more individuals from a Project
 #'
-#' Drop the individuals with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed individual is still
-#' referenced.
+#' Removes the individuals with these ids. An id that is not in the project is
+#' skipped with a warning; a warning also names any scenario that still uses a
+#' removed individual.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of individual ids to remove. Each is
-#'   canonicalized the same way [addIndividual()] canonicalizes it.
+#' @param id Character vector of individual ids to remove. Each is converted the
+#'   same way [addIndividual()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
@@ -433,10 +433,9 @@ setIndividual <- function(project, id, ...) {
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$individuals)) {
-    cli::cli_abort(c(
-      "Cannot modify individual {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addIndividual} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("individual", id, "addIndividual")
+    )
   }
 
   dots <- list(...)
@@ -469,12 +468,12 @@ setIndividual <- function(project, id, ...) {
 .setOneIndividual <- function(project, id, fields, call = rlang::caller_env()) {
   unknown <- setdiff(names(fields), .individualFields)
   if (length(unknown) > 0L) {
-    # Bound to a local: cli reads `{.individualFields}` as a style tag.
-    allowed <- .individualFields
     cli::cli_abort(
-      c(
-        "Cannot modify individual {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+      messages$unknownFieldsToChange(
+        "individual",
+        id,
+        unknown,
+        .individualFields
       ),
       call = call
     )

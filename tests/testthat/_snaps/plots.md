@@ -7,8 +7,8 @@
       Canonicalized 1 id to a safe form:
       * "G1" -> "g1"
       Error in `addPlotGrid()`:
-      ! no plots are defined; add plots before creating a plot grid.
-      i use `addPlot()` to add plots referenced by `plots`.
+      ! The project has no plots yet; add them before creating a plot grid.
+      i Use `addPlot()` to add the plots listed in `plots`.
 
 # addDataCombined aborts on an existing id, replaces it with overwrite
 
@@ -121,7 +121,8 @@
         plotType = "individual")
     Condition
       Error in `addPlot()`:
-      ! dataCombined "aciclovir_renal" not found in project
+      ! DataCombined "aciclovir_renal" is not in the project.
+      i Add it first with `addDataCombined()`.
 
 # addPlot rejects unknown fields and invalid values, writing nothing
 
@@ -207,15 +208,16 @@
       addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
     Condition
       Error in `addPlotGrid()`:
-      ! `plots` references unknown plot ids:
+      ! `plots` lists a plot that is not in the project:
       x "p_oral"
+      i Add it first with `addPlot()`.
 
 # addPlotGrid stops on an empty list of plot ids and adds nothing
 
     Code
       addPlotGrid(project, "aciclovir_overview", plots = list())
     Condition
-      Error in `.requireNonEmptyStringVector()`:
+      Error in `addPlotGrid()`:
       ! `plots` must be a non-empty character vector
 
 # .validatePlots names the closest existing id for a dangling reference

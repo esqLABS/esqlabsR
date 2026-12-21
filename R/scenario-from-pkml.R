@@ -638,8 +638,9 @@ createScenariosFromPKML <- function(
       .assertNoOverwriteClash(
         newOutputPathIds,
         names(self$definitions$outputPaths),
-        "outputPath",
+        "output path",
         overwrite = FALSE,
+        canOverwrite = FALSE,
         call = reentrantCall
       )
       for (i in seq_along(pending)) {

@@ -785,7 +785,7 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   # Replacing an existing set with an empty one discards its entries, so warn
   # if it is still referenced, matching removeParameterSet()'s behaviour.
   if (overwrite && id %in% names(parameterSets)) {
-    .warnIfReferenced(self, "parameterSet", id)
+    .warnIfReferenced(self, "parameterSet", id, replaced = TRUE)
   }
   parameterSets[[id]] <- .asParameterSet(list())
   private$.setSection("parameterSets", parameterSets)
@@ -1323,7 +1323,7 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
   # Replacing an existing set with an empty one discards its entries, so warn
   # if it is still referenced, matching removeInitialConditions()'s behaviour.
   if (overwrite && id %in% names(initialConditions)) {
-    .warnIfReferenced(self, "initialConditions", id)
+    .warnIfReferenced(self, "initialConditions", id, replaced = TRUE)
   }
   initialConditions[[id]] <- .asInitialConditionSet(list())
   private$.setSection("initialConditions", initialConditions)

@@ -38,8 +38,8 @@
       * "Aciclovir_PVB" -> "aciclovir_pvb"
       * "Aciclovir_Fat_Cell" -> "aciclovir_fat_cell"
       Error in `project$createScenariosFromPKML()`:
-      ! outputPath "aciclovir_pvb" and "aciclovir_fat_cell" already exists.
-      i Pass `overwrite = TRUE` to replace it.
+      ! output paths "aciclovir_pvb" and "aciclovir_fat_cell" already exist.
+      i Choose names that the project does not use yet.
 
 # two new outputPaths names that differ only by letter case abort and leave the project unchanged
 

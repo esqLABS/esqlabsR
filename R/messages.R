@@ -1377,13 +1377,24 @@ messages$invalidSimulationRunOptions <- function(value) {
   )
 }
 
-messages$invalidSimulationTimeArgument <- function() {
-  ospsuite.utils::cliFormat(
+# Raised for a `simulationTime` value that is not a time grid.
+# `perScenario` is `TRUE` for `createScenariosFromPKML()`, which creates several
+# scenarios and reads a list as one grid per scenario; `addScenario()` and
+# `setScenario()` read a list as the intervals of their one scenario.
+messages$invalidSimulationTimeArgument <- function(perScenario = FALSE) {
+  listForm <- if (perScenario) {
+    "To give each scenario its own grid, pass a list with one grid per \\
+    scenario."
+  } else {
+    "Several intervals can also be given as a list of length-3 numeric \\
+    vectors."
+  }
+  ospsuite.utils::cliFormat(paste(
     "{.arg simulationTime} must be a length-3 numeric vector \\
     {.code c(start, end, resolution)}, or the same grid as a string \\
-    {.val 0, 42, 48} (several intervals separated by {.val ;}). To give a \\
-    different grid per id, pass a list with one element per id."
-  )
+    {.val 0, 42, 48} (several intervals separated by {.val ;}).",
+    listForm
+  ))
 }
 
 messages$wrongTimeIntervalString <- function(timeIntervalString) {
@@ -2197,6 +2208,22 @@ messages$parameterSetRemovedStillReferenced <- function(id, holders) {
   )
 }
 
+# Warned by `addParameterSet()` / `addInitialConditions()` when
+# `overwrite = TRUE` replaces a set that a definition still uses: the set is
+# replaced by an empty one, so those definitions lose its entries. `kind` is
+# "parameter set" or "initial-condition set", `holders` the definitions already
+# labeled by kind (`scenario 'a'`), and `entryFn` the function that fills the
+# set again.
+messages$setReplacedStillUsed <- function(kind, id, holders, entryFn) {
+  cliBullets(
+    "The {kind} {.val {id}} was replaced by an empty set, but \\
+    {length(holders)} definition{?s} still use{?s/} it:",
+    "*" = "{holders}",
+    "i" = "Add its entries again with {.fn {entryFn}}, or update \\
+    {cli::qty(length(holders))}{?this/these} definition{?s}."
+  )
+}
+
 messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
   cliBullets(
     "Removed scenario {.val {id}} is still referenced by \\
@@ -2680,13 +2707,115 @@ messages$invalidOverwriteFlag <- function() {
 
 # Duplicate-collision abort shared by every `add*` authoring function: adding a
 # definition whose id already exists aborts with this two-line message unless
-# the caller passes `overwrite = TRUE`. `label` is the already-quoted subject
-# (e.g. `"scenario {.val {clash}}"`), so callers keep their own wording for what
-# collided while the overwrite hint stays identical everywhere.
-messages$definitionAlreadyExists <- function(label) {
-  c(
-    paste0(label, " already exists."),
-    "i" = "Pass {.code overwrite = TRUE} to replace it."
+# the caller passes `overwrite = TRUE`. `definition` is the singular label of
+# the kind (e.g. "scenario", "output path"), `ids` the ids that exist already.
+# `createScenariosFromPKML()` has no `overwrite`, so it passes
+# `canOverwrite = FALSE` and the hint says to choose other names instead.
+messages$definitionAlreadyExists <- function(
+  definition,
+  ids,
+  canOverwrite = TRUE
+) {
+  n <- length(ids)
+  hint <- if (canOverwrite) {
+    "Pass {.code overwrite = TRUE} to replace {cli::qty(n)}{?it/them}."
+  } else {
+    "Choose {cli::qty(n)}{?a name/names} that the project does not use yet."
+  }
+  # Pluralized here: interpolating `definition` would reset the quantity cli
+  # pluralizes on.
+  label <- if (n == 1L) definition else paste0(definition, "s")
+  cliBullets(
+    "{label} {.val {ids}} already exist{?s/}.",
+    "i" = hint
+  )
+}
+
+# Raised by a `set*()` function when the definition it is asked to change is
+# not in the project. `addFn` is the function that creates one.
+messages$definitionToChangeNotFound <- function(definition, id, addFn) {
+  cliBullets(
+    "Cannot change {definition} {.val {id}}: it does not exist.",
+    "i" = "Use {.fn {addFn}} to create it first."
+  )
+}
+
+# Raised by `setIndividual()` / `setPopulation()` for a field name that the
+# definition does not have.
+messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+  cliBullets(
+    "Cannot change {definition} {.val {id}}:",
+    "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+  )
+}
+
+# Raised by `addOutputPath()` / `setOutputPath()` for a `path` that is not one
+# non-empty string.
+messages$outputPathNotString <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg path} must be a non-empty string, the full model path of the output."
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` abort, for a
+# reference list (`parameterSets`, `initialConditions`, `outputPaths`) that is
+# not a set of ids.
+messages$scenarioReferenceListInvalid <- function(field) {
+  ospsuite.utils::cliFormat(
+    "{.field {field}} must be ids given as a character vector or a list of \\
+    ids, with no NA or empty entries"
+  )
+}
+
+# Raised by the plot authoring functions for an `id`, the ids of a
+# `remove*()`, or a grid's `plots` that are not character strings.
+messages$nonEmptyCharacterVectorRequired <- function(arg) {
+  ospsuite.utils::cliFormat(
+    "{.arg {arg}} must be a non-empty character vector"
+  )
+}
+
+# Raised by `addDataCombined()` when it gets neither a simulated nor an
+# observed entry.
+messages$dataCombinedWithoutEntries <- function() {
+  ospsuite.utils::cliFormat(
+    "A DataCombined needs at least one {.arg simulated} or {.arg observed} \\
+    entry."
+  )
+}
+
+# Raised by `addPlot()` for a `dataCombined` id that is not in the project.
+messages$plotDataCombinedNotFound <- function(dataCombined) {
+  cliBullets(
+    "DataCombined {.val {dataCombined}} is not in the project.",
+    "i" = "Add it first with {.fn addDataCombined}."
+  )
+}
+
+# Raised by `addPlot()` for a `plotType` it does not support.
+messages$invalidPlotType <- function(plotType, validTypes) {
+  cliBullets(
+    "Invalid plotType {.val {plotType}}.",
+    "i" = "Must be one of: {.val {validTypes}}."
+  )
+}
+
+# Raised by `addPlotGrid()` when the project has no plot at all.
+messages$plotGridWithoutProjectPlots <- function() {
+  cliBullets(
+    "The project has no plots yet; add them before creating a plot grid.",
+    "i" = "Use {.fn addPlot} to add the plots listed in {.arg plots}."
+  )
+}
+
+# Raised by `addPlotGrid()` for plot ids in `plots` that are not in the
+# project.
+messages$plotGridUnknownPlots <- function(plotIds) {
+  cliBullets(
+    "{.arg plots} lists {cli::qty(length(plotIds))}{?a plot/plots} that \\
+    {?is/are} not in the project:",
+    "x" = "{.val {plotIds}}",
+    "i" = "Add {cli::qty(length(plotIds))}{?it/them} first with {.fn addPlot}."
   )
 }
 

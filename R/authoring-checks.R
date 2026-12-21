@@ -151,7 +151,9 @@ NULL
 # new output-path ids of a `createScenariosFromPKML()` call, which cannot repeat
 # (`.canonicalizeId()` stops on two names that convert to one id).
 # `definition` is the singular label for the kind (e.g. "scenario", "parameter
-# set"); `existingIds` is the section's current ids.
+# set"); `existingIds` is the section's current ids. `canOverwrite = FALSE` is
+# for a caller without an `overwrite` argument, whose message cannot point to
+# one.
 #
 # @keywords internal
 # @noRd
@@ -160,6 +162,7 @@ NULL
   existingIds,
   definition,
   overwrite,
+  canOverwrite = TRUE,
   call = rlang::caller_env()
 ) {
   if (overwrite) {
@@ -168,7 +171,7 @@ NULL
   clash <- intersect(id, existingIds)
   if (length(clash) > 0L) {
     cli::cli_abort(
-      messages$definitionAlreadyExists("{definition} {.val {clash}}"),
+      messages$definitionAlreadyExists(definition, clash, canOverwrite),
       call = call
     )
   }

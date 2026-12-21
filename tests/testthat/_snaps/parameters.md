@@ -77,6 +77,16 @@
       ! `id` must be a single id, but 2 were given.
       i `addParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
+# addParameterSet overwrite warns when the replaced set is referenced
+
+    Code
+      addParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Warning:
+      The parameter set "global" was replaced by an empty set, but 4 definitions still use it:
+      * scenario 'populationscenario', scenario 'populationscenariofromcsv', scenario 'testscenario', and scenario 'testscenario_steadystate'
+      i Add its entries again with `addParameterEntry()`, or update these definitions.
+
 # addParameterEntry creates the set on demand and appends entries
 
     Code
@@ -207,9 +217,9 @@
       addInitialConditions(project, "testinitialset", overwrite = TRUE)
     Condition
       Warning:
-      Removed initialConditions "testinitialset" is still referenced by 1 scenario:
+      The initial-condition set "testinitialset" was replaced by an empty set, but 1 definition still uses it:
       * scenario 'testscenario'
-      i Update this scenario.
+      i Add its entries again with `addInitialConditionEntry()`, or update this definition.
 
 # addInitialConditionEntry creates the set on demand and appends
 

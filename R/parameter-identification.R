@@ -1642,16 +1642,16 @@ setPITask <- function(project, id, scenarios, configuration) {
 
 #' Remove one or more Parameter Identification tasks from a Project
 #'
-#' Drop the tasks with matching ids in one in-memory edit. Warns (and skips)
-#' any id not present.
+#' Removes the parameter identification tasks with these ids. An id that is not
+#' in the project is skipped with a warning.
 #'
 #' Like the other `add*()` functions, [addPITask()] adds one task per call,
 #' and [addPIParameter()], [addPIOutputMapping()] and their `remove*()`
 #' counterparts change one task, the one named by `task`.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of task ids. Each is canonicalized the same way
-#'   [addPITask()] canonicalizes it.
+#' @param id Character vector of task ids to remove. Each is converted the same
+#'   way [addPITask()] converts it.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
