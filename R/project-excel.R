@@ -3153,7 +3153,15 @@ projectStatus <- function(project, silent = FALSE) {
   }
   # `idColumn` lists the sheet's id columns in order of preference: the id is
   # the first one with a value, placed where the first id column sits.
-  rowToFields <- function(df, i, idColumn, drop = character()) {
+  # `fields` is the field table of the sheet's definitions, which types each
+  # cell.
+  rowToFields <- function(
+    df,
+    i,
+    idColumn,
+    drop = character(),
+    fields = .plotFields
+  ) {
     idValue <- NULL
     for (col in intersect(idColumn, names(df))) {
       idValue <- .naToNull(df[[col]][[i]])
@@ -3161,14 +3169,14 @@ projectStatus <- function(project, silent = FALSE) {
         break
       }
     }
-    fields <- list()
+    record <- list()
     for (col in names(df)) {
       if (col %in% drop) {
         next
       }
       if (col %in% idColumn) {
-        if (!is.null(idValue) && is.null(fields$id)) {
-          fields$id <- .plotFieldValue("id", idValue)
+        if (!is.null(idValue) && is.null(record$id)) {
+          record$id <- .plotFieldValue("id", idValue, fields)
         }
         next
       }
@@ -3176,9 +3184,9 @@ projectStatus <- function(project, silent = FALSE) {
       if (is.null(val)) {
         next
       }
-      fields[[col]] <- .plotFieldValue(col, val)
+      record[[col]] <- .plotFieldValue(col, val, fields)
     }
-    fields
+    record
   }
 
   .warnSkippedPlotExportConfiguration(
@@ -3316,21 +3324,22 @@ projectStatus <- function(project, silent = FALSE) {
   "yScaleFactors"
 )
 
-# One plots cell, converted by the plot field table (`.plotFields`), the
-# field-type contract `.dataCombinedNumericFields` gives the sibling section. A
-# hand-maintained workbook routinely stores a number as text (`nsd` typed as
-# `"1.96"`), which readxl reads as a string, so the imported definition would hold
-# a string where the same field authored with `addPlot()` holds a number. A
+# One plots cell, converted by a field table (`.plotFields`, or
+# `.plotGridFields` for the `plotGrids` sheet), the field-type contract
+# `.dataCombinedNumericFields` gives the sibling section. A hand-maintained
+# workbook routinely stores a number as text (`nsd` typed as `"1.96"`), which
+# readxl reads as a string, so the imported definition would hold a string
+# where the same field authored with `addPlot()` holds a number. A
 # numeric field becomes a number when the cell holds a single number (a
 # multi-value cell such as `"0, 24"` stays the string it is); a logical field
 # becomes a logical. A cell that does not convert, and a field outside the table
-# (a plot grid field, an unknown column), is returned as read, so validation
-# reports a bad value instead of the import aborting on it.
+# (an unknown column), is returned as read, so validation reports a bad value
+# instead of the import aborting on it.
 #
 # @keywords internal
 # @noRd
-.plotFieldValue <- function(field, value) {
-  spec <- .plotFields[[field]]
+.plotFieldValue <- function(field, value, fields = .plotFields) {
+  spec <- fields[[field]]
   if (is.null(spec)) {
     return(value)
   }
@@ -3452,7 +3461,8 @@ projectStatus <- function(project, silent = FALSE) {
       df,
       i,
       idColumn = idColumn,
-      drop = "plotIDs"
+      drop = "plotIDs",
+      fields = .plotGridFields
     )
     # Map the legacy `plotIDs` column onto the canonical `plots` JSON key; a
     # sheet that already uses `plots` supplies that column instead.
