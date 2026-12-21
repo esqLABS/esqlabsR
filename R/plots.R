@@ -1654,10 +1654,17 @@ removePlot <- function(project, id) {
 #' @param id Character, the id of the new plot grid.
 #' @param plots The plot ids of the grid, in panel order, as a character vector or
 #'   a list of ids.
-#' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. Each field
-#'   must be named. A field given as several values (a vector or a list), such
-#'   as `title = c("A", "B")`, is stored as one comma-separated value
-#'   (`"A, B"`).
+#' @param ... Optional plot grid fields: the `title`, `subtitle`, and
+#'   `caption` of the grid and their text style (`titleSize`,
+#'   `captionFontFace`, ...), the layout of the panels (`nColumns`, `nRows`,
+#'   `byRow`, `widths`, `heights`, `guides`, `design`), and the panel tags and
+#'   their style (`tagLevels`, `tagPrefix`, `tagSuffix`, `tagPosition`,
+#'   `tagSize`, ...). `vignette("reference-definition-fields")` lists every
+#'   field with its values and the value used when it is left out. Each field
+#'   must be named. An unknown field name, `plotList`, or a value outside the
+#'   rule of its field is an error. A field given as several values (a vector
+#'   or a list), such as `widths = c(2, 1)`, is stored as one comma-separated
+#'   value (`"2, 1"`).
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot grid is

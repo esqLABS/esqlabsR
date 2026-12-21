@@ -381,7 +381,34 @@ A plot accepts these esqlabsR 5.x settings, so a project or workbook that uses t
 | --- | --- | --- | --- |
 | `plots` | **yes** | character vector of plot ids | Stored in the grid's file as a list of plot ids (`["pk_iv", "pk_po"]`). Every plot listed becomes a panel, in the order listed. |
 
-`plots` is required, so nothing falls back to the model file. `...` accepts grid fields such as `title` and `subtitle`, and a grid without them is drawn untitled.
+`plots` is required, so nothing falls back to the model file. Every other field of a grid is optional and listed in the next section.
+
+### Grid fields
+
+A grid accepts the fields below. Pass them through `...` of `addPlotGrid()`, or as columns of the `plotGrids` sheet of an Excel project. **An unknown field name, or a value outside the rule of its field, is a critical validation error**, and `addPlotGrid()` refuses it. `plotList` is not a grid field: name the plots of a grid in `plots`.
+
+**Every grid field is optional**, and none of them fall back to the model file. A field you leave out takes the ESQlabs value of `createEsqlabsPlotGridConfiguration()`, given in the **If omitted** column.
+
+| Fields | Value | Controls | If omitted |
+| --- | --- | --- | --- |
+| `title`, `subtitle`, `caption` | Text, used as written | Title and subtitle above the grid, caption below it | No text |
+| `<text>Color`, `<text>Size`, `<text>FontFace`, `<text>FontFamily`, where `<text>` is `title`, `subtitle`, or `caption` | A color; a size in points; `"plain"`, `"bold"`, `"italic"`, or `"bold.italic"`; a font family | Look of that text | Black; 12 for the title and subtitle, 10 for the caption; `"plain"`; the default font |
+| `<text>HorizontalJustification`, `<text>VerticalJustification` | A number: 0 aligns left (or bottom), 0.5 centers, 1 aligns right (or top) | Alignment of that text | Title centered (0.5), subtitle left (0), caption right (1); vertical 0 |
+| `<text>Angle` | 0, 90, 180, or 270 degrees | Rotation of that text. Any other angle is drawn as 0 | 0 |
+| `<text>Margin` | Four numbers (top, right, bottom, left, in points) | Space around that text | Title `20, 2, 10, 2`; subtitle `0, 2, 10, 2`; caption `2, 2, 5, 2` |
+| `nColumns`, `nRows` | A whole number, 1 or more | Number of columns and rows of panels | Chosen from the number of plots |
+| `byRow` | `TRUE` or `FALSE` | `TRUE` places the plots row by row, `FALSE` column by column | Row by row |
+| `widths`, `heights` | Numbers, 0 or more | Relative width of each column and height of each row: `widths = c(2, 1)` makes the first column twice as wide as the second. The values repeat when the grid has more columns or rows | All equal |
+| `guides` | `"collect"`, `"keep"`, or `"auto"` | `"collect"` shows one legend for all panels, each entry once. `"keep"` and `"auto"` keep each legend next to its plot | `"auto"` |
+| `design` | Text, used as written | Panel layout drawn with letters: one letter per plot in the order of `plots`, one line per row, and `#` for an empty area (`"AAB\nCCB"`: the second plot spans both rows on the right). When set, `nColumns`, `nRows`, and `byRow` have no effect | A regular grid |
+| `tagLevels` | `"a"`, `"A"`, `"1"`, `"i"`, or `"I"` | Panel tags: lowercase or uppercase letters, numbers, or lowercase or uppercase Roman numerals | `"a"`. A grid of one plot has no tag |
+| `tagPrefix`, `tagSuffix`, `tagSeparator` | Text, used as written | Text before and after each tag (`tagPrefix = "("` and `tagSuffix = ")"` give `(a)`). `tagSeparator` joins the levels of nested tags, which the panels of a grid do not have | None |
+| `tagPosition` | `"topleft"`, `"top"`, `"topright"`, `"left"`, `"right"`, `"bottomleft"`, `"bottom"`, or `"bottomright"` | Position of the tag on its panel | `"topleft"` |
+| `tagColor`, `tagSize`, `tagFontFace`, `tagFontFamily`, `tagHorizontalJustification`, `tagVerticalJustification`, `tagAngle`, `tagLineHeight`, `tagMargin` | A color; a size in points; a font face as above; a font family; a number from 0 to 1; a number from 0 to 1; an angle in degrees; a line height, as a multiple of the text size; four numbers (top, right, bottom, left, in points) | Look of the tags | Black; 11; `"plain"`; the default font; 0; 0; 0; the line height and margin of the plot theme |
+
+A color is a color name (`"red"`) or a hexadecimal code (`"#4ABDCB"`).
+
+`widths`, `heights`, `tagLevels`, and the margins take several values. `addPlotGrid()` stores a vector such as `widths = c(2, 1)` as one comma-separated string (`"2, 1"`), and a grid file written by hand may hold either that string or a list (`[2, 1]`). `tagLevels` takes one value per tag level; the panels of a grid have one level, so only the first value is used. Every other field takes one value. Text fields (`title`, `subtitle`, `caption`, `design`, `tagPrefix`, `tagSuffix`, `tagSeparator`) are used as written and never split at commas, so a caption such as `"Aciclovir IV, 250 mg"` is drawn as one text.
 
 ## Parameter identification
 

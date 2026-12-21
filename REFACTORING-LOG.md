@@ -803,3 +803,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 16:10: validateProject() reports an unknown plot grid field, plotList, or a grid value outside its rule as a critical error. (#1509)
 - 2026-12-21 16:21: createPlots() reads each plot grid field by its type, so a caption keeps its commas and widths and nColumns reach the figure as numbers. (#1509)
 - 2026-12-21 16:35: importProjectFromExcel() types plotGrids cells by the plot grid field table, so a number or TRUE/FALSE typed as text imports as a number or a logical. (#1509)
+- 2026-12-21 16:35: The reference vignette lists every plot grid field, addPlotGrid() points to it, and NEWS describes the grid field changes. (#1509)
