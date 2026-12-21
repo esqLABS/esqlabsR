@@ -1196,14 +1196,7 @@ addScenario <- function(
   fields,
   call = rlang::caller_env()
 ) {
-  errors <- character()
   modelFile <- fields$modelFile
-  if (!.isNonEmptyString(modelFile)) {
-    errors <- c(errors, "modelFile must be a non-empty string")
-  }
-  if (!is.null(fields$label) && !.isNonEmptyString(fields$label)) {
-    errors <- c(errors, messages$scenarioLabelNotString())
-  }
 
   # Canonicalize the foreign-key references the moment they enter the API, so a
   # definition and any later reference made from the same typed string land on
@@ -1220,45 +1213,19 @@ addScenario <- function(
     outputPaths <- unique(outputPaths)
   }
 
-  errors <- c(
-    errors,
-    .checkScalarScenarioFK(
-      individual,
-      "individual",
-      project$definitions$individuals,
-      "individuals"
-    ),
-    .checkScalarScenarioFK(
-      population,
-      "population",
-      project$definitions$populations,
-      "populations"
-    ),
-    .checkScalarScenarioFK(
-      application,
-      "application",
-      project$definitions$applications,
-      "applications"
-    ),
-    .checkVectorScenarioFK(
-      parameterSets,
-      "parameterSets",
-      project$definitions$parameterSets,
-      "project$definitions$parameterSets"
-    ),
-    .checkVectorScenarioFK(
-      initialConditions,
-      "initialConditions",
-      project$definitions$initialConditions,
-      "project$definitions$initialConditions"
-    ),
-    .checkVectorScenarioFK(
-      outputPaths,
-      "outputPaths",
-      project$definitions$outputPaths,
-      "outputPaths"
-    ),
-    .checkSolverSettings(fields$solverSettings)
+  errors <- .scenarioEntryProblems(
+    project,
+    list(
+      modelFile = modelFile,
+      label = fields$label,
+      individual = individual,
+      population = population,
+      application = application,
+      parameterSets = parameterSets,
+      initialConditions = initialConditions,
+      outputPaths = outputPaths,
+      solverSettings = fields$solverSettings
+    )
   )
 
   if (length(errors) > 0L) {
@@ -1299,6 +1266,65 @@ addScenario <- function(
     parameterSets = parameterSets,
     initialConditions = initialConditions,
     solverSettings = fields$solverSettings
+  )
+}
+
+# The problems `addScenario()` reports for a scenario's fields, one string
+# each: a missing model file, a label that is not one string, a reference with
+# no definition in `project`, and unsound solver settings. The references in
+# `fields` must already be canonical. Fields are read with `[[`, since `$` would
+# match `simulationTime` to `simulationTimeUnit` by partial matching.
+#
+# @keywords internal
+# @noRd
+.scenarioEntryProblems <- function(project, fields) {
+  errors <- character()
+  if (!.isNonEmptyString(fields[["modelFile"]])) {
+    errors <- c(errors, "modelFile must be a non-empty string")
+  }
+  label <- fields[["label"]]
+  if (!is.null(label) && !.isNonEmptyString(label)) {
+    errors <- c(errors, messages$scenarioLabelNotString())
+  }
+  c(
+    errors,
+    .checkScalarScenarioFK(
+      fields[["individual"]],
+      "individual",
+      project$definitions$individuals,
+      "individuals"
+    ),
+    .checkScalarScenarioFK(
+      fields[["population"]],
+      "population",
+      project$definitions$populations,
+      "populations"
+    ),
+    .checkScalarScenarioFK(
+      fields[["application"]],
+      "application",
+      project$definitions$applications,
+      "applications"
+    ),
+    .checkVectorScenarioFK(
+      fields[["parameterSets"]],
+      "parameterSets",
+      project$definitions$parameterSets,
+      "project$definitions$parameterSets"
+    ),
+    .checkVectorScenarioFK(
+      fields[["initialConditions"]],
+      "initialConditions",
+      project$definitions$initialConditions,
+      "project$definitions$initialConditions"
+    ),
+    .checkVectorScenarioFK(
+      fields[["outputPaths"]],
+      "outputPaths",
+      project$definitions$outputPaths,
+      "outputPaths"
+    ),
+    .checkSolverSettings(fields[["solverSettings"]])
   )
 }
 
@@ -1425,7 +1451,28 @@ setScenario <- function(project, id, ...) {
     ))
   }
 
-  fields <- list(...)
+  fields <- .scenarioFieldChanges(list(...), "setScenario", .call)
+  scenarios <- private$.getSection("scenarios")
+  scenarios[[id]] <- .setOneScenario(
+    self,
+    self$definitions$scenarios[[id]],
+    fields,
+    messages$scenarioChangeProblems(id),
+    call = .call
+  )
+  private$.setSection("scenarios", scenarios)
+  invisible(self)
+}
+
+# Check the field changes passed in the `...` of `setScenario()` or
+# `duplicateScenario()` (`fn` names it for the unknown-field message) and bring
+# them to the form `.setOneScenario()` applies. `call` attributes an abort to
+# the public caller.
+#
+# @keywords internal
+# @noRd
+.scenarioFieldChanges <- function(fields, fn, call) {
+  rlang::local_error_call(call)
   .assertAuthoringFieldsNamed(fields)
   # A name that is not a scenario field would otherwise be quietly dropped,
   # since nothing applies it.
@@ -1433,7 +1480,8 @@ setScenario <- function(project, id, ...) {
   if (length(unknownFields) > 0L) {
     cli::cli_abort(messages$setScenarioUnknownFields(
       unknownFields,
-      .settableScenarioFields
+      .settableScenarioFields,
+      fn
     ))
   }
   if ("simulationTime" %in% names(fields)) {
@@ -1460,22 +1508,24 @@ setScenario <- function(project, id, ...) {
   # NULL, which clears the field.
   plain <- setdiff(names(fields), "solverSettings")
   fields[plain] <- lapply(fields[plain], unname)
-
-  scenarios <- private$.getSection("scenarios")
-  scenarios[[id]] <- .setOneScenario(self, id, fields, call = .call)
-  private$.setSection("scenarios", scenarios)
-  invisible(self)
+  fields
 }
 
-# Apply a partial-update field set to one existing scenario, returning the
+# Apply a partial-update field set to the scenario record `sc`, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
 # supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
-# `addScenario()` on the supplied references. Aborts naming the scenario.
+# `addScenario()` on the supplied references, and aborts under `problemHeader`
+# (a catalog entry naming the scenario) with one line per problem.
 #
 # @keywords internal
 # @noRd
-.setOneScenario <- function(project, id, fields, call = rlang::caller_env()) {
-  sc <- project$definitions$scenarios[[id]]
+.setOneScenario <- function(
+  project,
+  sc,
+  fields,
+  problemHeader,
+  call = rlang::caller_env()
+) {
   errors <- character()
   supplied <- names(fields)
 
@@ -1598,7 +1648,7 @@ setScenario <- function(project, id, ...) {
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
-        "Cannot modify scenario {.val {id}}:",
+        problemHeader,
         stats::setNames(errors, rep("x", length(errors)))
       ),
       call = call

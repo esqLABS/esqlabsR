@@ -1353,14 +1353,25 @@ messages$scenarioLabelNotString <- function() {
   )
 }
 
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be aligned as a per-definition field
-# and then dropped in silence.
-messages$setScenarioUnknownFields <- function(fields, settable) {
+# Raised when a name reaching the field set of `setScenario()` or
+# `duplicateScenario()` (`fn`) is not a scenario field. Without the guard the
+# value would be aligned as a per-definition field and then dropped in silence.
+messages$setScenarioUnknownFields <- function(
+  fields,
+  settable,
+  fn = "setScenario"
+) {
   cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
+    "{.fn {fn}} cannot set {.field {fields}}.",
     "i" = "The settable fields are {.field {settable}}."
   )
+}
+
+# The header of the `setScenario()` abort that lists every problem of the
+# change, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioChangeProblems <- function(id) {
+  cliBullets("Cannot modify scenario {.val {id}}:")
 }
 
 # Raised when `simulationRunOptions` is not an `ospsuite::SimulationRunOptions`.
