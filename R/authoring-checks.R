@@ -37,12 +37,14 @@
 #' and an empty list all mean there are none; only a plot grid must list at
 #' least one plot.
 #'
-#' Every id a definition refers to is checked when you make the call: an id
-#' with no matching definition stops with an error naming it, so a mistyped id
-#' shows up where you typed it rather than at the next run. Add the definitions
-#' in the order they refer to each other, for example [addIndividual()] before
-#' the [addScenario()] that uses the individual. A scenario's errors also name
-#' the closest existing id, as [validateProject()] does.
+#' Every id that a scenario, individual, application, plot or plot grid refers
+#' to is checked when you make the call: an id with no matching definition
+#' stops with an error naming it, so a mistyped id shows up where you typed it
+#' rather than at the next run. The scenarios a DataCombined uses are checked
+#' later, by [validateProject()]. Add the definitions in the order they refer
+#' to each other, for example [addIndividual()] before the [addScenario()] that
+#' uses the individual. A scenario's errors also name the closest existing id,
+#' as [validateProject()] does.
 #'
 #' Reading a project does not stop on such an id: [loadProject()] and
 #' [importProjectFromExcel()] read a project whose references do not all
@@ -123,7 +125,7 @@ NULL
   invisible(value)
 }
 
-# Validate and normalise the `overwrite` flag of every `add*` authoring
+# Validate and normalize the `overwrite` flag of every `add*` authoring
 # function, before the value is used. Called with the formal `overwrite`, or
 # with the value pulled out of `...` by the functions that take their fields
 # through `...` (addIndividual / addPopulation / addPlot / addPlotGrid). A

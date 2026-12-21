@@ -217,9 +217,8 @@ messages$wrongOntogenyStructure <- function(entry) {
 }
 
 # Raised when an authoring call is handed something other than the accepted
-# `proteinOntogenies` shape. It names the shape, because the field is aligned
-# across ids like every other one, so a length-based error would report a
-# mismatch against the number of ids, describing neither the value nor the fix.
+# `proteinOntogenies` shape. It names the accepted shape and what was given
+# instead, so the message points to the fix.
 messages$invalidProteinOntogenies <- function(given) {
   cliBullets(
     "{.arg proteinOntogenies} must be a character vector of {.val Protein:Ontogeny} entries.",

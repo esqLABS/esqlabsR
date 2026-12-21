@@ -842,8 +842,8 @@ removeParameterSet <- function(project, id) {
 #' Unlike the other `add*` functions, which abort on a missing parent, this
 #' creates the parent set on demand if it does not yet exist (informing you
 #' when it does). A duplicate `(containerPath, parameterName)` pair (already in
-#' the set, or repeated within a single vectorized call) aborts unless
-#' `overwrite = TRUE`, in which case the last value wins.
+#' the set, or repeated within one call) aborts unless `overwrite = TRUE`, in
+#' which case the last value wins.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized; created if not present.
@@ -1380,9 +1380,9 @@ removeInitialConditions <- function(project, id) {
 #'
 #' Unlike the other `add*` functions, which abort on a missing parent, this
 #' creates the parent set on demand if it does not yet exist (informing you
-#' when it does). A duplicate `path` (already in the set, or repeated within a
-#' single vectorized call) aborts unless `overwrite = TRUE`, in which case the
-#' last value wins.
+#' when it does). A duplicate `path` (already in the set, or repeated within
+#' one call) aborts unless `overwrite = TRUE`, in which case the last value
+#' wins.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized; created if not present.

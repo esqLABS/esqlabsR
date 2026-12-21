@@ -1123,7 +1123,7 @@ print.DataCombined <- function(x, ...) {
 # Read the `...` of `addPlot()` / `addPlotGrid()`. Every field must be named; a
 # field given twice keeps its first value. `overwrite` arrives through `...`
 # too, and is taken out and checked so it is not stored as a field. The other
-# fields are normalised by `.namedDotsAsFields()` and stored as plain values,
+# fields are normalized by `.namedDotsAsFields()` and stored as plain values,
 # without the names a value picked from a named vector carries, as a definition
 # read back from its file has none. Returns `list(fields =, overwrite =)`.
 #
@@ -1140,7 +1140,7 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-# Normalise `...` into a keyed list of optional plot / grid fields:
+# Normalize `...` into a keyed list of optional plot / grid fields:
 # - NULL fields are dropped (an absent optional field is simply absent from
 #   the entry list).
 # - A multi-element atomic vector is collapsed to a comma-separated string

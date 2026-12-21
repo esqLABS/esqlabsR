@@ -410,7 +410,7 @@ Project <- R6::R6Class(
       private$.impl(.removeParameterSet_impl, id)
     },
 
-    #' @description Add an entry to a parameter set. See [addParameterEntry()].
+    #' @description Add entries to a parameter set. See [addParameterEntry()].
     addParameterEntry = function(
       id,
       containerPath,
@@ -430,7 +430,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from a parameter set. See
+    #' @description Remove entries from a parameter set. See
     #'   [removeParameterEntry()].
     removeParameterEntry = function(id, containerPath, parameterName) {
       private$.impl(
@@ -441,18 +441,18 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Add an initial-conditions set. See [addInitialConditions()].
+    #' @description Add an initial-condition set. See [addInitialConditions()].
     addInitialConditions = function(id, overwrite = FALSE) {
       private$.impl(.addInitialConditions_impl, id, overwrite)
     },
 
-    #' @description Remove initial-conditions sets. See
+    #' @description Remove initial-condition sets. See
     #'   [removeInitialConditions()].
     removeInitialConditions = function(id) {
       private$.impl(.removeInitialConditions_impl, id)
     },
 
-    #' @description Add an entry to an initial-conditions set. See
+    #' @description Add entries to an initial-condition set. See
     #'   [addInitialConditionEntry()].
     addInitialConditionEntry = function(
       id,
@@ -471,7 +471,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from an initial-conditions set. See
+    #' @description Remove entries from an initial-condition set. See
     #'   [removeInitialConditionEntry()].
     removeInitialConditionEntry = function(id, path) {
       private$.impl(.removeInitialConditionEntry_impl, id, path)
@@ -556,7 +556,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Modify a parameter-identification task's task-level fields.
+    #' @description Change the task-level fields of a parameter-identification task.
     #'   See [setPITask()], the primary entry point.
     #' @param ... The supplied task-level fields, forwarded by [setPITask()].
     setPITask = function(id, ...) {
