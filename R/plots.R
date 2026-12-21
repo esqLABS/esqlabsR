@@ -1533,7 +1533,8 @@ removePlotGrid <- function(project, id) {
 #' Add a DataCombined definition to a Project
 #'
 #' Adds one DataCombined definition, with one or more simulated and/or observed entries,
-#' to the project.#'
+#' to the project.
+#'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new DataCombined.
