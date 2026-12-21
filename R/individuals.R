@@ -363,12 +363,10 @@ addIndividual <- function(project, id, species, ...) {
 #' Remove one or more individuals from a Project
 #'
 #' Removes the individuals with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any scenario that still uses a
-#' removed individual.
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of individual ids to remove. Each is converted the
-#'   same way [addIndividual()] converts it.
+#' @param id Character vector of individual ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual

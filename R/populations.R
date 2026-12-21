@@ -789,12 +789,10 @@ addPopulation <- function(
 #' Remove one or more populations from a Project
 #'
 #' Removes the populations with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any scenario that still uses a
-#' removed population.
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of population ids to remove. Each is converted the
-#'   same way [addPopulation()] converts it.
+#' @param id Character vector of population ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population

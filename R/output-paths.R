@@ -62,12 +62,10 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
 #' Remove one or more output paths from a Project
 #'
 #' Removes the output paths with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any scenario or parameter
-#' identification task that still uses a removed output path.
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of output-path ids to remove. Each is converted
-#'   the same way [addOutputPath()] converts it.
+#' @param id Character vector of output-path ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family outputPath

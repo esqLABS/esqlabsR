@@ -1072,14 +1072,13 @@ addObservedDataSource <- function(
 
 #' Remove one or more observed-data sources from a Project
 #'
-#' Removes the observed-data sources with these ids; [saveProject()] then
-#' deletes their definition files. An id that is not in the project is skipped
-#' with a warning.
+#' Removes the observed-data sources with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' [createPlots()] or [runPI()] may fail if a referenced `DataSet` is removed.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of ids of data source definitions.
+#' @param id Character vector of observed-data source ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData

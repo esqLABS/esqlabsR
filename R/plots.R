@@ -1365,13 +1365,11 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 
 #' Remove one or more plot configurations from a Project
 #'
-#' Removes the plots with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any plot grid that still lists
-#' a removed plot.
+#' Removes the plots with these ids. An id that is not in the project is skipped
+#' with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of plot ids to remove. Each is converted the same
-#'   way [addPlot()] converts it.
+#' @param id Character vector of plot ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1495,8 +1493,7 @@ addPlotGrid <- function(project, id, plots, ...) {
 #' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of plot-grid ids to remove. Each is converted the
-#'   same way [addPlotGrid()] converts it.
+#' @param id Character vector of plot-grid ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1631,13 +1628,11 @@ addDataCombined <- function(
 
 #' Remove one or more DataCombined from a Project
 #'
-#' Removes the DataCombined with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any plot that still uses a
-#' removed DataCombined.
+#' Removes the DataCombined definitions with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of DataCombined ids to remove. Each is converted
-#'   the same way [addDataCombined()] converts it.
+#' @param id Character vector of DataCombined ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family dataCombined

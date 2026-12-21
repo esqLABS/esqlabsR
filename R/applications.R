@@ -81,12 +81,10 @@ addApplication <- function(
 #' Remove one or more application protocols from a Project
 #'
 #' Removes the application protocols with these ids. An id that is not in the
-#' project is skipped with a warning; a warning also names any scenario that
-#' still uses a removed protocol.
+#' project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids to remove. Each is converted
-#'   the same way [addApplication()] converts it.
+#' @param id Character vector of application ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application

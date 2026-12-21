@@ -1642,8 +1642,7 @@ setPITask <- function(project, id, scenarios, configuration) {
 #' counterparts change one task, the one named by `task`.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of task ids to remove. Each is converted the same
-#'   way [addPITask()] converts it.
+#' @param id Character vector of task ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification

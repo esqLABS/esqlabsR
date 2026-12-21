@@ -1297,13 +1297,10 @@ addScenario <- function(
 #' Remove one or more scenarios from a Project
 #'
 #' Removes the scenarios with these ids. An id that is not in the project is
-#' skipped with a warning; a warning also names any DataCombined that still
-#' uses a removed scenario.
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of scenario ids to remove. Each is converted the
-#'   same way [addScenario()] converts it, so the id you typed when adding a
-#'   scenario removes it.
+#' @param id Character vector of scenario ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family scenario
