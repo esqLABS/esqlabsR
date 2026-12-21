@@ -1049,7 +1049,7 @@ print.DataCombined <- function(x, ...) {
       return(problem("color names or hexadecimal color codes"))
     }
   }
-  if (isTRUE(spec$whole) && any(parsed %% 1 != 0)) {
+  if (isTRUE(spec$whole) && any(!is.finite(parsed) | parsed %% 1 != 0)) {
     return(problem(rangeRule))
   }
   if (

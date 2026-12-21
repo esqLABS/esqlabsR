@@ -494,6 +494,8 @@ test_that("validateProject() reports unknown and invalid fields in a plot grid f
       widths = list(2, "wide"),
       guides = "colect"
     ),
+    # An infinite number of columns, as the text "Inf" in a hand-written file.
+    infinite = list(id = "infinite", plots = list("p1"), nColumns = "Inf"),
     valid = list(
       id = "valid",
       plots = list("p1"),
