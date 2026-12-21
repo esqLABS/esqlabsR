@@ -1615,39 +1615,30 @@ removePlotGrid <- function(project, id) {
   invisible(self)
 }
 
-#' Add one or more DataCombined to a Project
+#' Add a DataCombined definition to a Project
 #'
-#' Append new DataCombined entries (each with one or more simulated and/or
-#' observed rows) to `dataCombined` definitions. Pass a vector of ids to add
-#' several DataCombined in one call. The labels of the curves in one
-#' DataCombined must be distinct, counting default labels and simulated and
-#' observed curves together; a repeated label aborts, so a project that cannot
-#' be plotted is never written to disk.
-#'
-#' @inherit vectorizedAuthoring details
-#'
+#' Adds one DataCombined definition, with one or more simulated and/or observed entries,
+#' to the project.#'
 #' @param project A `Project` object.
-#' @param id Character vector of unique DataCombined ids (the number of
-#'   DataCombined to add). Each is canonicalized to a safe, lowercase id (a
-#'   warning names the result if it changed).
-#' @param simulated For a single DataCombined (`id` length 1), a list of
-#'   named lists, each including `scenario` and `path` (optional `label`,
-#'   `group`, `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
-#'   `xScaleFactors`, `yScaleFactors`). `path` may be either a model quantity
-#'   path or an output-path id (a key of the project's `outputPaths`
-#'   definitions); an id is resolved to its model path when the DataCombined is
-#'   built by [createDataCombined()], and is matched the way the project's
-#'   other references are matched, so its spelling need not be the canonical
-#'   one. When `label` is left out, the curve is named by whatever is written
-#'   in `path`. The `scenario` reference is canonicalized to match its scenario
-#'   definition. To add several DataCombined in one call, pass a list of the
-#'   same length as `id`, one such simulated list per DataCombined.
-#' @param observed Like `simulated`, but each named list includes `label` and
-#'   `dataSet` (optional fields as `simulated` minus `scenario` and `path`).
-#'   `label` is required here.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing DataCombined is replaced
-#'   (last-write-wins).
+#' @param id Character, the id of the new DataCombined.
+#' @param simulated A list of the DataCombined's simulated entries, each a
+#'   named list including `scenario` and `path` (optional `label`, `group`,
+#'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry in `list()`:
+#'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
+#'   `path` may be either a model quantity path or an output-path id (a key of
+#'   the project's `outputPaths` definitions); an id is resolved to its model
+#'   path when the DataCombined is built by [createDataCombined()]. When `label` is left
+#'   out, the curve is named by whatever is written in `path`. The labels of the data sets (observed and simulated) in one
+#' DataCombined must be distinct.
+#' @param observed A list of the DataCombined's observed entries, each a named
+#'   list including `label` and `dataSet` (optional, `group`,
+#'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
+#'   in `list()`:
+#'   `observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))`.
+#' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
+#'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family dataCombined
@@ -1677,83 +1668,50 @@ addDataCombined <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addDataCombined", "DataCombined")
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  # For a single DataCombined, `simulated` / `observed` are the entry lists. For
-  # several, they are per-DataCombined lists (one entry list each); a length-N
-  # list aligns by position, otherwise the same list applies to every id.
-  perIdSimulated <- .perDataCombinedEntries(simulated, n)
-  perIdObserved <- .perDataCombinedEntries(observed, n)
 
-  # Validate the whole batch first (all-or-nothing). A within-batch duplicate id
-  # aborts unless overwriting, in which case the last one wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$dataCombined),
     "DataCombined",
     overwrite
   )
-  for (i in seq_len(n)) {
-    if (length(perIdSimulated[[i]]) == 0L && length(perIdObserved[[i]]) == 0L) {
-      cli::cli_abort(
-        "addDataCombined requires at least one simulated or observed entry"
-      )
-    }
-    for (e in perIdSimulated[[i]]) {
-      .checkDataCombinedEntry(e, "simulated", id[[i]])
-    }
-    for (e in perIdObserved[[i]]) {
-      .checkDataCombinedEntry(e, "observed", id[[i]])
-    }
-    duplicated <- .duplicateDataCombinedLabels(
-      perIdSimulated[[i]],
-      perIdObserved[[i]]
+  if (length(simulated) == 0L && length(observed) == 0L) {
+    cli::cli_abort(
+      "addDataCombined requires at least one simulated or observed entry"
     )
-    if (length(duplicated) > 0L) {
-      cli::cli_abort(messages$duplicateDataCombinedLabels(id[[i]], duplicated))
-    }
+  }
+  for (e in simulated) {
+    .checkDataCombinedEntry(e, "simulated", id)
+  }
+  for (e in observed) {
+    .checkDataCombinedEntry(e, "observed", id)
+  }
+  duplicated <- .duplicateDataCombinedLabels(simulated, observed)
+  if (length(duplicated) > 0L) {
+    cli::cli_abort(messages$duplicateDataCombinedLabels(id, duplicated))
   }
 
-  # Fold all N in, then ONE assignment triggers one write-through.
+  # Canonicalize the scenario reference on each simulated entry so it matches
+  # the canonical scenario id its definition was filed under.
+  simulated <- lapply(simulated, function(e) {
+    if (!is.null(e$scenario)) {
+      e$scenario <- .canonicalizeIdRef(e$scenario)
+    }
+    e
+  })
+  entry <- list(simulated = simulated, observed = observed)
+  class(entry) <- c("DataCombined", "list")
+
   dataCombined <- .unwrapDefinitionList(private$.getSection(
     "dataCombined"
   )) %||%
     list()
-  for (i in seq_len(n)) {
-    # Canonicalize the scenario reference on each simulated entry so it matches
-    # the canonical scenario id its definition was filed under.
-    sim <- lapply(perIdSimulated[[i]], function(e) {
-      if (!is.null(e$scenario)) {
-        e$scenario <- .canonicalizeIdRef(e$scenario)
-      }
-      e
-    })
-    entry <- list(
-      simulated = sim,
-      observed = perIdObserved[[i]]
-    )
-    class(entry) <- c("DataCombined", "list")
-    dataCombined[[id[[i]]]] <- entry
-  }
+  dataCombined[[id]] <- entry
   private$.setSection("dataCombined", dataCombined)
   invisible(self)
-}
-
-# Resolve the `simulated` / `observed` argument to a per-DataCombined list of
-# entry lists. A length-N list of lists aligns by position; anything else (the
-# scalar entry list, or an empty list) applies to every id.
-#
-# @keywords internal
-# @noRd
-.perDataCombinedEntries <- function(entries, n) {
-  isListOfEntryLists <- is.list(entries) &&
-    length(entries) == n &&
-    all(vapply(entries, is.list, logical(1)))
-  if (n > 1L && isListOfEntryLists) {
-    return(entries)
-  }
-  rep(list(entries), n)
 }
 
 #' Remove one or more DataCombined from a Project

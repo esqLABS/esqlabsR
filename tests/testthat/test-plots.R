@@ -1012,36 +1012,6 @@ test_that("removePlot warning counts plots and plot grids separately", {
   ))
 })
 
-test_that("addDataCombined vectorizes with per-id entry lists", {
-  project <- exampleProject()
-  addDataCombined(
-    project,
-    id = c("dcm1", "dcm2"),
-    simulated = list(
-      list(list(
-        label = "s1",
-        scenario = "aciclovir_iv",
-        path = project$definitions$outputPaths$aciclovir_pvb
-      )),
-      list(list(
-        label = "s2",
-        scenario = "aciclovir_iv_population",
-        path = project$definitions$outputPaths$aciclovir_pvb
-      ))
-    )
-  )
-
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("dcm1", "dcm2") %in% names(reloaded$definitions$dataCombined)
-  ))
-  expect_identical(
-    reloaded$definitions$dataCombined$dcm2$simulated[[1]]$scenario,
-    "aciclovir_iv_population"
-  )
-})
-
 # removeDataCombined ----
 
 test_that("removeDataCombined drops the entry and deletes its definition file", {
