@@ -50,8 +50,7 @@ Round-trip serialization reads \code{names(outputPaths)} to rebuild the
 \code{outputPaths} id array, so the named-vector invariant must be preserved.
 The project keeps only the ids: a scenario read from \code{scenarios}
 definitions shows the path each id has in \code{outputPaths} definitions at
-that moment, and a record passed to \code{\link[=addScenario]{addScenario()}} contributes its ids,
-not its paths.}
+that moment.}
 
 \item{simulationType}{Character. \code{"Individual"} or \code{"Population"}.
 Defaults to \code{"Population"} when \code{population} is set,
@@ -107,8 +106,7 @@ not create or hold ospsuite runtime objects; the runtime is built by
 \code{\link[=runScenarios]{runScenarios()}} at execution time.
 
 A \code{Scenario} is a named list with copy semantics: an entry extracted
-from \code{scenarios} definitions is an independent copy. The section accessor is
-read-only, so to apply a change you edit the record and pass it to an
-authoring function (\code{addScenario()} / \code{setScenario()}), which validates it
-and puts it back into the project; \code{\link[=saveProject]{saveProject()}} then writes it to disk.
+from \code{scenarios} definitions is an independent copy, and changing it does
+not change the project. To change a scenario, pass its id and the new
+values to \code{\link[=setScenario]{setScenario()}}; \code{\link[=saveProject]{saveProject()}} then writes it to disk.
 }

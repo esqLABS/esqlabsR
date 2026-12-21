@@ -18,11 +18,12 @@ again with \code{\link[=loadProject]{loadProject()}}.
 A \code{Project} cannot be copied with \verb{$clone()} — because nothing is
 written to disk until you save, there is no need for a working copy: the
 loaded project itself is one. Reading a definition (for example
-\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
-copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
-shared, so changes to that object are seen by the project too.
+\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an
+independent copy, so changing \code{sc} does not change the project. The one
+exception is observed data added as a \code{DataSet} object via
+\code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is shared, so changes to that
+object are seen by the project too. To change a definition, pass its id
+and the new values to the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -233,8 +234,9 @@ for the fields a scenario carries and their defaults.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -276,8 +278,9 @@ passed as \code{NULL} is cleared, an omitted field is left untouched.
     \describe{
       \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -307,10 +310,11 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-duplicateScenario"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-duplicateScenario}{}}}
 \subsection{\code{Project$duplicateScenario()}}{
-  Duplicate a scenario. See \code{\link[=duplicateScenario]{duplicateScenario()}}.
+  Duplicate a scenario, optionally with different fields.
+See \code{\link[=duplicateScenario]{duplicateScenario()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$duplicateScenario(id, newId)}
+    \preformatted{Project$duplicateScenario(id, newId, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -318,6 +322,10 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \describe{
       \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
       \item{\code{newId}}{Character new id for \code{\link[=renameScenario]{renameScenario()}} / \code{\link[=duplicateScenario]{duplicateScenario()}}.}
+      \item{\code{...}}{Passed to the matching authoring free function (e.g. the
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -340,8 +348,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
       \item{\code{pkmlFilePaths}}{Character vector of \code{.pkml} file paths. See
 \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}.}
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -361,8 +370,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -401,8 +411,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -422,8 +433,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -462,8 +474,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -821,8 +834,9 @@ parameter/initial-condition path (\code{\link[=addParameterEntry]{addParameterEn
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -861,8 +875,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
-partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
-remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, the fields
+that differ in a copy made with \code{\link[=duplicateScenario]{duplicateScenario()}}, or the remaining
+arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
     }
     \if{html}{\out{</div>}}
   }

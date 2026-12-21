@@ -804,3 +804,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:15: duplicateScenario() takes field overrides with setScenario()'s rules and checks the copy like addScenario() before adding it. (#1505)
 - 2026-12-21 17:24: The help, NEWS and scenarios article say to change a scenario by its id and show duplicateScenario() with different fields. (#1505)
 - 2026-12-21 17:35: Addressed internal review: tighter duplicateScenario() atomicity tests, one read-only hint, and catalog wording fixes. (#1505)
+- 2026-12-21 17:37: Regenerated the help pages of duplicateScenario(), addScenario(), setScenario(), Scenario() and Project. (#1505)
