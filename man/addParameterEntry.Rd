@@ -47,8 +47,8 @@ call (length-1 vectors) adds one entry.
 Unlike the other \verb{add*} functions, which abort on a missing parent, this
 creates the parent set on demand if it does not yet exist (informing you
 when it does). A duplicate \verb{(containerPath, parameterName)} pair (already in
-the set, or repeated within a single vectorized call) aborts unless
-\code{overwrite = TRUE}, in which case the last value wins.
+the set, or repeated within one call) aborts unless \code{overwrite = TRUE}, in
+which case the last value wins.
 }
 \seealso{
 Other parameters:

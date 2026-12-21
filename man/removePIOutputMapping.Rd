@@ -18,10 +18,9 @@ the task stores it.}
 The \code{project} object, invisibly.
 }
 \description{
-Warns and is a no-op when the mapping id does not exist. If removing
-the output mapping leaves the task with no parameters AND no output
-mappings, the task is auto-removed from
-\code{parameterIdentification} definitions and a warning is emitted.
+Warns, and changes nothing, when the task has no output mapping with this id.
+When the output mapping is removed and the task has neither parameters nor
+output mappings left, the task is removed as well, with a warning.
 }
 \seealso{
 Other parameterIdentification:

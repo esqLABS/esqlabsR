@@ -9,16 +9,14 @@ removeDataCombined(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of DataCombined ids to remove. Each is
-canonicalized the same way \code{\link[=addDataCombined]{addDataCombined()}} canonicalizes it.}
+\item{id}{Character vector of DataCombined ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the named entries from \code{dataCombined} definitions. Warns (and skips) any
-\code{id} not present, and warns about any plot entries that still reference a
-removed id. All removals are written through in one pass.
+Removes the DataCombined definitions with these ids. An id that is not in the
+project is skipped with a warning.
 }
 \seealso{
 Other dataCombined:

@@ -222,7 +222,7 @@ is given.}
 \if{html}{\out{<a id="method-Project-addScenario"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addScenario}{}}}
 \subsection{\code{Project$addScenario()}}{
-  Add scenarios. See \code{\link[=addScenario]{addScenario()}}, the primary entry point,
+  Add a scenario. See \code{\link[=addScenario]{addScenario()}}, the primary entry point,
 for the fields a scenario carries and their defaults.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -263,7 +263,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setScenario"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setScenario}{}}}
 \subsection{\code{Project$setScenario()}}{
-  Modify fields of existing scenarios. See \code{\link[=setScenario]{setScenario()}}.
+  Change fields of a scenario. See \code{\link[=setScenario]{setScenario()}}.
 The \code{...} carries only the fields to change (partial update); a field
 passed as \code{NULL} is cleared, an omitted field is left untouched.
   \subsection{Usage}{
@@ -391,7 +391,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setIndividual"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setIndividual}{}}}
 \subsection{\code{Project$setIndividual()}}{
-  Modify an existing individual. See \code{\link[=setIndividual]{setIndividual()}}.
+  Change an individual. See \code{\link[=setIndividual]{setIndividual()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setIndividual(...)}
@@ -452,7 +452,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setPopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setPopulation}{}}}
 \subsection{\code{Project$setPopulation()}}{
-  Modify an existing population. See \code{\link[=setPopulation]{setPopulation()}}.
+  Change a population. See \code{\link[=setPopulation]{setPopulation()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setPopulation(...)}
@@ -537,7 +537,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setApplicationParameterSets"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setApplicationParameterSets}{}}}
 \subsection{\code{Project$setApplicationParameterSets()}}{
-  Set an application's parameter sets. See
+  Change the parameter sets of an application. See
 \code{\link[=setApplicationParameterSets]{setApplicationParameterSets()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -603,7 +603,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setOutputPath"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setOutputPath}{}}}
 \subsection{\code{Project$setOutputPath()}}{
-  Modify an existing output path. See \code{\link[=setOutputPath]{setOutputPath()}}.
+  Change an output path. See \code{\link[=setOutputPath]{setOutputPath()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setOutputPath(id, path)}
@@ -665,7 +665,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-addParameterEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addParameterEntry}{}}}
 \subsection{\code{Project$addParameterEntry()}}{
-  Add an entry to a parameter set. See \code{\link[=addParameterEntry]{addParameterEntry()}}.
+  Add entries to a parameter set. See \code{\link[=addParameterEntry]{addParameterEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$addParameterEntry(
@@ -696,7 +696,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removeParameterEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeParameterEntry}{}}}
 \subsection{\code{Project$removeParameterEntry()}}{
-  Remove an entry from a parameter set. See
+  Remove entries from a parameter set. See
 \code{\link[=removeParameterEntry]{removeParameterEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -719,7 +719,7 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-addInitialConditions"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addInitialConditions}{}}}
 \subsection{\code{Project$addInitialConditions()}}{
-  Add an initial-conditions set. See \code{\link[=addInitialConditions]{addInitialConditions()}}.
+  Add an initial-condition set. See \code{\link[=addInitialConditions]{addInitialConditions()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$addInitialConditions(id, overwrite = FALSE)}
@@ -740,7 +740,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removeInitialConditions"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeInitialConditions}{}}}
 \subsection{\code{Project$removeInitialConditions()}}{
-  Remove initial-conditions sets. See
+  Remove initial-condition sets. See
 \code{\link[=removeInitialConditions]{removeInitialConditions()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -760,7 +760,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-addInitialConditionEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addInitialConditionEntry}{}}}
 \subsection{\code{Project$addInitialConditionEntry()}}{
-  Add an entry to an initial-conditions set. See
+  Add entries to an initial-condition set. See
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -788,7 +788,7 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-removeInitialConditionEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeInitialConditionEntry}{}}}
 \subsection{\code{Project$removeInitialConditionEntry()}}{
-  Remove an entry from an initial-conditions set. See
+  Remove entries from an initial-condition set. See
 \code{\link[=removeInitialConditionEntry]{removeInitialConditionEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -1054,7 +1054,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setPITask"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setPITask}{}}}
 \subsection{\code{Project$setPITask()}}{
-  Modify a parameter-identification task's task-level fields.
+  Change the task-level fields of a parameter-identification task.
 See \code{\link[=setPITask]{setPITask()}}, the primary entry point.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

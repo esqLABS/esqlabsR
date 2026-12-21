@@ -9,22 +9,19 @@ removePITask(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of task ids. Each is canonicalized the same way
-\code{\link[=addPITask]{addPITask()}} canonicalizes it.}
+\item{id}{Character vector of task ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the tasks with matching ids in one in-memory edit. Warns (and skips)
-any id not present.
+Removes the parameter identification tasks with these ids. An id that is not
+in the project is skipped with a warning.
 }
 \details{
-\code{addPITask()} is not vectorized over ids: each task is composed of its own
-distinct lists of \code{PIParameter} / \code{PIOutputMapping} records, so several
-tasks are added with several calls. The per-task sub-definition helpers
-(\code{addPIParameter()} / \code{addPIOutputMapping()} and their removals) act on one
-parent task identified by \code{task}, so they likewise stay single-definition.
+Like the other \verb{add*()} functions, \code{\link[=addPITask]{addPITask()}} adds one task per call,
+and \code{\link[=addPIParameter]{addPIParameter()}}, \code{\link[=addPIOutputMapping]{addPIOutputMapping()}} and their \verb{remove*()}
+counterparts change one task, the one named by \code{task}.
 }
 \seealso{
 Other parameterIdentification:
