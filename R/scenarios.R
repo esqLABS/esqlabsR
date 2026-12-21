@@ -1344,55 +1344,19 @@ removeScenario <- function(project, id) {
 
 #' Change a scenario of a Project
 #'
-#' @description Changes one or more fields of the scenario identified by
-#'   `id`, the same way [addScenario()] sets them. Each call changes one
-#'   scenario; to change several, call `setScenario()` once for each. Several
-#'   ids stop with an error. The change is written to the definition files when
-#'   you call [saveProject()]. `project$definitions$scenarios` can only be
-#'   read, so this is the way to change an existing scenario: read it if you
-#'   need the current values (`sc <- project$definitions$scenarios[[name]]`),
-#'   then pass the changes here (`setScenario(project, name, ...)`).
-#'
-#'   Only the arguments you pass are changed; every other field keeps its
-#'   current value. For an optional field, passing `NULL` clears it (e.g.
-#'   `individual = NULL` detaches the individual), whereas leaving the argument
-#'   out keeps it as it is. The required `modelFile` cannot be cleared.
-#'
-#'   References are checked exactly as in [addScenario()]: every supplied
-#'   reference (`individual`, `population`, `application`, `parameterSets`,
-#'   `initialConditions`, `outputPaths`) must name a definition of the
-#'   project, and the changed scenario must be complete and well formed before
-#'   it is stored, so an invalid change leaves the project as it was. A
-#'   reference to a missing definition stops with an error right away, not
-#'   later in [validateProject()].
-#'
-#'   There is no `overwrite` argument: `setScenario()` always updates the
-#'   scenario named by `id`, and passing `overwrite` stops with an error. Use
-#'   [addScenario()] for the `overwrite` that replaces a definition, and spell
-#'   `overwriteFormulasInSS` out in full for the steady-state model option.
+#' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
+#'   value.
 #'
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the scenario to change, converted the
-#'   same way [addScenario()] converts it. The scenario must already exist. A
+#' @param id Character. The scenario must already exist. A
 #'   `Scenario` record is also accepted, and then supplies every field; see the
 #'   section below.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. Each takes the value
-#'   [addScenario()] documents for it, but has no default here: an omitted
-#'   field is left untouched, a field passed as `NULL` is cleared. Every field
-#'   takes a single value, except the reference lists `parameterSets`,
-#'   `initialConditions` and `outputPaths`, which take the ids this scenario
-#'   uses, as a character vector or a list of ids, `simulationTime`, which
-#'   takes the forms [addScenario()] lists, and `solverSettings`, which
-#'   replaces the scenario's settings rather than adding to them. Each id in `individual`, `population`, `application` and
-#'   the reference lists is converted the same way `id` is and must already be
-#'   a definition of the project (an individual, a parameter set, an output
-#'   path, and so on); an unknown id stops with an error. An unknown or unnamed
-#'   field stops with an error.
+#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
