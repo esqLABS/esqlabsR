@@ -895,6 +895,15 @@ test_that(".validatePopulations flags an unrecognized type", {
   )
 }
 
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for
+# entries no authoring function writes: a CSV file reference, an unknown type,
+# or an object population whose object is not in the session.
+.setPopulationEntry <- function(project, id, entry) {
+  populations <- .getSection(project, "populations")
+  populations[[id]] <- .asPopulationSource(entry)
+  .setSection(project, "populations", populations)
+}
+
 test_that("addPopulationObject stores the object and writes a programmatic entry", {
   project <- testProject()
   pop <- .populationObject()
@@ -1057,12 +1066,11 @@ test_that("setPopulation stops on a population object and keeps it", {
 
 test_that("setPopulation stops on a population read from a CSV file and keeps it", {
   project <- testProject()
-  populations <- .getSection(project, "populations")
-  populations[["adults"]] <- .asPopulationSource(list(
-    type = "csv",
-    file = "adults.csv"
-  ))
-  .setSection(project, "populations", populations)
+  .setPopulationEntry(
+    project,
+    "adults",
+    list(type = "csv", file = "adults.csv")
+  )
 
   expect_snapshot(
     error = TRUE,
@@ -1079,13 +1087,18 @@ test_that("setPopulation stops on a population read from a CSV file and keeps it
 
 test_that("setPopulation stops on a population of an unknown type", {
   project <- testProject()
-  populations <- .getSection(project, "populations")
-  populations[["adults"]] <- .asPopulationSource(list(type = "pksim"))
-  .setSection(project, "populations", populations)
+  .setPopulationEntry(project, "adults", list(type = "pksim"))
 
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "adults", numberOfIndividuals = 10)
+  )
+  expect_identical(
+    project$definitions$populations$adults,
+    structure(
+      list(type = "pksim"),
+      class = c("PopulationSource", "Population", "list")
+    )
   )
 })
 
@@ -1144,11 +1157,7 @@ test_that("saveProject serializes an orphan programmatic sentinel verbatim inste
   # A programmatic entry with no backing object (e.g. hand-authored JSON, a
   # restored snapshot, or a reloaded session) must not break an unrelated save.
   project <- testProject()
-  populations <- .getSection(project, "populations")
-  populations[["orphan"]] <- .asPopulationSource(list(
-    type = "programmatic"
-  ))
-  .setSection(project, "populations", populations)
+  .setPopulationEntry(project, "orphan", list(type = "programmatic"))
 
   expect_no_error(suppressMessages(saveProject(project)))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -1170,12 +1179,11 @@ test_that("saveProject aborts when a frozen population CSV would collide with an
   # An injected population "injected" freezes to "injected.csv"; a separate csv
   # entry already pointing at that basename makes the freeze collide.
   project <- testProject()
-  populations <- .getSection(project, "populations")
-  populations[["other"]] <- .asPopulationSource(list(
-    type = "csv",
-    file = "injected.csv"
-  ))
-  .setSection(project, "populations", populations)
+  .setPopulationEntry(
+    project,
+    "other",
+    list(type = "csv", file = "injected.csv")
+  )
 
   pop <- .populationObject()
   addPopulationObject(project, "injected", pop)

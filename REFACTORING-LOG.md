@@ -808,3 +808,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 18:38: addPopulationObject() given a population definition of the project says so instead of naming its class. (#1507)
 - 2026-12-21 18:39: The setPopulation() help names both populations it does not change, an object population and one read from a CSV file, with what to do for each; the population-object check is simplified. (#1507)
 - 2026-12-21 18:40: The definition-fields article shows the addPopulationObject() signature, and the scenario-design article says how to add a population built in R. (#1507)
+- 2026-12-21 18:40: NEWS lists addPopulationObject() among the functions that take one definition per call; the setPopulation() tests share a helper that writes a population entry, and the unknown-type test checks the entry is kept. (#1507)
