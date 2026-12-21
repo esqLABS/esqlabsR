@@ -23,7 +23,7 @@
     Condition
       Error in `[[<-`:
       ! scenarios is read-only and cannot be assigned into.
-      i To change a definition, pass its id and the new values to its set function, such as `setScenario(project, "id", modelFile = "new.pkml")`; add or remove one with `addScenario()` / `removeScenario()` and their per-section siblings, or edit its '.json' file.
+      i To change a definition, use the authoring functions of its section, such as `setScenario(project, "id", modelFile = "new.pkml")`, `addScenario()` or `removeScenario()`, or edit its '.json' file.
 
 # $<- into a section aborts
 
@@ -32,7 +32,7 @@
     Condition
       Error in `$<-`:
       ! scenarios is read-only and cannot be assigned into.
-      i To change a definition, pass its id and the new values to its set function, such as `setScenario(project, "id", modelFile = "new.pkml")`; add or remove one with `addScenario()` / `removeScenario()` and their per-section siblings, or edit its '.json' file.
+      i To change a definition, use the authoring functions of its section, such as `setScenario(project, "id", modelFile = "new.pkml")`, `addScenario()` or `removeScenario()`, or edit its '.json' file.
 
 # [<- into a section aborts
 
@@ -41,7 +41,7 @@
     Condition
       Error in `[<-`:
       ! scenarios is read-only and cannot be assigned into.
-      i To change a definition, pass its id and the new values to its set function, such as `setScenario(project, "id", modelFile = "new.pkml")`; add or remove one with `addScenario()` / `removeScenario()` and their per-section siblings, or edit its '.json' file.
+      i To change a definition, use the authoring functions of its section, such as `setScenario(project, "id", modelFile = "new.pkml")`, `addScenario()` or `removeScenario()`, or edit its '.json' file.
 
 # assigning into a section with no kind still aborts
 
@@ -50,5 +50,5 @@
     Condition
       Error in `[[<-`:
       ! This project section is read-only and cannot be assigned into.
-      i To change a definition, pass its id and the new values to its set function, such as `setScenario(project, "id", modelFile = "new.pkml")`; add or remove one with `addScenario()` / `removeScenario()` and their per-section siblings, or edit its '.json' file.
+      i To change a definition, use the authoring functions of its section, such as `setScenario(project, "id", modelFile = "new.pkml")`, `addScenario()` or `removeScenario()`, or edit its '.json' file.
 

@@ -1387,7 +1387,8 @@ messages$scenarioDuplicateInheritedHint <- function(id, n) {
   cliBullets(
     "i" = "{cli::qty(n)}{?This value is/These values are} copied from \\
     scenario {.val {id}}. Pass the field to {.fn duplicateScenario} to give \\
-    the copy another value, or {.code NULL} to leave it empty."
+    the copy another value, or {.code NULL} to leave an optional field \\
+    empty."
   )
 }
 
