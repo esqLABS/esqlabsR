@@ -735,6 +735,22 @@
       x file "../adults.csv" resolves outside the project folder.
       i It must stay under '<project>/Populations'. A project file cannot reference a path outside the project.
 
+# addPopulationFromCSV stops on the populations folder itself
+
+    Code
+      addPopulationFromCSV(project, "adults", populationsFolder)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder, not the folder itself.
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", ".")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder, not the folder itself.
+
 # addPopulationFromCSV stops on an overwrite flag that is not TRUE or FALSE
 
     Code

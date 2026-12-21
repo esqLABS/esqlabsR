@@ -1073,6 +1073,13 @@ messages$populationCsvNotFound <- function(
   )
 }
 
+messages$populationCsvFileIsFolder <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg file} must name a file in the populations folder, not the folder \\
+    itself."
+  )
+}
+
 messages$populationIdResolvedTwoWays <- function(
   populationId,
   scenarioName,

@@ -1366,6 +1366,19 @@ test_that("addPopulationFromCSV stops on a file outside the populations folder",
   expect_identical(project$definitions$populations, before)
 })
 
+test_that("addPopulationFromCSV stops on the populations folder itself", {
+  project <- testProject()
+  before <- project$definitions$populations
+  populationsFolder <- project$paths$populationsFolder
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", populationsFolder)
+  })
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", ".")
+  })
+  expect_identical(project$definitions$populations, before)
+})
+
 test_that("addPopulationFromCSV accepts a file when the project has no populations folder", {
   # Without a folder there is nothing to check the file against yet; running a
   # scenario that uses the population reports the missing folder.

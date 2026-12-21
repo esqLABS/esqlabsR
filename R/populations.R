@@ -794,13 +794,14 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
 # treats both as separators.
 #
 # A file outside the populations folder can never be read (the run path refuses
-# it), so it is refused here, where it was typed. An absolute path inside the
-# folder is stored relative to it, so the saved definition does not depend on
-# where the project lies on disk. The relative form is cut from the same
-# lexically cleaned paths (`fs::path_abs()`) that `.pathEscapesRoot()` compares,
-# so every file the containment check accepts gets a correct one. A leading `~`
-# is expanded first, because `fs::path_abs()` keeps it and the check would read
-# a path in the folder as outside it. A relative path is kept as typed.
+# it), so it is refused here, where it was typed, and so is the folder itself.
+# An absolute path inside the folder is stored relative to it, so the saved
+# definition does not depend on where the project lies on disk. The relative
+# form is cut from the same lexically cleaned paths (`fs::path_abs()`) that
+# `.pathEscapesRoot()` compares, so every file the containment check accepts
+# gets a correct one. A leading `~` is expanded first, because `fs::path_abs()`
+# keeps it and the check would read a path in the folder as outside it. A
+# relative path is kept as typed.
 #
 # Without a populations folder there is nothing to check against or to be
 # relative to; the run reports the missing folder.
@@ -812,22 +813,23 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   if (is.null(populationsFolder)) {
     return(file)
   }
-  if (!fs::is_absolute_path(file)) {
-    .resolveProjectPath(file, populationsFolder, "file", call = call)
-    return(file)
-  }
+  isAbsolute <- fs::is_absolute_path(file)
   absFile <- .resolveProjectPath(
-    as.character(fs::path_expand(file)),
+    if (isAbsolute) as.character(fs::path_expand(file)) else file,
     populationsFolder,
     "file",
     call = call
   )
   absRoot <- as.character(fs::path_abs(populationsFolder))
-  rootPrefix <- if (endsWith(absRoot, "/")) absRoot else paste0(absRoot, "/")
-  # The folder itself passes the containment check but has no relative form.
-  if (!startsWith(absFile, rootPrefix)) {
+  # The containment check accepts the folder itself, but a run cannot load a
+  # folder as a population.
+  if (absFile == absRoot) {
+    cli::cli_abort(messages$populationCsvFileIsFolder(), call = call)
+  }
+  if (!isAbsolute) {
     return(file)
   }
+  rootPrefix <- if (endsWith(absRoot, "/")) absRoot else paste0(absRoot, "/")
   substring(absFile, nchar(rootPrefix) + 1L)
 }
 
