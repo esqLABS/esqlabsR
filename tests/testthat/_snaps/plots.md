@@ -316,6 +316,14 @@
       * pair
       i Update or remove this plot grid.
 
+# removeDataCombined warns and is a no-op on an unknown id
+
+    Code
+      removeDataCombined(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no DataCombined with this id in the project.
+
 # print.Plot renders a single plot configuration
 
     Code

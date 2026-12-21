@@ -106,7 +106,7 @@ removeApplication <- function(project, id) {
 
   missingIds <- setdiff(id, names(self$definitions$applications))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("application {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("application", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$applications))
   if (length(toRemove) == 0L) {

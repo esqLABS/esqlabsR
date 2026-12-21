@@ -505,7 +505,7 @@
       removeObservedDataSource(project, c("one", "ghost"))
     Condition
       Warning:
-      Observed-data source "ghost" not found; no-op.
+      Skipped "ghost": no observed-data source with this id in the project.
     Message
       ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
       i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.

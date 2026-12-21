@@ -87,7 +87,7 @@ removeOutputPath <- function(project, id) {
 
   missingIds <- setdiff(id, names(self$definitions$outputPaths))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("outputPath {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("output path", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$outputPaths))
   if (length(toRemove) == 0L) {

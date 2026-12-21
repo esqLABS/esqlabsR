@@ -11,7 +11,7 @@ test_that("addOutputPath() clears the validation flag", {
 test_that("removeOutputPath() warns on missing key and is a no-op", {
   project <- testProject()
   .markValidated(project)
-  expect_warning(removeOutputPath(project, "ghost"), "not found")
+  expect_snapshot(removeOutputPath(project, "ghost"))
   # A no-op must not invalidate the validation cache.
   expect_true(.isValidated(project))
 })

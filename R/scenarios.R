@@ -1323,7 +1323,7 @@ removeScenario <- function(project, id) {
 
   missingIds <- setdiff(id, names(self$definitions$scenarios))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("scenario {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("scenario", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$scenarios))
   for (one in toRemove) {

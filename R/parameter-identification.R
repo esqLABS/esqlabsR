@@ -1669,7 +1669,7 @@ removePITask <- function(project, id) {
   id <- .canonicalizeId(id)
   missingIds <- setdiff(id, names(self$definitions$parameterIdentification))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("PI task {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("PI task", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$parameterIdentification))
   if (length(toRemove) == 0L) {

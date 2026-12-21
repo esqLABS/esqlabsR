@@ -1,3 +1,11 @@
+# removeApplication warns on missing key and is a no-op
+
+    Code
+      removeApplication(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no application with this id in the project.
+
 # removeApplication warns when still referenced by a scenario, removes anyway
 
     Code

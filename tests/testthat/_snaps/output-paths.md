@@ -1,3 +1,11 @@
+# removeOutputPath() warns on missing key and is a no-op
+
+    Code
+      removeOutputPath(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no output path with this id in the project.
+
 # addOutputPath aborts on a duplicate id
 
     Code

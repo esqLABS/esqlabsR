@@ -268,7 +268,7 @@
       removePITask(project, "NotThere")
     Condition
       Warning:
-      PI task "notthere" not found; no-op.
+      Skipped "notthere": no PI task with this id in the project.
       Warning:
       Canonicalized 1 id to a safe form:
       * "NotThere" -> "notthere"
@@ -324,6 +324,14 @@
       Error in `addPIParameter()`:
       ! Parameter "dup" already exists in task "t".
       i Pass `overwrite = TRUE` to replace it.
+
+# removePITask() warns and no-ops on an unknown task
+
+    Code
+      removePITask(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no PI task with this id in the project.
 
 # PIOutputMapping() validates scaling and the offset / factor / weight fields
 

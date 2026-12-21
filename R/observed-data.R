@@ -1101,7 +1101,10 @@ removeObservedDataSource <- function(project, id) {
 
   missingIds <- setdiff(id, sectionIds)
   if (length(missingIds) > 0L) {
-    cli::cli_warn("Observed-data source {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound(
+      "observed-data source",
+      missingIds
+    ))
   }
   removedIds <- intersect(id, sectionIds)
   if (length(removedIds) == 0L) {

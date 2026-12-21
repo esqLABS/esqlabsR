@@ -2154,6 +2154,16 @@ messages$PITaskNotFound <- function(task) {
   ospsuite.utils::cliFormat("PI task {.val {task}} not found")
 }
 
+# Warned by a `remove*()` function for the ids that name no definition of the
+# project; those ids are skipped. `definition` is the singular label of the
+# kind (e.g. "output path").
+messages$removedIdsNotFound <- function(definition, ids) {
+  ospsuite.utils::cliFormat(
+    "Skipped {.val {ids}}: no {definition} with \\
+    {cli::qty(length(ids))}{?this id/these ids} in the project."
+  )
+}
+
 messages$PIMemberNotFound <- function(label, id, task) {
   ospsuite.utils::cliFormat(
     "{label} {.val {id}} not found in task {.val {task}}; no-op."

@@ -817,7 +817,7 @@ removeParameterSet <- function(project, id) {
   id <- .canonicalizeId(id)
   missingIds <- setdiff(id, names(self$definitions$parameterSets))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("parameter set {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("parameter set", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$parameterSets))
   if (length(toRemove) == 0L) {
@@ -1356,7 +1356,10 @@ removeInitialConditions <- function(project, id) {
   id <- .canonicalizeId(id)
   missingIds <- setdiff(id, names(self$definitions$initialConditions))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("initial-condition set {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound(
+      "initial-condition set",
+      missingIds
+    ))
   }
   toRemove <- intersect(id, names(self$definitions$initialConditions))
   if (length(toRemove) == 0L) {

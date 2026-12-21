@@ -1392,7 +1392,7 @@ removePlot <- function(project, id) {
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
   missingIds <- setdiff(id, names(plotConfig))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("plot {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("plot", missingIds))
   }
   toRemove <- intersect(id, names(plotConfig))
   if (length(toRemove) == 0L) {
@@ -1518,7 +1518,7 @@ removePlotGrid <- function(project, id) {
     list()
   missingIds <- setdiff(id, names(plotGrids))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("plot grid {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("plot grid", missingIds))
   }
   toRemove <- intersect(id, names(plotGrids))
   if (length(toRemove) == 0L) {
@@ -1660,7 +1660,7 @@ removeDataCombined <- function(project, id) {
     list()
   missingIds <- setdiff(id, names(dataCombined))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("DataCombined {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("DataCombined", missingIds))
   }
   toRemove <- intersect(id, names(dataCombined))
   if (length(toRemove) == 0L) {

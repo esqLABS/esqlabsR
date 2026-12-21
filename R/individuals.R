@@ -388,7 +388,7 @@ removeIndividual <- function(project, id) {
 
   missingIds <- setdiff(id, names(self$definitions$individuals))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("individual {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("individual", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$individuals))
   if (length(toRemove) == 0L) {

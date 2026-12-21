@@ -814,7 +814,7 @@ removePopulation <- function(project, id) {
 
   missingIds <- setdiff(id, names(self$definitions$populations))
   if (length(missingIds) > 0L) {
-    cli::cli_warn("population {.val {missingIds}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("population", missingIds))
   }
   toRemove <- intersect(id, names(self$definitions$populations))
   if (length(toRemove) == 0L) {

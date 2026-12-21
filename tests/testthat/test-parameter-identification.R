@@ -2792,7 +2792,7 @@ test_that(".validatePI surfaces duplicate output mapping ids within a task", {
 test_that("removePITask() warns and no-ops on an unknown task", {
   project <- testProject()
   before <- names(project$definitions$parameterIdentification)
-  expect_warning(removePITask(project, "ghost"), "not found")
+  expect_snapshot(removePITask(project, "ghost"))
   expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
