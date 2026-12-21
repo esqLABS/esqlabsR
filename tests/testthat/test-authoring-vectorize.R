@@ -243,13 +243,6 @@ test_that("setIndividual() rejects a positionally passed field", {
   expect_identical(project$definitions$individuals$indiv1$species, "Human")
 })
 
-test_that("setPopulation() rejects a positionally passed field", {
-  project <- .fakeProject(
-    populations = list(pop1 = list(species = "Human"))
-  )
-  expect_error(setPopulation(project, "pop1", "Rat"), "must be named")
-})
-
 test_that("the unnamed-field hint points at no one set*() function", {
   # `setScenario()`, `setIndividual()` and `setPopulation()` all raise it, and
   # they share no field, so an example written for one misdirects the other two.

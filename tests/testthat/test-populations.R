@@ -547,7 +547,11 @@ test_that("setPopulation stops when a field has several values", {
   before <- project$definitions$populations[["testpopulation"]]
   expect_snapshot(
     error = TRUE,
-    setPopulation(project, "testpopulation", numberOfIndividuals = c(50, 60))
+    setPopulation(
+      project,
+      "testpopulation",
+      population = c("European_ICRP_2002", "Asian_Tanaka_1996")
+    )
   )
   expect_identical(project$definitions$populations[["testpopulation"]], before)
 })

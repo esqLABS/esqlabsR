@@ -398,10 +398,11 @@
 # setPopulation stops when a field has several values
 
     Code
-      setPopulation(project, "testpopulation", numberOfIndividuals = c(50, 60))
+      setPopulation(project, "testpopulation", population = c("European_ICRP_2002",
+        "Asian_Tanaka_1996"))
     Condition
       Error in `setPopulation()`:
-      ! `numberOfIndividuals` must be a single value.
+      ! `population` must be a single value.
       x It has 2 values.
 
 # setPopulation refuses a list for a single-value field
