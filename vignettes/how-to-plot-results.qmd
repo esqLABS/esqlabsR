@@ -189,7 +189,7 @@ Case does not matter in an output-path id: `Aciclovir_PVB` finds the output path
 
 ### Add observed data to a DataCombined
 
-A DataCombined can also hold observed data, listed under `observed`. Each observed curve names its DataSet by the DataSet name from `getObservedDataNames()` (see [Observed data](#observed-data)). The DataCombined below pairs the simulated peripheral venous blood curve, written here with its full path, with the observed data. Give both curves the same `group`.
+A DataCombined can also hold observed data, listed under `observed`. Each observed curve names its DataSet by the DataSet name from `getObservedDataNames()` (see [Observed data](#observed-data)). `label` is optional on an observed curve too. Leave it out and the curve is named by its DataSet name. The DataCombined below pairs the simulated peripheral venous blood curve, written here with its full path, with the observed data. Give both curves the same `group`.
 
 ```{r add-datacombined}
 observedName <- getObservedDataNames(project)[1]
@@ -538,7 +538,7 @@ All three building blocks are in one file, `Plots.xlsx` in the project's `Config
 **The `DataCombined` sheet** has one row per curve, not one per DataCombined. `DataCombinedName` is the id of the DataCombined the curve belongs to, so a DataCombined with a simulated curve and observed data takes two rows with the same `DataCombinedName`. `dataType` says which kind of curve the row holds, `simulated` or `observed`, and decides which columns it needs:
 
 - A simulated row names `scenario` and `path`. As in R, `path` is either a full model path or an output-path id, and `label` is optional.
-- An observed row names the DataSet in `dataSet` and always needs a `label`.
+- An observed row names the DataSet in `dataSet`. As in R, `label` is optional.
 - `group` pairs simulated and observed curves, as described in "Add observed data to a DataCombined".
 - The offset and scale-factor columns (`xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`, `xScaleFactors`, `yScaleFactors`) shift or scale a curve. Leave them empty to draw the curve as it is. See [DataCombined: Transformations](https://www.open-systems-pharmacology.org/OSPSuite-R/articles/data-combined.html#transformations) for details on how transformations are applied.
 
