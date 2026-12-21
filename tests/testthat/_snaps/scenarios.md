@@ -145,6 +145,16 @@
       ! `setScenario()` cannot set simulationType.
       i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
 
+# setScenario requires its fields to be named
+
+    Code
+      setScenario(project, "testscenario", "Aciclovir.pkml")
+    Condition
+      Error in `setScenario()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
 # addScenario rejects an unsound solverSettings block
 
     Code

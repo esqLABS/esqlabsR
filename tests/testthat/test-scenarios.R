@@ -631,8 +631,14 @@ test_that("addScenario treats the empty list jsonlite yields for [] as none", {
 
 test_that("setScenario clears a reference field given a zero-length vector", {
   project <- testProject()
-  setScenario(project, "testscenario", outputPaths = character(0))
+  setScenario(
+    project,
+    "testscenario",
+    outputPaths = character(0),
+    parameterSets = list()
+  )
   expect_null(project$definitions$scenarios[["testscenario"]]$outputPaths)
+  expect_null(project$definitions$scenarios[["testscenario"]]$parameterSets)
 })
 
 test_that("a scenario's own written reference fields are accepted back by addScenario", {
@@ -871,15 +877,12 @@ test_that("setScenario requires its fields to be named", {
   # The fields arrive through `...` (as they do for `setIndividual()` and
   # `setPopulation()`), so a positional one carries no name to apply it under.
   project <- testProject()
-  before <- project$definitions$scenarios[["testscenario"]]$modelFile
-  expect_error(
-    setScenario(project, "testscenario", "Aciclovir.pkml"),
-    "must be named"
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario", "Aciclovir.pkml")
   )
-  expect_equal(
-    project$definitions$scenarios[["testscenario"]]$modelFile,
-    before
-  )
+  expect_identical(project$definitions$scenarios, before)
 })
 
 # solverSettings ----
