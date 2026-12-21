@@ -120,18 +120,15 @@ removeApplication <- function(project, id) {
   invisible(self)
 }
 
-#' Replace the parameter-set references on one or more applications
-#'
-#' @inherit vectorizedAuthoring details
+#' Change the parameter sets an application uses
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids. Each is canonicalized the
-#'   same way [addApplication()] canonicalizes it.
-#' @param parameterSets Character vector of set ids (from
-#'   `parameterSets` definitions), applied whole to every application; use
-#'   `character(0)`, `list()` or `NULL` to clear. To set a different list per
-#'   application, pass a list of the same length as `id` (one character vector
-#'   per application).
+#' @param id Character, the id of the application to change. The application must already
+#'   exist.
+#' @param parameterSets Ids of the parameter sets the application uses,
+#'   replacing its current ones, from the project's `parameterSets`
+#'   definitions. `NULL`, `character(0)` and an empty list remove all its
+#'   parameter sets.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -157,24 +154,16 @@ setApplicationParameterSets <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "setApplicationParameterSets", "application")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$applications))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort("application {.val {missingIds}} not found")
+  if (!id %in% names(self$definitions$applications)) {
+    cli::cli_abort("application {.val {id}} not found")
   }
-  perId <- .wholeField(parameterSets, n)
-
-  call <- .call
-  resolved <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .resolveParameterSetRefs(self, perId[[i]], call = call)
-  }))
+  resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)
 
   applications <- private$.getSection("applications")
-  for (i in seq_len(n)) {
-    applications[[id[[i]]]]$parameterSets <- resolved[[i]]
-  }
+  applications[[id]]$parameterSets <- resolved
   private$.setSection("applications", applications)
   invisible(self)
 }
