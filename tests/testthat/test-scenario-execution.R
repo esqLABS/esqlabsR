@@ -1711,7 +1711,7 @@ test_that("a scenario runs with the individuals of a population added with addPo
 test_that("a population added with addPopulationFromCSV names its missing file when the scenario runs", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  addPopulationFromCSV(project, "pksim_adults", "pksim_adults.csv")
+  addPopulationFromCSV(project, "pksim_adults", "Adults_PK-Sim.csv")
   setScenario(project, "populationscenario", population = "pksim_adults")
   expect_snapshot(
     error = TRUE,
