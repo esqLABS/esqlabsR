@@ -66,7 +66,8 @@
 
 #' Validate the `individuals` section of a Project
 #'
-#' Checks `species` is present and warns when numeric fields (`weight`,
+#' Checks `species` is present, that a human individual has a `population`,
+#' and warns when numeric fields (`weight`,
 #' `height`, `age`) are non-numeric. `gender` is optional (without it, PK-Sim
 #' uses its default gender for the species and population). Cross-references
 #' to `parameterSets` are validated in `.validateCrossReferences()`.
@@ -94,6 +95,18 @@
       result,
       definitions = .definitionsOf("individuals", id)
     )
+
+    if (.isHumanWithoutPopulation(indiv)) {
+      result$addCriticalError(
+        "Data",
+        paste0(
+          "Individual '",
+          id,
+          "' is human and needs a 'population', such as European_ICRP_2002"
+        ),
+        definitions = .definitionsOf("individuals", id)
+      )
+    }
 
     # `gender` is optional (without it, PK-Sim uses its default gender), but a
     # present gender must be a valid `GenderInt` token. This mirrors the
@@ -198,8 +211,8 @@ print.Individual <- function(x, ...) {
 #'   species name.
 #' @param ... Optional named fields:
 #'   - `population`: the PK-Sim population the individual belongs to, e.g.
-#'     `"European_ICRP_2002"`. Required when `species` is `"Human"`: a human
-#'     individual without a population cannot be simulated.
+#'     `"European_ICRP_2002"`. Required when `species` is `"Human"`; an
+#'     animal species needs none.
 #'   - `gender`: one of [ospsuite::Gender]. Without it, PK-Sim uses its
 #'     default gender for the species and population, which is `"MALE"` for
 #'     the human populations.
@@ -314,6 +327,12 @@ addIndividual <- function(project, id, species, ...) {
   species <- fields$species
   if (!.isNonEmptyString(species)) {
     errors <- c(errors, "species must be a non-empty string")
+  }
+  if (.isHumanWithoutPopulation(fields)) {
+    errors <- c(
+      errors,
+      "a human individual needs a population, such as \"European_ICRP_2002\""
+    )
   }
 
   # `gender` is optional: without it, PK-Sim uses its default gender for the
@@ -456,8 +475,9 @@ removeIndividual <- function(project, id) {
 #'   `seed`, `proteinOntogenies`, `parameterSets`), with the same meaning.
 #'   Set an optional field to `NULL` to remove it; for `seed`, the individual
 #'   then varies slightly from run to run again, and for `gender`, PK-Sim uses
-#'   its default gender for the species and population. Any other field is an
-#'   error.
+#'   its default gender for the species and population. A human individual
+#'   keeps its `population`: removing it, or changing `species` to `"Human"`
+#'   without one, is an error. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -599,6 +619,22 @@ setIndividual <- function(project, id, ...) {
       entry[[field]] <- fields[[field]]
     }
   }
+  # Checked on the changed entry: removing the population and changing the
+  # species to "Human" both leave a human individual without one.
+  if (.isHumanWithoutPopulation(entry)) {
+    cli::cli_abort(messages$humanIndividualWithoutPopulation(id), call = call)
+  }
   class(entry) <- c("Individual", "list")
   entry
+}
+
+# TRUE for an individual of species "Human" without a population. PK-Sim
+# cannot create a human individual without one, so the scenario would stop
+# when it runs.
+#
+# @keywords internal
+# @noRd
+.isHumanWithoutPopulation <- function(indiv) {
+  identical(indiv$species, ospsuite::Species$Human) &&
+    !.isNonEmptyString(indiv$population)
 }

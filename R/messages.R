@@ -195,6 +195,16 @@ messages$humanIndividualForNonHumanModel <- function(simulationName, species) {
   )
 }
 
+# Raised from `setIndividual()` when the change leaves a human individual
+# without a population. PK-Sim cannot create a human individual without one.
+messages$humanIndividualWithoutPopulation <- function(id) {
+  cliBullets(
+    "Cannot modify individual {.val {id}}:",
+    "x" = "A human individual needs a {.field population}, such as \
+    {.val European_ICRP_2002}."
+  )
+}
+
 # Enum####
 messages$enumPutListMultipleKeys <- function() {
   ospsuite.utils::cliFormat(

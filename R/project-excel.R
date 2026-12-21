@@ -3048,7 +3048,11 @@ projectStatus <- function(project, silent = FALSE) {
     indiv <- list(
       id = as.character(row[["IndividualId"]]),
       species = as.character(row[["Species"]]),
-      population = as.character(row[["Population"]]),
+      # A blank Population cell leaves the population out, so validation can
+      # name a human individual that has none.
+      population = .naToNull(
+        .blankToDefault(as.character(row[["Population"]]), NA)
+      ),
       # A blank Gender cell leaves the gender out, so PK-Sim uses its default
       # gender for the species and population. A whitespace-only or
       # empty-string cell counts as blank too, not just an NA.

@@ -127,7 +127,7 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 | --- | --- | --- | --- |
 | `species` | **yes** | string | Aborts. |
 | `gender` | no | `GenderInt` token | Not set; PK-Sim uses its default gender for the species and population, which is `"MALE"` for the human populations. A supplied value must be a valid token. |
-| `population` | yes, when `species` is `"Human"` | string | Not set. An animal species needs none. A human individual without a population cannot be simulated: the scenario stops with an error when it is run. |
+| `population` | yes, when `species` is `"Human"` | string | Aborts for a human individual, and `validateProject()` reports a hand-written definition file without one. An animal species needs none. |
 | `weight` | no | numeric | Taken from the PK-Sim individual for the species and demographics. |
 | `height` | no | numeric | Taken from the PK-Sim individual. |
 | `age` | no | numeric | Taken from the PK-Sim individual. |

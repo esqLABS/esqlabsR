@@ -47,7 +47,13 @@ test_that("saveProject() writes one individual definition file; a removal delete
   project <- exampleProject()
   dir <- file.path(project$info$projectDirPath, "definitions", "individuals")
 
-  addIndividual(project, "newindiv", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "newindiv",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   expect_false(file.exists(file.path(dir, "newindiv.json")))
   saveProject(project)
   expect_true(file.exists(file.path(dir, "newindiv.json")))
@@ -278,7 +284,13 @@ test_that("a section edit stays in memory until saveProject()", {
   defs <- file.path(source$info$projectDirPath, "definitions")
   before <- list.files(file.path(defs, "individuals"))
 
-  addIndividual(source, "notyetsaved", species = "Human", gender = "MALE")
+  addIndividual(
+    source,
+    "notyetsaved",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
 
   expect_true("notyetsaved" %in% names(source$definitions$individuals))
   # The edit is in memory only; the on-disk tree is untouched before a save.

@@ -425,12 +425,27 @@ test_that(".validateIndividuals does not flag an absent gender", {
   expect_length(result$critical_errors, 0)
 })
 
+test_that(".validateIndividuals flags a human individual without a population", {
+  # PK-Sim cannot create a human individual without a population, so the
+  # scenario would stop when it runs. An animal species needs none.
+  individuals <- list(
+    adult = list(species = "Human", gender = "MALE"),
+    beagle = list(species = "Beagle", weight = 10)
+  )
+  result <- .validateIndividuals(individuals)
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_identical(
+    msgs,
+    "Individual 'adult' is human and needs a 'population', such as European_ICRP_2002"
+  )
+})
+
 test_that(".validateIndividuals flags a present but invalid gender", {
   # A hand-authored JSON file can carry any string; an invalid token must be
   # caught here rather than deferring to an opaque PK-Sim error at run time.
   individuals <- list(
-    Bad = list(species = "Human", gender = "banana"),
-    Blank = list(species = "Human", gender = "")
+    Bad = list(species = "Dog", gender = "banana"),
+    Blank = list(species = "Dog", gender = "")
   )
   result <- .validateIndividuals(individuals)
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
