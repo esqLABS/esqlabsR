@@ -72,15 +72,18 @@
   entry
 }
 
-# Whether `x` is an `ospsuite::Population` object. Such an object is classed
+# Whether `x` is one `ospsuite::Population` object. Such an object is classed
 # both "Population" and "DotNetWrapper"; both are required because a
 # demographics entry is itself classed "Population", and any other .NET object
-# (a Simulation, an Individual) is a "DotNetWrapper".
+# (a Simulation, an Individual) is a "DotNetWrapper". `isOfType()` also accepts
+# a list whose every element has the type, an empty list included, so `x` must
+# be an R6 object itself.
 #
 # @keywords internal
 # @noRd
 .isOspsuitePopulation <- function(x) {
-  ospsuite.utils::isOfType(x, "Population") &&
+  R6::is.R6(x) &&
+    ospsuite.utils::isOfType(x, "Population") &&
     ospsuite.utils::isOfType(x, "DotNetWrapper")
 }
 

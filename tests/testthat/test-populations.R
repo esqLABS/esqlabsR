@@ -926,6 +926,18 @@ test_that("addPopulationObject stops on a species name", {
   expect_identical(project$definitions$populations, before)
 })
 
+test_that("addPopulationObject stops on a list of Population objects", {
+  project <- testProject()
+  pop <- .populationObject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", list(pop, pop))
+  )
+  expect_identical(project$definitions$populations, before)
+  expect_null(project$getProgrammaticPopulation("adults"))
+})
+
 test_that("addPopulationObject stops on a demographics population definition", {
   # A demographics definition is classed `Population` too, but it is not an
   # ospsuite::Population object.

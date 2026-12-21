@@ -608,6 +608,15 @@
       ! `population` must be an <ospsuite::Population> object, not <character>.
       i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
 
+# addPopulationObject stops on a list of Population objects
+
+    Code
+      addPopulationObject(project, "adults", list(pop, pop))
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object, not <list>.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
+
 # addPopulationObject stops on a demographics population definition
 
     Code
