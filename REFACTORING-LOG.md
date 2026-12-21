@@ -822,3 +822,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:20: The missing-file run test of a CSV population uses a file name that differs from the population id. (#1508)
 - 2026-12-21 19:21: The test of a file that is not one file name keeps two snapshots of the shared message. (#1508)
 - 2026-12-21 19:21: NEWS names addPopulationFromCSV() among the functions that stop on several ids. (#1508)
+- 2026-12-21 19:21: The addPopulationFromCSV() help and the scenario-design article word the missing-file warning and the id more precisely. (#1508)

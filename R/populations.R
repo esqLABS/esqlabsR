@@ -704,7 +704,8 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #'   The file is read when a scenario that uses the population runs. A file
 #'   that is not there yet is accepted here; running a scenario that uses the
 #'   population then stops with an error naming the file, and
-#'   [validateProject()] warns about it.
+#'   [validateProject()] warns about it for each scenario that uses the
+#'   population.
 #'
 #'   [saveProject()] saves the definition (the id and the file name), but does
 #'   not copy or change the file.
