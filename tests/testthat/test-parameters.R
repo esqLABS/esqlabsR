@@ -1056,6 +1056,20 @@ test_that("removeInitialConditions removes several ids", {
   fixtureSets <- project$definitions$initialConditions
   addInitialConditions(project, "plasma_start")
   addInitialConditions(project, "liver_start")
+  saveProject(project)
+  # Both sets reached disk, so the removal below is what takes them away.
+  savedSets <- .unwrapDefinitionList(
+    loadProject(project$info$projectFilePath)$definitions$initialConditions
+  )
+  expect_equal(
+    savedSets[sort(names(savedSets))],
+    list(
+      liver_start = .asInitialConditionSet(list()),
+      plasma_start = .asInitialConditionSet(list()),
+      testinitialset = fixtureSets[["testinitialset"]]
+    )
+  )
+
   removeInitialConditions(project, c("plasma_start", "liver_start"))
   expect_equal(project$definitions$initialConditions, fixtureSets)
 
