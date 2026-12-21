@@ -7,24 +7,16 @@
 
 # Public CRUD: output paths ----
 
-#' Add one or more output paths to a Project
-#'
-#' Add output paths to `outputPaths` definitions, vectorizing over a vector of ids
-#' (see the recycling rule under Details). `path` is scalar-per-definition: a
-#' single path is recycled to every id, or a length-`id` vector aligns by
-#' position.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add an output path definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of output path ids (unique within the call and
-#'   not already present in `outputPaths` definitions). Each is canonicalized.
-#' @param path Character vector of output paths, length 1 (recycled) or the
-#'   same length as `id`.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing output path is replaced
-#'   (last-write-wins), and every scenario that records the id uses the new
-#'   path.
+#' @param id Character, the id of the new output path.
+#' @param path Character, the full model path of the output in OSPS
+#'   notation, e.g.
+#'   `"Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"`.
+#' @param overwrite Logical. `FALSE` (default): an id that already
+#'   exists stops with an error. `TRUE`: the existing output path is replaced,
+#'   and every scenario that records the id uses the new path.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family outputPath
@@ -47,27 +39,16 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addOutputPath", "output path")
   .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  if (
-    !is.character(path) ||
-      !(length(path) == 1L || length(path) == length(id))
-  ) {
-    cli::cli_abort(c(
-      "Cannot add outputPath:",
-      "x" = "path must be a character vector of length 1 or the same \\
-      length as id"
-    ))
-  }
-  if (anyNA(path) || any(nchar(path) == 0)) {
+  .assertSingleValueFields(list(path = path))
+  if (!.isNonEmptyString(path)) {
     cli::cli_abort(c(
       "Cannot add outputPath:",
       "x" = "path must contain non-empty strings"
     ))
   }
-  # A within-batch duplicate id or an existing id aborts unless overwriting, in
-  # which case the last entry for that id wins.
+  id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
     names(self$definitions$outputPaths),
@@ -75,16 +56,10 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
     overwrite
   )
 
-  # Recycle a single path to every id (the scalar-per-definition rule).
-  if (length(path) == 1L) {
-    path <- rep(path, length(id))
-  }
-  # Assign each id's path by key so an existing id is replaced in place and an
-  # in-batch repeat keeps the last value (both only reachable when overwriting).
+  # Assigning by key replaces an existing id in place (only reachable when
+  # overwriting).
   outputPaths <- private$.getSection("outputPaths") %||% list()
-  for (i in seq_along(id)) {
-    outputPaths[[id[[i]]]] <- path[[i]]
-  }
+  outputPaths[[id]] <- unname(path)
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }
