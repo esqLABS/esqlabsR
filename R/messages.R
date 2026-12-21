@@ -2652,7 +2652,7 @@ messages$populationNotDemographics <- function(id, type, file = NULL) {
     return(cliBullets(
       header,
       "x" = "This population is read from the file {.file {file}}.",
-      "i" = "To use other individuals, change the file, or add the population again with {.code overwrite = TRUE}."
+      "i" = "To use other individuals, change the file, or add the population again with {.code addPopulationFromCSV(project, id, file, overwrite = TRUE)}."
     ))
   }
   cliBullets(

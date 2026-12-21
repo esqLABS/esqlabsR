@@ -681,7 +681,7 @@
       Error in `setPopulation()`:
       ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
       x This population is read from the file 'adults.csv'.
-      i To use other individuals, change the file, or add the population again with `overwrite = TRUE`.
+      i To use other individuals, change the file, or add the population again with `addPopulationFromCSV(project, id, file, overwrite = TRUE)`.
 
 # setPopulation stops on a population of an unknown type
 

@@ -959,7 +959,7 @@ removePopulation <- function(project, id) {
 #'   - a population added with [addPopulationObject()]: change the object in R
 #'     and add it again with `addPopulationObject(..., overwrite = TRUE)`.
 #'   - a population read from a CSV file: change the file, or add the
-#'     population again with `overwrite = TRUE`.
+#'     population again with `addPopulationFromCSV(..., overwrite = TRUE)`.
 #'
 #' @inherit authoringRules details
 #' @param project A `Project` object.

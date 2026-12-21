@@ -813,3 +813,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:13: The NEWS bullet for setPopulation() says it changes a population defined by its demographics. (#1507)
 - 2026-12-21 19:17: The setPopulation() NEWS bullet no longer ties the population to addPopulation(), since a demographics population read from a definition file can be changed too. (#1507)
 - 2026-12-21 18:59: Added addPopulationFromCSV(), which adds a population read from a CSV file in the populations folder under its own id. (#1508)
+- 2026-12-21 18:59: The setPopulation() error and help for a population read from a CSV file name addPopulationFromCSV(..., overwrite = TRUE). (#1508)
