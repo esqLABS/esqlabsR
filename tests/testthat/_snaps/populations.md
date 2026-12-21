@@ -317,7 +317,7 @@
       x The specified excel sheet does not contain any complete row
       * Please fill all the columns and try again.
 
-# addPopulation stores a vector of ontogenies whole and refuses a list
+# addPopulation refuses ontogenies given as a list
 
     Code
       addPopulation(project, "elderly", species = "Human", numberOfIndividuals = 5,
@@ -396,14 +396,32 @@
       Error in `setPopulation()`:
       ! `numberOfIndividuals` must be a positive whole number
 
+# addPopulation rejects a non-integer numberOfIndividuals
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 0)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
+
+---
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 2.5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
+
 # addPopulation stops when a field has several values
 
     Code
-      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = c(
-        25, 50))
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        population = c("European_ICRP_2002", "Asian_Tanaka_1996"))
     Condition
       Error in `addPopulation()`:
-      ! `numberOfIndividuals` must be a single value.
+      ! `population` must be a single value.
       x It has 2 values.
 
 # addPopulation names an unknown field holding several values as unknown

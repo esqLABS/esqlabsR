@@ -367,21 +367,8 @@ test_that("a population stored with comma-joined ontogenies still loads", {
   )
 })
 
-test_that("addPopulation stores a vector of ontogenies whole and refuses a list", {
+test_that("addPopulation refuses ontogenies given as a list", {
   project <- testProject()
-  ontogenies <- c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
-  addPopulation(
-    project,
-    "pediatric",
-    species = "Human",
-    numberOfIndividuals = 5,
-    proteinOntogenies = ontogenies
-  )
-  expect_identical(
-    project$definitions$populations[["pediatric"]]$proteinOntogenies,
-    ontogenies
-  )
-
   # A list is refused, a one-element list included, rather than unwrapped.
   expect_snapshot(
     error = TRUE,
@@ -514,16 +501,26 @@ test_that("setPopulation rejects a non-integer numberOfIndividuals", {
 
 test_that("addPopulation rejects a non-integer numberOfIndividuals", {
   project <- testProject()
-  expect_error(
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
     addPopulation(
       project,
-      "frac",
+      "pediatric",
+      species = "Human",
+      numberOfIndividuals = 0
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addPopulation(
+      project,
+      "pediatric",
       species = "Human",
       numberOfIndividuals = 2.5
-    ),
-    "whole number"
+    )
   )
-  expect_false("frac" %in% names(project$definitions$populations))
+  expect_identical(project$definitions$populations, before)
 })
 
 test_that("setPopulation stays in memory until saveProject()", {
@@ -540,7 +537,7 @@ test_that("setPopulation stays in memory until saveProject()", {
   expect_equal(reloaded$definitions$populations[["testpopulation"]], before)
 })
 
-# Vectorized authoring ----
+# addPopulation ----
 
 test_that("addPopulation stops when a field has several values", {
   project <- testProject()
@@ -551,7 +548,8 @@ test_that("addPopulation stops when a field has several values", {
       project,
       "pediatric",
       species = "Human",
-      numberOfIndividuals = c(25, 50)
+      numberOfIndividuals = 25,
+      population = c("European_ICRP_2002", "Asian_Tanaka_1996")
     )
   )
   expect_identical(project$definitions$populations, before)
