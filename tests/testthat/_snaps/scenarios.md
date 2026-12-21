@@ -323,6 +323,44 @@
       ! Cannot modify scenario "testscenario":
       x individual 'ghost' not found in individuals
 
+# setScenario and duplicateScenario refuse a steady-state scenario without a unit
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = NULL)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot modify scenario "testscenario_steadystate":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      setScenario(project, "testscenario", steadyState = TRUE, steadyStateTimeUnit = NULL)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot modify scenario "testscenario":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario_steadystate", "testscenario_copy",
+        steadyStateTimeUnit = NULL)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario_steadystate" as "testscenario_copy":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_copy", steadyState = TRUE,
+        steadyStateTimeUnit = NULL)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
 # setScenario() stops when given several ids and changes nothing
 
     Code
@@ -509,12 +547,11 @@
 # duplicateScenario stops on a copy that could not be saved and leaves the project unchanged
 
     Code
-      duplicateScenario(project, "testscenario", "copy", steadyState = TRUE)
+      duplicateScenario(project, "testscenario", "testscenario_copy")
     Condition
       Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "copy":
-      x Scenario "copy" has steadyState=TRUE but steadyStateTimeUnit is NULL.
-      i Set steadyStateTimeUnit (e.g. "min") so the steady-state time can round-trip.
+      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x Scenario "testscenario_copy" has invalid simulationType "Other"; expected "Individual" or "Population".
 
 # duplicateScenario refuses to leave the copy without a model file
 

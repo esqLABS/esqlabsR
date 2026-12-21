@@ -1341,6 +1341,16 @@ messages$scenarioModelFileRequired <- function() {
   )
 }
 
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for `steadyStateTimeUnit = NULL` on a scenario
+# with steady state on.
+messages$scenarioSteadyStateUnitRequired <- function() {
+  ospsuite.utils::cliFormat(
+    "{.field steadyStateTimeUnit} cannot be {.code NULL} when \\
+    {.field steadyState} is {.code TRUE}; give a time unit such as {.val min}"
+  )
+}
+
 # Raised by `Scenario()` when it gets no id: a scenario is stored under its id.
 messages$scenarioIdRequired <- function() {
   ospsuite.utils::cliFormat("{.arg id} must be a single non-empty string.")

@@ -1364,6 +1364,128 @@ test_that("setScenario with steadyStateTime still converts under the effective u
   expect_equal(project$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
 })
 
+test_that("setScenario gives a scenario without a unit minutes when it turns steady state on", {
+  # `aciclovir_iv` names no steady-state time or unit in its definition file.
+  project <- exampleProject()
+
+  setScenario(project, "aciclovir_iv", steadyState = TRUE)
+
+  sc <- project$definitions$scenarios[["aciclovir_iv"]]
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["aciclovir_iv"]], sc)
+})
+
+test_that("setScenario reads a steady-state time given without a unit as minutes", {
+  project <- testProject()
+
+  setScenario(project, "testscenario", steadyState = TRUE, steadyStateTime = 5)
+
+  expect_identical(
+    project$definitions$scenarios[["testscenario"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 5, steadyStateTimeUnit = "min")
+  )
+})
+
+test_that("setScenario keeps the steadyStateTimeUnit field when it sets steadyStateTime", {
+  # `testscenario` has steady state off and no steady-state unit.
+  project <- testProject()
+
+  setScenario(project, "testscenario", steadyStateTime = 5)
+
+  stored <- .getSection(project, "scenarios")[["testscenario"]]
+  expect_named(stored, .scenarioFieldNames)
+  expect_identical(
+    stored[c("steadyStateTime", "steadyStateTimeUnit")],
+    list(steadyStateTime = 5, steadyStateTimeUnit = NULL)
+  )
+})
+
+test_that("setScenario clears the unit of a scenario it turns steady state off for", {
+  project <- testProject()
+
+  setScenario(
+    project,
+    "testscenario_steadystate",
+    steadyState = FALSE,
+    steadyStateTimeUnit = NULL
+  )
+
+  # The stored time keeps its value in minutes.
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = FALSE, steadyStateTime = 500, steadyStateTimeUnit = NULL)
+  )
+})
+
+test_that("setScenario and duplicateScenario refuse a steady-state scenario without a unit", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  # Steady state already on.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario_steadystate",
+      steadyStateTimeUnit = NULL
+    )
+  )
+  # Steady state turned on in the same call.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario_steadystate",
+      "testscenario_copy",
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_copy",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
 test_that("setScenario() stops when given several ids and changes nothing", {
   project <- testProject()
   before <- project$definitions$scenarios
@@ -1873,34 +1995,53 @@ test_that("duplicateScenario stops on a reference copied from a scenario whose d
   )
 })
 
-test_that("duplicateScenario stops on a copy that could not be saved and leaves the project unchanged", {
-  # `testscenario` declares no steady-state unit, and a definition file cannot
-  # hold a steady state without one.
-  project <- testProject()
-  expect_null(
-    project$definitions$scenarios[["testscenario"]]$steadyStateTimeUnit
+test_that("duplicateScenario gives a copy without a unit minutes when it turns steady state on", {
+  # `aciclovir_iv` names no steady-state time or unit in its definition file.
+  project <- exampleProject()
+  parent <- project$definitions$scenarios[["aciclovir_iv"]]
+
+  duplicateScenario(
+    project,
+    "aciclovir_iv",
+    "aciclovir_iv_steadystate_copy",
+    steadyState = TRUE
   )
+
+  expected <- parent
+  expected$id <- "aciclovir_iv_steadystate_copy"
+  expected$steadyState <- TRUE
+  expected$steadyStateTimeUnit <- "min"
+  copy <- project$definitions$scenarios[["aciclovir_iv_steadystate_copy"]]
+  expect_identical(copy, expected)
+  expect_identical(project$definitions$scenarios[["aciclovir_iv"]], parent)
+
   saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$scenarios[["aciclovir_iv_steadystate_copy"]],
+    copy
+  )
+})
+
+test_that("duplicateScenario stops on a copy that could not be saved and leaves the project unchanged", {
+  # A definition file holds no simulation type other than "Individual" or
+  # "Population", so such a record can only be written past the authoring
+  # functions. The copy would take it over.
+  project <- testProject()
+  scenarios <- .getSection(project, "scenarios")
+  scenarios[["testscenario"]]$simulationType <- "Other"
+  .setSection(project, "scenarios", scenarios)
   .markValidated(project)
   before <- project$definitions$scenarios
   statusBefore <- project$status
 
   expect_snapshot(
     error = TRUE,
-    duplicateScenario(project, "testscenario", "copy", steadyState = TRUE)
+    duplicateScenario(project, "testscenario", "testscenario_copy")
   )
   expect_identical(project$definitions$scenarios, before)
   expect_identical(project$status, statusBefore)
   expect_true(.isValidated(project))
-
-  duplicateScenario(
-    project,
-    "testscenario",
-    "copy",
-    steadyState = TRUE,
-    steadyStateTimeUnit = "min"
-  )
-  expect_no_error(saveProject(project))
 })
 
 test_that("duplicateScenario refuses to leave the copy without a model file", {

@@ -1153,6 +1153,28 @@ addScenario <- function(
   invisible(self)
 }
 
+# The unit of a scenario's steady-state time. A steady-state scenario always
+# has one: with none declared it is the base unit the time is stored in. A
+# scenario without steady state keeps an empty unit.
+#
+# @keywords internal
+# @noRd
+.steadyStateTimeUnitOrBase <- function(steadyState, unit) {
+  if (isTRUE(steadyState) && is.null(unit)) "min" else unit
+}
+
+# The problem line for a steady-state scenario whose unit was given as `NULL`,
+# or none when the scenario has a unit or no steady state.
+#
+# @keywords internal
+# @noRd
+.steadyStateUnitProblem <- function(steadyState, unit) {
+  if (isTRUE(steadyState) && is.null(unit)) {
+    return(messages$scenarioSteadyStateUnitRequired())
+  }
+  character()
+}
+
 # Build one `Scenario` record from its id and field list, running the
 # foreign-key and structural checks of `addScenario()`. Aborts naming the
 # scenario on a problem. `call` attributes the abort to the public caller.
@@ -1602,6 +1624,19 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
+  # A steady-state scenario keeps a unit: one with steady state on, already or
+  # in this call, cannot be given an empty one.
+  if ("steadyStateTimeUnit" %in% supplied) {
+    steadyState <- if ("steadyState" %in% supplied) {
+      fields[["steadyState"]]
+    } else {
+      sc[["steadyState"]]
+    }
+    errors <- c(
+      errors,
+      .steadyStateUnitProblem(steadyState, fields[["steadyStateTimeUnit"]])
+    )
+  }
 
   if (length(errors) > 0L) {
     cli::cli_abort(
@@ -1665,19 +1700,27 @@ setScenario <- function(project, id, ...) {
   if ("steadyState" %in% supplied) {
     sc$steadyState <- fields$steadyState
   }
-  if ("steadyStateTime" %in% supplied || "steadyStateTimeUnit" %in% supplied) {
-    # steadyStateTime is stored in the base unit (minutes). When a value is
-    # supplied it is interpreted under the effective unit (the newly supplied
-    # unit if given, else the record's current unit) and converted to the base
-    # value. A unit-only change is a pure relabel: it updates the declared unit
-    # while leaving the stored base value untouched (converting there would
-    # rescale the physical duration).
+  steadyStateFields <- c(
+    "steadyState",
+    "steadyStateTime",
+    "steadyStateTimeUnit"
+  )
+  if (any(steadyStateFields %in% supplied)) {
+    # steadyStateTime is stored in the base unit (minutes). The effective unit
+    # is the supplied one if given, else the record's; a steady-state scenario
+    # left without one gets minutes, the unit its time is already stored in.
+    # A supplied value is read in the effective unit and converted to the base
+    # value. A unit-only change relabels: the stored base value stays, since
+    # converting it would rescale the physical duration. `sc$steadyState`
+    # already holds this call's value.
     newUnit <- if ("steadyStateTimeUnit" %in% supplied) {
-      fields$steadyStateTimeUnit
+      fields[["steadyStateTimeUnit"]]
     } else {
-      sc$steadyStateTimeUnit
+      sc[["steadyStateTimeUnit"]]
     }
-    sc$steadyStateTimeUnit <- newUnit
+    newUnit <- .steadyStateTimeUnitOrBase(sc[["steadyState"]], newUnit)
+    # The `[` form keeps the slot when the unit is empty.
+    sc["steadyStateTimeUnit"] <- list(newUnit)
     if ("steadyStateTime" %in% supplied) {
       sc$steadyStateTime <- if (is.null(newUnit)) {
         fields$steadyStateTime
