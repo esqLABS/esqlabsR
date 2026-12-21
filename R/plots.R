@@ -1286,19 +1286,11 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-#' Add a plot configuration to a Project
-#'
-#' Adds one plot to the project's `plots` definitions. Each call adds one plot;
-#' to add several, call `addPlot()` once for each. Several ids stop with an
-#' error. It also stops, and adds nothing, if the id already exists, if the
-#' DataCombined is not in the project, if `plotType` is not one of the
-#' supported types, or if a field in `...` is not supported or has an invalid
-#' value.
+#' Add a plot configuration definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new plot. It is converted to a
-#'   safe, lowercase id; a warning names the result if it changed.
-#' @param dataCombined Character scalar, the id of an existing DataCombined of
+#' @param id Character, the id of the new plot.
+#' @param dataCombined Character id of an existing DataCombined of
 #'   the project, whose data the plot shows.
 #' @param plotType Character scalar, one of `"individual"`, `"population"`,
 #'   `"observedVsSimulated"`, `"residualsVsSimulated"`, `"residualsVsTime"`.
@@ -1310,9 +1302,7 @@ print.DataCombined <- function(x, ...) {
 #'   every field with its values and the plot types it applies to. A field
 #'   that is not set takes the ESQlabs value of
 #'   [createEsqlabsPlotConfiguration()], or the default of the `{ospsuite}`
-#'   plot function. An unknown field name or a value outside its rule is an
-#'   error. A field on a plot type that does not apply it is ignored, and
-#'   [validateProject()] warns about it. The watermark settings,
+#'   plot function. A field on a plot type that does not apply it is ignored. The watermark settings,
 #'   `displayLLOQ`, and `foldLinesLegendDiagonal` are accepted but have no
 #'   effect yet, and [validateProject()] warns about them too.
 #'
