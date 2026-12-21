@@ -1904,6 +1904,7 @@ removePIParameter <- function(project, task, id) {
 # @noRd
 .removePIParameter_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "removePIParameter", "parameter")
   .removePIMember(
     self,
     private,
@@ -2086,6 +2087,7 @@ removePIOutputMapping <- function(project, task, id) {
 # @noRd
 .removePIOutputMapping_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "removePIOutputMapping", "output mapping")
   .removePIMember(
     self,
     private,

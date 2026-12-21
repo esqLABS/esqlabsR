@@ -457,7 +457,7 @@ A call that stops with an error leaves the project as it was.
 
 Three kinds of functions take several values in one call:
 
-- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`.
+- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`. `removePIParameter()` and `removePIOutputMapping()` are the exception: they remove one parameter or output mapping of a parameter identification task per call.
 - `addParameterEntry()`, `addInitialConditionEntry()` and their `remove*` counterparts add or remove several entries of one set, given as vectors of the same length.
 - `createScenariosFromPKML()` creates several scenarios from model files, with vector arguments for the fields that differ between the scenarios.
 

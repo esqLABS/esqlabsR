@@ -310,6 +310,26 @@
       Warning:
       Skipped "m{2}": no output mapping with this id in PI task "t".
 
+# removePIParameter() and removePIOutputMapping() stop when several ids are given
+
+    Code
+      removePIParameter(project, task = "aciclovir_fit", id = c("lipophilicity",
+        "clearance"))
+    Condition
+      Error in `removePIParameter()`:
+      ! `id` must be a single id, but 2 were given.
+      i `removePIParameter()` removes one parameter per call. Call it once for each parameter.
+
+---
+
+    Code
+      removePIOutputMapping(project, task = "aciclovir_fit", id = c("plasma",
+        "plasma_late"))
+    Condition
+      Error in `removePIOutputMapping()`:
+      ! `id` must be a single id, but 2 were given.
+      i `removePIOutputMapping()` removes one output mapping per call. Call it once for each output mapping.
+
 # addPIOutputMapping() errors on unknown outputPath
 
     Code

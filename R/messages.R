@@ -1296,12 +1296,19 @@ messages$unnamedAuthoringFields <- function(positions) {
   )
 }
 
-# Raised by `.assertSingleId()` when an `add*()` / `set*()` function that takes
-# one definition per call is given several ids. `fn` is the function's name as
-# a string, `definition` the singular label of what it adds or changes, and `n`
-# the number of ids given (always more than one).
+# Raised by `.assertSingleId()` when a function that takes one definition per
+# call (every `add*()` / `set*()`, and `removePIParameter()` /
+# `removePIOutputMapping()`) is given several ids. `fn` is the function's name
+# as a string, `definition` the singular label of what it adds, changes or
+# removes, and `n` the number of ids given (always more than one).
 messages$singleDefinitionPerCall <- function(fn, definition, n) {
-  verb <- if (startsWith(fn, "add")) "adds" else "changes"
+  verb <- if (startsWith(fn, "add")) {
+    "adds"
+  } else if (startsWith(fn, "remove")) {
+    "removes"
+  } else {
+    "changes"
+  }
   cliBullets(
     "{.arg id} must be a single id, but {n} were given.",
     "i" = "{.fn {fn}} {verb} one {definition} per call. Call it once for each {definition}."

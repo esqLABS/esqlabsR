@@ -1907,6 +1907,65 @@ test_that("removePIParameter() warns and no-ops on missing id", {
   })
 })
 
+test_that("removePIParameter() and removePIOutputMapping() stop when several ids are given", {
+  project <- testProject()
+  addPITask(
+    project,
+    id = "aciclovir_fit",
+    scenarios = "testscenario",
+    parameters = list(
+      PIParameter(
+        id = "lipophilicity",
+        scenarios = "testscenario",
+        path = "Aciclovir|Lipophilicity",
+        minValue = -10,
+        maxValue = 10,
+        startValue = -0.1
+      ),
+      PIParameter(
+        id = "clearance",
+        scenarios = "testscenario",
+        path = "Aciclovir|Renal Clearances-TS-max|TSmax",
+        minValue = 0,
+        maxValue = 1,
+        startValue = 0.5
+      )
+    ),
+    outputMappings = list(
+      PIOutputMapping(
+        id = "plasma",
+        scenarios = "testscenario",
+        outputPath = "aciclovir_pvb",
+        observedData = "Laskin 1982"
+      ),
+      PIOutputMapping(
+        id = "plasma_late",
+        scenarios = "testscenario",
+        outputPath = "aciclovir_pvb",
+        observedData = "Laskin 1982"
+      )
+    )
+  )
+  before <- project$definitions$parameterIdentification
+  expect_snapshot(
+    error = TRUE,
+    removePIParameter(
+      project,
+      task = "aciclovir_fit",
+      id = c("lipophilicity", "clearance")
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    removePIOutputMapping(
+      project,
+      task = "aciclovir_fit",
+      id = c("plasma", "plasma_late")
+    )
+  )
+  expect_identical(project$definitions$parameterIdentification, before)
+})
+
 test_that("addPIOutputMapping() / removePIOutputMapping() round-trip", {
   project <- testProject()
   addPITask(
