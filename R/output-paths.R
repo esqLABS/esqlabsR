@@ -107,24 +107,16 @@ removeOutputPath <- function(project, id) {
   invisible(self)
 }
 
-#' Change an output path of a Project
+#' Change an output path definition of a Project
 #'
-#' @description Changes the model path of an existing output path. Scenarios
+#' @description Changes the model path of an existing output path definition. Scenarios
 #'   that use the output path use the new path at once; the change is written
-#'   to the output-path files when you call [saveProject()]. The output paths
-#'   in `project$definitions$outputPaths` cannot be edited directly, so use
-#'   this function to change one. The id stays the same; to rename an output
-#'   path, add it under the new id with [addOutputPath()], point every scenario
-#'   that uses the old id to the new one (e.g. with [setScenario()]), and then
-#'   remove the old id with [removeOutputPath()]. Each call changes one output
-#'   path; to change several, call `setOutputPath()` once for each. Several ids
-#'   stop with an error.
+#'   to the output-path files when you call [saveProject()].
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the output path to change, converted
-#'   the same way [addOutputPath()] converts it. The output path must already
+#' @param id Character, the id of the output path to change. The output path must already
 #'   exist.
-#' @param path Character scalar, the new full model path of the output in OSPS
+#' @param path Character, the new full model path of the output in OSPS
 #'   notation.
 #'
 #' @returns The `project` object, invisibly.
