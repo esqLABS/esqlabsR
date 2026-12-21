@@ -484,18 +484,15 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 
 # Public CRUD: populations ----
 
-#' Add a population to a Project
+#' Add a population definition to a Project
 #'
-#' @description Adds one population to the project's `populations`
-#' definitions. A scenario uses it through its `population` field. Each call
-#' adds one population; to add several, call `addPopulation()` once for each.
-#' Several ids stop with an error. It accepts two forms:
+#' Accepts two forms:
 #'
 #' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
 #'   optional `...` fields). PK-Sim draws the individuals from these
 #'   demographics when the scenario runs (unless the scenario reads the
 #'   population from a CSV file).
-#' - An **injected object**: pass an [ospsuite::Population] object in the
+#' - A [ospsuite::Population] object in the
 #'   `species` position. The object is stored in the R session and the
 #'   scenario runs against it directly (a changed or programmatically built
 #'   population). `numberOfIndividuals` and `...` fields are not accepted for
@@ -504,15 +501,13 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   rerun the code that built it to reproduce it in a new session.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new population. It is converted to
-#'   a safe, lowercase id; a warning names the result if it changed.
-#' @param species Character scalar, the species name; or an
+#' @param id Character, the id of the new population.
+#' @param species Character, the species name, on of `ospsuite::Species`; or an
 #'   [ospsuite::Population] object to inject.
 #' @param numberOfIndividuals Positive whole number, the number of individuals
 #'   to draw. Omit when injecting a `Population` object.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population to draw from, e.g.
-#'     `"European_ICRP_2002"`.
+#'   - `population`: the PK-Sim population to draw from, one of `ospsuite::HumanPopulation`.
 #'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
 #'   - `ageMin`, `ageMax`, `weightMin`, `weightMax`, `heightMin`, `heightMax`,
 #'     `BMIMin`, `BMIMax`: the ranges the individuals are drawn from. A range
@@ -524,19 +519,14 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   - `seed`: a whole number given to the random number generator that PK-Sim
 #'     uses to draw the individuals of the population. With a seed, every run
 #'     draws the same individuals; without one, each run draws a new
-#'     population, so results differ slightly from run to run. `set.seed()` has
-#'     no effect on this draw, because PK-Sim draws the population, not R.
+#'     population, so results differ slightly from run to run.
 #'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
 #'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
-#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
-#'     the scenario runs.
-#'   - `overwrite`: logical scalar. `FALSE` (default): an id that already
+#'     name must be one of [ospsuite::StandardOntogeny].
+#'   - `overwrite`: logical. `FALSE` (default): an id that already
 #'     exists stops with an error. `TRUE`: the existing population is
 #'     replaced.
-#'
-#'   Every field except `proteinOntogenies` takes a single value. A field not
-#'   listed here is an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population
