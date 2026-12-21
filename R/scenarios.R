@@ -77,8 +77,8 @@
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
 #' @param steadyStateTime Numeric. Steady-state time **in base unit
 #'   (minutes)**.
-#' @param steadyStateTimeUnit Character. Original unit for
-#'   `steadyStateTime`, preserved for round-trip serialization.
+#' @param steadyStateTimeUnit Character. The unit `steadyStateTime` is shown
+#'   and saved in. `NULL` only for a scenario without steady state.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters
 #'   during steady-state.
 #' @param parameterSets Character vector. Parameter-set ids
@@ -1008,7 +1008,9 @@ buildSimulations <- function(
 #' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
-#'   Default `"min"`.
+#'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit,
+#'   so `NULL` is then an error. Where such a scenario has no unit, for example
+#'   one read from a definition file that names none, `"min"` is used.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.
@@ -1382,7 +1384,11 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
+#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as
+#'   `NULL` is cleared. `steadyStateTimeUnit` cannot be cleared while the
+#'   scenario has `steadyState = TRUE`; a scenario that gets
+#'   `steadyState = TRUE` and has no unit gets `"min"`. Any other field is an
+#'   error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
