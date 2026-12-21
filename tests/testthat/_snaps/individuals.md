@@ -197,6 +197,16 @@
       x Unknown field: "wieght".
       i Allowed fields: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
 
+---
+
+    Code
+      setIndividual(project, "indiv1", wieght = 70, hieght = 175)
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot change individual "indiv1":
+      x Unknown fields: "wieght" and "hieght".
+      i Allowed fields: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+
 # setIndividual stops on a field without a name
 
     Code

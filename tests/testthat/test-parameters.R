@@ -724,9 +724,13 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeParameterEntry(project, "mset", "Organism|A", "Ghost"),
-    "not found"
+  expect_snapshot(
+    removeParameterEntry(
+      project,
+      "mset",
+      c("Organism|A", "Organism|A"),
+      c("Ghost", "K{2}")
+    )
   )
 
   expect_true(.isValidated(project))
@@ -1012,6 +1016,16 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
   )
 })
 
+test_that("removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project", {
+  project <- testProject()
+  before <- project$definitions
+  expect_snapshot({
+    removeParameterEntry(project, "ghost", "Organism|A", "K")
+    removeInitialConditionEntry(project, "ghost", "Organism|A")
+  })
+  expect_identical(project$definitions, before)
+})
+
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   project <- testProject()
   suppressMessages(
@@ -1020,9 +1034,12 @@ test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeInitialConditionEntry(project, "mset", "Organism|Ghost"),
-    "not found"
+  expect_snapshot(
+    removeInitialConditionEntry(
+      project,
+      "mset",
+      c("Organism|Ghost", "Organism|A{plasma}")
+    )
   )
 
   expect_length(project$definitions$initialConditions$mset, 1L)

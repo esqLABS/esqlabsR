@@ -303,7 +303,12 @@
       removePIParameter(project, task = "t", id = "ghost")
     Condition
       Warning:
-      Parameter "ghost" not found in task "t"; no-op.
+      Skipped "ghost": no parameter with this id in PI task "t".
+    Code
+      removePIOutputMapping(project, task = "t", id = "m{2}")
+    Condition
+      Warning:
+      Skipped "m{2}": no output mapping with this id in PI task "t".
 
 # addPIOutputMapping() errors on unknown outputPath
 

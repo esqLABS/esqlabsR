@@ -551,6 +551,11 @@ test_that("setIndividual names a misspelled field and the allowed fields", {
     error = TRUE,
     setIndividual(project, "indiv1", wieght = c(70, 80))
   )
+  # Two misspelled fields are both named.
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", wieght = 70, hieght = 175)
+  )
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 

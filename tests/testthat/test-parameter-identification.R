@@ -1901,7 +1901,10 @@ test_that("removePIParameter() warns and no-ops on missing id", {
       )
     )
   )
-  expect_snapshot(removePIParameter(project, task = "t", id = "ghost"))
+  expect_snapshot({
+    removePIParameter(project, task = "t", id = "ghost")
+    removePIOutputMapping(project, task = "t", id = "m{2}")
+  })
 })
 
 test_that("addPIOutputMapping() / removePIOutputMapping() round-trip", {
@@ -2650,11 +2653,11 @@ test_that("a PI parameter is removable by the id both doors stored it under", {
   # id and misses; the spelling each was added with removes it.
   expect_warning(
     removePIParameter(project, task = "t", id = "lipophilicity"),
-    "not found"
+    "no parameter with this id"
   )
   expect_warning(
     removePIParameter(project, task = "t", id = "solubility"),
-    "not found"
+    "no parameter with this id"
   )
   removePIParameter(project, task = "t", id = "Lipophilicity")
   removePIParameter(project, task = "t", id = "Solubility")
@@ -2737,7 +2740,7 @@ test_that("a PI output mapping is removable by the id both doors stored it under
       task = "t",
       id = "plasma_(peripheral_venous_blood)"
     ),
-    "not found"
+    "no output mapping with this id"
   )
   removePIOutputMapping(
     project,

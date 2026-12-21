@@ -1598,14 +1598,7 @@ setPITask <- function(project, id, scenarios, configuration) {
   # it aborts naming what can be set here.
   unknown <- setdiff(names(dots), c("scenarios", "configuration"))
   if (length(unknown) > 0L) {
-    cli::cli_abort(messages$unknownFieldsToChange(
-      "PI task",
-      id,
-      unknown,
-      c("scenarios", "configuration"),
-      hint = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
-      task's parameters and output mappings."
-    ))
+    cli::cli_abort(messages$piTaskUnknownFields(id, unknown))
   }
   if (length(dots) == 0L) {
     return(invisible(self))
@@ -1890,10 +1883,10 @@ addPIParameter <- function(
 
 #' Remove a parameter from a PI task
 #'
-#' Warns and is a no-op when the parameter id does not exist. If removing
-#' the parameter leaves the task with no parameters AND no output mappings,
-#' the task is auto-removed from `parameterIdentification` definitions and a
-#' warning is emitted.
+#' Warns, and changes nothing, when the task has no parameter with this id. If
+#' removing the parameter leaves the task with no parameters AND no output
+#' mappings, the task is auto-removed from `parameterIdentification`
+#' definitions and a warning is emitted.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
@@ -1919,13 +1912,13 @@ removePIParameter <- function(project, task, id) {
     .requirePITask(self, task),
     id,
     field = "parameters",
-    label = "Parameter"
+    label = "parameter"
   )
 }
 
 # Remove one member of a PI task: `field` is the task field holding them
-# (`parameters` or `outputMappings`) and `label` names the kind in the no-op
-# warning. A task left with neither parameters nor output mappings carries no
+# (`parameters` or `outputMappings`) and `label` names the kind in the warning
+# for an id the task does not have. A task left with neither parameters nor output mappings carries no
 # work, so it is dropped rather than stored empty. `task` must already be
 # canonical and known (see `.requirePITask()`).
 #
@@ -2072,10 +2065,10 @@ addPIOutputMapping <- function(
 
 #' Remove an output mapping from a PI task
 #'
-#' Warns and is a no-op when the mapping id does not exist. If removing
-#' the output mapping leaves the task with no parameters AND no output
-#' mappings, the task is auto-removed from
-#' `parameterIdentification` definitions and a warning is emitted.
+#' Warns, and changes nothing, when the task has no output mapping with this id.
+#' If removing the output mapping leaves the task with no parameters AND no
+#' output mappings, the task is auto-removed from `parameterIdentification`
+#' definitions and a warning is emitted.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
@@ -2102,6 +2095,6 @@ removePIOutputMapping <- function(project, task, id) {
     .requirePITask(self, task),
     id,
     field = "outputMappings",
-    label = "Output mapping"
+    label = "output mapping"
   )
 }

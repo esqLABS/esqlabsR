@@ -271,12 +271,13 @@ NULL
 
 # Abort when an `add*()` / `set*()` function that takes one definition per call
 # is given several ids. Checks the count only: the caller's own id check
-# (`.assertIdVector()`) runs after it and
-# keeps its own messages for an empty, missing or non-character id. A list of
-# several ids, or of several scenario records, counts the same as a vector. Any
-# other object is left to that check too, which names its type: the length of
-# an environment, R6 object or classed list (one `Scenario` record, a
-# data.frame) counts its bindings or fields, not ids.
+# (`.assertIdVector()`) runs after it and keeps its own messages for an empty,
+# missing or non-character id. A list of several ids, or of several scenario
+# records, counts the same as a vector. Any other object is left to that check
+# too, which names its type: the length of an environment, R6 object or classed
+# list (one `Scenario` record, a data.frame) counts its bindings or fields, not
+# ids.
+#
 # `fn` is the public function's name as a string, because `rlang::call_name()`
 # gives `NULL` for a method call such as `project$addScenario()`. `definition`
 # is the singular label of what the function adds or changes (e.g. "scenario",

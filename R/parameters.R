@@ -980,7 +980,7 @@ removeParameterEntry <- function(
   }
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterSets))) {
-    cli::cli_warn("parameter set {.val {id}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("parameter set", id))
     return(invisible(self))
   }
   # Fold all N removals into a copy of the set first, so the section is updated
@@ -988,7 +988,8 @@ removeParameterEntry <- function(
   result <- .removeParameterEntries(
     self$definitions$parameterSets[[id]],
     containerPath,
-    parameterName
+    parameterName,
+    setId = id
   )
   if (!result$removed) {
     return(invisible(self))
@@ -1194,7 +1195,12 @@ removeParameterEntry <- function(
 #
 # @keywords internal
 # @noRd
-.removeParameterEntries <- function(parameters, containerPath, parameterName) {
+.removeParameterEntries <- function(
+  parameters,
+  containerPath,
+  parameterName,
+  setId
+) {
   if (length(containerPath) != length(parameterName)) {
     cli::cli_abort(c(
       "{.arg containerPath} and {.arg parameterName} must be vectors of \\
@@ -1208,7 +1214,8 @@ removeParameterEntry <- function(
     result <- .removeParameterEntry(
       parameters,
       containerPath[[i]],
-      parameterName[[i]]
+      parameterName[[i]],
+      setId
     )
     anyRemoved <- anyRemoved || result$removed
     # A removal that empties the set yields `NULL`; preserve it so a later
@@ -1222,25 +1229,30 @@ removeParameterEntry <- function(
 # parameter set. Returns a list with:
 #   - `parameters`: the updated set, or `NULL` if removal emptied the set
 #     (callers use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` for a
-#     no-op (entry not found). Callers gate the section update on this so
-#     a no-op warn doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
+#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
+#     entry was not found. Callers gate the section update on this so a
+#     not-found warning doesn't touch the section (and so doesn't invalidate
+#     the validation cache).
+# `setId` is the id of the set, named in that warning.
 #
 # @keywords internal
 # @noRd
-.removeParameterEntry <- function(parameters, containerPath, parameterName) {
-  if (is.null(parameters) || length(parameters) == 0L) {
-    cli::cli_warn(
-      "parameter {.val {paste(containerPath, parameterName, sep = '|')}} not found; no-op."
-    )
-    return(list(parameters = parameters, removed = FALSE))
+.removeParameterEntry <- function(
+  parameters,
+  containerPath,
+  parameterName,
+  setId
+) {
+  idx <- if (length(parameters) > 0L) {
+    .findParameterEntryIndex(parameters, containerPath, parameterName)
   }
-  idx <- .findParameterEntryIndex(parameters, containerPath, parameterName)
   if (length(idx) == 0L) {
-    cli::cli_warn(
-      "parameter {.val {paste(containerPath, parameterName, sep = '|')}} not found; no-op."
-    )
+    cli::cli_warn(messages$entriesNotFoundInSet(
+      "parameter",
+      paste(containerPath, parameterName, sep = "|"),
+      "parameter set",
+      setId
+    ))
     return(list(parameters = parameters, removed = FALSE))
   }
   parameters <- parameters[-idx]
@@ -1489,14 +1501,15 @@ removeInitialConditionEntry <- function(project, id, path) {
   }
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$initialConditions))) {
-    cli::cli_warn("initial-condition set {.val {id}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("initial-condition set", id))
     return(invisible(self))
   }
   # Fold all N removals into a copy of the set first, so the section is updated
   # once, and not at all when nothing was removed.
   result <- .removeInitialConditionEntries(
     self$definitions$initialConditions[[id]],
-    path
+    path,
+    setId = id
   )
   if (!result$removed) {
     return(invisible(self))
@@ -1654,10 +1667,10 @@ removeInitialConditionEntry <- function(project, id, path) {
 #
 # @keywords internal
 # @noRd
-.removeInitialConditionEntries <- function(entries, path) {
+.removeInitialConditionEntries <- function(entries, path, setId) {
   anyRemoved <- FALSE
   for (i in seq_along(path)) {
-    result <- .removeInitialConditionEntry(entries, path[[i]])
+    result <- .removeInitialConditionEntry(entries, path[[i]], setId)
     anyRemoved <- anyRemoved || result$removed
     # A removal that empties the set yields `NULL`; preserve it so a later
     # not-found entry warns against the empty set, matching the scalar path.
@@ -1670,20 +1683,25 @@ removeInitialConditionEntry <- function(project, id, path) {
 # Returns a list with:
 #   - `entries`: the updated set, or `NULL` if removal emptied the set (callers
 #     use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` for a no-op
-#     (entry not found). Callers gate the section update on this so a no-op warn
-#     doesn't touch the section (and so doesn't invalidate the validation cache).
+#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
+#     entry was not found. Callers gate the section update on this so a
+#     not-found warning doesn't touch the section (and so doesn't invalidate the
+#     validation cache).
+# `setId` is the id of the set, named in that warning.
 #
 # @keywords internal
 # @noRd
-.removeInitialConditionEntry <- function(entries, path) {
-  if (is.null(entries) || length(entries) == 0L) {
-    cli::cli_warn("initial condition {.val {path}} not found; no-op.")
-    return(list(entries = entries, removed = FALSE))
+.removeInitialConditionEntry <- function(entries, path, setId) {
+  idx <- if (length(entries) > 0L) {
+    .findInitialConditionEntryIndex(entries, path)
   }
-  idx <- .findInitialConditionEntryIndex(entries, path)
   if (length(idx) == 0L) {
-    cli::cli_warn("initial condition {.val {path}} not found; no-op.")
+    cli::cli_warn(messages$entriesNotFoundInSet(
+      "initial condition",
+      path,
+      "initial-condition set",
+      setId
+    ))
     return(list(entries = entries, removed = FALSE))
   }
   entries <- entries[-idx]

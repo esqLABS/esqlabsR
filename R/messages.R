@@ -2165,9 +2165,37 @@ messages$removedIdsNotFound <- function(definition, ids) {
   )
 }
 
+# Warned by `removePIParameter()` / `removePIOutputMapping()` for a member id
+# the task does not have; nothing changes. `label` is "parameter" or "output
+# mapping". `cliBullets()`: an id may hold `{` or `}`.
 messages$PIMemberNotFound <- function(label, id, task) {
-  ospsuite.utils::cliFormat(
-    "{label} {.val {id}} not found in task {.val {task}}; no-op."
+  cliBullets(
+    "Skipped {.val {id}}: no {label} with this id in PI task {.val {task}}."
+  )
+}
+
+# Warned by `removeParameterEntry()` / `removeInitialConditionEntry()` for an
+# entry path the set does not hold; that path is skipped. `entry` is
+# "parameter" or "initial condition", `set` "parameter set" or
+# "initial-condition set", `setId` the id of the set. `cliBullets()`: a path or
+# id may hold `{` or `}`.
+messages$entriesNotFoundInSet <- function(entry, paths, set, setId) {
+  cliBullets(
+    "Skipped {.val {paths}}: no {entry} with \\
+    {cli::qty(length(paths))}{?this path/these paths} in {set} {.val {setId}}."
+  )
+}
+
+# Raised by `setPITask()` for a field it does not change. The hint names the
+# functions that change a task's parameters and output mappings.
+messages$piTaskUnknownFields <- function(id, unknown) {
+  messages$unknownFieldsToChange(
+    "PI task",
+    id,
+    unknown,
+    c("scenarios", "configuration"),
+    hint = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+    task's parameters and output mappings."
   )
 }
 

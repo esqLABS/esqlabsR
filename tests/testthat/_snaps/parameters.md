@@ -147,6 +147,17 @@
       Error in `removeInitialConditionEntry()`:
       ! `id` must be a non-empty string
 
+# removeParameterEntry no-op on a missing entry does not mark modified
+
+    Code
+      removeParameterEntry(project, "mset", c("Organism|A", "Organism|A"), c("Ghost",
+        "K{2}"))
+    Condition
+      Warning:
+      Skipped "Organism|A|Ghost": no parameter with this path in parameter set "mset".
+      Warning:
+      Skipped "Organism|A|K{2}": no parameter with this path in parameter set "mset".
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code
@@ -258,6 +269,30 @@
       Error in `addInitialConditionEntry()`:
       ! Invalid initial-condition entry:
       x unit must be a non-empty string
+
+# removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project
+
+    Code
+      removeParameterEntry(project, "ghost", "Organism|A", "K")
+    Condition
+      Warning:
+      Skipped "ghost": no parameter set with this id in the project.
+    Code
+      removeInitialConditionEntry(project, "ghost", "Organism|A")
+    Condition
+      Warning:
+      Skipped "ghost": no initial-condition set with this id in the project.
+
+# removeInitialConditionEntry no-op on a missing entry warns
+
+    Code
+      removeInitialConditionEntry(project, "mset", c("Organism|Ghost",
+        "Organism|A{plasma}"))
+    Condition
+      Warning:
+      Skipped "Organism|Ghost": no initial condition with this path in initial-condition set "mset".
+      Warning:
+      Skipped "Organism|A{plasma}": no initial condition with this path in initial-condition set "mset".
 
 # removeInitialConditions warns when still referenced by a scenario, removes anyway
 
