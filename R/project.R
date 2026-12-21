@@ -296,7 +296,7 @@ Project <- R6::R6Class(
     # that free function, and pulled in here with `@inheritParams` so no
     # `@param` block is ever duplicated between a method and its free function.
 
-    #' @description Add scenarios. See [addScenario()], the primary entry point,
+    #' @description Add a scenario. See [addScenario()], the primary entry point,
     #'   for the fields a scenario carries and their defaults.
     addScenario = function(...) {
       private$.impl(.addScenario_impl, ...)
@@ -307,7 +307,7 @@ Project <- R6::R6Class(
       private$.impl(.removeScenario_impl, id)
     },
 
-    #' @description Modify fields of existing scenarios. See [setScenario()].
+    #' @description Change fields of a scenario. See [setScenario()].
     #'   The `...` carries only the fields to change (partial update); a field
     #'   passed as `NULL` is cleared, an omitted field is left untouched.
     setScenario = function(id, ...) {
@@ -340,7 +340,7 @@ Project <- R6::R6Class(
       private$.impl(.removeIndividual_impl, id)
     },
 
-    #' @description Modify an existing individual. See [setIndividual()].
+    #' @description Change an individual. See [setIndividual()].
     setIndividual = function(...) {
       private$.impl(.setIndividual_impl, ...)
     },
@@ -355,7 +355,7 @@ Project <- R6::R6Class(
       private$.impl(.removePopulation_impl, id)
     },
 
-    #' @description Modify an existing population. See [setPopulation()].
+    #' @description Change a population. See [setPopulation()].
     setPopulation = function(...) {
       private$.impl(.setPopulation_impl, ...)
     },
@@ -379,7 +379,7 @@ Project <- R6::R6Class(
       private$.impl(.removeApplication_impl, id)
     },
 
-    #' @description Set an application's parameter sets. See
+    #' @description Change the parameter sets of an application. See
     #'   [setApplicationParameterSets()].
     setApplicationParameterSets = function(id, parameterSets) {
       private$.impl(.setApplicationParameterSets_impl, id, parameterSets)
@@ -395,7 +395,7 @@ Project <- R6::R6Class(
       private$.impl(.removeOutputPath_impl, id)
     },
 
-    #' @description Modify an existing output path. See [setOutputPath()].
+    #' @description Change an output path. See [setOutputPath()].
     setOutputPath = function(id, path) {
       private$.impl(.setOutputPath_impl, id, path)
     },

@@ -486,7 +486,7 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 
 #' Add a population definition to a Project
 #'
-#' Accepts two forms:
+#' @description Accepts two forms:
 #'
 #' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
 #'   optional `...` fields). PK-Sim draws the individuals from these
@@ -500,6 +500,7 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   the sampled population to a `<id>.csv` file under the populations folder;
 #'   rerun the code that built it to reproduce it in a new session.
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param species Character, the species name, one of `ospsuite::Species`; or an
@@ -842,6 +843,7 @@ removePopulation <- function(project, id) {
 #' @description Changes fields of an existing population. Only the fields you
 #'   pass in `...` change; every other field keeps its value.
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the population to change. The population must already
 #'   exist.

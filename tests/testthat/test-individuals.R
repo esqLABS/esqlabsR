@@ -567,7 +567,7 @@ test_that("setIndividual stores named values as plain values", {
   expect_identical(reloaded$definitions$individuals[["indiv1"]], stored)
 })
 
-# Vectorized authoring ----
+# Ontogenies and single-value fields ----
 
 test_that("addIndividual stores an ontogeny vector as a vector", {
   # One entry per ontogeny: the vector belongs to the individual as a whole, and

@@ -222,7 +222,7 @@ The one field is required, so nothing falls back to the model file. An empty pat
 
 ## Observed-data source
 
-`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
+`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Like the other `add*` functions, it adds one source per call.
 
 Required fields by `type`:
 
@@ -431,34 +431,35 @@ Removing the last parameter and the last mapping leaves nothing to fit, so the n
 
 A build error (an unknown parameter path, output, or observed dataset) fails hard and stops the call, so a typo surfaces immediately. A numerical failure in the optimization leaves that task's `result` as `NULL` with an `error` element, and the remaining tasks still run.
 
-## Creating several definitions in one call
+## Creating several definitions
 
-Most `add*` functions are **vectorized over the id**: pass a vector of ids to add several definitions at once.
-
-| Argument shape | Behaviour |
-| --- | --- |
-| The `id` vector | Sets the count, N. |
-| A scalar field | Recycled to all N. |
-| A length-N vector | Aligned to the ids by position, one value per definition. |
-| A field that is itself a vector for one definition (such as `parameterSets`) | Applied whole to each definition. |
-
-The call is **all-or-nothing**: if any one definition fails validation, none is applied.
-
-The plot functions carry two asymmetries worth knowing, because they are the places the rules above do not read the way you would guess.
-
-**A `...` field is applied whole, not split.** A length-N atomic vector passed through `...` is treated as one multi-value field and collapsed to a comma-separated string, so `title = c("A", "B")` gives every plot the single title `"A, B"`. To vary a `...` field per definition, pass a length-N **list**: `title = list("A", "B")`.
-
-**`plots` in `addPlotGrid()` is whole-per-grid.** `dataCombined` and `plotType` in `addPlot()` align by position as usual, but a bare character vector passed to `plots` is applied intact to every grid, since a grid normally holds several plots. Only a length-N **list** assigns per grid:
+Each `add*` and `set*` function adds or changes **one** definition per call. To create several scenarios, call `addScenario()` once for each; passing several ids stops with an error that names the function.
 
 ```r
-# Both grids get both plots:
-addPlotGrid(project, c("g1", "g2"), plots = c("p1", "p2"))
-
-# g1 gets p1, g2 gets p2:
-addPlotGrid(project, c("g1", "g2"), plots = list("p1", "p2"))
+for (dose in c("250mg", "500mg")) {
+  addScenario(
+    project,
+    paste0("aciclovir_iv_", dose),
+    modelFile = "Aciclovir.pkml",
+    application = paste0("aciclovir_iv_", dose),
+    outputPaths = "aciclovir_pvb"
+  )
+}
 ```
 
-`addObservedDataSource()` is not vectorized at all: it takes one `id` and one `entry`, and adds one source per call.
+Every other argument is the value of that one definition:
+
+- A field that holds several ids, such as a scenario's `parameterSets`, `initialConditions` and `outputPaths`, an individual's or an application's `parameterSets`, or a plot grid's `plots`, takes them as a character vector or as a list of ids, the form a definition file's list of ids is read into. `NULL`, `character(0)` and `list()` all mean there are none; only a plot grid must list at least one plot.
+- In `addPlot()` and `addPlotGrid()`, a field of `...` given as several values, such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one comma-separated value.
+- Every id a definition refers to must already be in the project, so add definitions in the order they refer to each other: `addIndividual()` before the `addScenario()` that uses the individual.
+
+A call that stops with an error leaves the project as it was.
+
+Three kinds of functions take several values in one call:
+
+- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`.
+- `addParameterEntry()`, `addInitialConditionEntry()` and their `remove*` counterparts add or remove several entries of one set, given as vectors of the same length.
+- `createScenariosFromPKML()` creates several scenarios from model files, with vector arguments for the fields that differ between the scenarios.
 
 ## Sensitivity plot configuration
 

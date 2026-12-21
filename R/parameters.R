@@ -751,6 +751,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' Adds one empty parameter set definition to the project's `parameterSets`
 #' A scenario, an individual or an application references the sets through its `parameterSets` field. Fill the new set with [addParameterEntry()].
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already
@@ -796,7 +797,6 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' Removes the parameter sets with these ids. An id that is not in the project
 #' is skipped with a warning.
 #'
-#' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
 #' @param id Character vector of parameter set ids to remove.
 #' @returns The `project` object, invisibly.
@@ -1282,6 +1282,7 @@ removeParameterEntry <- function(
 #' section. An initial-condition set holds molecule start values (`path`,
 #' `value`, `unit`) a scenario applies. Fill the set with [addInitialConditionEntry()].
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new initial-condition set.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists
@@ -1334,7 +1335,6 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 #' Removes the initial-condition sets with these ids. An id that is not in the
 #' project is skipped with a warning.
 #'
-#' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
 #' @param id Character vector of initial-condition set ids to remove.
 #' @returns The `project` object, invisibly.

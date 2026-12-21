@@ -1797,7 +1797,7 @@ test_that("duplicateScenario stays in memory until saveProject()", {
   expect_setequal(list.files(dir), sourceFiles)
 })
 
-# Vectorized authoring ----
+# Single-value fields and removeScenario ----
 
 test_that("removeScenario warns when a dataCombined still references it", {
   project <- testProject()

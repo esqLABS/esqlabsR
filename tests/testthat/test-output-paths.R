@@ -307,7 +307,7 @@ test_that("removeOutputPath leaves a scenario that still records the id with no 
   )
 })
 
-# Vectorized authoring ----
+# removeOutputPath and the path check ----
 
 test_that("removeOutputPath removes a vector of ids in one write-through", {
   project <- testProject()

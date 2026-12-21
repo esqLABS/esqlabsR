@@ -993,6 +993,7 @@ buildSimulations <- function(
 #'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
 #'   is left to `addScenario()`'s default.
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new scenario. A
 #'   `Scenario` record is also accepted; see the section below.
@@ -1347,6 +1348,7 @@ removeScenario <- function(project, id) {
 #' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
 #'   value.
 #'
+#' @inherit authoringRules details
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
 #' @param id Character. The scenario must already exist. A

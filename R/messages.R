@@ -1279,8 +1279,8 @@ messages$setScenarioNoOverwrite <- function() {
   )
 }
 
-# Raised when an authoring field reaches `.alignAuthoringArgs()` without a name.
-# Every field there is looked up by name, so an unnamed one would be dropped in
+# Raised by `.assertAuthoringFieldsNamed()` for an authoring field without a
+# name. Every field is looked up by name, so an unnamed one would be dropped in
 # silence; the usual way to produce one is passing a `set*()` field positionally.
 # The hint names no function and no field: `setScenario()`, `setIndividual()` and
 # `setPopulation()` all raise this, they share no field, and the abort header
@@ -1354,8 +1354,8 @@ messages$scenarioLabelNotString <- function() {
 }
 
 # Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be aligned as a per-definition field
-# and then dropped in silence.
+# field. Without the guard the value would be dropped in silence, since nothing
+# applies it.
 messages$setScenarioUnknownFields <- function(fields, settable) {
   cliBullets(
     "{.fn setScenario} cannot set {.field {fields}}.",

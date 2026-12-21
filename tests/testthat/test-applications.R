@@ -173,7 +173,7 @@ test_that("addApplication and setApplicationParameterSets reject a non-character
   )
 })
 
-# Vectorized authoring ----
+# addApplication and removeApplication ----
 
 test_that("addApplication aborts on an existing id, replaces it with overwrite", {
   project <- testProject()

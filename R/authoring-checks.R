@@ -1,101 +1,57 @@
-# Shared vectorization engine for the authoring API.
+# Checks shared by the authoring functions.
 #
-# Every `add*` / `set*` function accepts a vector of ids and vectorizes over
-# them under one recycling rule (locked 2026-06-30):
+# Each `add*()` / `set*()` function adds or changes one definition per call:
+# `.assertSingleId()` stops a call that gives several ids, and
+# `.assertSingleValueFields()` stops a field that is not one value, except the
+# fields the caller names as holding several (a reference list such as
+# `parameterSets`, `proteinOntogenies`, `solverSettings`). The `remove*()`
+# functions take a vector of ids, checked by `.assertIdVector()`.
+# `addParameterEntry()` / `addInitialConditionEntry()` and their removals take
+# several entries of one set, and `createScenariosFromPKML()` keeps its vector
+# arguments; both check their own vectors.
 #
-#   1. `project` is always length 1. The `id` argument sets N (the definition
-#      count) and CANNOT be recycled: when any scalar field has length > 1,
-#      `id` must have that same length. A length-1 `id` with all-scalar fields
-#      is the ordinary single-definition call (N = 1).
-#   2. Every scalar-per-definition field is length 1 (recycled to all N) or length
-#      N (aligned by position). Any other length is an error naming the field
-#      and the lengths.
-#   3. A vector-valued-per-definition field (an individual's / application's
-#      `parameterSets`, a scenario's `outputPaths` / `parameterSets`)
-#      is applied WHOLE to every definition, never split positionally. To give a
-#      different multi-valued list per definition, the caller passes a length-N
-#      list (one vector per definition); anything else is the one value applied to
-#      every definition. Whole fields are exempt from the length check.
-#   4. All-or-nothing: the caller validates all N definitions first and changes
-#      nothing on any failure, then folds all N into the section in one
-#      in-memory edit (which `saveProject()` later reconciles to the tree).
-#
-# Two families of authoring functions sit outside this id-sets-N rule.
-# `addParameterEntry()` / `removeParameterEntry()` vectorize over parameter
-# entries (parallel `containerPath` / `parameterName` / `value` / `units`
-# vectors) for a single named set, a different axis than the id-sets-N rule.
-# `renameScenario()`, `duplicateScenario()`, `addObservedDataSource()`, and the
-# parameter-identification adders (`addPITask()` and its per-task sub-definition
-# helpers) act on a single definition per call.
-#
-# This file holds the pure recycle/align/length-check core. It is project-free
-# and unit-testable in isolation. The plot mutators in R/plots.R carry their own
-# specialized variant (`.recycleScalarArg` / `.dotsToPerDefinitionFields`), which
-# predates this engine; the two share the same rule.
+# The other helpers here are the checks every `add*()` / `set*()` shares: the
+# `overwrite` flag, the existing-id clash, unnamed fields, protein ontogenies,
+# and the numeric fields of individuals and populations.
 
-#' Vectorized authoring (the recycling rule)
+#' Rules shared by the functions that add, change and remove definitions
 #'
-#' @description Every `add*` / `set*` / `remove*` function in the authoring
-#'   API accepts a vector of ids and vectorizes over them in one call (and one
-#'   in-memory edit).
+#' @description Rules shared by the `add*()`, `set*()` and `remove*()`
+#'   functions of a project.
 #'
 #' @details
-#' The id argument sets `N`, the number of definitions to act on, and cannot
-#' itself be recycled: when any scalar-per-definition field has length greater than
-#' 1, the id vector must have that same length. A length-1 id with all-scalar
-#' fields is the ordinary single-definition call.
+#' Each `add*()` and `set*()` function adds or changes one definition per call.
+#' To add several scenarios, call [addScenario()] once for each; several ids in
+#' one call stop with an error that names the function. The `remove*()`
+#' functions take a vector of ids and remove all of them in one call.
+#' [addParameterEntry()], [addInitialConditionEntry()] and their `remove*()`
+#' counterparts add or remove several entries of one set in one call, and
+#' [createScenariosFromPKML()] creates several scenarios in one call.
 #'
-#' Each scalar-per-definition field is either length 1 (recycled to all `N`
-#' definitions) or length `N` (aligned to the ids by position). Any other
-#' length is an error naming the field and the lengths.
+#' A field that holds several ids of one definition (a scenario's
+#' `parameterSets`, `initialConditions` and `outputPaths`, an individual's or
+#' an application's `parameterSets`, a parameter identification task's
+#' `scenarios`, a plot grid's `plots`) takes them as a character vector or as a
+#' list of ids, the form a definition file's list of ids is read into, so a
+#' definition's own fields can be passed straight back. `NULL`, `character(0)`
+#' and an empty list all mean there are none; only a plot grid must list at
+#' least one plot.
 #'
-#' A vector-valued-per-definition field (an individual's or application's
-#' `parameterSets`, a scenario's `outputPaths` and `parameterSets`) is
-#' applied whole to every definition, never split positionally. To give a
-#' different multi-valued list per definition, pass a list of the same length
-#' as the id vector (one vector per definition).
+#' Every id a definition refers to is checked when you make the call: an id
+#' with no matching definition stops with an error naming it, so a mistyped id
+#' shows up where you typed it rather than at the next run. Add the definitions
+#' in the order they refer to each other, for example [addIndividual()] before
+#' the [addScenario()] that uses the individual. A scenario's errors also name
+#' the closest existing id, as [validateProject()] does.
 #'
-#' A zero-length reference list means "there are none", the same as `NULL`: a
-#' scenario's `parameterSets` / `initialConditions` / `outputPaths`, an
-#' application's `parameterSets`, and a PI task's `scenarios` all read it that
-#' way. A definition file writes `[]` for a reference list a definition has none
-#' of, so the authoring functions take a definition's own written fields straight
-#' back, whether they were read as a character vector or as the list
-#' `jsonlite::fromJSON(simplifyVector = FALSE)` yields. The reference list of a
-#' plot grid (`plots`) must still be non-empty: a grid with no plots has nothing
-#' to render.
+#' Reading a project does not stop on such an id: [loadProject()] and
+#' [importProjectFromExcel()] read a project whose references do not all
+#' match a definition, and [validateProject()] reports all of them at once.
 #'
-#' The call is all-or-nothing: every definition is validated first, and if any
-#' fails the whole call aborts and changes nothing. On success all definitions
-#' are folded into the section in one in-memory edit. Like every other edit, it
-#' reaches the project's files only when you call [saveProject()].
+#' A call that stops with an error leaves the project as it was. Changes reach
+#' the definition files when you call [saveProject()].
 #'
-#' An authoring function resolves every reference at the call that makes it: an
-#' `individual` or `parameterSets` id with no matching definition aborts naming
-#' the missing id, so a mistyped reference surfaces where it was typed rather
-#' than at the next run. Add the definitions in dependency order,
-#' `addIndividual()` before the `addScenario()` that references it. A scenario's
-#' reference errors also name the closest existing id, as [validateProject()]
-#' does; the other sections name only the missing one.
-#'
-#' Reading a project instead defers: [loadProject()] and
-#' [importProjectFromExcel()] accept a project whose references do not all
-#' resolve (each section is parsed on its own, so a legacy project with a
-#' genuine gap still imports) and leave [validateProject()] to report every gap
-#' at once. The two timings are deliberate, not an inconsistency: eager where a
-#' single reference is being written by hand, deferred where a whole project is
-#' being read.
-#'
-#' Two families of authoring functions sit outside this id-sets-`N` rule.
-#' `addParameterEntry()` and `removeParameterEntry()` vectorize over parameter
-#' entries (parallel `containerPath` / `parameterName` / `value` / `units`
-#' vectors) within a single named set, a different axis than the id-sets-`N`
-#' rule described here. `renameScenario()`, `duplicateScenario()`,
-#' `addObservedDataSource()`, `addPITask()`, `setPITask()`, and the per-task
-#' parameter-identification sub-definition helpers act on a single definition per
-#' call.
-#'
-#' @name vectorizedAuthoring
+#' @name authoringRules
 #' @keywords internal
 NULL
 

@@ -1645,11 +1645,9 @@ setPITask <- function(project, id, scenarios, configuration) {
 #' Drop the tasks with matching ids in one in-memory edit. Warns (and skips)
 #' any id not present.
 #'
-#' `addPITask()` is not vectorized over ids: each task is composed of its own
-#' distinct lists of `PIParameter` / `PIOutputMapping` records, so several
-#' tasks are added with several calls. The per-task sub-definition helpers
-#' (`addPIParameter()` / `addPIOutputMapping()` and their removals) act on one
-#' parent task identified by `task`, so they likewise stay single-definition.
+#' Like the other `add*()` functions, [addPITask()] adds one task per call,
+#' and [addPIParameter()], [addPIOutputMapping()] and their `remove*()`
+#' counterparts change one task, the one named by `task`.
 #'
 #' @param project A `Project` object.
 #' @param id Character vector of task ids. Each is canonicalized the same way

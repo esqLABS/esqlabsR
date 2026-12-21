@@ -189,6 +189,7 @@ print.Individual <- function(x, ...) {
 
 #' Add an individual definition to a Project
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new individual.
 #' @param species Character, the species name. One of `ospsuite::Species`.
@@ -410,6 +411,7 @@ removeIndividual <- function(project, id) {
 #' @description Changes fields of an existing individual. Only the fields you
 #'   pass in `...` change; every other field keeps its value.
 #'
+#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the individual to change. The individual must already exist.
 #' @param ... Named fields to change: `species`, `population`, `gender`, `weight`, `height`, `age`,
