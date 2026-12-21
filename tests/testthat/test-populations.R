@@ -1284,6 +1284,35 @@ test_that("addPopulationFromCSV replaces a population object with overwrite, and
   ))
 })
 
+test_that("addPopulationFromCSV replaces a population from a CSV file with overwrite", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "adults.csv")
+  addPopulationFromCSV(
+    project,
+    "adults",
+    "Study 1/adults.csv",
+    overwrite = TRUE
+  )
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("Study 1/adults.csv")
+  )
+})
+
+test_that("addPopulationObject replaces a population from a CSV file with overwrite", {
+  project <- testProject()
+  pop <- .populationObject()
+  addPopulationFromCSV(project, "adults", "adults.csv")
+  addPopulationObject(project, "adults", pop, overwrite = TRUE)
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .objectPopulationEntry()
+  )
+  expect_identical(project$getProgrammaticPopulation("adults"), pop)
+})
+
 test_that("addPopulation replaces a population from a CSV file with overwrite", {
   project <- testProject()
   addPopulationFromCSV(project, "adults", "adults.csv")

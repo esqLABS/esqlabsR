@@ -818,3 +818,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:00: The definition-fields and scenario-design articles describe addPopulationFromCSV() and point readPopulationFromCSV users to it. (#1508)
 - 2026-12-21 19:00: NEWS lists addPopulationFromCSV() under New features. (#1508)
 - 2026-12-21 19:17: addPopulationFromCSV() stores an absolute path in the populations folder relative to it, and backslashes as forward slashes. (#1508)
+- 2026-12-21 19:18: Tests cover a CSV population replaced by another CSV population and by a population object. (#1508)
