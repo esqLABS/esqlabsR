@@ -18,26 +18,18 @@ print.Application <- function(x, ...) {
 
 # Public CRUD: applications ----
 
-#' Add an application protocol to a Project
+#' Add an application protocol definition to a Project
 #'
-#' Adds one protocol to the project's `applications` definitions. A protocol
-#' names the parameter sets that hold its dose, start time and other
+#' A protocol names the parameter sets that hold its dose, start time and other
 #' administration parameters; a scenario uses it through its `application`
-#' field. Each call adds one application protocol; to add several, call
-#' `addApplication()` once for each. Several ids stop with an error.
+#' field.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new application protocol. It is
-#'   converted to a safe, lowercase id; a warning names the result if it
-#'   changed.
+#' @param id Character, the id of the new application protocol.
 #' @param parameterSets Optional ids of the parameter sets the protocol uses,
-#'   from the project's `parameterSets` definitions, as a character vector or a
-#'   list of ids (the form a definition file's list of ids is read as). Each id
-#'   is converted the same way `id` is and must already be a parameter set of
-#'   the project; an unknown id stops with an error. Defaults to `NULL`;
-#'   `NULL`, `character(0)` and an empty list all mean the protocol uses no
+#'   from the project's `parameterSets` definitions, as a character vector; an unknown id stops with an error.  `NULL` (default), `character(0)` and an empty list all mean the protocol uses no
 #'   parameter sets.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#' @param overwrite Logical. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing application protocol is
 #'   replaced.
 #' @returns The `project` object, invisibly.
