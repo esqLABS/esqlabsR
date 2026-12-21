@@ -317,6 +317,17 @@
       x The specified excel sheet does not contain any complete row
       * Please fill all the columns and try again.
 
+# addPopulation refuses ontogenies given as a list
+
+    Code
+      addPopulation(project, "elderly", species = "Human", numberOfIndividuals = 5,
+        proteinOntogenies = list("CYP3A4:CYP3A4"))
+    Condition
+      Error in `addPopulation()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
 # proteinOntogenies refuses a value it cannot store, at the call
 
     Code
@@ -452,23 +463,84 @@
       x No name on field 1.
       i Pass each field as `name = value`.
 
-# addPopulation aborts on a mismatched scalar field length
+# addPopulation rejects a numberOfIndividuals that is not a positive whole number
 
     Code
-      addPopulation(project, c("a", "b", "c"), species = "Human",
-      numberOfIndividuals = c(5, 7))
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 0)
     Condition
       Error in `addPopulation()`:
-      ! `numberOfIndividuals` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
 
-# addPopulation aborts on a duplicate id in the batch
+---
 
     Code
-      addPopulation(project, c("a", "a"), species = "Human", numberOfIndividuals = 5)
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 2.5)
     Condition
       Error in `addPopulation()`:
-      ! duplicate population id in the batch: "a"
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
+
+# addPopulation stops when a field has several values
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        population = c("European_ICRP_2002", "Asian_Tanaka_1996"))
+    Condition
+      Error in `addPopulation()`:
+      ! `population` must be a single value.
+      x It has 2 values.
+
+# addPopulation names an unknown field holding several values as unknown
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        agemin = c(2, 12))
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, gender, weightUnit, heightUnit, ageUnit, BMIUnit, population, diseaseState, proteinOntogenies
+
+# addPopulation refuses a one-element list for a single-value field
+
+    Code
+      addPopulation(project, "pediatric", species = list("Human"),
+      numberOfIndividuals = 25)
+    Condition
+      Error in `addPopulation()`:
+      ! `species` must be a single value.
+      x It is a list.
+
+---
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        ageMin = list(2))
+    Condition
+      Error in `addPopulation()`:
+      ! `ageMin` must be a single value.
+      x It is a list.
+
+# addPopulation stops on a field without a name
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        "European_ICRP_2002")
+    Condition
+      Error in `addPopulation()`:
+      ! Every field must be named.
+      x No name on field 3.
+      i Pass each field as `name = value`.
+
+# addPopulation stops when several ids are given
+
+    Code
+      addPopulation(project, c("pediatric", "elderly"), species = "Human",
+      numberOfIndividuals = 25)
+    Condition
+      Error in `addPopulation()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulation()` adds one population per call. Call it once for each population.
 
 # addPopulation aborts on an existing id, replaces it with overwrite
 
@@ -516,6 +588,24 @@
         * Weight Range: <empty string>
         * Height Range: <empty string>
         * Seed: <empty string>
+
+# addPopulation stops when several ids are given with a Population
+
+    Code
+      addPopulation(project, c("a", "b"), pop)
+    Condition
+      Error in `addPopulation()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulation()` adds one population per call. Call it once for each population.
+
+# addPopulation does not treat a non-Population .NET object as an injection
+
+    Code
+      addPopulation(project, "wrong", sim, numberOfIndividuals = 5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "wrong":
+      x species must be a non-empty string
 
 # saveProject aborts freezing an injected Population without a populations folder
 
