@@ -6,6 +6,14 @@
       Warning:
       Skipped "ghost": no output path with this id in the project.
 
+# removeOutputPath() names every skipped id, braces included
+
+    Code
+      removeOutputPath(project, c("aciclovir{liver}", "ghost"))
+    Condition
+      Warning:
+      Skipped "aciclovir{liver}" and "ghost": no output path with these ids in the project.
+
 # addOutputPath aborts on a duplicate id
 
     Code

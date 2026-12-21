@@ -16,6 +16,13 @@ test_that("removeOutputPath() warns on missing key and is a no-op", {
   expect_true(.isValidated(project))
 })
 
+test_that("removeOutputPath() names every skipped id, braces included", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(removeOutputPath(project, c("aciclovir{liver}", "ghost")))
+  expect_identical(project$definitions$outputPaths, before)
+})
+
 test_that("addOutputPath aborts on a duplicate id", {
   project <- testProject()
   existing <- names(project$definitions$outputPaths)[[1]]

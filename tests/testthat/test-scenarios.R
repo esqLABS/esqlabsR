@@ -774,6 +774,13 @@ test_that("removeScenario uses the id argument matching addScenario", {
   expect_false("toremove" %in% names(project$definitions$scenarios))
 })
 
+test_that("removeScenario skips an id holding braces with a warning", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(removeScenario(project, "ghost{x}"))
+  expect_identical(project$definitions$scenarios, before)
+})
+
 test_that("addScenario aborts on an existing id, replaces it with overwrite", {
   project <- testProject()
   existing <- names(project$definitions$scenarios)[[1]]
@@ -1385,6 +1392,18 @@ test_that("setScenario rejects an unknown foreign key like addScenario", {
     error = TRUE,
     setScenario(project, "testscenario", individual = "Ghost")
   )
+})
+
+test_that("setScenario names a scenario whose id holds braces when a change is refused", {
+  # Braces survive id conversion, so the message must print them as typed.
+  project <- testProject()
+  addScenario(project, "aciclovir{iv}", modelFile = "Aciclovir.pkml")
+  before <- project$definitions$scenarios[["aciclovir{iv}"]]
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "aciclovir{iv}", individual = "Ghost")
+  )
+  expect_identical(project$definitions$scenarios[["aciclovir{iv}"]], before)
 })
 
 test_that("the write path allows a dangling outputPathId as a lazy referential finding", {

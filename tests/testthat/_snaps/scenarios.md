@@ -117,6 +117,14 @@
       ! Cannot add scenario "badlist":
       x outputPaths must be a character vector or a list of ids, with no NA or empty id
 
+# removeScenario skips an id holding braces with a warning
+
+    Code
+      removeScenario(project, "ghost{x}")
+    Condition
+      Warning:
+      Skipped "ghost{x}": no scenario with this id in the project.
+
 # addScenario aborts on an existing id, replaces it with overwrite
 
     Code
@@ -319,6 +327,18 @@
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
+      x individual 'ghost' not found in individuals
+
+# setScenario names a scenario whose id holds braces when a change is refused
+
+    Code
+      setScenario(project, "aciclovir{iv}", individual = "Ghost")
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Ghost" -> "ghost"
+      Error in `setScenario()`:
+      ! Cannot change scenario "aciclovir{iv}":
       x individual 'ghost' not found in individuals
 
 # setScenario() stops when given several ids and changes nothing

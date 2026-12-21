@@ -2158,7 +2158,8 @@ messages$PITaskNotFound <- function(task) {
 # project; those ids are skipped. `definition` is the singular label of the
 # kind (e.g. "output path").
 messages$removedIdsNotFound <- function(definition, ids) {
-  ospsuite.utils::cliFormat(
+  # `cliBullets()`: an id may hold `{` or `}`.
+  cliBullets(
     "Skipped {.val {ids}}: no {definition} with \\
     {cli::qty(length(ids))}{?this id/these ids} in the project."
   )
@@ -2767,9 +2768,10 @@ messages$unknownFieldsToChange <- function(
 }
 
 # The header of the `setScenario()` abort that lists every problem of the
-# change, one `x` line each.
+# change, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
 messages$scenarioChangeProblems <- function(id) {
-  ospsuite.utils::cliFormat("Cannot change scenario {.val {id}}:")
+  cliBullets("Cannot change scenario {.val {id}}:")
 }
 
 # Raised by `setPITask()` for scenario ids that are not in the project.
