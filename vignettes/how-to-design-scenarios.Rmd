@@ -221,6 +221,8 @@ An individual takes a `seed` as well. When PK-Sim creates an individual, it vari
 
 A population you built or changed in R, for example with `extendPopulationByUserDefinedParams()`, is added with `addPopulationObject(project, id, population)`. A scenario that uses it runs with exactly these individuals. The population is kept in the R session, and `saveProject()` writes it to `<id>.csv` in the populations folder, so it is still there when you load the project again.
 
+A population table you already have as a CSV file, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`, is added with its own id with `addPopulationFromCSV(project, id, file)`. `file` is the name of the file in the project's populations folder. A scenario that uses this population runs with exactly the individuals of the table.
+
 ### Applications
 
 An **Application** names the parameter sets that change the dosing in the model file, such as the dose, the start time, or the infusion time. It can only change administrations the model already contains: a parameter path that is not in the model stops the run. Here a new parameter set doubles the dose of the model's IV infusion. In the model, the event is called `IV 250mg 10min`.
@@ -287,7 +289,7 @@ Like every other edit, the new scenario exists only in your R session until you 
 
 To run a population scenario, pass a `population` id during scenario creation, or add one later with `setScenario(project, "scenario_name", population = "population_id")`; the scenario type changes automatically. If you also keep an `individual`, its parameter sets still apply.
 
-`readPopulationFromCSV = TRUE` makes a population scenario read its population from a CSV file in the project's populations folder instead of sampling it. The CSV file must be named as the `population` id defined in the scenario.
+`readPopulationFromCSV = TRUE` makes a population scenario read its population from a CSV file in the project's populations folder instead of sampling it. The CSV file must be named as the `population` id defined in the scenario. To use a CSV file of any name, add it as a population of its own with `addPopulationFromCSV()` and reference that id instead.
 
 ### Simulating a steady-state
 

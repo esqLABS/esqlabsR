@@ -145,15 +145,19 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 
 `addPopulationObject(project, id, population, overwrite = FALSE)`.
 
+`addPopulationFromCSV(project, id, file, overwrite = FALSE)`.
+
 A population is defined in one of three ways. The `type` field of its definition file tells them apart:
 
 | How the population is defined | Function that adds it | `type` in the definition file |
 | --- | --- | --- |
 | Demographics that PK-Sim draws the individuals from | `addPopulation()` | none |
 | An `ospsuite::Population` object built or changed in R | `addPopulationObject()` | `"csv"`, once `saveProject()` has written the population to `<id>.csv` |
-| A population CSV file | none: `saveProject()` creates it from a population object, or you write it in the definition file | `"csv"`, with the `file` to read |
+| A population CSV file, for example exported from PK-Sim | `addPopulationFromCSV()` | `"csv"`, with the `file` to read |
 
 A population added with `addPopulationObject()` is kept in the R session until `saveProject()` writes it to `<id>.csv` in the populations folder; from then on it is read from that file. `setPopulation()` changes only populations defined by their demographics.
+
+A population added with `addPopulationFromCSV()` names its `file` relative to the populations folder; a file outside that folder stops the call with an error. The file is read when a scenario that uses the population runs: a missing file stops the run with an error naming it, and `validateProject()` warns about it for each scenario that uses the population. `saveProject()` writes only the definition and leaves the file as it is.
 
 Fields of a demographics population:
 
@@ -175,7 +179,7 @@ Fields of a demographics population:
 
 A `csv` population must name its `file`; omitting it is a validation error, not a fallback.
 
-The `<id>.csv` derivation belongs to a different mechanism: a scenario carrying `readPopulationFromCSV = TRUE`, which looks for `<id>.csv` in the populations folder. That lookup is case-insensitive against the folder listing, with an exact match winning, because an id is lowercase while a CSV keeps the case its author gave it.
+The `<id>.csv` derivation belongs to a different mechanism: a scenario carrying `readPopulationFromCSV = TRUE`, which looks for `<id>.csv` in the populations folder. That lookup is case-insensitive against the folder listing, with an exact match winning, because an id is lowercase while a CSV keeps the case its author gave it. For new work, add the CSV file as a population of its own with `addPopulationFromCSV()`: the file can have any name, and every scenario that uses the population reads the same file.
 
 ## Application
 

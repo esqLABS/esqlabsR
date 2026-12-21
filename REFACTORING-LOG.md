@@ -815,3 +815,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 18:59: Added addPopulationFromCSV(), which adds a population read from a CSV file in the populations folder under its own id. (#1508)
 - 2026-12-21 18:59: The setPopulation() error and help for a population read from a CSV file name addPopulationFromCSV(..., overwrite = TRUE). (#1508)
 - 2026-12-21 18:59: The readPopulationFromCSV help of Scenario() and addScenario() points to addPopulationFromCSV(). (#1508)
+- 2026-12-21 19:00: The definition-fields and scenario-design articles describe addPopulationFromCSV() and point readPopulationFromCSV users to it. (#1508)
