@@ -31,6 +31,12 @@ test_that(".validateDataCombined accepts a simulated entry without a label", {
   expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
+test_that(".validateDataCombined accepts an observed entry without a label", {
+  # `label` is optional on an observed entry: the curve is named by `dataSet`.
+  dc <- list(DC = list(observed = list(list(dataSet = "Laskin 1982"))))
+  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
+})
+
 test_that(".validateDataCombined flags a simulated entry missing scenario", {
   dc <- list(DC = list(simulated = list(list(label = "l", path = "p"))))
   expect_true(.validateDataCombined(dc)$hasCriticalErrors())
@@ -784,20 +790,41 @@ test_that("a written label wins over the path", {
   )
 })
 
-test_that("addDataCombined accepts a simulated entry without a label but not an observed one", {
+test_that("addDataCombined stores simulated and observed entries without a label as written", {
   project <- testProject()
+  simulated <- list(list(scenario = "testscenario", path = "aciclovir_pvb"))
+  observed <- list(list(dataSet = testObservedDataId))
   expect_silent(addDataCombined(
     project,
     "dc_no_label",
-    simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
+    simulated = simulated,
+    observed = observed
   ))
-  expect_snapshot(error = TRUE, {
-    addDataCombined(
-      project,
-      "dc_obs_no_label",
-      observed = list(list(dataSet = "Aciclovir_iv_250mg"))
+  expect_identical(
+    project$definitions$dataCombined$dc_no_label,
+    structure(
+      list(simulated = simulated, observed = observed),
+      class = c("DataCombined", "list")
     )
-  })
+  )
+})
+
+test_that("createDataCombined names an observed curve without a label by its data set", {
+  project <- testProject()
+  # The scale factor checks that the curve's transforms find it by that name.
+  addDataCombined(
+    project,
+    "laskin_iv",
+    observed = list(list(dataSet = testObservedDataId, yScaleFactors = 2))
+  )
+  dataSet <- loadObservedData(project)[[testObservedDataId]]
+
+  df <- createDataCombined(project, "laskin_iv")$laskin_iv$toDataFrame()
+
+  expect_equal(
+    data.frame(name = as.character(df$name), yValues = df$yValues),
+    data.frame(name = testObservedDataId, yValues = 2 * dataSet$yValues)
+  )
 })
 
 test_that("addDataCombined names the DataCombined of an entry without its path", {
@@ -964,6 +991,32 @@ test_that("addDataCombined aborts on duplicate labels, simulated and observed to
       observed = list(list(label = "x", dataSet = "d"))
     ),
     "curves with the label"
+  )
+})
+
+test_that("an observed entry without a label counts by its data set name among the labels", {
+  project <- testProject()
+  simulated <- list(list(
+    label = "Laskin 1982",
+    scenario = "testscenario",
+    path = "aciclovir_pvb"
+  ))
+  observed <- list(list(dataSet = "Laskin 1982"))
+
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      "aciclovir_laskin",
+      simulated = simulated,
+      observed = observed
+    )
+  })
+  result <- .validateDataCombined(list(
+    aciclovir_laskin = list(simulated = simulated, observed = observed)
+  ))
+  expect_identical(
+    vapply(result$critical_errors, \(e) e$message, character(1)),
+    "DataCombined 'aciclovir_laskin' has several curves with the same label: Laskin 1982"
   )
 })
 

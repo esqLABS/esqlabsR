@@ -124,8 +124,8 @@ createDataCombined <- function(
   )
 
   # Check the DataCombined to build before any is built, so a hand-edited
-  # definition file with a missing required field (`label` / `scenario` /
-  # `path` / `dataSet`) stops with a clear message instead of failing
+  # definition file with a missing required field (`scenario` / `path` /
+  # `dataSet`) stops with a clear message instead of failing
   # mid-build. Under `stopIfNotFound = FALSE` a broken one is left out whole:
   # building only its valid curves would show a figure that does not match
   # its definition.
@@ -258,7 +258,10 @@ createDataCombined <- function(
       .effectiveSimulatedEntry(entry, outputPaths, call = call)
     }
   )
-  observedEntriesRaw <- spec$observed %||% list()
+  allObservedEntries <- lapply(spec$observed %||% list(), function(entry) {
+    entry$label <- .effectiveObservedLabel(entry)
+    entry
+  })
 
   for (entry in simulatedEntries) {
     scenarioName <- entry$scenario
@@ -305,7 +308,7 @@ createDataCombined <- function(
     }
   }
 
-  observedEntries <- observedEntriesRaw
+  observedEntries <- allObservedEntries
   if (length(observedEntries) > 0) {
     dataSetIds <- vapply(observedEntries, function(e) e$dataSet, character(1))
     missingDataSets <- setdiff(dataSetIds, names(observedData))
@@ -344,7 +347,7 @@ createDataCombined <- function(
   .applyDataCombinedTransformations(
     dataCombined,
     name = name,
-    entries = c(simulatedEntries, observedEntriesRaw),
+    entries = c(simulatedEntries, allObservedEntries),
     skippedLabels = skippedLabels
   )
 
@@ -391,6 +394,22 @@ createDataCombined <- function(
   as.character(entry$path)
 }
 
+# The label an observed entry is known by: its own `label` when it carries
+# one, otherwise its `dataSet`, the name of the DataSet exactly as written.
+# `NULL` when it has neither, which the required-field check reports.
+#
+# @keywords internal
+# @noRd
+.effectiveObservedLabel <- function(entry) {
+  if (!.isMissingField(entry$label)) {
+    return(entry$label)
+  }
+  if (.isMissingField(entry$dataSet)) {
+    return(NULL)
+  }
+  as.character(entry$dataSet)
+}
+
 # The labels that occur more than once across one DataCombined's simulated and
 # observed entries, counting written and defaulted labels alike.
 #
@@ -403,9 +422,7 @@ createDataCombined <- function(
 .duplicateDataCombinedLabels <- function(simulated, observed) {
   labels <- c(
     lapply(simulated %||% list(), .effectiveSimulatedLabel),
-    lapply(observed %||% list(), function(entry) {
-      if (.isMissingField(entry$label)) NULL else entry$label
-    })
+    lapply(observed %||% list(), .effectiveObservedLabel)
   )
   labels <- as.character(unlist(labels, use.names = FALSE))
   unique(labels[duplicated(labels)])
@@ -501,9 +518,9 @@ createDataCombined <- function(
 #' Static, spec-only checks on the JSON `dataCombined` section: every simulated
 #' entry must declare `scenario` and `path` (`label` is optional there and
 #' defaults to the `path` value as written); every observed entry must declare
-#' `label` and `dataSet`; and the curve labels within one DataCombined must be
-#' distinct. An empty section is valid. Cross-section
-#' reference resolution (a simulated entry's `scenario` against defined
+#' `dataSet` (`label` is optional there and defaults to the `dataSet` name); and
+#' the curve labels within one DataCombined must be distinct. An empty section
+#' is valid. Cross-section reference resolution (a simulated entry's `scenario` against defined
 #' scenarios, an observed entry's `dataSet` against the project's observed data
 #' set names) is handled by the `crossReferences` phase, not here; runtime
 #' resolution against scenario results and the loaded observed data happens in

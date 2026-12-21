@@ -183,6 +183,28 @@ test_that("Excel round-trip preserves DataCombined numeric offsets and scales", 
   expect_identical(obs$xScaleFactors, 4.5)
 })
 
+test_that("an observed DataCombined entry without a label survives saving, reloading and an Excel round trip", {
+  project <- testProject()
+  observed <- list(list(dataSet = testObservedDataId))
+  addDataCombined(project, "laskin_iv", observed = observed)
+  expected <- structure(
+    list(simulated = list(), observed = observed),
+    class = c("DataCombined", "list")
+  )
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  reimported <- excelRoundTrip(reloaded)
+
+  expect_identical(
+    list(
+      reloaded = reloaded$definitions$dataCombined$laskin_iv,
+      reimported = reimported$definitions$dataCombined$laskin_iv
+    ),
+    list(reloaded = expected, reimported = expected)
+  )
+})
+
 test_that("Excel round-trip defaults a non-steady-state scenario's steady-state time and unit", {
   project <- exampleProject()
 

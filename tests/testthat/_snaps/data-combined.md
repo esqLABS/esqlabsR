@@ -87,14 +87,6 @@
       Error in `createDataCombined()`:
       ! The DataCombined "dc_failed" references the output path 'Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)' of scenario <testscenario>, but that scenario produced no results. Re-run the scenario and check that it completed successfully.
 
-# addDataCombined accepts a simulated entry without a label but not an observed one
-
-    Code
-      addDataCombined(project, "dc_obs_no_label", observed = list(list(dataSet = "Aciclovir_iv_250mg")))
-    Condition
-      Error in `addDataCombined()`:
-      ! The DataCombined "dc_obs_no_label" has an entry in `observed` without label. Give every entry in `observed` a label.
-
 # addDataCombined names the DataCombined of an entry without its path
 
     Code
@@ -142,6 +134,14 @@
       x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv
       x [crossReferences] DataCombined 'aciclovir_pk' references undefined data set 'laskin_1982'
       i Run `validateProject(project)` for a full report.
+
+# an observed entry without a label counts by its data set name among the labels
+
+    Code
+      addDataCombined(project, "aciclovir_laskin", simulated = simulated, observed = observed)
+    Condition
+      Error in `addDataCombined()`:
+      ! The DataCombined "aciclovir_laskin" has several curves with the label "Laskin 1982". Curve labels must be unique within one DataCombined; give each curve its own label.
 
 # createDataCombined(stopIfNotFound = FALSE) aborts on a data set not found while a source cannot be read
 

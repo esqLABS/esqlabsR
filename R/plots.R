@@ -215,8 +215,8 @@ print.DataCombined <- function(x, ...) {
   dataCombinedKeys <- names(dataCombined %||% list())
   links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedKeys)
 
-  # The shape of each `dataCombined` entry (required `label`/`scenario`/`path`
-  # on simulated, `label`/`dataSet` on observed) is validated by the
+  # The shape of each `dataCombined` entry (required `scenario`/`path` on
+  # simulated, `dataSet` on observed) is validated by the
   # `dataCombined` adapter (`.validateDataCombined()`, `R/data-combined.R`).
   # Here `dataCombined` is used only as the set of known ids the plot list may
   # reference (see the `dataCombined` check below).
@@ -1221,12 +1221,13 @@ print.DataCombined <- function(x, ...) {
 # @keywords internal
 # @noRd
 .requiredDataCombinedFields <- function(dataType) {
+  # `label` is optional on every entry: a simulated entry defaults to its
+  # `path` value exactly as written (see `.effectiveSimulatedLabel()`), an
+  # observed entry to its `dataSet` name (see `.effectiveObservedLabel()`).
   if (dataType == "simulated") {
-    # `label` is optional on a simulated entry: it defaults to the `path` value
-    # exactly as written (see `.effectiveSimulatedLabel()`).
     c("scenario", "path")
   } else {
-    c("label", "dataSet")
+    "dataSet"
   }
 }
 
@@ -1673,11 +1674,13 @@ removePlotGrid <- function(project, id) {
 #'   out, the curve is named by whatever is written in `path`. The labels of the data sets (observed and simulated) in one
 #' DataCombined must be distinct.
 #' @param observed A list of the DataCombined's observed entries, each a named
-#'   list including `label` and `dataSet` (optional, `group`,
+#'   list including `dataSet`, the name of the observed data set as
+#'   [getObservedDataNames()] lists it (optional `label`, `group`,
 #'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
 #'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
 #'   in `list()`:
-#'   `observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))`.
+#'   `observed = list(list(dataSet = "Laskin 1982"))`. When `label` is left
+#'   out, the curve is named by its `dataSet`.
 #' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
 #'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
