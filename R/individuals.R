@@ -187,20 +187,13 @@ print.Individual <- function(x, ...) {
 
 # Public CRUD: individuals ----
 
-#' Add an individual to a Project
-#'
-#' Adds one individual to the project's `individuals` definitions. A scenario
-#' uses it through its `individual` field. Each call adds one individual; to
-#' add several, call `addIndividual()` once for each. Several ids stop with an
-#' error.
+#' Add an individual definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new individual. It is converted to
-#'   a safe, lowercase id; a warning names the result if it changed.
-#' @param species Character scalar, the species name.
+#' @param id Character, the id of the new individual.
+#' @param species Character, the species name. One of `ospsuite::Species`.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population the individual belongs to, e.g.
-#'     `"European_ICRP_2002"`.
+#'   - `population`: the PK-Sim population the individual belongs to, one of `ospsuite::HumanPopulation`.
 #'   - `gender`: one of [ospsuite::Gender]. Without it, the gender is
 #'     `"UNKNOWN"`, the only valid gender for some animal species.
 #'   - `weight`, `height`, `age`: numbers, in kg, cm and years. Without them,
@@ -213,21 +206,13 @@ print.Individual <- function(x, ...) {
 #'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
 #'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
-#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
-#'     the scenario runs.
+#'     name must be one of [ospsuite::StandardOntogeny].
 #'   - `parameterSets`: the ids of the parameter sets applied to this
-#'     individual, in the order they are applied, as a character vector or a
-#'     list of ids (the form a definition file's list of ids is read as).
-#'     Each id is converted the same way `id` is. Each id must already be a
-#'     parameter set of the project; an unknown id stops with an error. `NULL`,
-#'     `character(0)` and an empty list all mean the individual uses no
-#'     parameter sets.
-#'   - `overwrite`: logical scalar. `FALSE` (default): an id that already
+#'     individual, in the order they are applied, as a character vector .
+#' `NULL`, `character(0)` and an empty list all mean the individual uses no parameter sets.
+#'   - `overwrite`: logical. `FALSE` (default): an id that already
 #'     exists stops with an error. `TRUE`: the existing individual is
 #'     replaced.
-#'
-#'   Every field except `proteinOntogenies` and `parameterSets` takes a single
-#'   value. A field not listed here is an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
