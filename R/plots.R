@@ -1481,7 +1481,7 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-#' Add a plot configuration definition to a Project
+#' Add a plot definition to a Project
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new plot.
@@ -1489,22 +1489,27 @@ print.DataCombined <- function(x, ...) {
 #'   the project, whose data the plot shows.
 #' @param plotType Character scalar, one of `"individual"`, `"population"`,
 #'   `"observedVsSimulated"`, `"residualsVsSimulated"`, `"residualsVsTime"`.
-#' @param ... Optional plot-configuration fields: the plot settings of
-#'   esqlabsR 5.x (titles and their text style, legend, axes, ticks, grid,
-#'   backgrounds, watermark, colors, line, point, ribbon, and error bar style,
-#'   LLOQ, fold lines) plus `aggregation`, `quantiles`, `nsd`, `foldDistance`,
-#'   and `lloqOnBothAxes`. `vignette("reference-definition-fields")` lists
-#'   every field with its values and the plot types it applies to. A field
-#'   that is not set takes the ESQlabs value of
-#'   [createEsqlabsPlotConfiguration()], or the default of the `{ospsuite}`
-#'   plot function. A field on a plot type that does not apply it is ignored. The watermark settings,
+#' @param ... Optional plot fields: the plot settings of esqlabsR 5.x, which
+#'   are the `title`, `subtitle`, `caption`, axis titles, and legend title and
+#'   their text style (`titleSize`, `xLabelFontFace`, ...), the legend
+#'   (`legendPosition`, ...), the axes and their ticks (`xAxisScale`,
+#'   `yAxisLimits`, `xAxisTicks`, ...), the grid lines and backgrounds, the
+#'   watermark, the style of lines, points, ribbons, and error bars
+#'   (`linesColor`, `pointsShape`, ...), the LLOQ, and the fold lines; plus
+#'   `aggregation`, `quantiles`, `nsd`, `foldDistance`, and `lloqOnBothAxes`.
+#'   `vignette("reference-definition-fields")` lists every field with its
+#'   values and the plot types it applies to. A field that is left out takes
+#'   the ESQlabs value of [createEsqlabsPlotConfiguration()], or else the
+#'   default of the `{ospsuite}` plot function. Each field must be named. An
+#'   unknown field name or a value outside the rule of its field is an error.
+#'   A field set on a plot type that does not apply it is ignored, and
+#'   [validateProject()] warns about it. The watermark settings,
 #'   `displayLLOQ`, and `foldLinesLegendDiagonal` are accepted but have no
-#'   effect yet, and [validateProject()] warns about them too.
-#'
-#'   Each field must be named. A field given as several values (a vector or a
-#'   list), such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one
-#'   comma-separated value (`"0.05, 0.5, 0.95"`); a value that holds a comma
-#'   is put in double quotes.
+#'   effect yet, and [validateProject()] warns about these settings as well.
+#'   A field given as several values (a vector or a list), such as
+#'   `quantiles = c(0.05, 0.5, 0.95)`, is stored as one comma-separated value
+#'   (`"0.05, 0.5, 0.95"`); a value that holds a comma is put in double
+#'   quotes.
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot is
@@ -1660,11 +1665,12 @@ removePlot <- function(project, id) {
 #'   `byRow`, `widths`, `heights`, `guides`, `design`), and the panel tags and
 #'   their style (`tagLevels`, `tagPrefix`, `tagSuffix`, `tagPosition`,
 #'   `tagSize`, ...). `vignette("reference-definition-fields")` lists every
-#'   field with its values and the value used when it is left out. Each field
-#'   must be named. An unknown field name, `plotList`, or a value outside the
-#'   rule of its field is an error. A field given as several values (a vector
-#'   or a list), such as `widths = c(2, 1)`, is stored as one comma-separated
-#'   value (`"2, 1"`).
+#'   field with its values and what it controls. A field that is left out
+#'   takes the ESQlabs value of [createEsqlabsPlotGridConfiguration()]. Each
+#'   field must be named. An unknown field name, `plotList`, or a value
+#'   outside the rule of its field is an error. A field given as several
+#'   values (a vector or a list), such as `widths = c(2, 1)`, is stored as one
+#'   comma-separated value (`"2, 1"`).
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot grid is
