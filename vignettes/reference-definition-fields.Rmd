@@ -141,17 +141,19 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 
 ## Population
 
-`addPopulation(project, id, species, numberOfIndividuals = NULL, ...)`.
+`addPopulation(project, id, species, numberOfIndividuals, ...)`.
 
-A population is either a **demographics spec** (the default, no `type` field) or a **source**, set by `type`:
+A population is defined in one of three ways. The `type` field of its definition file tells them apart:
 
-| `type` | Meaning | Required field |
+| How the population is defined | Function that adds it | `type` in the definition file |
 | --- | --- | --- |
-| absent | Demographics spec to sample | `species` |
-| `"csv"` | Read from a population CSV | `file` |
-| `"programmatic"` | A `Population` object held in the session | none |
+| Demographics that PK-Sim draws the individuals from | `addPopulation()` | none |
+| An `ospsuite::Population` object built or changed in R | `addPopulationObject()` | `"csv"`, once `saveProject()` has written the population to `<id>.csv` |
+| A population CSV file | none: `saveProject()` creates it from a population object, or you write it in the definition file | `"csv"`, with the `file` to read |
 
-Fields of a demographics spec:
+A population added with `addPopulationObject()` is kept in the R session until `saveProject()` writes it to `<id>.csv` in the populations folder; from then on it is read from that file. `setPopulation()` changes only populations defined by their demographics.
+
+Fields of a demographics population:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
