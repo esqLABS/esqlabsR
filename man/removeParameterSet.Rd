@@ -9,17 +9,14 @@ removeParameterSet(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of set ids. Each is canonicalized to a safe,
-lowercase id (a warning names the result if it changed); each canonical
-id must not already exist.}
+\item{id}{Character vector of parameter set ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the parameter sets with matching ids in one in-memory edit. Warns (and
-skips) any id not present, and warns when a removed set is still
-referenced.
+Removes the parameter sets with these ids. An id that is not in the project
+is skipped with a warning.
 }
 \details{
 The id argument sets \code{N}, the number of definitions to act on, and cannot
