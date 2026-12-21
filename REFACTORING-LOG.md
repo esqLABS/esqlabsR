@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 15:25: `addIndividual()` adds one individual per call and stops when several ids are given. (#1476)
 - 2026-12-18 16:11: `addIndividual()` stores a named single value without its name. (#1476)
 - 2026-12-18 17:07: `addIndividual()` also stores named parameter sets and protein ontogenies without their names. (#1476)
+- 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)

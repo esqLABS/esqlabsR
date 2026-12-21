@@ -195,6 +195,52 @@ test_that("named outputPaths colliding with an existing id mapped to a different
   expect_identical(names(project$definitions$scenarios), scenariosBefore)
 })
 
+test_that("new outputPaths names that convert to existing ids abort naming every one and leave the project unchanged", {
+  project <- testProject()
+  outputPathsBefore <- project$definitions$outputPaths
+  scenariosBefore <- names(project$definitions$scenarios)
+
+  # Both names convert to ids the project already has ("aciclovir_pvb",
+  # "aciclovir_fat_cell"), for paths it does not record under them.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "seeded",
+      outputPaths = c(
+        Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        Aciclovir_Fat_Cell = "Organism|Kidney|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
+
+test_that("two new outputPaths names that differ only by letter case abort and leave the project unchanged", {
+  project <- testProject()
+  outputPathsBefore <- project$definitions$outputPaths
+  scenariosBefore <- names(project$definitions$scenarios)
+
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "seeded",
+      outputPaths = c(
+        Liver = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        liver = "Organism|Liver|Pericentral|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
+
 test_that("comma-separated outputPaths strings are split and registered per scenario", {
   project <- .fakeProject()
   project$paths$simulationsFolder <- dirname(pkmlFixture)
