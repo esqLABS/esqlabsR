@@ -475,6 +475,57 @@ test_that("validateProject() reports a plot grid file that names no plots", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that("validateProject() reports unknown and invalid fields in a plot grid file", {
+  project <- exampleProject()
+  gridsDir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids"
+  )
+  # Grid files as a modeler may write them by hand: a misspelled field, the
+  # `plotList` of `PlotGridConfiguration`, and values outside their rule.
+  grids <- list(
+    misspelled = list(id = "misspelled", plots = list("p1"), nColumn = 2),
+    plot_list = list(id = "plot_list", plots = list("p1"), plotList = "p1"),
+    bad_values = list(
+      id = "bad_values",
+      plots = list("p1"),
+      nColumns = 0,
+      widths = list(2, "wide"),
+      guides = "colect"
+    ),
+    valid = list(
+      id = "valid",
+      plots = list("p1"),
+      caption = "Aciclovir IV, 250 mg",
+      nColumns = 1,
+      widths = list(2, 1),
+      byRow = TRUE
+    )
+  )
+  for (id in names(grids)) {
+    jsonlite::write_json(
+      grids[[id]],
+      file.path(gridsDir, paste0(id, ".json")),
+      auto_unbox = TRUE,
+      pretty = TRUE
+    )
+  }
+  project <- loadProject(project$info$projectFilePath)
+
+  results <- validateProject(project)
+
+  errors <- results$plots$critical_errors
+  expect_snapshot(cat(
+    vapply(
+      errors,
+      \(e) paste0(e$category, ": ", e$message),
+      character(1)
+    ),
+    sep = "\n"
+  ))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(

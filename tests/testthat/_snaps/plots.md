@@ -169,6 +169,18 @@
       Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
 
+# validateProject() reports unknown and invalid fields in a plot grid file
+
+    Code
+      cat(vapply(errors, function(e) paste0(e$category, ": ", e$message), character(1)),
+      sep = "\n")
+    Output
+      Invalid Field: Plot grid "bad_values" has nColumns "0". Expected: a whole number of at least 1.
+      Invalid Field: Plot grid "bad_values" has widths "2, wide". Expected: numbers.
+      Invalid Field: Plot grid "bad_values" has guides "colect". Expected: one of: collect, keep, auto.
+      Invalid Field: Plot grid "misspelled" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      Invalid Field: Plot grid "plot_list" sets plotList, which is not a plot grid field. Name the plots of a grid in plots.
+
 # .validatePlots warns about plot fields that have no effect
 
     Code

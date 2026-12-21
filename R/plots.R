@@ -175,7 +175,9 @@ print.DataCombined <- function(x, ...) {
 #'   * plotGrids entries reference plot ids via `plots`, a character vector of
 #'     plot ids; a grid that names no plot (no `plots`, or an empty vector) is
 #'     a critical error, and so are unknown ids. This check also runs when the
-#'     plot list is empty (every referenced id is then unknown).
+#'     plot list is empty (every referenced id is then unknown). An unknown
+#'     grid field, `plotList`, and a value outside the rule of its field in
+#'     `.plotGridFields` are critical errors too.
 #'
 #' Both reference checks match a reference to its definition exactly, the same
 #' way `createPlots()` resolves it, and report an unresolved reference with the
@@ -345,6 +347,18 @@ print.DataCombined <- function(x, ...) {
         ),
         definitions = .definitionsOf("plotGrids", gridId)
       )
+    }
+
+    # Unknown fields and invalid values stop the build, so they are critical
+    # here too, as for plots.
+    for (gridId in names(plotGrids)) {
+      for (message in .plotGridEntryFieldErrors(plotGrids[[gridId]])) {
+        result$addCriticalError(
+          "Invalid Field",
+          message,
+          definitions = .definitionsOf("plotGrids", gridId)
+        )
+      }
     }
   }
 
