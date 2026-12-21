@@ -7,13 +7,26 @@
       ! outputPath "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addOutputPath aborts on a duplicate id in the batch
+# addOutputPath() stops on several ids and leaves the project unchanged
 
     Code
-      addOutputPath(project, c("a", "a"), "Organism|other|Concentration in container")
+      addOutputPath(project, c("liver_conc", "kidney_conc"),
+      "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container")
     Condition
       Error in `addOutputPath()`:
-      ! duplicate outputPath id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addOutputPath()` adds one output path per call. Call it once for each output path.
+
+# addOutputPath() stops when `path` holds several paths
+
+    Code
+      addOutputPath(project, "liver_conc", c(
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        "Organism|Kidney|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Error in `addOutputPath()`:
+      ! `path` must be a single value.
+      x It has 2 values.
 
 # setOutputPath aborts on a non-existent id
 
@@ -35,12 +48,24 @@
       Error in `setOutputPath()`:
       ! `path` must contain non-empty strings
 
-# addOutputPath aborts on a path length that is neither 1 nor N
+# setOutputPath() changes one output path per call and stops on several ids
 
     Code
-      addOutputPath(project, c("a", "b", "c"), c("X", "Y"))
+      setOutputPath(project, c("aciclovir_pvb", "aciclovir_fat_cell"),
+      "Organism|Kidney|Urine|Aciclovir|Concentration")
     Condition
-      Error in `addOutputPath()`:
-      ! Cannot add outputPath:
-      x path must be a character vector of length 1 or the same length as id
+      Error in `setOutputPath()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setOutputPath()` changes one output path per call. Call it once for each output path.
+
+# setOutputPath() stops when `path` holds several paths
+
+    Code
+      setOutputPath(project, "aciclovir_pvb", c(
+        "Organism|Kidney|Urine|Aciclovir|Concentration",
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Error in `setOutputPath()`:
+      ! `path` must be a single value.
+      x It has 2 values.
 

@@ -20,6 +20,45 @@
       ! `parameterSets` references undefined parameter sets:
       x "ghost"
 
+# setApplicationParameterSets stops on several ids and changes nothing
+
+    Code
+      setApplicationParameterSets(project, c("aciclovir_iv_250mg",
+        "aciclovir_po_400mg"), "global")
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setApplicationParameterSets()` changes one application per call. Call it once for each application.
+
+# setApplicationParameterSets stores a list of set ids as that application's sets
+
+    Code
+      setApplicationParameterSets(project, "aciclovir_iv_250mg", list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# setApplicationParameterSets names a converted id and its converted sets in one warning
+
+    Code
+      setApplicationParameterSets(project, "Aciclovir_IV_250mg", c("Global",
+        "Aciclovir"))
+    Condition
+      Warning:
+      Canonicalized 3 ids to a safe form:
+      * "Aciclovir_IV_250mg" -> "aciclovir_iv_250mg"
+      * "Global" -> "global"
+      * "Aciclovir" -> "aciclovir"
+
+# setApplicationParameterSets stops on a missing application and changes nothing
+
+    Code
+      setApplicationParameterSets(project, "ghostapp", "global")
+    Condition
+      Error in `setApplicationParameterSets()`:
+      ! application "ghostapp" not found
+
 # addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message
 
     Code
@@ -36,14 +75,6 @@
       Error in `setApplicationParameterSets()`:
       ! `parameterSets` must be a character vector of set ids
 
-# addApplication aborts on a duplicate id in the batch
-
-    Code
-      addApplication(project, c("p1", "p1"))
-    Condition
-      Error in `addApplication()`:
-      ! duplicate application id in the batch: "p1"
-
 # addApplication aborts on an existing id, replaces it with overwrite
 
     Code
@@ -52,6 +83,46 @@
       Error in `addApplication()`:
       ! application "aciclovir_iv_250mg" already exists.
       i Pass `overwrite = TRUE` to replace it.
+
+# addApplication stops when several ids are given
+
+    Code
+      addApplication(project, c("aciclovir_iv_500mg", "aciclovir_po_400mg"),
+      parameterSets = "global")
+    Condition
+      Error in `addApplication()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addApplication()` adds one application per call. Call it once for each application.
+
+# addApplication stores a list of parameter-set ids as that protocol's sets
+
+    Code
+      addApplication(project, "aciclovir_po_400mg", parameterSets = list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `addApplication()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# addApplication stops on an unknown parameter set and adds nothing
+
+    Code
+      addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
+    Condition
+      Error in `addApplication()`:
+      ! `parameterSets` references undefined parameter sets:
+      x "ghost"
+
+# addApplication names a converted id and its converted sets in one warning
+
+    Code
+      addApplication(project, "Aciclovir IV 500mg", parameterSets = c("Global",
+        "Aciclovir"))
+    Condition
+      Warning:
+      Canonicalized 3 ids to a safe form:
+      * "Aciclovir IV 500mg" -> "aciclovir_iv_500mg"
+      * "Global" -> "global"
+      * "Aciclovir" -> "aciclovir"
 
 # print.Application renders its parameter-set references
 
