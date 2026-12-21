@@ -1016,8 +1016,9 @@ buildSimulations <- function(
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
 #'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit,
 #'   so `NULL` is then an error. A steady-state scenario read from a definition
-#'   file that names no unit, or switched to steady state with [setScenario()]
-#'   or [duplicateScenario()] while it has none, gets `"min"`.
+#'   file that gives neither a steady-state time nor a unit, or switched to
+#'   steady state with [setScenario()] or [duplicateScenario()] while it has
+#'   none, gets `"min"`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.

@@ -812,3 +812,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:06: The help of addScenario(), setScenario() and Scenario() and the definition-fields article say that a steady-state scenario always has a unit, minutes when none is named. (#1516)
 - 2026-12-21 19:27: Addressed internal review: a loaded steady-state scenario keeps the unit its file names, and the steady-state unit help reads accurately. (#1516)
 - 2026-12-21 19:28: Regenerated the help pages of addScenario(), setScenario() and Scenario() for the steady-state unit. (#1516)
+- 2026-12-21 20:18: Addressed CodeRabbit review: the addScenario() help and the scenarios article say exactly when a steady-state scenario gets minutes and when its unit cannot be cleared. (#1516)
