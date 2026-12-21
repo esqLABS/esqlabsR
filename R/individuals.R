@@ -47,13 +47,6 @@
       }
       indiv[[field]] <- val
     }
-    # A gender-less individual (an animal species whose only valid PK-Sim
-    # gender is UNKNOWN) defaults to UNKNOWN, mirroring `.buildIndividualEntry()`
-    # and the Excel importer, so every stored individual carries a concrete
-    # gender regardless of which entrypoint created it.
-    if (is.null(indiv$gender)) {
-      indiv$gender <- "UNKNOWN"
-    }
     class(indiv) <- c("Individual", "list")
     result[[id]] <- indiv
   }
@@ -74,10 +67,9 @@
 #' Validate the `individuals` section of a Project
 #'
 #' Checks `species` is present and warns when numeric fields (`weight`,
-#' `height`, `age`) are non-numeric. `gender` is optional (an absent gender
-#' means the PK-Sim `UNKNOWN` gender, the only valid one for some animal
-#' species). Cross-references to `parameterSets` are validated in
-#' `.validateCrossReferences()`.
+#' `height`, `age`) are non-numeric. `gender` is optional (without it, PK-Sim
+#' uses its default gender for the species and population). Cross-references
+#' to `parameterSets` are validated in `.validateCrossReferences()`.
 #'
 #' @param individuals Named list from `individuals` definitions.
 #' @return validationResult.
@@ -103,7 +95,7 @@
       definitions = .definitionsOf("individuals", id)
     )
 
-    # `gender` is optional (an absent gender defaults to UNKNOWN), but a
+    # `gender` is optional (without it, PK-Sim uses its default gender), but a
     # present gender must be a valid `GenderInt` token. This mirrors the
     # authoring check in `.buildIndividualEntry()` so a hand-authored JSON file
     # with an invalid gender (e.g. "" or "foo") is caught here rather than
@@ -206,9 +198,11 @@ print.Individual <- function(x, ...) {
 #'   species name.
 #' @param ... Optional named fields:
 #'   - `population`: the PK-Sim population the individual belongs to, e.g.
-#'     `"European_ICRP_2002"`.
-#'   - `gender`: one of [ospsuite::Gender]. Without it, the gender is
-#'     `"UNKNOWN"`, the only valid gender for some animal species.
+#'     `"European_ICRP_2002"`. Required when `species` is `"Human"`: a human
+#'     individual without a population cannot be simulated.
+#'   - `gender`: one of [ospsuite::Gender]. Without it, PK-Sim uses its
+#'     default gender for the species and population, which is `"MALE"` for
+#'     the human populations.
 #'   - `weight`, `height`, `age`: numbers, in kg, cm and years. Without them,
 #'     PK-Sim uses the values of its default individual for the species and
 #'     population.
@@ -291,7 +285,7 @@ addIndividual <- function(project, id, species, ...) {
 
 # Build one classed `Individual` entry from its id and per-definition field list,
 # validating the same way the scalar path always has (`species` required
-# non-empty; `gender` optional, defaulting to `UNKNOWN`; `parameterSets` a
+# non-empty; `gender` optional, stored only when given; `parameterSets` a
 # resolvable character vector). Aborts naming the individual on the first
 # problem.
 #
@@ -322,22 +316,22 @@ addIndividual <- function(project, id, species, ...) {
     errors <- c(errors, "species must be a non-empty string")
   }
 
-  # `gender` is optional: an absent gender defaults to `UNKNOWN` (the only
-  # valid PK-Sim gender for some animal species). A supplied gender must still
-  # be a valid `GenderInt` token.
+  # `gender` is optional: without it, PK-Sim uses its default gender for the
+  # species and population. A supplied gender must be a valid `GenderInt`
+  # token.
   gender <- fields$gender
-  if (is.null(gender)) {
-    gender <- "UNKNOWN"
-  } else if (!.isNonEmptyString(gender)) {
-    errors <- c(errors, "gender must be a non-empty string")
-  } else if (!(gender %in% names(GenderInt))) {
-    errors <- c(
-      errors,
-      paste0(
-        "gender must be one of ",
-        paste(names(GenderInt), collapse = ", ")
+  if (!is.null(gender)) {
+    if (!.isNonEmptyString(gender)) {
+      errors <- c(errors, "gender must be a non-empty string")
+    } else if (!(gender %in% names(GenderInt))) {
+      errors <- c(
+        errors,
+        paste0(
+          "gender must be one of ",
+          paste(names(GenderInt), collapse = ", ")
+        )
       )
-    )
+    }
   }
 
   for (field in .individualNumericFields) {
@@ -363,8 +357,8 @@ addIndividual <- function(project, id, species, ...) {
 
   .assertProteinOntogenies(fields$proteinOntogenies, call = call)
 
-  entry <- list(species = species, gender = gender)
-  for (field in c("population", "proteinOntogenies")) {
+  entry <- list(species = species)
+  for (field in c("gender", "population", "proteinOntogenies")) {
     if (!is.null(fields[[field]])) entry[[field]] <- fields[[field]]
   }
   for (field in .individualNumericFields) {
@@ -461,7 +455,9 @@ removeIndividual <- function(project, id) {
 #'   [addIndividual()] (`population`, `gender`, `weight`, `height`, `age`,
 #'   `seed`, `proteinOntogenies`, `parameterSets`), with the same meaning.
 #'   Set an optional field to `NULL` to remove it; for `seed`, the individual
-#'   then varies slightly from run to run again. Any other field is an error.
+#'   then varies slightly from run to run again, and for `gender`, PK-Sim uses
+#'   its default gender for the species and population. Any other field is an
+#'   error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -546,12 +542,10 @@ setIndividual <- function(project, id, ...) {
       cli::cli_abort("{.arg species} must be a non-empty string", call = call)
     }
   }
-  if ("gender" %in% names(fields)) {
+  # A NULL gender removes the field, as for every other optional field.
+  if (!is.null(fields$gender)) {
     gender <- fields$gender
-    if (
-      is.null(gender) ||
-        !.isNonEmptyString(gender)
-    ) {
+    if (!.isNonEmptyString(gender)) {
       cli::cli_abort("{.arg gender} must be a non-empty string", call = call)
     }
     if (!(gender %in% names(GenderInt))) {

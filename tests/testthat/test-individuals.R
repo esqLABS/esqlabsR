@@ -77,22 +77,40 @@ test_that("addIndividual rejects a non-logical overwrite passed through ...", {
   )
 })
 
-test_that("addIndividual defaults an absent gender to UNKNOWN", {
+test_that("addIndividual stores no gender when none is given", {
+  # A stored "UNKNOWN" fails for a human individual at run time, because the
+  # human populations only have MALE and FEMALE. Without a gender, PK-Sim uses
+  # its default gender for the species and population.
   project <- testProject()
-  addIndividual(project, "newi", species = "Dog")
-  expect_identical(project$definitions$individuals$newi$gender, "UNKNOWN")
+  addIndividual(
+    project,
+    "adult",
+    species = "Human",
+    population = "European_ICRP_2002"
+  )
+  expect_false("gender" %in% names(project$definitions$individuals$adult))
 })
 
-test_that(".parseIndividuals defaults an absent gender to UNKNOWN", {
-  # JSON is the primary authoring path: an individual hand-authored in
-  # definitions/individuals/*.json without a gender key must get the same
-  # UNKNOWN default the authoring API and the Excel importer apply.
+test_that(".parseIndividuals stores no gender when the file has none", {
   parsed <- .parseIndividuals(list(
     list(id = "beagle", species = "Dog", weight = 10),
     list(id = "adult", species = "Human", gender = "FEMALE")
   ))
-  expect_identical(parsed$beagle$gender, "UNKNOWN")
+  expect_false("gender" %in% names(parsed$beagle))
   expect_identical(parsed$adult$gender, "FEMALE")
+})
+
+test_that("setIndividual removes the gender when it is set to NULL", {
+  project <- testProject()
+  addIndividual(
+    project,
+    "adult",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "FEMALE"
+  )
+  setIndividual(project, "adult", gender = NULL)
+  expect_false("gender" %in% names(project$definitions$individuals$adult))
 })
 
 test_that("addIndividual aborts when gender is not a valid GenderInt token", {

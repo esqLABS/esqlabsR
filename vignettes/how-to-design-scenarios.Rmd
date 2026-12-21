@@ -145,7 +145,7 @@ A scenario uses the set through its `initialConditions` argument.
 
 An **Individual** carries the biometrics of a single simulated subject plus any individual-specific parameter sets. When an individual is defined in a scenario, a parameter set describing the physiology of the defined individual is applied to the simulation. This way it is possible to simulate different individuals (including different populations) using the same original simulation. An individual can be of a different species than the model. A scenario that uses a Beagle, Dog, Minipig, Monkey, Mouse, Rabbit, or Rat individual with a model exported for a human scales the model to that species: it takes the species' values from PK-Sim (organ volumes, blood flows, tissue composition, gut physiology, lumen pH), and these follow the individual's body weight. Scaling between two animal species, for example from a rat model to a mouse, works the same way. A model exported for an animal cannot be scaled to a human: the scenario stops with an error when it is run.
 
-For the definition of an individual, Only `species` is required; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease:
+For the definition of an individual, only `species` is required, and `population` when the species is `"Human"`. Every other field is optional: a human individual without a `gender` is male, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease:
 
 ```{r}
 addIndividual(
