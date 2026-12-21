@@ -219,6 +219,8 @@ The `seed` makes the population reproducible. PK-Sim draws the virtual individua
 
 An individual takes a `seed` as well. When PK-Sim creates an individual, it varies some organ parameters (for example organ volumes) very slightly at random. The differences are tiny, but a seed makes the individual identical on every run.
 
+A population you built or changed in R, for example with `extendPopulationByUserDefinedParams()`, is added with `addPopulationObject(project, id, population)`. A scenario that uses it runs with exactly these individuals. The population is kept in the R session, and `saveProject()` writes it to `<id>.csv` in the populations folder, so it is still there when you load the project again.
+
 ### Applications
 
 An **Application** names the parameter sets that change the dosing in the model file, such as the dose, the start time, or the infusion time. It can only change administrations the model already contains: a parameter path that is not in the model stops the run. Here a new parameter set doubles the dose of the model's IV infusion. In the model, the event is called `IV 250mg 10min`.

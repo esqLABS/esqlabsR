@@ -807,3 +807,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 18:37: addPopulation() replacing a population object leaves the object in the R session as before; saving writes no CSV file for the replaced population. (#1507)
 - 2026-12-21 18:38: addPopulationObject() given a population definition of the project says so instead of naming its class. (#1507)
 - 2026-12-21 18:39: The setPopulation() help names both populations it does not change, an object population and one read from a CSV file, with what to do for each; the population-object check is simplified. (#1507)
+- 2026-12-21 18:40: The definition-fields article shows the addPopulationObject() signature, and the scenario-design article says how to add a population built in R. (#1507)

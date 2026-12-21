@@ -143,6 +143,8 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 
 `addPopulation(project, id, species, numberOfIndividuals, ...)`.
 
+`addPopulationObject(project, id, population, overwrite = FALSE)`.
+
 A population is defined in one of three ways. The `type` field of its definition file tells them apart:
 
 | How the population is defined | Function that adds it | `type` in the definition file |
