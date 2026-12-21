@@ -167,6 +167,57 @@ test_that("setOutputPath rejects an empty path", {
   expect_equal(project$definitions$outputPaths[[id]], before)
 })
 
+test_that("setOutputPath() stores a named path as the plain path a reload gives back", {
+  project <- testProject()
+  paths <- c(
+    kidney = "Organism|Kidney|Urine|Aciclovir|Concentration",
+    liver = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+  )
+  setOutputPath(project, "aciclovir_pvb", paths["kidney"])
+  expect_identical(
+    project$definitions$outputPaths[["aciclovir_pvb"]],
+    "Organism|Kidney|Urine|Aciclovir|Concentration"
+  )
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    project$definitions$outputPaths[["aciclovir_pvb"]],
+    reloaded$definitions$outputPaths[["aciclovir_pvb"]]
+  )
+})
+
+test_that("setOutputPath() changes one output path per call and stops on several ids", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(
+    error = TRUE,
+    setOutputPath(
+      project,
+      c("aciclovir_pvb", "aciclovir_fat_cell"),
+      "Organism|Kidney|Urine|Aciclovir|Concentration"
+    )
+  )
+  expect_identical(project$definitions$outputPaths, before)
+})
+
+test_that("setOutputPath() stops when `path` holds several paths", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(
+    error = TRUE,
+    setOutputPath(
+      project,
+      "aciclovir_pvb",
+      c(
+        "Organism|Kidney|Urine|Aciclovir|Concentration",
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, before)
+})
+
 test_that("setOutputPath stays in memory until saveProject()", {
   source <- testProject()
   id <- names(source$definitions$outputPaths)[[1]]
@@ -257,15 +308,6 @@ test_that("removeOutputPath leaves a scenario that still records the id with no 
 })
 
 # Vectorized authoring ----
-
-test_that("setOutputPath vectorizes across N ids", {
-  project <- testProject()
-  addOutputPath(project, "a", "Organism|A")
-  addOutputPath(project, "b", "Organism|B")
-  setOutputPath(project, c("a", "b"), c("Organism|A2", "Organism|B2"))
-  expect_identical(project$definitions$outputPaths$a, "Organism|A2")
-  expect_identical(project$definitions$outputPaths$b, "Organism|B2")
-})
 
 test_that("removeOutputPath removes a vector of ids in one write-through", {
   project <- testProject()
