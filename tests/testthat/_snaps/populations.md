@@ -590,16 +590,62 @@
         * Height Range: <empty string>
         * Seed: <empty string>
 
-# addPopulation stops when several ids are given with a Population
+# addPopulationObject stops when several ids are given
 
     Code
-      addPopulation(project, c("a", "b"), pop)
+      addPopulationObject(project, c("a", "b"), pop)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulationObject()` adds one population per call. Call it once for each population.
+
+# addPopulationObject stops on a species name
+
+    Code
+      addPopulationObject(project, "adults", ospsuite::Species$Human)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object, not <character>.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
+
+# addPopulationObject stops on a demographics population definition
+
+    Code
+      addPopulationObject(project, "adults", project$definitions$populations$
+        testpopulation)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object, not <Population>.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
+
+# addPopulationObject stops on an existing id and replaces it with overwrite
+
+    Code
+      addPopulationObject(project, "adults", european)
+    Condition
+      Error in `addPopulationObject()`:
+      ! Population "adults" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addPopulationObject stops on an overwrite flag that is not TRUE or FALSE
+
+    Code
+      addPopulationObject(project, "adults", pop, overwrite = "yes")
+    Condition
+      Error in `addPopulationObject()`:
+      ! `overwrite` must be a single `TRUE` or `FALSE`.
+
+# addPopulation stops on a Population object and points to addPopulationObject
+
+    Code
+      addPopulation(project, "asian_adults", pop)
     Condition
       Error in `addPopulation()`:
-      ! `id` must be a single id, but 2 were given.
-      i `addPopulation()` adds one population per call. Call it once for each population.
+      ! Cannot add population "asian_adults": `species` is a <Population> object, not a species name.
+      i `addPopulation()` creates a population from a species and a number of individuals.
+      i To add a population object, use `addPopulationObject(project, id, population)`.
 
-# addPopulation does not treat a non-Population .NET object as an injection
+# addPopulation does not treat a non-Population .NET object as a population object
 
     Code
       addPopulation(project, "wrong", sim, numberOfIndividuals = 5)

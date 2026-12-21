@@ -52,9 +52,11 @@
 #' @param id Character id (name) of the definition to add, modify, or remove.
 #' @param modelFile Character name of the `.pkml` model file. See
 #'   [addScenario()].
-#' @param individual,population,application Character id (or `NULL`) of the
-#'   individual / population / application a scenario references. See
-#'   [addScenario()].
+#' @param individual,application Character id (or `NULL`) of the individual /
+#'   application a scenario references. See [addScenario()].
+#' @param population Character id (or `NULL`) of the population a scenario
+#'   references (see [addScenario()]), or the `ospsuite::Population` object to
+#'   add (see [addPopulationObject()]).
 #' @param parameterSets,initialConditions,outputPaths Character vectors (or
 #'   `NULL`) of definition ids a scenario references, or the target of an
 #'   `add*`/`set*`/`remove*` call. See [addScenario()].
@@ -348,6 +350,12 @@ Project <- R6::R6Class(
     #' @description Add a population. See [addPopulation()].
     addPopulation = function(...) {
       private$.impl(.addPopulation_impl, ...)
+    },
+
+    #' @description Add a population from an `ospsuite::Population` object.
+    #'   See [addPopulationObject()].
+    addPopulationObject = function(id, population, overwrite = FALSE) {
+      private$.impl(.addPopulationObject_impl, id, population, overwrite)
     },
 
     #' @description Remove populations. See [removePopulation()].
@@ -798,8 +806,8 @@ Project <- R6::R6Class(
     # id, each with the checksums of the files they were read from (see
     # `.observedDataNamesRecord()` in R/observed-data.R).
     .observedDataNamesCache = list(),
-    # Session-only store for `Population` objects injected via
-    # `addPopulation(project, id, <Population>)`. Keyed by population id; the
+    # Session-only store for `Population` objects added with
+    # `addPopulationObject()`. Keyed by population id; the
     # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
     # save.
     .programmaticPopulations = list(),

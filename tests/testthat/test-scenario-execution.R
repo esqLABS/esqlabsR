@@ -1508,7 +1508,7 @@ test_that(".resolveScenarioPopulation resolves a programmatic entry from the run
   pop <- ospsuite::createPopulation(pc)$population
 
   suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
+  addPopulationObject(project, "testpopulation", pop)
 
   out <- .runScenariosFromProject(
     project,
@@ -1530,9 +1530,9 @@ test_that(".resolveScenarioPopulation aborts on an unresolved programmatic entry
   scenario <- project$definitions$scenarios[["populationscenario"]]
   cache <- new.env(parent = emptyenv())
   cache$populations <- list()
-  expect_error(
-    .resolveScenarioPopulation(scenario, project, cache),
-    regexp = "injected in a previous session"
+  expect_snapshot(
+    error = TRUE,
+    .resolveScenarioPopulation(scenario, project, cache)
   )
 })
 
@@ -1594,7 +1594,7 @@ test_that(".resolveScenarioPopulation gives an injected population to a readPopu
     proportionOfFemales = 50
   ))$population
   suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
+  addPopulationObject(project, "testpopulation", pop)
 
   built <- .buildScenarioSimulations(
     project,

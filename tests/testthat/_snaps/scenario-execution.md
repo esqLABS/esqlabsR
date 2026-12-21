@@ -115,6 +115,16 @@
       ! The model of simulation "testscenario" has no parameter or molecule at this path: "Organism|NoSuchContainer|NoSuchParameter".
       i Pass `stopIfParameterNotFound = FALSE` to skip it.
 
+# .resolveScenarioPopulation aborts on an unresolved programmatic entry
+
+    Code
+      .resolveScenarioPopulation(scenario, project, cache)
+    Condition
+      Error in `.resolveScenarioPopulation()`:
+      x Population "testpopulation" referenced by scenario "populationscenario" was injected in a previous session and holds no data now.
+      i A programmatic population holds its <Population> only in the session that added it.
+      i Re-add it with `addPopulationObject()` in this session, or run `saveProject()` once to freeze it to a CSV file that survives a reload.
+
 # .resolveScenarioPopulation warns when one id resolves two ways in a run
 
     Code

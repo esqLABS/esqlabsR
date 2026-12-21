@@ -2608,7 +2608,7 @@ messages$populationProgrammaticUnresolved <- function(id, scenarioName) {
   cliBullets(
     "x" = "Population {.val {id}} referenced by scenario {.val {scenarioName}} was injected in a previous session and holds no data now.",
     "i" = "A programmatic population holds its {.cls Population} only in the session that added it.",
-    "i" = "Re-add it with {.fn addPopulation} in this session, or run {.fn saveProject} once to freeze it to a CSV file that survives a reload."
+    "i" = "Re-add it with {.fn addPopulationObject} in this session, or run {.fn saveProject} once to freeze it to a CSV file that survives a reload."
   )
 }
 
@@ -2624,6 +2624,24 @@ messages$populationPersistIdCollision <- function(ids) {
     "x" = "Saving a programmatic population would overwrite an existing population file: {.file {ids}}.",
     "i" = "A programmatic population is written to {.file <id>.csv}; this clashes with a file already filed under the same id.",
     "i" = "Rename the population (its {.field id}) so the file names differ."
+  )
+}
+
+# Raised by `addPopulation()` when `species` is an `ospsuite::Population`.
+messages$populationObjectGivenToAddPopulation <- function(id) {
+  cliBullets(
+    "Cannot add population {.val {id}}: {.arg species} is a {.cls Population} object, not a species name.",
+    "i" = "{.fn addPopulation} creates a population from a species and a number of individuals.",
+    "i" = "To add a population object, use {.code addPopulationObject(project, id, population)}."
+  )
+}
+
+# Raised by `addPopulationObject()` when `population` is not an
+# `ospsuite::Population`.
+messages$populationObjectWrongType <- function(population) {
+  cliBullets(
+    "{.arg population} must be an {.cls ospsuite::Population} object, not {.cls {class(population)[[1]]}}.",
+    "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. To add a population from a species and a number of individuals, use {.fn addPopulation}."
   )
 }
 

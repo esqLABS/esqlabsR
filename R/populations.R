@@ -72,6 +72,18 @@
   entry
 }
 
+# Whether `x` is an `ospsuite::Population` object. Such an object is classed
+# both "Population" and "DotNetWrapper"; both are required because a
+# demographics entry is itself classed "Population", and any other .NET object
+# (a Simulation, an Individual) is a "DotNetWrapper".
+#
+# @keywords internal
+# @noRd
+.isOspsuitePopulation <- function(x) {
+  ospsuite.utils::isOfType(x, "Population") &&
+    ospsuite.utils::isOfType(x, "DotNetWrapper")
+}
+
 # Section validation adapter ----
 #
 # Registered in `.validationAdapters` (R/validation.R) and called by
@@ -486,27 +498,20 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 
 #' Add a population definition to a Project
 #'
-#' @description Accepts two forms:
+#' @description Adds a population defined by its demographics: a species, a
+#'   number of individuals and optional ranges of age, weight, height and BMI.
+#'   PK-Sim draws the individuals from these demographics when the scenario
+#'   runs (unless the scenario reads the population from a CSV file).
 #'
-#' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
-#'   optional `...` fields). PK-Sim draws the individuals from these
-#'   demographics when the scenario runs (unless the scenario reads the
-#'   population from a CSV file).
-#' - An [ospsuite::Population] object in the
-#'   `species` position. The object is stored in the R session and the
-#'   scenario runs against it directly (a changed or programmatically built
-#'   population). `numberOfIndividuals` and `...` fields are not accepted for
-#'   this form. It survives to disk only after [saveProject()], which freezes
-#'   the sampled population to a `<id>.csv` file under the populations folder;
-#'   rerun the code that built it to reproduce it in a new session.
+#'   To add a population you built or changed in R, use
+#'   [addPopulationObject()].
 #'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
-#' @param species Character, the species name, one of `ospsuite::Species`; or an
-#'   [ospsuite::Population] object to inject.
+#' @param species Character, the species name, one of `ospsuite::Species`.
 #' @param numberOfIndividuals Positive whole number, the number of individuals
-#'   to draw. Omit when injecting a `Population` object.
+#'   to draw.
 #' @param ... Optional named fields:
 #'   - `population`: the PK-Sim population to draw from, one of `ospsuite::HumanPopulation`.
 #'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
@@ -529,13 +534,15 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'     exists stops with an error. `TRUE`: the existing population is
 #'     replaced.
 #' @returns The `project` object, invisibly.
+#' @seealso [addPopulationObject()] to add a population from an
+#'   [ospsuite::Population] object.
 #' @export
 #' @family population
 addPopulation <- function(
   project,
   id,
   species,
-  numberOfIndividuals = NULL,
+  numberOfIndividuals,
   ...
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
@@ -551,7 +558,7 @@ addPopulation <- function(
   private,
   id,
   species,
-  numberOfIndividuals = NULL,
+  numberOfIndividuals,
   ...,
   .call
 ) {
@@ -566,26 +573,10 @@ addPopulation <- function(
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
 
-  # Injected-object form: an `ospsuite::Population` in the `species` position.
-  # A real Population object is classed both "Population" and "DotNetWrapper";
-  # require both so a plain demographics-spec list (also classed "Population")
-  # and any other .NET object (a Simulation, an Individual) are excluded.
-  if (inherits(species, "Population") && inherits(species, "DotNetWrapper")) {
-    return(.addProgrammaticPopulation_impl(
-      self,
-      private,
-      id,
-      population = species,
-      numberOfIndividuals = numberOfIndividuals,
-      dots = dots,
-      overwrite = overwrite,
-      .call = .call
-    ))
-  }
-  if (is.null(numberOfIndividuals)) {
-    cli::cli_abort(
-      "{.arg numberOfIndividuals} is required when adding a demographics-spec population."
-    )
+  # Checked before `numberOfIndividuals` is first used, so a population object
+  # given without one gets this message rather than R's missing-argument error.
+  if (.isOspsuitePopulation(species)) {
+    cli::cli_abort(messages$populationObjectGivenToAddPopulation(id))
   }
   fields <- c(
     list(species = species, numberOfIndividuals = numberOfIndividuals),
@@ -615,43 +606,76 @@ addPopulation <- function(
   populations <- private$.getSection("populations") %||% list()
   populations[[id]] <- entry
   private$.setSection("populations", populations)
+  # Replacing a population object drops the object too, so the runtime store
+  # never outlives its section entry.
+  private$.programmaticPopulations[[id]] <- NULL
   invisible(self)
 }
 
-# Add a session-injected `ospsuite::Population`, keyed by a single id. Writes a
-# `{type: "programmatic"}` sentinel into the `populations` section and stores
-# the live object in the runtime store; the two are updated together (in-memory
-# only). Aborts on stray demographics fields, which have no meaning for an
-# already-built population object.
+#' Add a population from an `ospsuite::Population` object to a Project
+#'
+#' @description Adds a population whose individuals you built or changed in R,
+#'   for example with [ospsuite::createPopulation()] and
+#'   [extendPopulationByUserDefinedParams()]. A scenario that uses this
+#'   population runs with exactly these individuals; PK-Sim draws no new ones.
+#'
+#'   The object is kept in the R session. [saveProject()] writes it to the file
+#'   `<id>.csv` in the populations folder, and from then on the population is
+#'   read from that file, also when you load the project again. A population
+#'   you did not save is gone when the R session ends; run the code that built
+#'   it again to add it in a new session.
+#'
+#'   [setPopulation()] does not change a population added this way. To change
+#'   it, change the object in R and add it again with `overwrite = TRUE`.
+#'
+#'   To add a population that PK-Sim draws from demographics, use
+#'   [addPopulation()].
+#'
+#' @inherit authoringRules details
+#' @param project A `Project` object.
+#' @param id Character, the id of the new population.
+#' @param population An [ospsuite::Population] object, for example from
+#'   [ospsuite::createPopulation()] or [ospsuite::loadPopulation()].
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing population is replaced.
+#' @returns The `project` object, invisibly.
+#' @seealso [addPopulation()] to add a population from demographics.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' population <- ospsuite::loadPopulation(
+#'   system.file("extdata", "pop.csv", package = "ospsuite")
+#' )
+#' addPopulationObject(project, "my_population", population)
+#' setScenario(project, "aciclovir_iv_population", population = "my_population")
+#' @export
+#' @family population
+addPopulationObject <- function(project, id, population, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addPopulationObject(id, population, overwrite)
+}
+
+# Implementation behind `project$addPopulationObject()` /
+# `addPopulationObject()`. Writes a `{type: "programmatic"}` sentinel into the
+# `populations` section and keeps the object in the runtime store; the two are
+# updated together (in memory only).
 #
 # @keywords internal
 # @noRd
-.addProgrammaticPopulation_impl <- function(
+.addPopulationObject_impl <- function(
   self,
   private,
   id,
   population,
-  numberOfIndividuals,
-  dots,
-  overwrite,
+  overwrite = FALSE,
   .call
 ) {
   rlang::local_error_call(.call)
-  stray <- names(dots)
-  if (!is.null(numberOfIndividuals) || length(stray) > 0L) {
-    drop <- if (length(stray)) {
-      "{.arg numberOfIndividuals} and the other fields"
-    } else {
-      "{.arg numberOfIndividuals}"
-    }
-    cli::cli_abort(c(
-      "Extra fields are not accepted when injecting a {.cls Population} object.",
-      "i" = paste0(
-        "An injected population already carries its own individuals; drop ",
-        drop,
-        "."
-      )
-    ))
+  .assertSingleId(id, "addPopulationObject", "population")
+  .assertIdVector(id)
+  id <- .canonicalizeId(id)
+  overwrite <- .validateOverwriteFlag(overwrite)
+  if (!.isOspsuitePopulation(population)) {
+    cli::cli_abort(messages$populationObjectWrongType(population))
   }
 
   .assertNoOverwriteClash(
