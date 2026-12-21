@@ -799,6 +799,3 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
-- 2026-12-18 15:49: `setIndividual()` changes one individual per call and stops when several ids are given; `parameterSets = NULL` or an empty value removes the individual's parameter sets, and a list of ids is read as its sets. (#1476)
-- 2026-12-18 16:46: `setIndividual()` reports a misspelled field with the list of allowed fields instead of failing inside the message, and its help says that `gender` cannot be removed with `NULL`. (#1476)
-- 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
