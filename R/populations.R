@@ -840,23 +840,17 @@ removePopulation <- function(project, id) {
 #' Change a population of a Project
 #'
 #' @description Changes fields of an existing population. Only the fields you
-#'   pass in `...` change; every other field keeps its value. The values are
-#'   checked as in [addPopulation()]. The populations in
-#'   `project$definitions$populations` cannot be edited directly, so use this
-#'   function to change one. The change is written to the definition files when
-#'   you call [saveProject()]. Each call changes one population; to change
-#'   several, call `setPopulation()` once for each. Several ids stop with an
-#'   error.
+#'   pass in `...` change; every other field keeps its value.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the population to change, converted
-#'   the same way [addPopulation()] converts it. The population must already
+#' @param id Character, the id of the population to change. The population must already
 #'   exist.
-#' @param ... Named fields to change: `species`, `numberOfIndividuals`, and
-#'   the optional fields of [addPopulation()], with the same meaning. Every
-#'   field except `proteinOntogenies` takes a single value. Set an optional
-#'   field to `NULL` to remove it; for `seed`, each run then draws a new
-#'   population again. Any other field is an error.
+#' @param ... Named fields to change: `species`, `numberOfIndividuals`,
+#'   `population`, `proportionOfFemales`, `ageMin`, `ageMax`, `weightMin`,
+#'   `weightMax`, `heightMin`, `heightMax`, `BMIMin`, `BMIMax`, `ageUnit`,
+#'   `weightUnit`, `heightUnit`, `BMIUnit`, `gender`, `diseaseState`, `seed`,
+#'   `proteinOntogenies`. Set an optional field to `NULL` to remove it. Any other field is an error.
+#' @seealso [addPopulation()] for the meaning and accepted values of each field.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
