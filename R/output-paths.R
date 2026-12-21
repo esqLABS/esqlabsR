@@ -42,7 +42,7 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addOutputPath", "output path")
   .assertIdVector(id)
-  .assertSingleValueFields(list(path = path))
+  path <- .assertSingleValueFields(list(path = path))$path
   if (!.isNonEmptyString(path)) {
     cli::cli_abort(c(
       "Cannot add outputPath:",
@@ -60,7 +60,7 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   # Assigning by key replaces an existing id in place (only reachable when
   # overwriting).
   outputPaths <- private$.getSection("outputPaths") %||% list()
-  outputPaths[[id]] <- unname(path)
+  outputPaths[[id]] <- path
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }
@@ -144,15 +144,13 @@ setOutputPath <- function(project, id, path) {
       "i" = "Use {.fn addOutputPath} to create it first."
     ))
   }
-  .assertSingleValueFields(list(path = path))
+  path <- .assertSingleValueFields(list(path = path))$path
   if (!.isNonEmptyString(path)) {
     cli::cli_abort("{.arg path} must contain non-empty strings")
   }
 
   outputPaths <- private$.getSection("outputPaths")
-  # A named path (e.g. `paths["liver"]`) is stored as the plain path, the
-  # value the output-path file gives back on reload.
-  outputPaths[[id]] <- unname(path)
+  outputPaths[[id]] <- path
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }

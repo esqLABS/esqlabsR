@@ -1155,20 +1155,11 @@ addScenario <- function(
     outputPaths = outputPaths,
     solverSettings = solverSettings
   )
-  # The reference lists hold several ids and `solverSettings` several settings;
-  # every other field holds one value.
-  severalValues <- c(
-    "parameterSets",
-    "initialConditions",
-    "outputPaths",
-    "solverSettings"
+  fields <- .assertSingleValueFields(
+    fields,
+    except = .scenarioSeveralValueFields,
+    keepNames = "solverSettings"
   )
-  .assertSingleValueFields(fields, except = severalValues)
-  # A value can arrive named (`files["iv"]`, `c(base = "global")`); store it
-  # without the names, as `loadProject()` reads it back. The names of the
-  # solver settings are the settings themselves.
-  plain <- setdiff(names(fields), "solverSettings")
-  fields[plain] <- lapply(fields[plain], unname)
 
   .assertNoOverwriteClash(
     id,
@@ -1384,6 +1375,19 @@ setScenario <- function(project, id, ...) {
   project$setScenario(id, ...)
 }
 
+# The scenario fields that hold several values: the reference lists hold
+# several ids and `solverSettings` several settings, whose names are the
+# settings themselves. Every other field holds one value.
+#
+# @keywords internal
+# @noRd
+.scenarioSeveralValueFields <- c(
+  "parameterSets",
+  "initialConditions",
+  "outputPaths",
+  "solverSettings"
+)
+
 # The scenario fields `setScenario()` can change, in the spelling its arguments
 # use (`id` names the scenario and is not one of them).
 #
@@ -1446,21 +1450,11 @@ setScenario <- function(project, id, ...) {
       .asSimulationTimeString(fields$simulationTime)
     )
   }
-  # The reference lists hold several ids and `solverSettings` several settings;
-  # every other field holds one value.
-  severalValues <- c(
-    "parameterSets",
-    "initialConditions",
-    "outputPaths",
-    "solverSettings"
+  fields <- .assertSingleValueFields(
+    fields,
+    except = .scenarioSeveralValueFields,
+    keepNames = "solverSettings"
   )
-  .assertSingleValueFields(fields, except = severalValues)
-  # A value can arrive named (`files["iv"]`, `c(base = "global")`); store it
-  # without the names, as `loadProject()` reads it back. The names of the
-  # solver settings are the settings themselves. The `[` form keeps a supplied
-  # NULL, which clears the field.
-  plain <- setdiff(names(fields), "solverSettings")
-  fields[plain] <- lapply(fields[plain], unname)
 
   scenarios <- private$.getSection("scenarios")
   scenarios[[id]] <- .setOneScenario(self, id, fields, call = .call)

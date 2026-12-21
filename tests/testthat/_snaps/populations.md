@@ -443,7 +443,7 @@
     Condition
       Error in `setPopulation()`:
       ! Cannot modify population "testpopulation":
-      x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+      x unknown fields: "numberOfIndividual". Allowed: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species
 

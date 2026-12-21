@@ -1116,6 +1116,26 @@ print.DataCombined <- function(x, ...) {
   invisible(x)
 }
 
+# Read the `...` of `addPlot()` / `addPlotGrid()`. Every field must be named; a
+# field given twice keeps its first value. `overwrite` arrives through `...`
+# too, and is taken out and checked so it is not stored as a field. The other
+# fields are normalised by `.namedDotsAsFields()` and stored as plain values,
+# without the names a value picked from a named vector carries, as a definition
+# read back from its file has none. Returns `list(fields =, overwrite =)`.
+#
+# @keywords internal
+# @noRd
+.plotFieldsFromDots <- function(dots, call = rlang::caller_env()) {
+  .assertAuthoringFieldsNamed(dots, call = call)
+  dots <- dots[!duplicated(names(dots))]
+  overwrite <- .validateOverwriteFlag(dots[["overwrite"]], call = call)
+  dots[["overwrite"]] <- NULL
+  list(
+    fields = lapply(do.call(.namedDotsAsFields, dots), .plainFieldValue),
+    overwrite = overwrite
+  )
+}
+
 # Normalise `...` into a keyed list of optional plot / grid fields:
 # - NULL fields are dropped (an absent optional field is simply absent from
 #   the entry list).
@@ -1312,29 +1332,23 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlot", "plot")
   .requireNonEmptyStringVector(id, "id")
-  .assertSingleValueFields(list(
+  required <- .assertSingleValueFields(list(
     dataCombined = dataCombined,
     plotType = plotType
   ))
   .assertNonEmptyString(dataCombined, "dataCombined")
   .assertNonEmptyString(plotType, "plotType")
   id <- .canonicalizeId(id)
-  # A definition file stores no names, so a named value such as
-  # `plotType = c(type = "individual")` is stored without its name and
-  # reloads equal.
-  dataCombined <- .canonicalizeIdRef(unname(dataCombined))
-  plotType <- unname(plotType)
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A field given twice keeps its first value.
-  dots <- dots[!duplicated(names(dots))]
-  # `overwrite` arrives through `...`; pull it out before building fields so it
-  # is not stored as a plot field.
-  overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
-  dots[["overwrite"]] <- NULL
-  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
+  dataCombined <- .canonicalizeIdRef(required$dataCombined)
+  plotType <- required$plotType
+  dots <- .plotFieldsFromDots(list(...))
 
-  .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)
+  .assertNoOverwriteClash(
+    id,
+    names(self$definitions$plots),
+    "plot",
+    dots$overwrite
+  )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
     cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
   }
@@ -1346,7 +1360,7 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
       "i" = "Must be one of: {.val {validTypes}}."
     ))
   }
-  entry <- .buildPlotEntry(id, dataCombined, plotType, fields)
+  entry <- .buildPlotEntry(id, dataCombined, plotType, dots$fields)
   .abortOnPlotEntryFieldErrors(list(entry), call = .call)
 
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
@@ -1459,23 +1473,13 @@ addPlotGrid <- function(project, id, plots, ...) {
   .assertSingleId(id, "addPlotGrid", "plot grid")
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A field given twice keeps its first value.
-  dots <- dots[!duplicated(names(dots))]
-  # `overwrite` arrives through `...`; pull it out before building fields so it
-  # is not stored as a grid field.
-  overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
-  dots[["overwrite"]] <- NULL
-  # A value picked from a named vector keeps its name; a grid read back from its
-  # file has none, so neither does the stored one.
-  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
+  dots <- .plotFieldsFromDots(list(...))
 
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plotGrids),
     "plot grid",
-    overwrite
+    dots$overwrite
   )
   existingPlotIDs <- names(self$definitions$plots)
   if (is.null(existingPlotIDs)) {
@@ -1499,7 +1503,7 @@ addPlotGrid <- function(project, id, plots, ...) {
     ))
   }
 
-  entry <- c(list(id = id, plots = plots), fields)
+  entry <- c(list(id = id, plots = plots), dots$fields)
   class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()

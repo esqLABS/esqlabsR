@@ -299,13 +299,20 @@ NULL
 # `parameterSets` or `proteinOntogenies`) may hold several values and are not
 # checked here. The fields are checked by position, after
 # `.assertAuthoringFieldsNamed()`, so a field without a name is reported rather
-# than skipped. Returns `fields` unchanged.
+# than skipped.
+#
+# Returns `fields` with every value as a definition file stores it (see
+# `.plainFieldValue()`), so the value in memory equals the one a reloaded
+# project reads back. The fields named in `keepNames` (`solverSettings`, whose
+# names are the settings) are returned as given. A `NULL` field stays in the
+# list, so a `set*()` can still tell "clear it" from "leave it".
 #
 # @keywords internal
 # @noRd
 .assertSingleValueFields <- function(
   fields,
   except = character(),
+  keepNames = character(),
   call = rlang::caller_env()
 ) {
   .assertAuthoringFieldsNamed(fields, call = call)
@@ -322,5 +329,25 @@ NULL
       call = call
     )
   }
+  for (i in seq_along(fields)) {
+    if (!names(fields)[[i]] %in% keepNames) {
+      fields[i] <- list(.plainFieldValue(fields[[i]]))
+    }
+  }
   invisible(fields)
+}
+
+# An authoring value as a definition file stores it: without names, and a
+# value with a table shape (a one-cell matrix) as a plain vector. A classed
+# value (a factor, an object given where a value belongs) only loses its names,
+# because `as.vector()` would turn it into another kind of value; a list keeps
+# its elements and loses its names.
+#
+# @keywords internal
+# @noRd
+.plainFieldValue <- function(value) {
+  if (is.atomic(value) && !is.object(value)) {
+    return(as.vector(value))
+  }
+  unname(value)
 }

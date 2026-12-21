@@ -151,6 +151,38 @@ test_that(".assertSingleValueFields lets the named fields hold several values", 
   )
 })
 
+test_that(".assertSingleValueFields returns the values as a definition file stores them", {
+  # A definition file holds no names and no table shape, so a value picked from
+  # a named vector or a one-cell table comes back plain. The names of the
+  # fields in `keepNames` are part of the value and stay.
+  fields <- list(
+    species = c(sp = "Human"),
+    population = matrix(
+      "European_ICRP_2002",
+      dimnames = list("adult", "population")
+    ),
+    weight = NULL,
+    parameterSets = list(adult = "global", renal = "renal_impairment"),
+    proteinOntogenies = c(liver = "CYP3A4:CYP3A4"),
+    solverSettings = list(relTol = 1e-6)
+  )
+  expect_identical(
+    .assertSingleValueFields(
+      fields,
+      except = c("parameterSets", "proteinOntogenies", "solverSettings"),
+      keepNames = "solverSettings"
+    ),
+    list(
+      species = "Human",
+      population = "European_ICRP_2002",
+      weight = NULL,
+      parameterSets = list("global", "renal_impairment"),
+      proteinOntogenies = "CYP3A4:CYP3A4",
+      solverSettings = list(relTol = 1e-6)
+    )
+  )
+})
+
 test_that(".assertSingleValueFields does not skip a field without a name", {
   expect_snapshot(
     error = TRUE,

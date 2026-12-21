@@ -184,6 +184,30 @@ test_that("addIndividual stores a named value without its names", {
   )
 })
 
+test_that("addIndividual stores a value taken from a one-cell table as a plain value", {
+  demographics <- matrix(
+    c("Human", "European_ICRP_2002"),
+    nrow = 1,
+    dimnames = list("adult", c("species", "population"))
+  )
+  project <- testProject()
+  addIndividual(
+    project,
+    "adult_male",
+    species = demographics[, "species", drop = FALSE],
+    population = demographics[, "population", drop = FALSE]
+  )
+  expected <- structure(
+    list(
+      species = "Human",
+      gender = "UNKNOWN",
+      population = "European_ICRP_2002"
+    ),
+    class = c("Individual", "list")
+  )
+  expect_identical(project$definitions$individuals$adult_male, expected)
+})
+
 test_that("addIndividual refuses parameter sets it cannot resolve", {
   # An id that names no parameter set, and a list holding a vector of ids
   # rather than single ids, both stop and add nothing.

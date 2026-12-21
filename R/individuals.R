@@ -11,6 +11,9 @@
   "parameterSets"
 )
 
+# The individual fields that hold several values; every other field holds one.
+.individualSeveralValueFields <- c("proteinOntogenies", "parameterSets")
+
 # Parse ----
 #
 # Parse the `individuals` JSON array into a named list keyed by
@@ -238,21 +241,15 @@ addIndividual <- function(project, id, species, ...) {
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
   fields <- c(list(species = species), dots)
-  # `parameterSets` and `proteinOntogenies` hold several values; every other
-  # known field holds one. An unknown field is left to the unknown-field error
-  # in `.buildIndividualEntry()`, which lists the allowed fields.
-  .assertSingleValueFields(
+  # An unknown field is left to the unknown-field error in
+  # `.buildIndividualEntry()`, which lists the allowed fields.
+  fields <- .assertSingleValueFields(
     fields,
     except = c(
-      "parameterSets",
-      "proteinOntogenies",
+      .individualSeveralValueFields,
       setdiff(names(fields), .individualFields)
     )
   )
-  # A value taken from a named vector (`species = c(sp = "Human")`,
-  # `parameterSets = c(adult = "global")`) is stored plain, as the definition
-  # file gives it back on reload.
-  fields[] <- lapply(fields, unname)
 
   .assertNoOverwriteClash(
     id,
@@ -443,15 +440,13 @@ setIndividual <- function(project, id, ...) {
   }
 
   dots <- list(...)
-  # `parameterSets` and `proteinOntogenies` hold several values; every other
-  # known field holds one. An unknown field is not checked here, whatever it
-  # holds, so a misspelled field always gets the unknown-field error of
-  # `.setOneIndividual()`, which lists the allowed fields.
-  .assertSingleValueFields(
+  # An unknown field is not checked here, whatever it holds, so a misspelled
+  # field always gets the unknown-field error of `.setOneIndividual()`, which
+  # lists the allowed fields.
+  dots <- .assertSingleValueFields(
     dots,
     except = c(
-      "parameterSets",
-      "proteinOntogenies",
+      .individualSeveralValueFields,
       setdiff(names(dots), .individualFields)
     )
   )
@@ -534,9 +529,7 @@ setIndividual <- function(project, id, ...) {
     if (field %in% .individualNumericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
-      # A value taken from a named vector (e.g. `populations["adult"]`) is
-      # stored plain, as the definition file gives it back on reload.
-      entry[[field]] <- unname(fields[[field]])
+      entry[[field]] <- fields[[field]]
     }
   }
   class(entry) <- c("Individual", "list")
