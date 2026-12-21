@@ -746,23 +746,16 @@ print.InitialConditionSet <- function(x, ...) {
 
 # Public CRUD: parameterSets ----
 
-#' Create one or more parameter sets
+#' Add a parameter set definition to a Project
 #'
-#' Adds empty parameter sets to the project's single `parameterSets` section,
-#' vectorizing over a vector of ids (all N added in one in-memory edit). A
-#' scenario, an individual or an application references the sets it applies
-#' through its `parameterSets` field; all three resolve against this one
-#' section.
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one empty parameter setdefinition to the project's `parameterSets`
+#' A scenario, an individual or an application references the sets through its `parameterSets` field. Fill the new set with [addParameterEntry()].
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is canonicalized to a safe,
-#'   lowercase id (a warning names the result if it changed); each canonical
-#'   id must not already exist.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing set is replaced with a new empty
-#'   set (last-write-wins).
+#' @param id Character, the id of the new parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already
+#'   exists stops with an error. `TRUE`: the existing parameter set is replaced
+#'   with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -778,6 +771,7 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 .addParameterSet_impl <- function(self, private, id, overwrite = FALSE, .call) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addParameterSet", "parameter set")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -787,26 +781,24 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
     overwrite
   )
   parameterSets <- private$.getSection("parameterSets") %||% list()
-  for (one in id) {
-    # Replacing an existing set with an empty one discards its entries, so warn
-    # if it is still referenced, matching removeParameterSet()'s behaviour.
-    if (overwrite && one %in% names(parameterSets)) {
-      .warnIfReferenced(self, "parameterSet", one)
-    }
-    parameterSets[[one]] <- .asParameterSet(list())
+  # Replacing an existing set with an empty one discards its entries, so warn
+  # if it is still referenced, matching removeParameterSet()'s behaviour.
+  if (overwrite && id %in% names(parameterSets)) {
+    .warnIfReferenced(self, "parameterSet", id)
   }
+  parameterSets[[id]] <- .asParameterSet(list())
   private$.setSection("parameterSets", parameterSets)
   invisible(self)
 }
 
 #' Remove one or more parameter sets
 #'
-#' Drop the parameter sets with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed set is still
-#' referenced.
+#' Removes the parameter sets with these ids. An id that is not in the project
+#' is skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
-#' @inheritParams addParameterSet
+#' @param project A `Project` object.
+#' @param id Character vector of parameter set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
