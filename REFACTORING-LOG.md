@@ -811,3 +811,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 18:40: NEWS lists addPopulationObject() among the functions that take one definition per call; the setPopulation() tests share a helper that writes a population entry, and the unknown-type test checks the entry is kept. (#1507)
 - 2026-12-21 18:48: Regenerated the help pages for addPopulationObject(), addPopulation() and setPopulation(). (#1507)
 - 2026-12-21 19:13: The NEWS bullet for setPopulation() says it changes a population defined by its demographics. (#1507)
+- 2026-12-21 19:17: The setPopulation() NEWS bullet no longer ties the population to addPopulation(), since a demographics population read from a definition file can be changed too. (#1507)
