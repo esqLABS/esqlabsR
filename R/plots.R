@@ -810,6 +810,94 @@ print.DataCombined <- function(x, ...) {
 )
 .plotFields <- c(.plotConfigurationFields(), .plotOnlyFields())
 
+# Plot grid fields ----
+#
+# The fields of a Plot Grid definition: the public fields of
+# `PlotGridConfiguration` except `plotList`, which `createPlots()` fills from
+# the grid's `plots`. Built with `.plotField()`, whose `appliesTo` has no
+# meaning for a grid. This one table is read by `addPlotGrid()`, the validator,
+# the Excel import, and the grid builder.
+
+.plotGridIdentityFields <- c("id", "plots")
+.plotGridGuides <- c("collect", "keep", "auto")
+.plotGridTagPositions <- c(
+  "topleft",
+  "top",
+  "topright",
+  "left",
+  "right",
+  "bottomleft",
+  "bottom",
+  "bottomright"
+)
+
+# A title, subtitle, or caption of the grid and the fields of its text style.
+.plotGridTextFields <- function(element) {
+  stats::setNames(
+    list(
+      .plotField("text"),
+      .plotField("color"),
+      .plotField("number", range = c(0, Inf)),
+      .plotField("choice", allowed = .plotFontFaces),
+      .plotField("string"),
+      .plotField("number"),
+      .plotField("number"),
+      .plotField("number"),
+      .plotField("number", count = 4L)
+    ),
+    c(
+      element,
+      paste0(
+        element,
+        c(
+          "Color",
+          "Size",
+          "FontFace",
+          "FontFamily",
+          "HorizontalJustification",
+          "VerticalJustification",
+          "Angle",
+          "Margin"
+        )
+      )
+    )
+  )
+}
+
+# A number of columns or rows: one whole number, 1 or more.
+.plotGridCountField <- function() {
+  c(.plotField("number", range = c(1, Inf)), list(whole = TRUE))
+}
+
+.plotGridFields <- c(
+  .plotGridTextFields("title"),
+  .plotGridTextFields("subtitle"),
+  .plotGridTextFields("caption"),
+  list(
+    nColumns = .plotGridCountField(),
+    nRows = .plotGridCountField(),
+    byRow = .plotField("logical"),
+    widths = .plotField("number", multiple = TRUE, range = c(0, Inf)),
+    heights = .plotField("number", multiple = TRUE, range = c(0, Inf)),
+    guides = .plotField("choice", allowed = .plotGridGuides),
+    design = .plotField("text"),
+    tagLevels = .plotField("string", multiple = TRUE),
+    tagPrefix = .plotField("text"),
+    tagSuffix = .plotField("text"),
+    tagSeparator = .plotField("text"),
+    tagPosition = .plotField("choice", allowed = .plotGridTagPositions),
+    tagColor = .plotField("color"),
+    tagSize = .plotField("number", range = c(0, Inf)),
+    tagFontFace = .plotField("choice", allowed = .plotFontFaces),
+    tagFontFamily = .plotField("string"),
+    tagHorizontalJustification = .plotField("number"),
+    tagVerticalJustification = .plotField("number"),
+    tagAngle = .plotField("number"),
+    tagLineHeight = .plotField("number"),
+    tagMargin = .plotField("number", count = 4L)
+  )
+)
+
 # Line type numbers 0 to 6 as their names, the `ggplot2` order.
 .plotLinetypeName <- function(token) {
   if (grepl("^[0-6]$", token)) {
@@ -877,13 +965,17 @@ print.DataCombined <- function(x, ...) {
 
 # The problem with one field value, or `NULL` when the value follows its rule.
 #
+# @param plotId The id of the definition that holds the field.
+# @param spec The field's entry in `.plotFields` or `.plotGridFields`.
+# @param owner The kind of definition, as the message names it: `"Plot"` or
+#   `"Plot grid"`.
 # @keywords internal
 # @noRd
-.plotFieldValueProblem <- function(plotId, field, value, spec) {
+.plotFieldValueProblem <- function(plotId, field, value, spec, owner = "Plot") {
   parsed <- .parsePlotFieldValue(value, spec)
   shown <- paste(as.character(unlist(value)), collapse = ", ")
   problem <- function(rule) {
-    messages$invalidPlotFieldValue(plotId, field, shown, rule)
+    messages$invalidPlotFieldValue(plotId, field, shown, rule, owner)
   }
   if (identical(spec$type, "text")) {
     return(NULL)
@@ -900,7 +992,11 @@ print.DataCombined <- function(x, ...) {
   if (anyNA(parsed)) {
     return(problem(switch(
       spec$type,
-      number = "numbers",
+      number = if (isTRUE(spec$whole)) {
+        paste0("a whole number of at least ", spec$range[[1]])
+      } else {
+        "numbers"
+      },
       logical = "TRUE or FALSE",
       "valid values"
     )))
@@ -932,6 +1028,14 @@ print.DataCombined <- function(x, ...) {
     if (!all(isColor)) {
       return(problem("color names or hexadecimal color codes"))
     }
+  }
+  if (
+    isTRUE(spec$whole) &&
+      any(
+        parsed %% 1 != 0 | parsed < spec$range[[1]] | parsed > spec$range[[2]]
+      )
+  ) {
+    return(problem(paste0("a whole number of at least ", spec$range[[1]])))
   }
   if (
     !is.null(spec$range) &&
@@ -1092,6 +1196,83 @@ print.DataCombined <- function(x, ...) {
     c(
       "{cli::qty(length(problems))}Invalid plot configuration field{?s}:",
       bullets
+    ),
+    call = call
+  )
+}
+
+# The problems with the fields of one Plot Grid definition that stop it from
+# being built: an unknown field, `plotList` (which `createPlots()` fills from
+# `plots`), and a value outside the rule of its field in `.plotGridFields`.
+# Shared by the validator (critical errors) and `addPlotGrid()`, which aborts
+# on them, so the two can never disagree.
+#
+# @param entry One Plot Grid definition (a named list).
+# @returns A character vector of messages, empty when the fields are valid.
+# @keywords internal
+# @noRd
+.plotGridEntryFieldErrors <- function(entry) {
+  gridId <- entry$id %||% "<unknown>"
+  errors <- character()
+
+  unknown <- setdiff(
+    names(entry),
+    c(.plotGridIdentityFields, names(.plotGridFields))
+  )
+  if ("plotList" %in% unknown) {
+    errors <- c(errors, messages$plotGridPlotListField(gridId))
+    unknown <- setdiff(unknown, "plotList")
+  }
+  if (length(unknown) > 0L) {
+    errors <- c(errors, messages$unknownPlotGridFields(gridId, unknown))
+  }
+
+  for (field in intersect(names(entry), names(.plotGridFields))) {
+    if (is.null(entry[[field]])) {
+      next
+    }
+    errors <- c(
+      errors,
+      .plotFieldValueProblem(
+        gridId,
+        field,
+        entry[[field]],
+        .plotGridFields[[field]],
+        owner = "Plot grid"
+      )
+    )
+  }
+  errors
+}
+
+# Abort with every field problem of one Plot Grid definition, one bullet per
+# problem, and the list of grid fields when a field is unknown. Each bullet
+# interpolates its message as a value, so a field name holding `{` or `}` is
+# printed as is.
+#
+# @param entry One Plot Grid definition (a named list).
+# @returns `entry`, invisibly, when it has no field problem.
+# @keywords internal
+# @noRd
+.abortOnPlotGridFieldErrors <- function(entry, call = rlang::caller_env()) {
+  problems <- .plotGridEntryFieldErrors(entry)
+  if (length(problems) == 0L) {
+    return(invisible(entry))
+  }
+  bullets <- rlang::set_names(
+    sprintf("{problems[[%d]]}", seq_along(problems)),
+    rep("x", length(problems))
+  )
+  unknown <- setdiff(
+    names(entry),
+    c(.plotGridIdentityFields, names(.plotGridFields), "plotList")
+  )
+  allowed <- messages$plotGridAllowedFields(names(.plotGridFields))
+  cli::cli_abort(
+    c(
+      "{cli::qty(length(problems))}Invalid plot grid field{?s}:",
+      bullets,
+      if (length(unknown) > 0L) c("i" = "{allowed}")
     ),
     call = call
   )
@@ -1525,6 +1706,7 @@ addPlotGrid <- function(project, id, plots, ...) {
   }
 
   entry <- c(list(id = id, plots = plots), fields)
+  .abortOnPlotGridFieldErrors(entry, call = .call)
   class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()

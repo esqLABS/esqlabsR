@@ -910,6 +910,85 @@ test_that("addPlotGrid stops on an empty list of plot ids and adds nothing", {
   expect_identical(project$definitions$plotGrids, before)
 })
 
+test_that("the plot grid fields are the fields of PlotGridConfiguration except plotList", {
+  expect_identical(
+    names(.plotGridFields),
+    setdiff(names(PlotGridConfiguration$public_fields), "plotList")
+  )
+})
+
+test_that("addPlotGrid stops on an unknown field, lists the grid fields, and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  # `nColumn` is a misspelled `nColumns`.
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumn = 2)
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on plotList and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = "p1", plotList = "p1")
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on grid field values outside their rule and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(
+      project,
+      "aciclovir_overview",
+      plots = "p1",
+      nColumns = "two",
+      nRows = 2.5,
+      byRow = "rowwise",
+      widths = c(2, -1),
+      guides = "colect",
+      tagPosition = "upper left",
+      titleMargin = c(20, 2),
+      captionColor = "reddish"
+    )
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stores grid fields as given, a vector as one comma-separated value", {
+  project <- exampleProject()
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    caption = "Aciclovir IV, 250 mg",
+    nColumns = 2,
+    byRow = FALSE,
+    widths = c(2, 1),
+    tagLevels = "A"
+  )
+  expect_identical(
+    project$definitions$plotGrids[["aciclovir_overview"]],
+    structure(
+      list(
+        id = "aciclovir_overview",
+        plots = "p1",
+        caption = "Aciclovir IV, 250 mg",
+        nColumns = 2,
+        byRow = FALSE,
+        widths = "2, 1",
+        tagLevels = "A"
+      ),
+      class = c("PlotGrid", "list")
+    )
+  )
+})
+
 # Validation ----
 
 test_that(".validatePlots names the closest existing id for a dangling reference", {

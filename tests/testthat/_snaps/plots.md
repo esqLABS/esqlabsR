@@ -218,6 +218,43 @@
       Error in `.requireNonEmptyStringVector()`:
       ! `plots` must be a non-empty character vector
 
+# addPlotGrid stops on an unknown field, lists the grid fields, and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumn = 2)
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_overview" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      i Plot grid fields: title, titleColor, titleSize, titleFontFace, titleFontFamily, titleHorizontalJustification, titleVerticalJustification, titleAngle, titleMargin, subtitle, subtitleColor, subtitleSize, subtitleFontFace, subtitleFontFamily, subtitleHorizontalJustification, subtitleVerticalJustification, subtitleAngle, subtitleMargin, caption, captionColor, captionSize, captionFontFace, captionFontFamily, captionHorizontalJustification, captionVerticalJustification, captionAngle, captionMargin, nColumns, nRows, byRow, widths, heights, guides, design, tagLevels, tagPrefix, tagSuffix, tagSeparator, tagPosition, tagColor, tagSize, tagFontFace, tagFontFamily, tagHorizontalJustification, tagVerticalJustification, tagAngle, tagLineHeight, and tagMargin.
+
+# addPlotGrid stops on plotList and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", plotList = "p1")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_overview" sets plotList, which is not a plot grid field. Name the plots of a grid in plots.
+
+# addPlotGrid stops on grid field values outside their rule and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumns = "two",
+        nRows = 2.5, byRow = "rowwise", widths = c(2, -1), guides = "colect",
+        tagPosition = "upper left", titleMargin = c(20, 2), captionColor = "reddish")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid fields:
+      x Plot grid "aciclovir_overview" has nColumns "two". Expected: a whole number of at least 1.
+      x Plot grid "aciclovir_overview" has nRows "2.5". Expected: a whole number of at least 1.
+      x Plot grid "aciclovir_overview" has byRow "rowwise". Expected: TRUE or FALSE.
+      x Plot grid "aciclovir_overview" has widths "2, -1". Expected: numbers from 0 to Inf.
+      x Plot grid "aciclovir_overview" has guides "colect". Expected: one of: collect, keep, auto.
+      x Plot grid "aciclovir_overview" has tagPosition "upper left". Expected: one of: topleft, top, topright, left, right, bottomleft, bottom, bottomright.
+      x Plot grid "aciclovir_overview" has titleMargin "20, 2". Expected: 4 values.
+      x Plot grid "aciclovir_overview" has captionColor "reddish". Expected: color names or hexadecimal color codes.
+
 # .validatePlots names the closest existing id for a dangling reference
 
     Code

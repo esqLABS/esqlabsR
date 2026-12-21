@@ -1548,11 +1548,39 @@ messages$unknownPlotFields <- function(plotId, fields) {
   ))
 }
 
-messages$invalidPlotFieldValue <- function(plotId, field, value, rule) {
+# `owner` names the kind of definition: `"Plot"` or `"Plot grid"`.
+messages$invalidPlotFieldValue <- function(
+  plotId,
+  field,
+  value,
+  rule,
+  owner = "Plot"
+) {
   ospsuite.utils::cliFormat(paste(
-    "Plot {.val {plotId}} has {.field {field}} {.val {value}}.",
+    "{owner} {.val {plotId}} has {.field {field}} {.val {value}}.",
     "Expected: {rule}."
   ))
+}
+
+messages$unknownPlotGridFields <- function(gridId, fields) {
+  ospsuite.utils::cliFormat(paste(
+    "Plot grid {.val {gridId}} has unknown field{?s} {.field {fields}}.",
+    "See {.code vignette(\"reference-definition-fields\")} for the plot grid",
+    "fields."
+  ))
+}
+
+messages$plotGridPlotListField <- function(gridId) {
+  ospsuite.utils::cliFormat(paste(
+    "Plot grid {.val {gridId}} sets {.field plotList}, which is not a plot",
+    "grid field. Name the plots of a grid in {.field plots}."
+  ))
+}
+
+messages$plotGridAllowedFields <- function(fields) {
+  ospsuite.utils::cliFormat(
+    "Plot grid fields: {.field {cli::cli_vec(fields, list('vec-trunc' = Inf))}}."
+  )
 }
 
 messages$invalidPlotAxisScale <- function(plotId, field, value, allowedValues) {
