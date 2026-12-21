@@ -145,6 +145,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removeIndividual}{\code{Project$removeIndividual()}}
     \item \href{#method-Project-setIndividual}{\code{Project$setIndividual()}}
     \item \href{#method-Project-addPopulation}{\code{Project$addPopulation()}}
+    \item \href{#method-Project-addPopulationObject}{\code{Project$addPopulationObject()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
     \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
@@ -424,6 +425,31 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
       \item{\code{...}}{Passed to the matching authoring free function (e.g. the
 partial-update fields of \code{\link[=setScenario]{setScenario()}} / \code{\link[=setIndividual]{setIndividual()}}, or the
 remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}}).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addPopulationObject"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addPopulationObject}{}}}
+\subsection{\code{Project$addPopulationObject()}}{
+  Add a population from an \code{ospsuite::Population} object.
+See \code{\link[=addPopulationObject]{addPopulationObject()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addPopulationObject(id, population, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{population}}{Character id (or \code{NULL}) of the population a scenario
+references (see \code{\link[=addScenario]{addScenario()}}), or the \code{ospsuite::Population} object to
+add (see \code{\link[=addPopulationObject]{addPopulationObject()}}).}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
     }
     \if{html}{\out{</div>}}
   }
