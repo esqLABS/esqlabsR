@@ -72,19 +72,15 @@
   entry
 }
 
-# Whether `x` is one `ospsuite::Population` object. Such an object is classed
-# both "Population" and "DotNetWrapper"; both are required because a
-# demographics entry is itself classed "Population", and any other .NET object
-# (a Simulation, an Individual) is a "DotNetWrapper". `isOfType()` also accepts
-# a list whose every element has the type, an empty list included, so `x` must
-# be an R6 object itself.
+# Whether `x` is one `ospsuite::Population` object: an R6 object classed
+# "Population". A population definition is classed "Population" too, but it is
+# an S3 list, and `isOfType()` also accepts a list whose every element has the
+# type; requiring an R6 object rules out both.
 #
 # @keywords internal
 # @noRd
 .isOspsuitePopulation <- function(x) {
-  R6::is.R6(x) &&
-    ospsuite.utils::isOfType(x, "Population") &&
-    ospsuite.utils::isOfType(x, "DotNetWrapper")
+  R6::is.R6(x) && ospsuite.utils::isOfType(x, "Population")
 }
 
 # Section validation adapter ----
@@ -861,10 +857,12 @@ removePopulation <- function(project, id) {
 #' @description Changes fields of an existing population. Only the fields you
 #'   pass in `...` change; every other field keeps its value.
 #'
-#'   It changes only populations added with [addPopulation()]. For a
-#'   population added with [addPopulationObject()] it stops with an error;
-#'   change the object in R and add it again with
-#'   `addPopulationObject(..., overwrite = TRUE)`.
+#'   It changes only populations defined by their demographics, added with
+#'   [addPopulation()]. It stops with an error for:
+#'   - a population added with [addPopulationObject()]: change the object in R
+#'     and add it again with `addPopulationObject(..., overwrite = TRUE)`.
+#'   - a population read from a CSV file: change the file, or add the
+#'     population again with `overwrite = TRUE`.
 #'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
