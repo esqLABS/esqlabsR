@@ -799,6 +799,3 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
-- 2026-12-18 14:10: `addInitialConditions()` adds one initial-condition set per call and stops when several ids are given. (#1476)
-- 2026-12-18 14:44: The help of `addInitialConditions()` and `removeInitialConditions()` uses the shared wording, and a test covers the warning when a replaced set is still used by a scenario. (#1476)
-- 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)

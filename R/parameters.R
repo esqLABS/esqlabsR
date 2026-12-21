@@ -1284,24 +1284,17 @@ removeParameterEntry <- function(
 
 # Public CRUD: initialConditions ----
 
-#' Add an initial-condition set to a Project
+#' Add an initial-condition set definition to a Project
 #'
-#' Adds one empty initial-condition set to the project's `initialConditions`
+#' Adds one empty initial-condition set definition to the project's `initialConditions`
 #' section. An initial-condition set holds molecule start values (`path`,
-#' `value`, `unit`) a scenario applies through its `initialConditions` field,
-#' distinct from parameter sets (which set model parameters, not molecule start
-#' values). Fill the set with [addInitialConditionEntry()]. Each call adds one
-#' initial-condition set; to add several, call `addInitialConditions()` once
-#' for each. Several ids stop with an error.
+#' `value`, `unit`) a scenario applies. Fill the set with [addInitialConditionEntry()].
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new initial-condition set. It is
-#'   converted to a safe, lowercase id; a warning names the result if it
-#'   changed.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#' @param id Character, the id of the new initial-condition set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing initial-condition set is
-#'   replaced with an empty one. Replacing a set that a scenario still uses
-#'   gives a warning naming that scenario, because the set loses its entries.
+#'   replaced with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1347,13 +1340,11 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 #' Remove one or more initial-condition sets
 #'
 #' Removes the initial-condition sets with these ids. An id that is not in the
-#' project is skipped with a warning; a warning also names any scenario that
-#' still uses a removed set.
+#' project is skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
-#' @param id Character vector of initial-condition set ids to remove. Each is
-#'   converted the same way [addInitialConditions()] converts it.
+#' @param id Character vector of initial-condition set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
