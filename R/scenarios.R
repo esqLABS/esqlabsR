@@ -1342,59 +1342,21 @@ removeScenario <- function(project, id) {
   invisible(self)
 }
 
-#' Modify fields of an existing scenario
+#' Change a scenario of a Project
 #'
-#' @description Changes one or more fields of the scenario identified by
-#'   `id`, in memory, the same way [addScenario()] does; write the change to the
-#'   scenario's definition file with [saveProject()]. The section accessor
-#'   `project$definitions$scenarios` is read-only, so this is the way to revise
-#'   an existing scenario: read it if you need the current values
-#'   (`sc <- project$definitions$scenarios[[name]]`), then pass the changes here
-#'   (`setScenario(project, name, ...)`).
+#' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
+#'   value.
 #'
-#'   Only the arguments you pass are changed; every other field keeps its
-#'   current value (partial update). For an optional field, passing `NULL`
-#'   clears it (e.g. `individual = NULL` detaches the individual), whereas
-#'   omitting the argument leaves it untouched. The required `modelFile`
-#'   cannot be cleared.
-#'
-#'   References are validated exactly as in [addScenario()]: every supplied
-#'   foreign-key argument (`individual`, `population`, `application`,
-#'   `parameterSets`, `initialConditions`, `outputPaths`) must resolve in the
-#'   project, and the changed scenario must pass structural validation before it
-#'   is written, so an invalid change touches neither memory nor disk. A
-#'   dangling reference is rejected eagerly with an immediate error, not
-#'   deferred to [validateProject()].
-#'
-#'   The call vectorizes over a vector of ids (see the recycling rule under
-#'   Details): a supplied scalar-per-definition field is recycled or aligned
-#'   across `id`, and the whole-vector fields `parameterSets` /
-#'   `initialConditions` / `outputPaths` are applied whole to every scenario. A
-#'   field left unsupplied is untouched on every scenario.
-#'
-#'   There is no `overwrite` argument: `setScenario()` always updates the
-#'   scenario named by `id`, and passing the name is an error. Use
-#'   [addScenario()] for the `overwrite` that replaces a definition, and spell
-#'   `overwriteFormulasInSS` out in full for the steady-state model option.
-#'
-#' @inherit vectorizedAuthoring details
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character vector. Ids of the scenarios to modify. Each is
-#'   canonicalized the same way [addScenario()] canonicalizes it, and must
-#'   already exist in `scenarios` definitions. A `Scenario` record is also
-#'   accepted, and then supplies every field; see the section below.
+#' @param id Character. The scenario must already exist. A
+#'   `Scenario` record is also accepted, and then supplies every field; see the
+#'   section below.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. Each takes the value
-#'   [addScenario()] documents for it, but has no default here: an omitted
-#'   field is left untouched, a field passed as `NULL` is cleared.
-#'   Scalar-per-definition fields recycle/align across `id`; `parameterSets`,
-#'   `initialConditions`, `outputPaths` and `solverSettings` are applied whole,
-#'   so `solverSettings` replaces the scenario's block rather than merging into
-#'   it. An unknown or unnamed field triggers an error.
+#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1453,80 +1415,62 @@ setScenario <- function(project, id, ...) {
 # @noRd
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "setScenario", "scenario")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
+  if (!id %in% names(self$definitions$scenarios)) {
     cli::cli_abort(c(
-      "Cannot modify scenario {.val {missingIds}}: it does not exist.",
+      "Cannot modify scenario {.val {id}}: it does not exist.",
       "i" = "Use {.fn addScenario} to create it first."
     ))
   }
 
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A name that is not a scenario field would otherwise be aligned as a
-  # per-definition field and then quietly dropped when nothing applies it.
-  unknownFields <- setdiff(names(dots), .settableScenarioFields)
+  fields <- list(...)
+  .assertAuthoringFieldsNamed(fields)
+  # A name that is not a scenario field would otherwise be quietly dropped,
+  # since nothing applies it.
+  unknownFields <- setdiff(names(fields), .settableScenarioFields)
   if (length(unknownFields) > 0L) {
     cli::cli_abort(messages$setScenarioUnknownFields(
       unknownFields,
       .settableScenarioFields
     ))
   }
-  if ("simulationTime" %in% names(dots)) {
+  if ("simulationTime" %in% names(fields)) {
+    # With one scenario, a list is always that scenario's intervals.
     # `x[name] <- list(value)` keeps a supplied NULL (which clears the field) as
     # a present-but-NULL element, where `x$name <- NULL` would drop the name and
     # turn "clear it" into "leave it untouched".
-    dots["simulationTime"] <- list(
-      .asSimulationTimeString(dots$simulationTime, n = n)
+    fields["simulationTime"] <- list(
+      .asSimulationTimeString(fields$simulationTime, n = 1L)
     )
   }
-  wholeNames <- intersect(
-    c("parameterSets", "initialConditions", "outputPaths", "solverSettings"),
-    names(dots)
+  # The reference lists hold several ids and `solverSettings` several settings;
+  # every other field holds one value.
+  severalValues <- c(
+    "parameterSets",
+    "initialConditions",
+    "outputPaths",
+    "solverSettings"
   )
-  scalarSupplied <- dots[setdiff(names(dots), wholeNames)]
-  wholeSupplied <- dots[wholeNames]
-  if ("solverSettings" %in% wholeNames) {
-    # Wrapped so `.wholeField()` cannot read one block of N settings in an
-    # N-id call as one setting per id: each id gets the whole block. The
-    # `[` form keeps a supplied NULL, which clears the block.
-    wholeSupplied["solverSettings"] <- list(
-      rep(list(dots[["solverSettings"]]), n)
-    )
-  }
-
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = scalarSupplied,
-    wholeFields = wholeSupplied
-  )
-  suppliedNames <- names(dots)
-
-  call <- .call
-  updated <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .setOneScenario(
-      self,
-      id[[i]],
-      perDefinition[[i]][suppliedNames],
-      call = call
-    )
-  }))
+  .assertSingleValueFields(fields, except = severalValues)
+  # A value can arrive named (`files["iv"]`, `c(base = "global")`); store it
+  # without the names, as `loadProject()` reads it back. The names of the
+  # solver settings are the settings themselves. The `[` form keeps a supplied
+  # NULL, which clears the field.
+  plain <- setdiff(names(fields), "solverSettings")
+  fields[plain] <- lapply(fields[plain], unname)
 
   scenarios <- private$.getSection("scenarios")
-  for (i in seq_len(n)) {
-    scenarios[[id[[i]]]] <- updated[[i]]
-  }
+  scenarios[[id]] <- .setOneScenario(self, id, fields, call = .call)
   private$.setSection("scenarios", scenarios)
   invisible(self)
 }
 
 # Apply a partial-update field set to one existing scenario, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
-# supplied (a present-but-NULL field clears it). Runs the same FK + apply
-# logic the scalar `setScenario()` always has. Aborts naming the scenario.
+# supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
+# `addScenario()` on the supplied references. Aborts naming the scenario.
 #
 # @keywords internal
 # @noRd
