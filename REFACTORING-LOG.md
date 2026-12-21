@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 11:02: An observed DataCombined entry may leave out its label; the curve is then named by its data set. (#1500)
 - 2026-12-21 11:02: The plotting and definition-field articles say that an observed curve may leave out its label. (#1500)
 - 2026-12-21 11:02: NEWS says that a DataCombined entry of either kind may leave out its label, and no longer says validation reports a missing observed label. (#1500)
+- 2026-12-21 18:37: The tests for an observed entry without a label drop two repeats and run the Excel round trip on a sheet whose label cell is blank. (#1500)

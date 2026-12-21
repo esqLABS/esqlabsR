@@ -790,25 +790,6 @@ test_that("a written label wins over the path", {
   )
 })
 
-test_that("addDataCombined stores simulated and observed entries without a label as written", {
-  project <- testProject()
-  simulated <- list(list(scenario = "testscenario", path = "aciclovir_pvb"))
-  observed <- list(list(dataSet = testObservedDataId))
-  expect_silent(addDataCombined(
-    project,
-    "dc_no_label",
-    simulated = simulated,
-    observed = observed
-  ))
-  expect_identical(
-    project$definitions$dataCombined$dc_no_label,
-    structure(
-      list(simulated = simulated, observed = observed),
-      class = c("DataCombined", "list")
-    )
-  )
-})
-
 test_that("createDataCombined names an observed curve without a label by its data set", {
   project <- testProject()
   # The scale factor checks that the curve's transforms find it by that name.
@@ -994,30 +975,20 @@ test_that("addDataCombined aborts on duplicate labels, simulated and observed to
   )
 })
 
-test_that("an observed entry without a label counts by its data set name among the labels", {
+test_that("addDataCombined counts an observed entry without a label by its data set name", {
   project <- testProject()
-  simulated <- list(list(
-    label = "Laskin 1982",
-    scenario = "testscenario",
-    path = "aciclovir_pvb"
-  ))
-  observed <- list(list(dataSet = "Laskin 1982"))
-
   expect_snapshot(error = TRUE, {
     addDataCombined(
       project,
       "aciclovir_laskin",
-      simulated = simulated,
-      observed = observed
+      simulated = list(list(
+        label = "Laskin 1982",
+        scenario = "testscenario",
+        path = "aciclovir_pvb"
+      )),
+      observed = list(list(dataSet = "Laskin 1982"))
     )
   })
-  result <- .validateDataCombined(list(
-    aciclovir_laskin = list(simulated = simulated, observed = observed)
-  ))
-  expect_identical(
-    vapply(result$critical_errors, \(e) e$message, character(1)),
-    "DataCombined 'aciclovir_laskin' has several curves with the same label: Laskin 1982"
-  )
 })
 
 test_that("the same label may be reused in different DataCombined", {

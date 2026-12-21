@@ -135,10 +135,12 @@
       x [crossReferences] DataCombined 'aciclovir_pk' references undefined data set 'laskin_1982'
       i Run `validateProject(project)` for a full report.
 
-# an observed entry without a label counts by its data set name among the labels
+# addDataCombined counts an observed entry without a label by its data set name
 
     Code
-      addDataCombined(project, "aciclovir_laskin", simulated = simulated, observed = observed)
+      addDataCombined(project, "aciclovir_laskin", simulated = list(list(label = "Laskin 1982",
+        scenario = "testscenario", path = "aciclovir_pvb")), observed = list(list(
+        dataSet = "Laskin 1982")))
     Condition
       Error in `addDataCombined()`:
       ! The DataCombined "aciclovir_laskin" has several curves with the label "Laskin 1982". Curve labels must be unique within one DataCombined; give each curve its own label.

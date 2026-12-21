@@ -184,24 +184,32 @@ test_that("Excel round-trip preserves DataCombined numeric offsets and scales", 
 })
 
 test_that("an observed DataCombined entry without a label survives saving, reloading and an Excel round trip", {
-  project <- testProject()
-  observed <- list(list(dataSet = testObservedDataId))
+  # The example's DataCombined gives its curves labels, so the exported
+  # DataCombined sheet has a `label` column, and the new entry's cell in it is
+  # blank, as in a 5.7.0 workbook.
+  project <- exampleProject()
+  dataSet <- project$definitions$dataCombined$aciclovir_individual$observed[[
+    1
+  ]]$dataSet
+  observed <- list(list(dataSet = dataSet))
   addDataCombined(project, "laskin_iv", observed = observed)
-  expected <- structure(
-    list(simulated = list(), observed = observed),
-    class = c("DataCombined", "list")
-  )
+  added <- project$definitions$dataCombined$laskin_iv
 
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   reimported <- excelRoundTrip(reloaded)
 
+  expected <- structure(
+    list(simulated = list(), observed = observed),
+    class = c("DataCombined", "list")
+  )
   expect_identical(
     list(
+      added = added,
       reloaded = reloaded$definitions$dataCombined$laskin_iv,
       reimported = reimported$definitions$dataCombined$laskin_iv
     ),
-    list(reloaded = expected, reimported = expected)
+    list(added = expected, reloaded = expected, reimported = expected)
   )
 })
 
