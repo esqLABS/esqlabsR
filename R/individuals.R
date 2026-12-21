@@ -440,32 +440,16 @@ removeIndividual <- function(project, id) {
   invisible(self)
 }
 
-#' Change an individual of a Project
+#' Change an individual definition of a Project
 #'
 #' @description Changes fields of an existing individual. Only the fields you
-#'   pass in `...` change; every other field keeps its value. The values are
-#'   checked as in [addIndividual()]. The individuals in
-#'   `project$definitions$individuals` cannot be edited directly, so use this
-#'   function to change one. The change is written to the definition files when
-#'   you call [saveProject()]. Each call changes one individual; to change
-#'   several, call `setIndividual()` once for each. Several ids stop with an
-#'   error.
+#'   pass in `...` change; every other field keeps its value.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the individual to change, converted
-#'   the same way [addIndividual()] converts it. The individual must already
-#'   exist.
-#' @param ... Named fields to change: `species`, and the optional fields of
-#'   [addIndividual()] (`population`, `gender`, `weight`, `height`, `age`,
-#'   `seed`, `proteinOntogenies`, `parameterSets`), with the same meaning.
-#'   Every field except `proteinOntogenies` and `parameterSets` takes a single
-#'   value. `parameterSets` takes the ids of the parameter sets as a character
-#'   vector or a list of ids (the form a definition file's list of ids is read
-#'   as); `NULL`, `character(0)` or an empty list removes all parameter sets
-#'   from the individual. Set any other optional field except `gender` to
-#'   `NULL` to remove it; for `seed`, the individual then varies slightly from
-#'   run to run again. `gender` cannot be removed, only changed, e.g. to
-#'   `"UNKNOWN"`. Any other field is an error.
+#' @param id Character, the id of the individual to change. The individual must already exist.
+#' @param ... Named fields to change: `species`, `population`, `gender`, `weight`, `height`, `age`,
+#'   `seed`, `proteinOntogenies`, `parameterSets`. Any other field is an error.
+#' @seealso [addIndividual()] for the meaning and accepted values of each field.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
