@@ -878,6 +878,17 @@ test_that("addInitialConditions overwrite warns when a scenario uses the replace
   )
 })
 
+test_that("an empty initial-condition set survives a save and reload", {
+  project <- testProject()
+  addInitialConditions(project, "plasma_start")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$initialConditions[["plasma_start"]],
+    .asInitialConditionSet(list())
+  )
+})
+
 test_that("addInitialConditionEntry creates the set on demand and appends", {
   project <- testProject()
   expect_snapshot(
@@ -1038,6 +1049,19 @@ test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   expect_length(project$definitions$initialConditions$mset, 1L)
 
   expect_true(.isValidated(project))
+})
+
+test_that("removeInitialConditions removes several ids", {
+  project <- testProject()
+  fixtureSets <- project$definitions$initialConditions
+  addInitialConditions(project, "plasma_start")
+  addInitialConditions(project, "liver_start")
+  removeInitialConditions(project, c("plasma_start", "liver_start"))
+  expect_equal(project$definitions$initialConditions, fixtureSets)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$initialConditions, fixtureSets)
 })
 
 test_that("removeInitialConditions warns when still referenced by a scenario, removes anyway", {
