@@ -1463,36 +1463,20 @@ removePlot <- function(project, id) {
   invisible(self)
 }
 
-#' Add one or more plot grids to a Project
-#'
-#' Add new entries to `plotGrids` definitions (a keyed list, one entry per grid).
-#' Errors if an `id` already exists or if any of the supplied `plots`
-#' are not present in `plots` definitions.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add a plot grid definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique plot-grid ids (the number of grids to
-#'   add). Each is canonicalized to a safe, lowercase id (a warning names the
-#'   result if it changed). Stored in the `id` field.
-#' @param plots The plot ids each grid includes, in the order of its panels.
-#'   A character vector is applied whole to every grid; to give a different set
-#'   of plot ids per grid, pass a list of the same length as `id` (one
-#'   character vector per grid).
-#' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. A scalar
-#'   field is recycled to every grid; to set one differently per grid, pass a
-#'   list of the same length as `id`.
+#' @param id Character, the id of the new plot grid.
+#' @param plots The plot ids of the grid, in panel order, as a character vector or
+#'   a list of ids.
+#' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. Each field
+#'   must be named. A field given as several values (a vector or a list), such
+#'   as `title = c("A", "B")`, is stored as one comma-separated value
+#'   (`"A, B"`).
 #'
-#'   A length-`N` *atomic vector* passed as a `...` field is treated as one
-#'   multi-value field and applied **whole** to every grid (collapsed to a
-#'   comma-separated string), not split one-per-grid. So `title = c("A", "B")`
-#'   gives every grid the single title `"A, B"`, not grid 1 `"A"` and grid 2
-#'   `"B"`. To vary a `...` field per grid, pass a length-`N` **list**
-#'   (`title = list("A", "B")`).
-#'
-#'   `...` also accepts `overwrite`, a logical scalar (default `FALSE`): a
-#'   plot-grid id that already exists aborts unless `overwrite = TRUE`, which
-#'   replaces it (last-write-wins).
+#'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
+#'   that already exists stops with an error. `TRUE`: the existing plot grid is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1507,30 +1491,21 @@ addPlotGrid <- function(project, id, plots, ...) {
 # @noRd
 .addPlotGrid_impl <- function(self, private, id, plots, ..., .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "addPlotGrid", "plot grid")
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  # `plots` is whole-per-grid: a bare character vector applies to every grid.
-  # A per-grid list (one id vector per grid) is meaningful only when there is
-  # more than one grid; then a length-N list aligns by position. For a single
-  # grid, `plots = list("p1", "p2")` is that grid's whole id set, treated the
-  # same as `plots = c("p1", "p2")`, so any list is flattened to a vector.
-  perGridPlotIds <- if (n > 1L && is.list(plots) && length(plots) == n) {
-    plots
-  } else if (is.list(plots)) {
-    rep(list(unlist(plots, use.names = FALSE)), n)
-  } else {
-    rep(list(plots), n)
-  }
   dots <- list(...)
+  .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value.
+  dots <- dots[!duplicated(names(dots))]
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a grid field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  perGridFields <- .dotsToPerDefinitionFields(dots, n)
+  # A value picked from a named vector keeps its name; a grid read back from its
+  # file has none, so neither does the stored one.
+  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
-  # Validate the whole batch first (all-or-nothing). A within-batch duplicate id
-  # aborts unless overwriting, in which case the last one wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plotGrids),
@@ -1544,11 +1519,14 @@ addPlotGrid <- function(project, id, plots, ...) {
       "i" = "use {.fn addPlot} to add plots referenced by {.arg plots}."
     ))
   }
-  canonPlotIds <- lapply(perGridPlotIds, function(p) {
-    .requireNonEmptyStringVector(p, "plots")
-    .canonicalizeIdRef(p)
-  })
-  unknown <- setdiff(unique(unlist(canonPlotIds)), existingPlotIDs)
+  # A definition file's JSON array of plot ids is read as a list; it holds the
+  # grid's plot ids like a character vector does.
+  if (is.list(plots)) {
+    plots <- unlist(plots, use.names = FALSE)
+  }
+  .requireNonEmptyStringVector(plots, "plots")
+  plots <- unname(.canonicalizeIdRef(plots))
+  unknown <- setdiff(unique(plots), existingPlotIDs)
   if (length(unknown) > 0L) {
     cli::cli_abort(c(
       "{.arg plots} references unknown plot ids:",
@@ -1556,20 +1534,11 @@ addPlotGrid <- function(project, id, plots, ...) {
     ))
   }
 
-  # Fold all N grids in, then ONE assignment triggers one write-through.
+  entry <- c(list(id = id, plots = plots), fields)
+  class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
-  for (i in seq_len(n)) {
-    entry <- c(
-      list(
-        id = id[[i]],
-        plots = unname(canonPlotIds[[i]])
-      ),
-      perGridFields[[i]]
-    )
-    class(entry) <- c("PlotGrid", "list")
-    plotGrids[[id[[i]]]] <- entry
-  }
+  plotGrids[[id]] <- entry
   private$.setSection("plotGrids", plotGrids)
   invisible(self)
 }
