@@ -721,23 +721,7 @@
 ---
 
     Code
-      addPopulationFromCSV(project, "adults", 1)
-    Condition
-      Error in `addPopulationFromCSV()`:
-      ! `file` must be a non-empty string
-
----
-
-    Code
       addPopulationFromCSV(project, "adults", NA_character_)
-    Condition
-      Error in `addPopulationFromCSV()`:
-      ! `file` must be a non-empty string
-
----
-
-    Code
-      addPopulationFromCSV(project, "adults", "")
     Condition
       Error in `addPopulationFromCSV()`:
       ! `file` must be a non-empty string

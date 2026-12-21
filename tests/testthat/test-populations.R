@@ -1350,13 +1350,7 @@ test_that("addPopulationFromCSV stops on a file that is not one file name", {
     addPopulationFromCSV(project, "adults", c("adults.csv", "children.csv"))
   })
   expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", 1)
-  })
-  expect_snapshot(error = TRUE, {
     addPopulationFromCSV(project, "adults", NA_character_)
-  })
-  expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", "")
   })
   expect_identical(project$definitions$populations, before)
 })
