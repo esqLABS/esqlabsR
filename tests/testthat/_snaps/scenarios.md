@@ -126,6 +126,16 @@
       ! scenario "populationscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
+# addScenario stops on a steady-state scenario given no unit and adds nothing
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyState = TRUE, steadyStateTimeUnit = NULL)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
 # setScenario rejects `overwrite` instead of quietly setting a different field
 
     Code

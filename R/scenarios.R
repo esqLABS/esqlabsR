@@ -1215,7 +1215,9 @@ addScenario <- function(
       parameterSets = parameterSets,
       initialConditions = initialConditions,
       outputPaths = outputPaths,
-      solverSettings = fields$solverSettings
+      solverSettings = fields$solverSettings,
+      steadyState = fields$steadyState,
+      steadyStateTimeUnit = fields$steadyStateTimeUnit
     )
   )
 
@@ -1262,9 +1264,9 @@ addScenario <- function(
 
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, and unsound solver settings. The references in
-# `fields` must already be canonical. Fields are read with `[[`, which never
-# partially matches.
+# no definition in `project`, unsound solver settings, and a steady-state
+# scenario without a steady-state unit. The references in `fields` must already
+# be canonical. Fields are read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1315,7 +1317,11 @@ addScenario <- function(
       project$definitions$outputPaths,
       "outputPaths"
     ),
-    .checkSolverSettings(fields[["solverSettings"]])
+    .checkSolverSettings(fields[["solverSettings"]]),
+    .steadyStateUnitProblem(
+      fields[["steadyState"]],
+      fields[["steadyStateTimeUnit"]]
+    )
   )
 }
 

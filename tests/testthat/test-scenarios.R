@@ -843,6 +843,55 @@ test_that("addScenario stores steadyStateTime in base units and round-trips the 
   expect_equal(reloaded$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
 })
 
+test_that("addScenario stops on a steady-state scenario given no unit and adds nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by the
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
+test_that("addScenario takes no unit for a scenario without steady state", {
+  project <- testProject()
+  addScenario(
+    project,
+    "aciclovir_no_steady",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyState = FALSE,
+    steadyStateTimeUnit = NULL
+  )
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_no_steady"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = NULL
+    )
+  )
+})
+
 test_that("setScenario rejects `overwrite` instead of quietly setting a different field", {
   # `overwrite` is a unique prefix of `overwriteFormulasInSS`, so R's partial
   # matching turned the habit picked up from `addScenario()` into a silent change
