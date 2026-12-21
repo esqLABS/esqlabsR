@@ -799,5 +799,3 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
-- 2026-12-18 15:16: `setApplicationParameterSets()` changes one application per call and stops when several ids are given. (#1476)
-- 2026-12-18 15:48: The `setApplicationParameterSets()` help says when the change is saved and which parameter-set forms it takes, with tests for a nested list, converted ids and a missing application. (#1476)
