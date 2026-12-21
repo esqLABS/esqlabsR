@@ -1028,6 +1028,56 @@ test_that("addPopulation does not treat a non-Population .NET object as a popula
   expect_null(project$getProgrammaticPopulation("wrong"))
 })
 
+test_that("setPopulation stops on a population object and keeps it", {
+  project <- testProject()
+  pop <- .populationObject()
+  addPopulationObject(project, "asian_adults", pop)
+
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "asian_adults", numberOfIndividuals = 10)
+  )
+  expect_identical(
+    project$definitions$populations$asian_adults,
+    .objectPopulationEntry()
+  )
+  expect_identical(project$getProgrammaticPopulation("asian_adults"), pop)
+})
+
+test_that("setPopulation stops on a population read from a CSV file and keeps it", {
+  project <- testProject()
+  populations <- .getSection(project, "populations")
+  populations[["adults"]] <- .asPopulationSource(list(
+    type = "csv",
+    file = "adults.csv"
+  ))
+  .setSection(project, "populations", populations)
+
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "adults", numberOfIndividuals = 10)
+  )
+  expect_identical(
+    project$definitions$populations$adults,
+    structure(
+      list(type = "csv", file = "adults.csv"),
+      class = c("PopulationSource", "Population", "list")
+    )
+  )
+})
+
+test_that("setPopulation stops on a population of an unknown type", {
+  project <- testProject()
+  populations <- .getSection(project, "populations")
+  populations[["adults"]] <- .asPopulationSource(list(type = "pksim"))
+  .setSection(project, "populations", populations)
+
+  expect_snapshot(
+    error = TRUE,
+    setPopulation(project, "adults", numberOfIndividuals = 10)
+  )
+})
+
 test_that("removePopulation drops the population object from the runtime store", {
   project <- testProject()
   pop <- .populationObject()

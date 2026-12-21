@@ -861,6 +861,11 @@ removePopulation <- function(project, id) {
 #' @description Changes fields of an existing population. Only the fields you
 #'   pass in `...` change; every other field keeps its value.
 #'
+#'   It changes only populations added with [addPopulation()]. For a
+#'   population added with [addPopulationObject()] it stops with an error;
+#'   change the object in R and add it again with
+#'   `addPopulationObject(..., overwrite = TRUE)`.
+#'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the population to change. The population must already
@@ -892,6 +897,15 @@ setPopulation <- function(project, id, ...) {
   if (!id %in% names(self$definitions$populations)) {
     cli::cli_abort(
       messages$definitionToChangeNotFound("population", id, "addPopulation")
+    )
+  }
+  # A `type` marks a population that is not defined by its demographics (an
+  # object population or a CSV file), which has none of the fields this
+  # function changes.
+  entry <- self$definitions$populations[[id]]
+  if (!is.null(entry$type)) {
+    cli::cli_abort(
+      messages$populationNotDemographics(id, entry$type, entry$file)
     )
   }
 

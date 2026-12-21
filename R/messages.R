@@ -2636,6 +2636,31 @@ messages$populationObjectGivenToAddPopulation <- function(id) {
   )
 }
 
+# Raised by `setPopulation()` on a population that is not a demographics
+# definition. `type` is the entry's `type`; `file` is the file a `csv` entry
+# reads.
+messages$populationNotDemographics <- function(id, type, file = NULL) {
+  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population added with {.fn addPopulation}."
+  if (identical(type, "programmatic")) {
+    return(cliBullets(
+      header,
+      "x" = "This population was added as a {.cls Population} object.",
+      "i" = "To replace it, change the object in R and add it again with {.code addPopulationObject(project, id, population, overwrite = TRUE)}."
+    ))
+  }
+  if (identical(type, "csv")) {
+    return(cliBullets(
+      header,
+      "x" = "This population is read from the file {.file {file}}.",
+      "i" = "To use other individuals, change the file, or add the population again with {.code overwrite = TRUE}."
+    ))
+  }
+  cliBullets(
+    header,
+    "x" = "Its {.field type} is {.val {type}}."
+  )
+}
+
 # Raised by `addPopulationObject()` when `population` is not an
 # `ospsuite::Population`.
 messages$populationObjectWrongType <- function(population) {

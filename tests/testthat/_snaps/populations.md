@@ -654,6 +654,35 @@
       ! Cannot add population "wrong":
       x species must be a non-empty string
 
+# setPopulation stops on a population object and keeps it
+
+    Code
+      setPopulation(project, "asian_adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "asian_adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      x This population was added as a <Population> object.
+      i To replace it, change the object in R and add it again with `addPopulationObject(project, id, population, overwrite = TRUE)`.
+
+# setPopulation stops on a population read from a CSV file and keeps it
+
+    Code
+      setPopulation(project, "adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      x This population is read from the file 'adults.csv'.
+      i To use other individuals, change the file, or add the population again with `overwrite = TRUE`.
+
+# setPopulation stops on a population of an unknown type
+
+    Code
+      setPopulation(project, "adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      x Its type is "pksim".
+
 # saveProject aborts freezing an injected Population without a populations folder
 
     Code
