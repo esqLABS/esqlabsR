@@ -443,7 +443,25 @@
     Condition
       Error in `setPopulation()`:
       ! Cannot modify population "testpopulation":
-      x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+      x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", and "proteinOntogenies".
+
+# setPopulation refuses gender and diseaseState
+
+    Code
+      setPopulation(project, "testpopulation", gender = "FEMALE")
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot modify population "testpopulation":
+      x unknown fields: "gender". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", and "proteinOntogenies".
+
+---
+
+    Code
+      setPopulation(project, "testpopulation", diseaseState = "CKD")
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot modify population "testpopulation":
+      x unknown fields: "diseaseState". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species
 
@@ -499,7 +517,27 @@
     Condition
       Error in `addPopulation()`:
       ! Cannot add population "pediatric":
-      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, gender, weightUnit, heightUnit, ageUnit, BMIUnit, population, diseaseState, proteinOntogenies
+      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, weightUnit, heightUnit, ageUnit, BMIUnit, population, proteinOntogenies
+
+# addPopulation refuses gender and diseaseState
+
+    Code
+      addPopulation(project, "ckd_women", species = "Human", numberOfIndividuals = 25,
+        gender = "FEMALE")
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "ckd_women":
+      x unknown fields: gender. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, weightUnit, heightUnit, ageUnit, BMIUnit, population, proteinOntogenies
+
+---
+
+    Code
+      addPopulation(project, "ckd_women", species = "Human", numberOfIndividuals = 25,
+        diseaseState = "CKD")
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "ckd_women":
+      x unknown fields: diseaseState. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, weightUnit, heightUnit, ageUnit, BMIUnit, population, proteinOntogenies
 
 # addPopulation refuses a one-element list for a single-value field
 

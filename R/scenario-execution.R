@@ -513,6 +513,13 @@
   popArgs <- unclass(popData)
   popArgs$proteinOntogenies <- NULL
   popArgs$moleculeOntogenies <- moleculeOntogenies
+  # A definition file can carry `gender` and `diseaseState` on a population,
+  # but PK-Sim's population builder takes neither: the split of the sexes comes
+  # from `proportionOfFemales`, and a disease state cannot be applied to a
+  # population. Only these two names are dropped, so a misspelled field still
+  # stops the run instead of being ignored.
+  popArgs$gender <- NULL
+  popArgs$diseaseState <- NULL
   # JSON integers (e.g. ageMin: 18) must be coerced to double because
   # createPopulationCharacteristics passes them to ParameterRange which
   # expects Nullable<Double>, not Int32.
