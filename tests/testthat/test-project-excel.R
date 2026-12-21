@@ -3009,11 +3009,8 @@ test_that("importProjectFromExcel warns naming each renamed duplicate parameter 
 test_that("exportProjectToExcel keeps both ids when two share one output path", {
   project <- testProject()
   suppressMessages(suppressWarnings({
-    addOutputPath(
-      project,
-      id = c("op_dup_a", "op_dup_b"),
-      path = "Organism|A|Concentration"
-    )
+    addOutputPath(project, id = "op_dup_a", path = "Organism|A|Concentration")
+    addOutputPath(project, id = "op_dup_b", path = "Organism|A|Concentration")
     setScenario(
       project,
       "testscenario",
