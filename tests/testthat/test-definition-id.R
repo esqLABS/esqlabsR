@@ -142,14 +142,15 @@ test_that(".canonicalizeId still errors when distinct ids collide via characters
 
 # The collision guard must fire through the public authoring API for a
 # case-differing pair (not just literal duplicates): the two ids are distinct
-# on input but canonicalize to the same safe id, and the whole batch aborts
-# writing nothing.
+# on input but canonicalize to the same safe id, and the call aborts changing
+# nothing.
 test_that("a public authoring call aborts on a case-differing id collision", {
   project <- testProject()
+  addIndividual(project, "foo", species = "Human", gender = "MALE")
   before <- names(project$definitions$individuals)
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, c("Foo", "foo"), species = "Human", gender = "MALE")
+    removeIndividual(project, c("Foo", "foo"))
   )
   expect_identical(names(project$definitions$individuals), before)
 })
