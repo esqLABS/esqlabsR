@@ -213,7 +213,7 @@ addDataCombined(
 
 Curves with the same `group` share one color and one legend entry. In the figures above, the colored legend entry `Aciclovir PVB` is the group, and the black entries are the curve labels. The group matters most for the observed-versus-simulated and residual plots: they compare a simulated curve only with the observed data in the same group. Without a group, those plots have nothing to compare, and `createPlots()` leaves them out of its result with a warning.
 
-An observed curve always needs a `label`, because DataSet names are long and make poor legend entries. Give every curve in one DataCombined its own label. A simulated curve without `label` is labeled by its `path`, so two such curves with the same `path`, for example the same output from two scenarios, clash. `addDataCombined()` stops on a repeated label and adds nothing.
+A curve without `label` is named by its `path` if it is simulated, or by its DataSet name if it is observed. DataSet names are long, so write a `label` when the legend should show a shorter name. Every curve in one DataCombined needs its own label. Two simulated curves with the same `path`, for example the same output from two scenarios, clash, and so do an observed curve without a label and another curve labeled with that DataSet name. `addDataCombined()` stops on a repeated label and adds nothing.
 
 ### Choose a plot type
 

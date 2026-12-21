@@ -1577,8 +1577,11 @@ removePlotGrid <- function(project, id) {
 
 #' Add a DataCombined definition to a Project
 #'
-#' Adds one DataCombined definition, with one or more simulated and/or observed entries,
-#' to the project.#'
+#' Adds one DataCombined definition, with one or more simulated and/or observed
+#' entries, to the project. The curve labels in one DataCombined must be
+#' distinct, counting the labels taken from `path` or `dataSet`, and counting
+#' simulated and observed curves together.
+#'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new DataCombined.
 #' @param simulated A list of the DataCombined's simulated entries, each a
@@ -1588,9 +1591,8 @@ removePlotGrid <- function(project, id) {
 #'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
 #'   `path` may be either a model quantity path or an output-path id (a key of
 #'   the project's `outputPaths` definitions); an id is resolved to its model
-#'   path when the DataCombined is built by [createDataCombined()]. When `label` is left
-#'   out, the curve is named by whatever is written in `path`. The labels of the data sets (observed and simulated) in one
-#' DataCombined must be distinct.
+#'   path when the DataCombined is built by [createDataCombined()]. When
+#'   `label` is left out, the curve is named by whatever is written in `path`.
 #' @param observed A list of the DataCombined's observed entries, each a named
 #'   list including `dataSet`, the name of the observed data set as
 #'   [getObservedDataNames()] lists it (optional `label`, `group`,

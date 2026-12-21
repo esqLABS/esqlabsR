@@ -185,8 +185,8 @@ test_that("Excel round-trip preserves DataCombined numeric offsets and scales", 
 
 test_that("an observed DataCombined entry without a label survives saving, reloading and an Excel round trip", {
   # The example's DataCombined gives its curves labels, so the exported
-  # DataCombined sheet has a `label` column, and the new entry's cell in it is
-  # blank, as in a 5.7.0 workbook.
+  # DataCombined sheet has a `label` column in which the new entry's cell is
+  # blank, as a user editing an exported workbook would leave it.
   project <- exampleProject()
   dataSet <- project$definitions$dataCombined$aciclovir_individual$observed[[
     1

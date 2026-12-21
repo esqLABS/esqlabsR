@@ -52,6 +52,27 @@ test_that(".validateDataCombined flags an observed entry missing dataSet", {
   expect_true(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
+test_that(".validateDataCombined reports a blank dataSet only as missing, not as a repeated label", {
+  # Two observed entries without a label and with a blank `dataSet`, as a
+  # hand-edited definition file can hold. Neither entry has a name for its
+  # curve, so each is reported once as missing `dataSet` and the two are not
+  # also reported as sharing a label.
+  dc <- list(
+    aciclovir_report = list(
+      observed = list(list(dataSet = ""), list(dataSet = ""))
+    )
+  )
+  result <- .validateDataCombined(dc)
+  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
+  expect_identical(
+    msgs,
+    rep(
+      "DataCombined 'aciclovir_report' has a observed entry missing required field: dataSet",
+      2
+    )
+  )
+})
+
 test_that(".validateDataCombined treats an empty string as missing", {
   dc <- list(
     DC = list(

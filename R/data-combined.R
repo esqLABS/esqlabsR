@@ -520,11 +520,11 @@ createDataCombined <- function(
 #' defaults to the `path` value as written); every observed entry must declare
 #' `dataSet` (`label` is optional there and defaults to the `dataSet` name); and
 #' the curve labels within one DataCombined must be distinct. An empty section
-#' is valid. Cross-section reference resolution (a simulated entry's `scenario` against defined
-#' scenarios, an observed entry's `dataSet` against the project's observed data
-#' set names) is handled by the `crossReferences` phase, not here; runtime
-#' resolution against scenario results and the loaded observed data happens in
-#' [createDataCombined()].
+#' is valid. Cross-section reference resolution (a simulated entry's `scenario`
+#' against defined scenarios, an observed entry's `dataSet` against the
+#' project's observed data set names) is handled by the `crossReferences`
+#' phase, not here; runtime resolution against scenario results and the loaded
+#' observed data happens in [createDataCombined()].
 #'
 #' @param dataCombined Named list of DataCombined specs (from `dataCombined`
 #'   definitions), each with nested `simulated` / `observed` entry lists.
