@@ -1504,21 +1504,12 @@ removePlot <- function(project, id) {
   invisible(self)
 }
 
-#' Add a plot grid to a Project
-#'
-#' Adds one entry to the project's `plotGrids` definitions. A plot grid
-#' arranges plots that are already in the project into one figure. Each call
-#' adds one plot grid; to add several, call `addPlotGrid()` once for each.
-#' Several ids stop with an error, as does a plot id that is not in the
-#' project.
+#' Add a plot grid definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new plot grid. It is converted to
-#'   a safe, lowercase id; a warning names the result if it changed.
-#' @param plots The plot ids of the grid, in panel order; a character vector or
-#'   a list of ids. Each is converted the same way [addPlot()] converts its
-#'   `id`. Each plot must already be in the project; add it with [addPlot()]
-#'   first.
+#' @param id Character, the id of the new plot grid.
+#' @param plots The plot ids of the grid, in panel order, as a character vector or
+#'   a list of ids.
 #' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. Each field
 #'   must be named. A field given as several values (a vector or a list), such
 #'   as `title = c("A", "B")`, is stored as one comma-separated value
