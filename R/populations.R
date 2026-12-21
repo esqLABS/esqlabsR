@@ -721,7 +721,9 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #' @param id Character, the id of the new population.
 #' @param file Character, the name of the CSV file, relative to the
 #'   populations folder, for example `"Adults.csv"`. The file must be in that
-#'   folder or in one of its subfolders.
+#'   folder or in one of its subfolders. An absolute path to a file in the
+#'   populations folder is stored relative to that folder, so the project
+#'   still works when it is moved.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
@@ -765,13 +767,11 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
   file <- unname(.assertNonEmptyString(file, "file"))
-  # A file outside the populations folder can never be read (the run path
-  # refuses it), so it is refused here, where it was typed. Without a folder
-  # there is nothing to check against; the run reports the missing folder.
-  populationsFolder <- self$paths$populationsFolder
-  if (!is.null(populationsFolder)) {
-    .resolveProjectPath(file, populationsFolder, "file", call = .call)
-  }
+  file <- .populationFileToStore(
+    file,
+    self$paths$populationsFolder,
+    call = .call
+  )
 
   .assertNoOverwriteClash(
     id,
@@ -784,6 +784,50 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   populations[[id]] <- .asPopulationSource(list(type = "csv", file = file))
   private$.setSection("populations", populations)
   invisible(self)
+}
+
+# The `file` a csv population entry stores, from the `file` the user typed.
+#
+# Backslashes become forward slashes, so a definition saved on Windows reads on
+# every system; `fs`, which resolves the path when a scenario runs, already
+# treats both as separators.
+#
+# A file outside the populations folder can never be read (the run path refuses
+# it), so it is refused here, where it was typed. An absolute path inside the
+# folder is stored relative to it, so the saved definition does not depend on
+# where the project lies on disk. The relative form is cut from the same
+# lexically cleaned paths (`fs::path_abs()`) that `.pathEscapesRoot()` compares,
+# so every file the containment check accepts gets a correct one. A leading `~`
+# is expanded first, because `fs::path_abs()` keeps it and the check would read
+# a path in the folder as outside it. A relative path is kept as typed.
+#
+# Without a populations folder there is nothing to check against or to be
+# relative to; the run reports the missing folder.
+#
+# @keywords internal
+# @noRd
+.populationFileToStore <- function(file, populationsFolder, call) {
+  file <- gsub("\\", "/", file, fixed = TRUE)
+  if (is.null(populationsFolder)) {
+    return(file)
+  }
+  if (!fs::is_absolute_path(file)) {
+    .resolveProjectPath(file, populationsFolder, "file", call = call)
+    return(file)
+  }
+  absFile <- .resolveProjectPath(
+    as.character(fs::path_expand(file)),
+    populationsFolder,
+    "file",
+    call = call
+  )
+  absRoot <- as.character(fs::path_abs(populationsFolder))
+  rootPrefix <- if (endsWith(absRoot, "/")) absRoot else paste0(absRoot, "/")
+  # The folder itself passes the containment check but has no relative form.
+  if (!startsWith(absFile, rootPrefix)) {
+    return(file)
+  }
+  substring(absFile, nchar(rootPrefix) + 1L)
 }
 
 .populationNumericFields <- c(

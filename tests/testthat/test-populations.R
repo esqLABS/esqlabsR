@@ -1147,6 +1147,81 @@ test_that("addPopulationFromCSV accepts a file in a subfolder of the populations
   )
 })
 
+test_that("addPopulationFromCSV stores an absolute path in the populations folder relative to it", {
+  project <- testProject()
+  addPopulationFromCSV(
+    project,
+    "adults",
+    file.path(project$paths$populationsFolder, "testpopulation.csv")
+  )
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("testpopulation.csv")
+  )
+  # Stored as typed, the absolute path would be looked up inside the
+  # populations folder and reported as missing.
+  setScenario(project, "populationscenario", population = "adults")
+  results <- suppressWarnings(validateProject(project))
+  warnings <- vapply(
+    results$scenarios$warnings,
+    \(w) w$message,
+    character(1)
+  )
+  expect_false(any(grepl("reads population 'adults'", warnings, fixed = TRUE)))
+})
+
+test_that("addPopulationFromCSV stores an absolute path in a subfolder relative to the populations folder", {
+  project <- testProject()
+  addPopulationFromCSV(
+    project,
+    "adults",
+    file.path(project$paths$populationsFolder, "Study 1", "adults.csv")
+  )
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("Study 1/adults.csv")
+  )
+})
+
+test_that("addPopulationFromCSV expands a path that starts with the home folder", {
+  project <- testProject()
+  folder <- project$paths$populationsFolder
+  # `fs` reads the home folder from USERPROFILE on Windows.
+  withr::local_envvar(HOME = dirname(folder), USERPROFILE = dirname(folder))
+  addPopulationFromCSV(
+    project,
+    "adults",
+    paste0("~/", basename(folder), "/testpopulation.csv")
+  )
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("testpopulation.csv")
+  )
+})
+
+test_that("addPopulationFromCSV stores backslashes in the file as forward slashes", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "Study 1\\adults.csv")
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("Study 1/adults.csv")
+  )
+})
+
+test_that("addPopulationFromCSV keeps a relative file as typed", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "./Study 1/../Adults_PK-Sim.csv")
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("./Study 1/../Adults_PK-Sim.csv")
+  )
+})
+
 test_that("a population from a CSV file survives a save and reload", {
   project <- testProject()
   addPopulationFromCSV(project, "adults", "Adults_PK-Sim.csv")
