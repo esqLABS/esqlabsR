@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:18: Added addPopulationObject() for a population built in R; addPopulation() takes only demographics and points a population object to the new function. (#1507)
 - 2026-12-21 17:18: setPopulation() stops on a population added as an object or read from a CSV file instead of changing it. (#1507)
 - 2026-12-21 17:18: The definition-fields article lists the three ways a population is defined and the function that adds each. (#1507)
+- 2026-12-21 17:18: The NEWS entry for population objects names addPopulationObject(). (#1507)
