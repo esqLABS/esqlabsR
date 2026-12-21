@@ -499,7 +499,7 @@ test_that("setPopulation rejects a non-integer numberOfIndividuals", {
   expect_equal(project$definitions$populations[["testpopulation"]], before)
 })
 
-test_that("addPopulation rejects a non-integer numberOfIndividuals", {
+test_that("addPopulation rejects a numberOfIndividuals that is not a positive whole number", {
   project <- testProject()
   before <- project$definitions$populations
   expect_snapshot(

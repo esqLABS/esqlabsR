@@ -396,7 +396,7 @@
       Error in `setPopulation()`:
       ! `numberOfIndividuals` must be a positive whole number
 
-# addPopulation rejects a non-integer numberOfIndividuals
+# addPopulation rejects a numberOfIndividuals that is not a positive whole number
 
     Code
       addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 0)
