@@ -77,8 +77,9 @@
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
 #' @param steadyStateTime Numeric. Steady-state time **in base unit
 #'   (minutes)**.
-#' @param steadyStateTimeUnit Character. The unit `steadyStateTime` is shown
-#'   and saved in. `NULL` only for a scenario without steady state.
+#' @param steadyStateTimeUnit Character or `NULL`. The unit the steady-state
+#'   time is written in to the definition file; `steadyStateTime` itself is
+#'   held in minutes. A steady-state scenario in a project always has one.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters
 #'   during steady-state.
 #' @param parameterSets Character vector. Parameter-set ids
@@ -307,10 +308,15 @@ print.Scenario <- function(x, ...) {
       )
       steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
     }
-    # A file that turns steady state on without naming a time or unit means the
-    # default time, which is in minutes.
+    # A steady-state file that names no time has the default 1000 min. A unit
+    # it names only labels that time, as a unit-only `setScenario()` change
+    # does; with no unit, the time is labelled in minutes. A file with steady
+    # state off and no time keeps no unit, so nothing new is written to it.
+    if (isTRUE(entry[["steadyState"]]) && is.null(entry[["steadyStateTime"]])) {
+      steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
+    }
     steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
-      isTRUE(entry[["steadyState"]]),
+      entry[["steadyState"]],
       steadyStateTimeUnit
     )
 
@@ -1009,8 +1015,9 @@ buildSimulations <- function(
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
 #'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit,
-#'   so `NULL` is then an error. Where such a scenario has no unit, for example
-#'   one read from a definition file that names none, `"min"` is used.
+#'   so `NULL` is then an error. A steady-state scenario read from a definition
+#'   file that names no unit, or switched to steady state with [setScenario()]
+#'   or [duplicateScenario()] while it has none, gets `"min"`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.
@@ -1162,8 +1169,9 @@ addScenario <- function(
 }
 
 # The unit of a scenario's steady-state time. A steady-state scenario always
-# has one: with none declared it is the base unit the time is stored in. A
-# scenario without steady state keeps an empty unit.
+# has one: with none declared it is `"min"`, the base unit of time and the unit
+# `steadyStateTime` is stored in. A scenario without steady state keeps an
+# empty unit.
 #
 # @keywords internal
 # @noRd

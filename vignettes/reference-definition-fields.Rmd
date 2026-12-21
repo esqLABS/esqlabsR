@@ -54,7 +54,7 @@ For why definitions are shaped this way, see `vignette("about-the-project-model"
 | `simulationTimeUnit` | no | string | `"h"`. |
 | `steadyState` | no | logical | `FALSE`, so no steady-state pre-run. |
 | `steadyStateTime` | no | numeric | `1000`. |
-| `steadyStateTimeUnit` | no | string | `"min"`. A scenario with `steadyState = TRUE` always has a unit: when its file names none, `"min"` is used. |
+| `steadyStateTimeUnit` | no | string | `"min"` from `addScenario()`. A scenario with `steadyState = TRUE` always has a unit: when its file gives neither a steady-state time nor a unit, `"min"` is used. |
 | `overwriteFormulasInSS` | no | logical | `FALSE`. |
 | `readPopulationFromCSV` | no | logical | `FALSE`. |
 | `solverSettings` | no | named list | The project's `defaultSolverSettings` apply, and for a setting the project does not give, the value stored in the model file. |

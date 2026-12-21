@@ -810,3 +810,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:05: addScenario() refuses steadyStateTimeUnit = NULL for a steady-state scenario. (#1516)
 - 2026-12-21 19:06: loadProject() gives a steady-state scenario whose file names no unit minutes, so the project saves. (#1516)
 - 2026-12-21 19:06: The help of addScenario(), setScenario() and Scenario() and the definition-fields article say that a steady-state scenario always has a unit, minutes when none is named. (#1516)
+- 2026-12-21 19:27: Addressed internal review: a loaded steady-state scenario keeps the unit its file names, and the steady-state unit help reads accurately. (#1516)

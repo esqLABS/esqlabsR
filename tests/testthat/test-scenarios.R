@@ -304,6 +304,63 @@ test_that(".parseScenarios gives a steady-state scenario without a unit minutes"
   )
 })
 
+test_that("a loaded steady-state scenario with a unit and no time keeps its unit", {
+  # The file names an hour unit but no time, so the time is the default
+  # 1000 min, labelled in hours.
+  raw <- list(
+    list(
+      id = "aciclovir_iv_steadystate",
+      individual = "indiv1",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTimeUnit = "h"
+    )
+  )
+  expect_identical(
+    .parseScenarios(raw)[["aciclovir_iv_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 1000, steadyStateTimeUnit = "h")
+  )
+
+  projectDir <- .copyTestProjectDir()
+  steadyFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(steadyFile)
+  entry$steadyStateTime <- NULL
+  entry$steadyStateTimeUnit <- "h"
+  jsonlite::write_json(
+    entry,
+    steadyFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  # 1000 min is 50 / 3 h; the save writes the same duration in hours.
+  saved <- jsonlite::read_json(steadyFile)
+  expect_equal(
+    saved[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 50 / 3,
+      steadyStateTimeUnit = "h"
+    ),
+    tolerance = 1e-6
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios, project$definitions$scenarios)
+})
+
 test_that("a loaded steady-state scenario without a unit saves with minutes", {
   projectDir <- .copyTestProjectDir()
   scenarioDir <- file.path(projectDir, "definitions", "scenarios")
