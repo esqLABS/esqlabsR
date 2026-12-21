@@ -1772,36 +1772,62 @@ renameScenario <- function(project, id, newId) {
 
 #' Duplicate an existing scenario
 #'
-#' @description Creates a deep copy of the scenario currently keyed `id` under
-#'   `newId`, leaving the original untouched. The copy is a new definition
-#'   written through to `newId` (the in-memory store and the on-disk project
-#'   both gain an independent scenario). The copy has no `label`, since the
-#'   label names the original; give it one with `setScenario(project, newId,
-#'   label = ...)`.
+#' @description Copies the scenario `id` under the id `newId` and leaves the
+#'   original as it is. The copy keeps every field of `id` except the label and
+#'   the fields you give in `...`. It has no `label`, since the label names the
+#'   original, unless you pass one.
+#'
+#'   The copy is checked like a scenario added with [addScenario()]: every
+#'   individual, population, application, parameter set, initial-condition set
+#'   and output path it refers to must exist in the project. If a check fails,
+#'   the call stops with an error and the project stays as it was. The copy
+#'   is written to its own definition file on the next [saveProject()].
 #'
 #'   Both `id` and `newId` are canonicalized the same way [addScenario()]
 #'   canonicalizes an id (lowercased, made a safe single-path-segment id, with
 #'   a warning when the value changed).
+#'
+#'   Copying a scenario into another project is not supported.
 #'
 #' @param project A `Project` object.
 #' @param id Character. Id of the scenario to copy; must exist in
 #'   `scenarios` definitions (after canonicalization).
 #' @param newId Character. Id for the new copy; its canonical form must not
 #'   already belong to an existing scenario.
+#' @param ... Named fields that differ in the copy, with the names and rules of
+#'   [setScenario()]: a field you leave out is copied from `id`, a field passed
+#'   as `NULL` is left empty, and any other name is an error.
 #'
 #' @returns The `project` object, invisibly.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' # A copy that uses another model file
+#' duplicateScenario(
+#'   project,
+#'   "aciclovir_iv",
+#'   "aciclovir_iv_v2",
+#'   modelFile = "Aciclovir_v2.pkml"
+#' )
+#' # A copy with its own label
+#' duplicateScenario(
+#'   project,
+#'   "aciclovir_iv",
+#'   "aciclovir_iv_labelled",
+#'   label = "Aciclovir IV, 250 mg"
+#' )
+#' project$definitions$scenarios[["aciclovir_iv_labelled"]]
 #' @export
 #' @family scenario
-duplicateScenario <- function(project, id, newId) {
+duplicateScenario <- function(project, id, newId, ...) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$duplicateScenario(id, newId)
+  project$duplicateScenario(id, newId, ...)
 }
 
 # Implementation behind `project$duplicateScenario()` / `duplicateScenario()`.
 #
 # @keywords internal
 # @noRd
-.duplicateScenario_impl <- function(self, private, id, newId, .call) {
+.duplicateScenario_impl <- function(self, private, id, newId, ..., .call) {
   rlang::local_error_call(.call)
   id <- .assertNonEmptyString(id, "id")
   newId <- .assertNonEmptyString(newId, "newId")
@@ -1810,13 +1836,30 @@ duplicateScenario <- function(project, id, newId) {
   .assertScenarioExists(self, id, "duplicate")
   newId <- .canonicalizeId(newId)
   .assertScenarioTargetFree(self, newId)
+  fields <- .scenarioFieldChanges(list(...), "duplicateScenario", .call)
 
-  # A `Scenario` is a plain-data list with copy semantics, so this is already a
-  # deep, independent copy; only its id has to follow the new key. The label
-  # names the original scenario, so the copy starts without one.
-  copy <- private$.getSection("scenarios")[[id]]
-  copy$id <- newId
-  copy["label"] <- list(NULL)
+  # A `Scenario` is a plain-data list with copy semantics, so the stored record
+  # is already an independent copy, with its output paths as ids. Its id follows
+  # the new key, and the label names the original scenario, so the copy starts
+  # without one.
+  base <- private$.getSection("scenarios")[[id]]
+  base$id <- newId
+  base["label"] <- list(NULL)
+
+  # The fields passed in `...` are checked as `setScenario()` checks them, and
+  # the whole copy as `addScenario()` checks a new scenario. The second check
+  # can only find a value the copy took over from `id`, such as a reference to
+  # a definition removed since.
+  header <- messages$scenarioDuplicateProblems(id, newId)
+  copy <- .setOneScenario(self, base, fields, header, call = .call)
+  problems <- .scenarioEntryProblems(self, copy)
+  if (length(problems) > 0L) {
+    cli::cli_abort(c(
+      header,
+      stats::setNames(problems, rep("x", length(problems))),
+      messages$scenarioDuplicateInheritedHint(id)
+    ))
+  }
 
   scenarios <- private$.getSection("scenarios")
   scenarios[[newId]] <- copy

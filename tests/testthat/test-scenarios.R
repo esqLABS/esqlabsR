@@ -380,6 +380,12 @@ test_that("a scenario written back by an authoring function follows a later setO
   )
   duplicateScenario(project, "testscenario", "copied")
   renameScenario(project, "copied", "renamed")
+  duplicateScenario(
+    project,
+    "testscenario_steadystate",
+    "duplicated",
+    outputPaths = "aciclovir_pvb"
+  )
 
   newPath <- "Organism|Kidney|Urine|Aciclovir|Concentration"
   setOutputPath(project, "aciclovir_pvb", newPath)
@@ -387,7 +393,8 @@ test_that("a scenario written back by an authoring function follows a later setO
   for (id in c(
     "testscenario",
     "testscenario_steadystate",
-    "renamed"
+    "renamed",
+    "duplicated"
   )) {
     expect_identical(
       project$definitions$scenarios[[id]]$outputPaths,
@@ -1694,6 +1701,186 @@ test_that("duplicateScenario stays in memory until saveProject()", {
   expect_setequal(list.files(dir), sourceFiles)
 })
 
+test_that("duplicateScenario gives the copy the fields passed in ...", {
+  project <- testProject()
+  setScenario(project, "testscenario", label = "Aciclovir IV 250 mg")
+  parent <- project$definitions$scenarios[["testscenario"]]
+
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_v2",
+    modelFile = "Aciclovir_v2.pkml",
+    simulationTime = c(0, 12, 60)
+  )
+
+  # Every other field is the parent's; the label names the parent, so the copy
+  # has none.
+  expected <- parent
+  expected$id <- "testscenario_v2"
+  expected["label"] <- list(NULL)
+  expected$modelFile <- "Aciclovir_v2.pkml"
+  expected$simulationTime <- list(c(0, 12, 60))
+  expect_identical(
+    project$definitions$scenarios[["testscenario_v2"]],
+    expected
+  )
+  expect_identical(project$definitions$scenarios[["testscenario"]], parent)
+})
+
+test_that("duplicateScenario leaves a field passed as NULL empty in the copy", {
+  project <- testProject()
+  parent <- project$definitions$scenarios[["testscenario"]]
+
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_no_individual",
+    individual = NULL,
+    simulationTime = NULL
+  )
+
+  # The cleared fields keep their slots, so the copy has every scenario field.
+  expected <- parent
+  expected$id <- "testscenario_no_individual"
+  expected[c("individual", "simulationTime")] <- list(NULL)
+  expect_identical(
+    project$definitions$scenarios[["testscenario_no_individual"]],
+    expected
+  )
+})
+
+test_that("duplicateScenario converts steadyStateTime under the unit passed with it", {
+  project <- testProject()
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_steady",
+    steadyState = TRUE,
+    steadyStateTime = 5,
+    steadyStateTimeUnit = "h"
+  )
+  copy <- project$definitions$scenarios[["testscenario_steady"]]
+  # 5 h is stored as 300 min, the base unit.
+  expect_identical(
+    copy[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(steadyState = TRUE, steadyStateTime = 300, steadyStateTimeUnit = "h")
+  )
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["testscenario_steady"]], copy)
+})
+
+test_that("duplicateScenario makes a population copy when given a population", {
+  project <- testProject()
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_population",
+    population = "testpopulation"
+  )
+  copy <- project$definitions$scenarios[["testscenario_population"]]
+  expect_identical(
+    copy[c("population", "simulationType")],
+    list(population = "testpopulation", simulationType = "Population")
+  )
+})
+
+test_that("duplicateScenario stops on a field it does not know or that has no name", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_v2",
+      modelfile = "Aciclovir_v2.pkml"
+    )
+  )
+  # `overwrite` belongs to `addScenario()`; a copy never replaces a scenario.
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_v2",
+      overwrite = TRUE
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_v2",
+      "Aciclovir_v2.pkml"
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("duplicateScenario stops on a reference that does not exist and changes nothing", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_female",
+      individual = "adult_female"
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+})
+
+test_that("duplicateScenario stops on a reference copied from a scenario whose definition was removed", {
+  project <- testProject()
+  # Every scenario of the test project records this output path, so removing it
+  # warns; `removeOutputPath()` tests that warning.
+  suppressWarnings(removeOutputPath(project, "aciclovir_pvb"))
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "testscenario", "testscenario_v2")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+
+  # Giving the copy an output path that exists lets it through.
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_v2",
+    outputPaths = "aciclovir_fat_cell"
+  )
+  expect_named(
+    project$definitions$scenarios[["testscenario_v2"]]$outputPaths,
+    "aciclovir_fat_cell"
+  )
+})
+
+test_that("duplicateScenario refuses to leave the copy without a model file", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_v2",
+      modelFile = NULL
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
 # Vectorized authoring ----
 
 test_that("removeScenario warns when a dataCombined still references it", {
@@ -1973,7 +2160,7 @@ test_that("print leaves out a label that is not one string, as the section print
   expect_false(any(grepl("Label", printed, fixed = TRUE)))
 })
 
-test_that("duplicateScenario gives the copy no label", {
+test_that("duplicateScenario gives the copy a label only when one is passed", {
   project <- testProject()
   setScenario(project, "testscenario", label = "Aciclovir IV 250 mg")
 
@@ -1987,5 +2174,16 @@ test_that("duplicateScenario gives the copy no label", {
   expect_named(
     project$definitions$scenarios[["testscenario_copy"]],
     .scenarioFieldNames
+  )
+
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_relabelled",
+    label = "Aciclovir IV 250 mg, copy"
+  )
+  expect_identical(
+    project$definitions$scenarios[["testscenario_relabelled"]]$label,
+    "Aciclovir IV 250 mg, copy"
   )
 })

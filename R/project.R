@@ -319,9 +319,10 @@ Project <- R6::R6Class(
       private$.impl(.renameScenario_impl, id, newId)
     },
 
-    #' @description Duplicate a scenario. See [duplicateScenario()].
-    duplicateScenario = function(id, newId) {
-      private$.impl(.duplicateScenario_impl, id, newId)
+    #' @description Duplicate a scenario, optionally with different fields.
+    #'   See [duplicateScenario()].
+    duplicateScenario = function(id, newId, ...) {
+      private$.impl(.duplicateScenario_impl, id, newId, ...)
     },
 
     #' @description Create scenarios from PKML model files. See

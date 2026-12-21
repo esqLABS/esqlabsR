@@ -458,6 +458,63 @@
       Error in `duplicateScenario()`:
       ! Cannot use "populationscenario": a scenario with that id already exists.
 
+# duplicateScenario stops on a field it does not know or that has no name
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2", modelfile = "Aciclovir_v2.pkml")
+    Condition
+      Error in `duplicateScenario()`:
+      ! `duplicateScenario()` cannot set modelfile.
+      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2", overwrite = TRUE)
+    Condition
+      Error in `duplicateScenario()`:
+      ! `duplicateScenario()` cannot set overwrite.
+      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2",
+        "Aciclovir_v2.pkml")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
+# duplicateScenario stops on a reference that does not exist and changes nothing
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_female", individual = "adult_female")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_female":
+      x individual 'adult_female' not found in individuals
+
+# duplicateScenario stops on a reference copied from a scenario whose definition was removed
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x outputPaths not found in outputPaths: aciclovir_pvb
+      i These values are copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave it empty.
+
+# duplicateScenario refuses to leave the copy without a model file
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2", modelFile = NULL)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+
 # removeScenario warns when a dataCombined still references it
 
     Code

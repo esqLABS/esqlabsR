@@ -1372,6 +1372,24 @@ messages$scenarioChangeProblems <- function(id) {
   cliBullets("Cannot modify scenario {.val {id}}:")
 }
 
+# The header of the `duplicateScenario()` abort that lists every problem of the
+# copy, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioDuplicateProblems <- function(id, newId) {
+  cliBullets("Cannot duplicate scenario {.val {id}} as {.val {newId}}:")
+}
+
+# The closing hint of the `duplicateScenario()` abort when the problems come
+# from values the copy took over from scenario `id` rather than from the fields
+# passed to the call.
+messages$scenarioDuplicateInheritedHint <- function(id) {
+  cliBullets(
+    "i" = "These values are copied from scenario {.val {id}}. Pass the field \\
+    to {.fn duplicateScenario} to give the copy another value, or \\
+    {.code NULL} to leave it empty."
+  )
+}
+
 # Raised when `simulationRunOptions` is not an `ospsuite::SimulationRunOptions`.
 # The hint names `solverSettings` because reaching for this argument to set a
 # tolerance is the likely mistake: the two used to travel in one list.
