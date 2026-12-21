@@ -805,3 +805,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 16:35: importProjectFromExcel() types plotGrids cells by the plot grid field table, so a number or TRUE/FALSE typed as text imports as a number or a logical. (#1509)
 - 2026-12-21 16:35: The reference vignette lists every plot grid field, addPlotGrid() points to it, and NEWS describes the grid field changes. (#1509)
 - 2026-12-21 16:47: The addPlot() and addPlotGrid() help pages describe their fields the same way: field groups, the vignette that lists them, what an omitted field takes, and which fields are errors. (#1509)
+- 2026-12-21 17:15: Plot grid checks refuse an unknown tagLevels value, share one error helper with plots, and an NA grid field is drawn as unset. (#1509)

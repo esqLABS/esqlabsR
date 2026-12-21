@@ -560,47 +560,14 @@ test_that("createPlots carries xLabel/yLabel onto the built plot", {
   expect_identical(result$p_lab$labels$y, "Conc")
 })
 
-test_that("createPlots keeps a comma-bearing grid subtitle intact", {
-  project <- exampleProject()
-  path <- project$definitions$outputPaths$aciclovir_pvb
-  addDataCombined(
-    project,
-    "dc_sub",
-    simulated = list(list(
-      label = "sim",
-      scenario = "aciclovir_iv",
-      path = path,
-      group = "g"
-    ))
-  )
-  addPlot(project, "p_sub", "dc_sub", "individual")
-  # A grid subtitle used to be routed through the comma-splitting scan (it was
-  # missing from `gridStyleFields`), so "Model A, Model B" was silently shredded
-  # into c("Model A", "Model B"). It must now reach the grid as one string.
-  addPlotGrid(
-    project,
-    "grid_sub",
-    plots = "p_sub",
-    subtitle = "Model A, Model B"
-  )
-  simulated <- runScenarios(project, scenarios = "aciclovir_iv")
-
-  result <- suppressWarnings(createPlots(
-    project,
-    plotGrids = "grid_sub",
-    scenarioResults = simulated
-  ))
-
-  subtitle <- patchwork:::get_patches(result$grid_sub)$annotation$subtitle
-  expect_identical(subtitle, "Model A, Model B")
-})
-
 test_that(".plotGridConfigurationForEntry reads each grid field by its type", {
   default <- createEsqlabsPlotGridConfiguration()
   entry <- list(
     id = "aciclovir_overview",
     plots = c("pk_iv", "pk_po"),
     title = "Aciclovir",
+    # A single NA, as an empty Excel cell gives, leaves the field unset.
+    subtitle = NA,
     caption = "Aciclovir IV, 250 mg",
     nColumns = "2",
     nRows = 1,
@@ -616,6 +583,7 @@ test_that(".plotGridConfigurationForEntry reads each grid field by its type", {
   expect_identical(
     list(
       title = config$title,
+      subtitle = config$subtitle,
       caption = config$caption,
       nColumns = config$nColumns,
       nRows = config$nRows,
@@ -629,6 +597,7 @@ test_that(".plotGridConfigurationForEntry reads each grid field by its type", {
     ),
     list(
       title = "Aciclovir",
+      subtitle = NULL,
       caption = "Aciclovir IV, 250 mg",
       nColumns = 2,
       nRows = 1,
@@ -646,39 +615,40 @@ test_that(".plotGridConfigurationForEntry reads each grid field by its type", {
   expect_null(default$caption)
 })
 
-test_that("createPlots draws a grid's caption, columns and widths as set", {
+test_that("createPlots draws a grid's texts, columns and widths as set", {
   project <- exampleProject()
-  addPlot(
-    project,
-    "p1_log",
-    "aciclovir_individual",
-    "individual",
-    yAxisScale = "log"
-  )
+  addPlot(project, "p1_full_day", "aciclovir_individual", "individual")
   addPlotGrid(
     project,
     "aciclovir_overview",
-    plots = c("p1", "p1_log"),
+    plots = c("p1", "p1_full_day"),
+    subtitle = "Model A, Model B",
     caption = "Aciclovir IV, 250 mg",
     nColumns = 2,
     widths = c(2, 1)
   )
   simulated <- runScenarios(project, scenarios = "aciclovir_iv")
 
-  result <- suppressWarnings(createPlots(
+  result <- createPlots(
     project,
     plotGrids = "aciclovir_overview",
     scenarioResults = simulated
-  ))
+  )
 
-  patches <- patchwork:::get_patches(result$aciclovir_overview)
+  patches <- result$aciclovir_overview$patches
   expect_identical(
     list(
+      subtitle = patches$annotation$subtitle,
       caption = patches$annotation$caption,
       ncol = patches$layout$ncol,
       widths = patches$layout$widths
     ),
-    list(caption = "Aciclovir IV, 250 mg", ncol = 2, widths = c(2, 1))
+    list(
+      subtitle = "Model A, Model B",
+      caption = "Aciclovir IV, 250 mg",
+      ncol = 2,
+      widths = c(2, 1)
+    )
   )
 })
 

@@ -179,7 +179,16 @@
       Invalid Field: Plot grid "bad_values" has widths "2, wide". Expected: numbers.
       Invalid Field: Plot grid "bad_values" has guides "colect". Expected: one of: collect, keep, auto.
       Invalid Field: Plot grid "misspelled" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
-      Invalid Field: Plot grid "plot_list" sets plotList, which is not a plot grid field. Name the plots of a grid in plots.
+      Invalid Field: Plot grid "plot_list" sets plotList, which is not a plot grid field. Name the plots of a grid in its plots field.
+
+# validateProject() reports an unknown plot grid field in an inline Project.json
+
+    Code
+      cat(vapply(results$plots$critical_errors, function(e) e$message, character(1)),
+      sep = "\n")
+    Output
+      Plot grid "individual_diagnostics" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      Plot grid "individual_diagnostics" has guides "colect". Expected: one of: collect, keep, auto.
 
 # .validatePlots warns about plot fields that have no effect
 
@@ -247,14 +256,15 @@
     Condition
       Error in `addPlotGrid()`:
       ! Invalid plot grid field:
-      x Plot grid "aciclovir_overview" sets plotList, which is not a plot grid field. Name the plots of a grid in plots.
+      x Plot grid "aciclovir_overview" sets plotList, which is not a plot grid field. Name the plots of a grid in its plots field.
 
 # addPlotGrid stops on grid field values outside their rule and adds nothing
 
     Code
       addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumns = "two",
         nRows = 2.5, byRow = "rowwise", widths = c(2, -1), guides = "colect",
-        tagPosition = "upper left", titleMargin = c(20, 2), captionColor = "reddish")
+        tagPosition = "upper left", tagLevels = "x", titleMargin = c(20, 2),
+        captionColor = "reddish")
     Condition
       Error in `addPlotGrid()`:
       ! Invalid plot grid fields:
@@ -264,6 +274,7 @@
       x Plot grid "aciclovir_overview" has widths "2, -1". Expected: numbers from 0 to Inf.
       x Plot grid "aciclovir_overview" has guides "colect". Expected: one of: collect, keep, auto.
       x Plot grid "aciclovir_overview" has tagPosition "upper left". Expected: one of: topleft, top, topright, left, right, bottomleft, bottom, bottomright.
+      x Plot grid "aciclovir_overview" has tagLevels "x". Expected: one of: a, A, 1, i, I.
       x Plot grid "aciclovir_overview" has titleMargin "20, 2". Expected: 4 values.
       x Plot grid "aciclovir_overview" has captionColor "reddish". Expected: color names or hexadecimal color codes.
 

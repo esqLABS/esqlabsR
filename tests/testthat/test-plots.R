@@ -526,6 +526,26 @@ test_that("validateProject() reports unknown and invalid fields in a plot grid f
   ))
 })
 
+test_that("validateProject() reports an unknown plot grid field in an inline Project.json", {
+  project <- exampleProject()
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$nColumn <- 2
+  grids$individual_diagnostics$guides <- "colect"
+  .setSection(project, "plotGrids", grids)
+  # One Project.json that holds every section, with no definitions folder.
+  project <- .reloadThroughInlineFile(project)
+  expect_false(dir.exists(
+    file.path(project$info$projectDirPath, "definitions", "plot-grids")
+  ))
+
+  results <- validateProject(project)
+
+  expect_snapshot(cat(
+    vapply(results$plots$critical_errors, \(e) e$message, character(1)),
+    sep = "\n"
+  ))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -968,6 +988,39 @@ test_that("the plot grid fields are the fields of PlotGridConfiguration except p
   )
 })
 
+test_that("the Grid fields table of the reference vignette lists every plot grid field", {
+  vignettePath <- testthat::test_path(
+    "../../vignettes/reference-definition-fields.Rmd"
+  )
+  # The vignettes are not installed, so the test runs from the source tree.
+  skip_if_not(file.exists(vignettePath))
+  lines <- readLines(vignettePath, encoding = "UTF-8")
+  # The section runs from its heading to the next heading.
+  start <- which(lines == "### Grid fields")
+  end <- start + which(grepl("^#", lines[-seq_len(start)]))[[1]] - 1L
+  tableRows <- grep("^\\| `", lines[start:end], value = TRUE)
+  firstColumn <- vapply(
+    strsplit(tableRows, " | ", fixed = TRUE),
+    function(cells) sub("^\\| ", "", cells[[1]]),
+    character(1)
+  )
+  names <- unlist(regmatches(firstColumn, gregexpr("`[^`]+`", firstColumn)))
+  names <- gsub("`", "", names)
+  # `<text>Color` stands for `titleColor`, `subtitleColor`, and `captionColor`.
+  placeholder <- grepl("<text>", names, fixed = TRUE)
+  expanded <- unlist(lapply(names[placeholder], function(name) {
+    vapply(
+      c("title", "subtitle", "caption"),
+      function(text) sub("<text>", text, name, fixed = TRUE),
+      character(1),
+      USE.NAMES = FALSE
+    )
+  }))
+  documented <- unique(c(names[!placeholder], expanded))
+
+  expect_setequal(documented, names(.plotGridFields))
+})
+
 test_that("addPlotGrid stops on an unknown field, lists the grid fields, and adds nothing", {
   project <- exampleProject()
   before <- project$definitions$plotGrids
@@ -1004,6 +1057,7 @@ test_that("addPlotGrid stops on grid field values outside their rule and adds no
       widths = c(2, -1),
       guides = "colect",
       tagPosition = "upper left",
+      tagLevels = "x",
       titleMargin = c(20, 2),
       captionColor = "reddish"
     )

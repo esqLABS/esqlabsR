@@ -31,7 +31,6 @@ Imports:
     grDevices,
     jsonlite,
     lifecycle,
-    methods,
     ospsuite.parameteridentification (>= 2.3.0.9010),
     ospsuite.plots (>= 1.3.0),
     parallel,

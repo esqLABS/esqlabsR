@@ -313,18 +313,18 @@ createPlots <- function(
 #'   cloned, not changed.
 #' @returns A clone of `defaultConfiguration` with the definition's fields,
 #'   converted to their types by `.plotGridFields`, in place of its values.
-#'   Free text, such as a caption with a comma, is used as written.
+#'   Free text, such as a caption with a comma, is used as written. A field
+#'   that is `NULL` or a single `NA` is unset and keeps the default.
 #' @keywords internal
 #' @noRd
 .plotGridConfigurationForEntry <- function(entry, defaultConfiguration) {
   config <- defaultConfiguration$clone()
   for (field in intersect(names(entry), names(.plotGridFields))) {
-    if (!is.null(entry[[field]])) {
-      config[[field]] <- .parsePlotFieldValue(
-        entry[[field]],
-        .plotGridFields[[field]]
-      )
+    value <- entry[[field]]
+    if (is.null(value) || (length(value) == 1L && is.na(value))) {
+      next
     }
+    config[[field]] <- .parsePlotFieldValue(value, .plotGridFields[[field]])
   }
   config
 }

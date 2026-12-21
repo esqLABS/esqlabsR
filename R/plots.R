@@ -639,6 +639,7 @@ print.DataCombined <- function(x, ...) {
 # @param multiple Whether the field holds several values.
 # @param allowed Allowed values of a `"choice"` field.
 # @param range Allowed numeric range, inclusive.
+# @param whole Whether a `"number"` field takes whole numbers only.
 # @keywords internal
 # @noRd
 .plotField <- function(
@@ -647,7 +648,8 @@ print.DataCombined <- function(x, ...) {
   multiple = FALSE,
   count = NULL,
   allowed = NULL,
-  range = NULL
+  range = NULL,
+  whole = FALSE
 ) {
   list(
     type = type,
@@ -655,7 +657,8 @@ print.DataCombined <- function(x, ...) {
     multiple = multiple || (!is.null(count) && count > 1L),
     count = count %||% if (!multiple) 1L,
     allowed = allowed,
-    range = range
+    range = range,
+    whole = whole
   )
 }
 
@@ -834,6 +837,9 @@ print.DataCombined <- function(x, ...) {
 
 .plotGridIdentityFields <- c("id", "plots")
 .plotGridGuides <- c("collect", "keep", "auto")
+# Lowercase and uppercase letters, numbers, lowercase and uppercase Roman
+# numerals.
+.plotGridTagLevels <- c("a", "A", "1", "i", "I")
 .plotGridTagPositions <- c(
   "topleft",
   "top",
@@ -878,24 +884,23 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-# A number of columns or rows: one whole number, 1 or more.
-.plotGridCountField <- function() {
-  c(.plotField("number", range = c(1, Inf)), list(whole = TRUE))
-}
-
 .plotGridFields <- c(
   .plotGridTextFields("title"),
   .plotGridTextFields("subtitle"),
   .plotGridTextFields("caption"),
   list(
-    nColumns = .plotGridCountField(),
-    nRows = .plotGridCountField(),
+    nColumns = .plotField("number", range = c(1, Inf), whole = TRUE),
+    nRows = .plotField("number", range = c(1, Inf), whole = TRUE),
     byRow = .plotField("logical"),
     widths = .plotField("number", multiple = TRUE, range = c(0, Inf)),
     heights = .plotField("number", multiple = TRUE, range = c(0, Inf)),
     guides = .plotField("choice", allowed = .plotGridGuides),
     design = .plotField("text"),
-    tagLevels = .plotField("string", multiple = TRUE),
+    tagLevels = .plotField(
+      "choice",
+      multiple = TRUE,
+      allowed = .plotGridTagLevels
+    ),
     tagPrefix = .plotField("text"),
     tagSuffix = .plotField("text"),
     tagSeparator = .plotField("text"),
@@ -928,7 +933,7 @@ print.DataCombined <- function(x, ...) {
 # split.
 #
 # @param value The stored value (not `NULL`).
-# @param spec The field's entry in `.plotFields`.
+# @param spec The field's entry in `.plotFields` or `.plotGridFields`.
 # @returns The converted values. A value that does not convert is `NA`.
 # @keywords internal
 # @noRd
@@ -979,17 +984,22 @@ print.DataCombined <- function(x, ...) {
 
 # The problem with one field value, or `NULL` when the value follows its rule.
 #
-# @param plotId The id of the definition that holds the field.
+# @param id The id of the definition that holds the field.
 # @param spec The field's entry in `.plotFields` or `.plotGridFields`.
 # @param owner The kind of definition, as the message names it: `"Plot"` or
 #   `"Plot grid"`.
 # @keywords internal
 # @noRd
-.plotFieldValueProblem <- function(plotId, field, value, spec, owner = "Plot") {
+.plotFieldValueProblem <- function(id, field, value, spec, owner = "Plot") {
   parsed <- .parsePlotFieldValue(value, spec)
   shown <- paste(as.character(unlist(value)), collapse = ", ")
   problem <- function(rule) {
-    messages$invalidPlotFieldValue(plotId, field, shown, rule, owner)
+    messages$invalidPlotFieldValue(id, field, shown, rule, owner)
+  }
+  rangeRule <- if (isTRUE(spec$whole)) {
+    paste0("a whole number of at least ", spec$range[[1]])
+  } else if (!is.null(spec$range)) {
+    paste0("numbers from ", spec$range[[1]], " to ", spec$range[[2]])
   }
   if (identical(spec$type, "text")) {
     return(NULL)
@@ -1006,18 +1016,14 @@ print.DataCombined <- function(x, ...) {
   if (anyNA(parsed)) {
     return(problem(switch(
       spec$type,
-      number = if (isTRUE(spec$whole)) {
-        paste0("a whole number of at least ", spec$range[[1]])
-      } else {
-        "numbers"
-      },
+      number = if (isTRUE(spec$whole)) rangeRule else "numbers",
       logical = "TRUE or FALSE",
       "valid values"
     )))
   }
   if (identical(spec$type, "choice") && !all(parsed %in% spec$allowed)) {
     if (field %in% c("xAxisScale", "yAxisScale")) {
-      return(messages$invalidPlotAxisScale(plotId, field, shown, spec$allowed))
+      return(messages$invalidPlotAxisScale(id, field, shown, spec$allowed))
     }
     return(problem(paste0("one of: ", paste(spec$allowed, collapse = ", "))))
   }
@@ -1043,24 +1049,14 @@ print.DataCombined <- function(x, ...) {
       return(problem("color names or hexadecimal color codes"))
     }
   }
-  if (
-    isTRUE(spec$whole) &&
-      any(
-        parsed %% 1 != 0 | parsed < spec$range[[1]] | parsed > spec$range[[2]]
-      )
-  ) {
-    return(problem(paste0("a whole number of at least ", spec$range[[1]])))
+  if (isTRUE(spec$whole) && any(parsed %% 1 != 0)) {
+    return(problem(rangeRule))
   }
   if (
     !is.null(spec$range) &&
       any(parsed < spec$range[[1]] | parsed > spec$range[[2]])
   ) {
-    return(problem(paste0(
-      "numbers from ",
-      spec$range[[1]],
-      " to ",
-      spec$range[[2]]
-    )))
+    return(problem(rangeRule))
   }
   NULL
 }
@@ -1189,18 +1185,20 @@ print.DataCombined <- function(x, ...) {
   errors
 }
 
-# Abort with every field problem of the given Plot definitions, one bullet per
-# problem. Each bullet interpolates its message as a value, so a field name
+# Abort with every field problem, one bullet per problem, and an optional
+# `"i"` hint. Each bullet interpolates its message as a value, so a field name
 # holding `{` or `}` is printed as is.
 #
-# @param entries A list of Plot definitions.
-# @returns `entries`, invisibly, when no definition has a field problem.
+# @param problems Character vector of field problems.
+# @param kind The kind of field, as the header names it (`"plot
+#   configuration"`, `"plot grid"`).
+# @param hint A note shown after the problems, or `NULL`.
+# @returns `NULL`, invisibly, when there is no problem.
 # @keywords internal
 # @noRd
-.abortOnPlotEntryFieldErrors <- function(entries, call = rlang::caller_env()) {
-  problems <- unlist(lapply(entries, .plotEntryFieldErrors))
+.abortOnFieldProblems <- function(problems, kind, hint = NULL, call) {
   if (length(problems) == 0L) {
-    return(invisible(entries))
+    return(invisible(NULL))
   }
   bullets <- rlang::set_names(
     sprintf("{problems[[%d]]}", seq_along(problems)),
@@ -1208,11 +1206,36 @@ print.DataCombined <- function(x, ...) {
   )
   cli::cli_abort(
     c(
-      "{cli::qty(length(problems))}Invalid plot configuration field{?s}:",
-      bullets
+      messages$invalidPlotFieldsHeader(kind, length(problems)),
+      bullets,
+      if (!is.null(hint)) c("i" = "{hint}")
     ),
     call = call
   )
+}
+
+# Abort with every field problem of the given Plot definitions.
+#
+# @param entries A list of Plot definitions.
+# @returns `entries`, invisibly, when no definition has a field problem.
+# @keywords internal
+# @noRd
+.abortOnPlotEntryFieldErrors <- function(entries, call = rlang::caller_env()) {
+  .abortOnFieldProblems(
+    unlist(lapply(entries, .plotEntryFieldErrors)),
+    "plot configuration",
+    call = call
+  )
+  invisible(entries)
+}
+
+# The field names of one Plot Grid definition that are not grid fields,
+# `plotList` included.
+#
+# @keywords internal
+# @noRd
+.unknownPlotGridFields <- function(entry) {
+  setdiff(names(entry), c(.plotGridIdentityFields, names(.plotGridFields)))
 }
 
 # The problems with the fields of one Plot Grid definition that stop it from
@@ -1229,16 +1252,16 @@ print.DataCombined <- function(x, ...) {
   gridId <- entry$id %||% "<unknown>"
   errors <- character()
 
-  unknown <- setdiff(
-    names(entry),
-    c(.plotGridIdentityFields, names(.plotGridFields))
-  )
+  unknown <- .unknownPlotGridFields(entry)
   if ("plotList" %in% unknown) {
     errors <- c(errors, messages$plotGridPlotListField(gridId))
     unknown <- setdiff(unknown, "plotList")
   }
   if (length(unknown) > 0L) {
-    errors <- c(errors, messages$unknownPlotGridFields(gridId, unknown))
+    errors <- c(
+      errors,
+      messages$unknownPlotFields(gridId, unknown, owner = "Plot grid")
+    )
   }
 
   for (field in intersect(names(entry), names(.plotGridFields))) {
@@ -1259,37 +1282,24 @@ print.DataCombined <- function(x, ...) {
   errors
 }
 
-# Abort with every field problem of one Plot Grid definition, one bullet per
-# problem, and the list of grid fields when a field is unknown. Each bullet
-# interpolates its message as a value, so a field name holding `{` or `}` is
-# printed as is.
+# Abort with every field problem of one Plot Grid definition, and the list of
+# grid fields when a field other than `plotList` is unknown.
 #
 # @param entry One Plot Grid definition (a named list).
 # @returns `entry`, invisibly, when it has no field problem.
 # @keywords internal
 # @noRd
 .abortOnPlotGridFieldErrors <- function(entry, call = rlang::caller_env()) {
-  problems <- .plotGridEntryFieldErrors(entry)
-  if (length(problems) == 0L) {
-    return(invisible(entry))
-  }
-  bullets <- rlang::set_names(
-    sprintf("{problems[[%d]]}", seq_along(problems)),
-    rep("x", length(problems))
-  )
-  unknown <- setdiff(
-    names(entry),
-    c(.plotGridIdentityFields, names(.plotGridFields), "plotList")
-  )
-  allowed <- messages$plotGridAllowedFields(names(.plotGridFields))
-  cli::cli_abort(
-    c(
-      "{cli::qty(length(problems))}Invalid plot grid field{?s}:",
-      bullets,
-      if (length(unknown) > 0L) c("i" = "{allowed}")
-    ),
+  unknown <- setdiff(.unknownPlotGridFields(entry), "plotList")
+  .abortOnFieldProblems(
+    .plotGridEntryFieldErrors(entry),
+    "plot grid",
+    hint = if (length(unknown) > 0L) {
+      messages$plotGridAllowedFields(names(.plotGridFields))
+    },
     call = call
   )
+  invisible(entry)
 }
 
 # Reject a character vector argument (e.g. the id vector that sets N) uniformly
@@ -1666,11 +1676,13 @@ removePlot <- function(project, id) {
 #'   their style (`tagLevels`, `tagPrefix`, `tagSuffix`, `tagPosition`,
 #'   `tagSize`, ...). `vignette("reference-definition-fields")` lists every
 #'   field with its values and what it controls. A field that is left out
-#'   takes the ESQlabs value of [createEsqlabsPlotGridConfiguration()]. Each
-#'   field must be named. An unknown field name, `plotList`, or a value
+#'   takes the ESQlabs value of [createEsqlabsPlotGridConfiguration()], or
+#'   else the default of `{patchwork}`, the package that lays out the grid.
+#'   Each field must be named. An unknown field name, `plotList`, or a value
 #'   outside the rule of its field is an error. A field given as several
 #'   values (a vector or a list), such as `widths = c(2, 1)`, is stored as one
-#'   comma-separated value (`"2, 1"`).
+#'   comma-separated value (`"2, 1"`); a value that holds a comma is put in
+#'   double quotes.
 #'
 #'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
 #'   that already exists stops with an error. `TRUE`: the existing plot grid is

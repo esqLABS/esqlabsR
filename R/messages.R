@@ -1541,14 +1541,23 @@ messages$logScaleWithZeroLimit <- function(
 # The plot-field entries below also feed `validationResult` messages, which
 # are not passed through `cli` again, so they are built without a trailing `\\`
 # line continuation.
-messages$unknownPlotFields <- function(plotId, fields) {
+# `owner` names the kind of definition: `"Plot"` or `"Plot grid"`.
+messages$unknownPlotFields <- function(plotId, fields, owner = "Plot") {
+  kind <- tolower(owner)
   ospsuite.utils::cliFormat(paste(
-    "Plot {.val {plotId}} has unknown field{?s} {.field {fields}}.",
-    "See {.code vignette(\"reference-definition-fields\")} for the plot fields."
+    "{owner} {.val {plotId}} has unknown field{?s} {.field {fields}}.",
+    "See {.code vignette(\"reference-definition-fields\")} for the {kind}",
+    "fields."
   ))
 }
 
-# `owner` names the kind of definition: `"Plot"` or `"Plot grid"`.
+# The first line of the error that lists invalid plot or plot grid fields.
+# `kind` names the fields: `"plot configuration"` or `"plot grid"`.
+messages$invalidPlotFieldsHeader <- function(kind, count) {
+  ospsuite.utils::cliFormat("Invalid {kind} {cli::qty(count)}field{?s}:")
+}
+
+# `owner` as in `unknownPlotFields()`.
 messages$invalidPlotFieldValue <- function(
   plotId,
   field,
@@ -1562,18 +1571,10 @@ messages$invalidPlotFieldValue <- function(
   ))
 }
 
-messages$unknownPlotGridFields <- function(gridId, fields) {
-  ospsuite.utils::cliFormat(paste(
-    "Plot grid {.val {gridId}} has unknown field{?s} {.field {fields}}.",
-    "See {.code vignette(\"reference-definition-fields\")} for the plot grid",
-    "fields."
-  ))
-}
-
 messages$plotGridPlotListField <- function(gridId) {
   ospsuite.utils::cliFormat(paste(
     "Plot grid {.val {gridId}} sets {.field plotList}, which is not a plot",
-    "grid field. Name the plots of a grid in {.field plots}."
+    "grid field. Name the plots of a grid in its {.field plots} field."
   ))
 }
 
