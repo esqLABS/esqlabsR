@@ -746,23 +746,16 @@ print.InitialConditionSet <- function(x, ...) {
 
 # Public CRUD: parameterSets ----
 
-#' Add a parameter set to a Project
+#' Add a parameter set definition to a Project
 #'
-#' Adds one empty parameter set to the project's single `parameterSets`
-#' section. A scenario, an individual or an application references the sets it
-#' applies through its `parameterSets` field; all three resolve against this
-#' one section. Fill the new set with [addParameterEntry()]. Each call adds one
-#' parameter set; to add several, call `addParameterSet()` once for each.
-#' Several ids stop with an error.
+#' Adds one empty parameter setdefinition to the project's `parameterSets`
+#' A scenario, an individual or an application references the sets through its `parameterSets` field. Fill the new set with [addParameterEntry()].
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new parameter set. It is converted
-#'   to a safe, lowercase id; a warning names the result if it changed.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already
+#' @param id Character, the id of the new parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing parameter set is replaced
-#'   with an empty one. Replacing a set that a scenario, an individual or an
-#'   application still uses gives a warning naming them, because the set loses
-#'   its entries.
+#'   with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -801,13 +794,11 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' Remove one or more parameter sets
 #'
 #' Removes the parameter sets with these ids. An id that is not in the project
-#' is skipped with a warning; a warning also names any scenario, individual or
-#' application that still uses a removed set.
+#' is skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
-#' @param id Character vector of parameter set ids to remove. Each is converted
-#'   the same way [addParameterSet()] converts it.
+#' @param id Character vector of parameter set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
