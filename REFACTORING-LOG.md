@@ -804,3 +804,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:18: The definition-fields article lists the three ways a population is defined and the function that adds each. (#1507)
 - 2026-12-21 17:18: The NEWS entry for population objects names addPopulationObject(). (#1507)
 - 2026-12-21 17:29: addPopulationObject() and addPopulation() treat only a single Population object as one, not a list of them. (#1507)
+- 2026-12-21 18:37: addPopulation() replacing a population object leaves the object in the R session as before; saving writes no CSV file for the replaced population. (#1507)

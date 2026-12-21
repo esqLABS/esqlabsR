@@ -1010,7 +1010,6 @@ test_that("addPopulation replaces a population object with overwrite, and saving
       class = c("Population", "list")
     )
   )
-  expect_null(project$getProgrammaticPopulation("adults"))
   suppressMessages(saveProject(project))
   expect_false(file.exists(
     file.path(project$paths$populationsFolder, "adults.csv")

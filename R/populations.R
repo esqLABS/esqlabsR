@@ -609,9 +609,6 @@ addPopulation <- function(
   populations <- private$.getSection("populations") %||% list()
   populations[[id]] <- entry
   private$.setSection("populations", populations)
-  # Replacing a population object drops the object too, so the runtime store
-  # never outlives its section entry.
-  private$.programmaticPopulations[[id]] <- NULL
   invisible(self)
 }
 
