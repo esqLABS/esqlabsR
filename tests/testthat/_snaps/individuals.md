@@ -1,7 +1,8 @@
 # addIndividual aborts when the id already exists
 
     Code
-      addIndividual(project, "indiv1", species = "Human", gender = "MALE")
+      addIndividual(project, "indiv1", species = "Human", population = "European_ICRP_2002",
+        gender = "MALE")
     Condition
       Error in `addIndividual()`:
       ! individual "indiv1" already exists.
@@ -10,19 +11,98 @@
 # addIndividual rejects a non-logical overwrite passed through ...
 
     Code
-      addIndividual(project, "newi", species = "Human", overwrite = "TRUE")
+      addIndividual(project, "newi", species = "Human", population = "European_ICRP_2002",
+        overwrite = "TRUE")
     Condition
       Error in `addIndividual()`:
       ! `overwrite` must be a single `TRUE` or `FALSE`.
 
+# addIndividual and setIndividual refuse a human individual without a population
+
+    Code
+      addIndividual(project, "adult", species = "Human", gender = "MALE")
+    Condition
+      Error in `addIndividual()`:
+      ! Cannot add individual "adult":
+      x a human individual needs a population, such as "European_ICRP_2002"
+
+---
+
+    Code
+      setIndividual(project, "indiv1", population = NULL)
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "indiv1":
+      x a human individual needs a population, such as "European_ICRP_2002"
+
+---
+
+    Code
+      setIndividual(project, "beagle", species = "Human")
+    Condition
+      Error in `setIndividual()`:
+      ! Cannot modify individual "beagle":
+      x a human individual needs a population, such as "European_ICRP_2002"
+
 # addIndividual aborts when gender is not a valid GenderInt token
 
     Code
-      addIndividual(project, "newi", species = "Human", gender = "banana")
+      addIndividual(project, "newi", species = "Human", population = "European_ICRP_2002",
+        gender = "banana")
     Condition
       Error in `addIndividual()`:
       ! Cannot add individual "newi":
       x gender must be one of MALE, FEMALE, UNKNOWN
+
+# addIndividual stops when several ids are given
+
+    Code
+      addIndividual(project, c("adult_female", "adult_male"), species = "Human",
+      population = "European_ICRP_2002", gender = "FEMALE")
+    Condition
+      Error in `addIndividual()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addIndividual()` adds one individual per call. Call it once for each individual.
+
+# addIndividual stops on a field passed without a name
+
+    Code
+      addIndividual(project, "adult_male", "Human", "MALE", population = "European_ICRP_2002")
+    Condition
+      Error in `addIndividual()`:
+      ! Every field must be named.
+      x No name on field 2.
+      i Pass each field as `name = value`.
+
+# addIndividual refuses parameter sets it cannot resolve
+
+    Code
+      addIndividual(project, "adult_male", "Human", population = "European_ICRP_2002",
+        parameterSets = "ckd")
+    Condition
+      Error in `addIndividual()`:
+      ! `parameterSets` references undefined parameter sets:
+      x "ckd"
+
+---
+
+    Code
+      addIndividual(project, "adult_male", "Human", population = "European_ICRP_2002",
+        parameterSets = list(c("global", "aciclovir")))
+    Condition
+      Error in `addIndividual()`:
+      ! `parameterSets` must be a character vector of set ids
+
+# addIndividual refuses a list of protein ontogenies
+
+    Code
+      addIndividual(project, "adult_male_ontogeny", species = "Human", population = "European_ICRP_2002",
+        proteinOntogenies = list("CYP3A4:CYP3A4"))
+    Condition
+      Error in `addIndividual()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
 
 # setIndividual aborts on a non-existent individual
 
@@ -95,23 +175,25 @@
       x It is a <MoleculeOntogeny> object.
       i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
 
-# addIndividual aborts on a mismatched scalar field length
+# addIndividual stops when a field holds several values
 
     Code
-      addIndividual(project, c("a", "b", "c"), species = "Human", gender = c("MALE",
-        "FEMALE"))
+      addIndividual(project, "adult", species = "Human", population = "European_ICRP_2002",
+        gender = c("MALE", "FEMALE"))
     Condition
       Error in `addIndividual()`:
-      ! `gender` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      ! `gender` must be a single value.
+      x It has 2 values.
 
-# addIndividual aborts on a duplicate id in the batch
+# addIndividual names an unknown field even when it holds several values
 
     Code
-      addIndividual(project, c("a", "a"), species = "Human", gender = "MALE")
+      addIndividual(project, "adult", species = "Human", population = "European_ICRP_2002",
+        wieght = c(70, 80))
     Condition
       Error in `addIndividual()`:
-      ! duplicate individual id in the batch: "a"
+      ! Cannot add individual "adult":
+      x unknown fields: wieght. Allowed: species, population, gender, weight, height, age, seed, proteinOntogenies, parameterSets
 
 # print.Individual renders the configured fields
 
@@ -135,7 +217,7 @@
     Output
       <Individual>
         * Species: Human
-        * Population: <empty string>
+        * Population: European_ICRP_2002
         * Gender: MALE
         * Weight: <empty string>
         * Height: <empty string>
@@ -146,7 +228,8 @@
 # addIndividual aborts on a NaN numeric field
 
     Code
-      addIndividual(project, "nanweight", "Human", weight = NaN)
+      addIndividual(project, "nanweight", "Human", population = "European_ICRP_2002",
+        weight = NaN)
     Condition
       Error in `addIndividual()`:
       ! Cannot add individual "nanweight":
@@ -155,8 +238,8 @@
 # addIndividual and setIndividual refuse a seed that is not a whole number
 
     Code
-      addIndividual(project, "seeded_adult", species = "Human", gender = "MALE",
-        seed = 1.5)
+      addIndividual(project, "seeded_adult", species = "Human", population = "European_ICRP_2002",
+        gender = "MALE", seed = 1.5)
     Condition
       Error in `addIndividual()`:
       ! Cannot add individual "seeded_adult":

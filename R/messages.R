@@ -200,8 +200,8 @@ messages$humanIndividualForNonHumanModel <- function(simulationName, species) {
 messages$humanIndividualWithoutPopulation <- function(id) {
   cliBullets(
     "Cannot modify individual {.val {id}}:",
-    "x" = "A human individual needs a {.field population}, such as \
-    {.val European_ICRP_2002}."
+    "x" = "a human individual needs a population, such as \\
+    {.val European_ICRP_2002}"
   )
 }
 
