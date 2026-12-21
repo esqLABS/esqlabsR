@@ -748,7 +748,7 @@ print.InitialConditionSet <- function(x, ...) {
 
 #' Add a parameter set definition to a Project
 #'
-#' Adds one empty parameter setdefinition to the project's `parameterSets`
+#' Adds one empty parameter set definition to the project's `parameterSets`
 #' A scenario, an individual or an application references the sets through its `parameterSets` field. Fill the new set with [addParameterEntry()].
 #'
 #' @param project A `Project` object.

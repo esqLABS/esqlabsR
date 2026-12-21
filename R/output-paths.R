@@ -7,19 +7,14 @@
 
 # Public CRUD: output paths ----
 
-#' Add an output path to a Project
-#'
-#' Add an output path to the `outputPaths` definitions. Each call adds one
-#' output path; to add several, call `addOutputPath()` once for each. Several
-#' ids stop with an error.
+#' Add an output path definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, the id of the new output path. It is converted
-#'   to a safe, lowercase id; a warning names the result if it changed.
-#' @param path Character scalar, the full model path of the output in OSPS
+#' @param id Character, the id of the new output path.
+#' @param path Character, the full model path of the output in OSPS
 #'   notation, e.g.
 #'   `"Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"`.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already
+#' @param overwrite Logical. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing output path is replaced,
 #'   and every scenario that records the id uses the new path.
 #' @returns The `project` object, invisibly.

@@ -19,7 +19,7 @@ with an empty one.}
 The \code{project} object, invisibly.
 }
 \description{
-Adds one empty parameter setdefinition to the project's \code{parameterSets}
+Adds one empty parameter set definition to the project's \code{parameterSets}
 A scenario, an individual or an application references the sets through its \code{parameterSets} field. Fill the new set with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 }
 \seealso{
