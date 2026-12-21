@@ -5,6 +5,10 @@
 #'
 #' The observed data is loaded from the project.
 #'
+#' Each curve is named by the `label` of its entry. An entry without `label`
+#' is named by what is written in its `path` (simulated entry) or by its
+#' `dataSet` (observed entry).
+#'
 #' @param project A `Project` (see [loadProject()]).
 #' @param dataCombined Character vector of DataCombined ids to build.
 #' @param plotGrids Character vector of plot grid ids whose DataCombined
