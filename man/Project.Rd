@@ -146,6 +146,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-setIndividual}{\code{Project$setIndividual()}}
     \item \href{#method-Project-addPopulation}{\code{Project$addPopulation()}}
     \item \href{#method-Project-addPopulationObject}{\code{Project$addPopulationObject()}}
+    \item \href{#method-Project-addPopulationFromCSV}{\code{Project$addPopulationFromCSV()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
     \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
@@ -448,6 +449,30 @@ See \code{\link[=addPopulationObject]{addPopulationObject()}}.
       \item{\code{population}}{Character id (or \code{NULL}) of the population a scenario
 references (see \code{\link[=addScenario]{addScenario()}}), or the \code{ospsuite::Population} object to
 add (see \code{\link[=addPopulationObject]{addPopulationObject()}}).}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addPopulationFromCSV"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addPopulationFromCSV}{}}}
+\subsection{\code{Project$addPopulationFromCSV()}}{
+  Add a population read from a CSV file. See
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addPopulationFromCSV(id, file, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{file}}{Character name of a population CSV file in the populations
+folder. See \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.}
       \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
 the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
     }

@@ -31,7 +31,7 @@ It changes only populations defined by their demographics, added with
 \item a population added with \code{\link[=addPopulationObject]{addPopulationObject()}}: change the object in R
 and add it again with \code{addPopulationObject(..., overwrite = TRUE)}.
 \item a population read from a CSV file: change the file, or add the
-population again with \code{overwrite = TRUE}.
+population again with \code{addPopulationFromCSV(..., overwrite = TRUE)}.
 }
 }
 \details{
@@ -75,6 +75,7 @@ the definition files when you call \code{\link[=saveProject]{saveProject()}}.
 
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},
 \code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=removePopulation]{removePopulation()}}
 }

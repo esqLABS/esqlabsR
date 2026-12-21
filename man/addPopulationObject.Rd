@@ -83,10 +83,12 @@ addPopulationObject(project, "my_population", population)
 setScenario(project, "aciclovir_iv_population", population = "my_population")
 }
 \seealso{
-\code{\link[=addPopulation]{addPopulation()}} to add a population from demographics.
+\code{\link[=addPopulation]{addPopulation()}} to add a population from demographics,
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} to add a population from a CSV file.
 
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},
 \code{\link[=removePopulation]{removePopulation()}},
 \code{\link[=setPopulation]{setPopulation()}}
 }

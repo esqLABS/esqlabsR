@@ -50,7 +50,8 @@ PK-Sim draws the individuals from these demographics when the scenario
 runs (unless the scenario reads the population from a CSV file).
 
 To add a population you built or changed in R, use
-\code{\link[=addPopulationObject]{addPopulationObject()}}.
+\code{\link[=addPopulationObject]{addPopulationObject()}}; to add one read from a CSV file, use
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.
 }
 \details{
 Each \verb{add*()} and \verb{set*()} function adds or changes one definition per call.
@@ -90,9 +91,11 @@ the definition files when you call \code{\link[=saveProject]{saveProject()}}.
 }
 \seealso{
 \code{\link[=addPopulationObject]{addPopulationObject()}} to add a population from an
-\link[ospsuite:Population]{ospsuite::Population} object.
+\link[ospsuite:Population]{ospsuite::Population} object, \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} to add a
+population from a CSV file.
 
 Other population:
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},
 \code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=removePopulation]{removePopulation()}},
 \code{\link[=setPopulation]{setPopulation()}}

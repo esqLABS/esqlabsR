@@ -78,7 +78,8 @@ Default \code{"min"}.}
 steady state. Default \code{FALSE}.}
 
 \item{readPopulationFromCSV}{Logical scalar. Load population from CSV.
-Default \code{FALSE}.}
+Default \code{FALSE}. To read a population table under its own id, add it with
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} instead.}
 
 \item{solverSettings}{How the solver behaves, as a named list of
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}
