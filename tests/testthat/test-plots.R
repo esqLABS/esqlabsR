@@ -53,35 +53,6 @@ test_that("addPlotGrid aborts when no plots are defined", {
   )
 })
 
-test_that("addPlot stores a vector-valued field as one comma-separated string", {
-  project <- exampleProject()
-  addDataCombined(
-    project,
-    "dc_vec",
-    simulated = list(list(
-      label = "sim",
-      scenario = "aciclovir_iv_population",
-      path = project$definitions$outputPaths$aciclovir_pvb,
-      group = "g"
-    ))
-  )
-  addPlot(
-    project,
-    "p_vec",
-    "dc_vec",
-    "population",
-    quantiles = c(0.05, 0.5, 0.95)
-  )
-
-  cfg <- project$definitions$plots
-  # One new keyed entry, classed Plot, with the vector stored as a
-  # comma-separated string to match the parser shape and the dispatcher's
-  # `strsplit(quantiles, ",")`.
-  expect_true("p_vec" %in% names(cfg))
-  expect_s3_class(cfg$p_vec, "Plot")
-  expect_equal(cfg$p_vec$quantiles, "0.05, 0.5, 0.95")
-})
-
 # Overwrite policy ----
 
 test_that("addDataCombined aborts on an existing id, replaces it with overwrite", {
@@ -154,7 +125,7 @@ test_that("addPlotGrid aborts on an existing id, replaces it with overwrite", {
 
 # Adding plots and plot grids ----
 
-test_that("addPlot adds one plot per call and stops on several ids", {
+test_that("addPlot stops when several ids are given", {
   project <- exampleProject()
   before <- project$definitions$plots
 

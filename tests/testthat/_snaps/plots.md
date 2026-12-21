@@ -37,7 +37,7 @@
       ! plot grid "g" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addPlot adds one plot per call and stops on several ids
+# addPlot stops when several ids are given
 
     Code
       addPlot(project, id = c("aciclovir_profile", "aciclovir_ovs"), dataCombined = "aciclovir_individual",
