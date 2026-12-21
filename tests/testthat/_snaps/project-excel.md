@@ -1,3 +1,11 @@
+# validateProject() reports an unknown column or a bad value of a plotGrids sheet
+
+    Code
+      cat(vapply(gridErrors, function(e) e$message, character(1)), sep = "\n")
+    Output
+      Plot grid "aciclovir" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      Plot grid "aciclovir2" has guides "colect". Expected: one of: collect, keep, auto.
+
 # exportProjectToExcel names the scenarios whose solverSettings it cannot carry
 
     Code

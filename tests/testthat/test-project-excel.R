@@ -394,6 +394,67 @@ test_that("importProjectFromExcel reads a plot grid number or logical typed as t
   )
 })
 
+test_that("validateProject() reports an unknown column or a bad value of a plotGrids sheet", {
+  projectDir <- localExcelProjectDir()
+  plotsFile <- file.path(projectDir, "Configurations", "Plots.xlsx")
+  sheetNames <- readxl::excel_sheets(plotsFile)
+  sheets <- stats::setNames(
+    lapply(sheetNames, function(s) readExcel(plotsFile, sheet = s)),
+    sheetNames
+  )
+  # `nColumn` is a misspelled `nColumns`.
+  sheets$plotGrids$nColumn <- c(2, NA, NA)
+  sheets$plotGrids$guides <- c(NA, "colect", NA)
+  .writeExcel(sheets, plotsFile)
+
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+  project <- suppressWarnings(loadProject(jsonPath))
+  results <- suppressWarnings(validateProject(project))
+
+  gridErrors <- Filter(
+    function(e) identical(e$category, "Invalid Field"),
+    results$plots$critical_errors
+  )
+  expect_snapshot(cat(
+    vapply(gridErrors, function(e) e$message, character(1)),
+    sep = "\n"
+  ))
+})
+
+test_that("a plot grid caption in double quotes imports and round-trips as written", {
+  projectDir <- localExcelProjectDir()
+  plotsFile <- file.path(projectDir, "Configurations", "Plots.xlsx")
+  sheetNames <- readxl::excel_sheets(plotsFile)
+  sheets <- stats::setNames(
+    lapply(sheetNames, function(s) readExcel(plotsFile, sheet = s)),
+    sheetNames
+  )
+  # esqlabsR 5 needed the double quotes to keep a comma inside a text.
+  caption <- "\"Data: study A, study B\""
+  sheets$plotGrids$caption <- c(caption, NA, NA)
+  .writeExcel(sheets, plotsFile)
+
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+  project <- suppressWarnings(loadProject(jsonPath))
+  reimported <- excelRoundTrip(project)
+
+  expect_identical(
+    list(
+      imported = project$definitions$plotGrids[["aciclovir"]]$caption,
+      reimported = reimported$definitions$plotGrids[["aciclovir"]]$caption
+    ),
+    list(imported = caption, reimported = caption)
+  )
+})
+
 # Regression (#1184): a grid's `plotIDs` cell is a multi-value Excel cell, and
 # the 5.x convention wraps each value in `""` so it may itself contain a comma.
 # Decoding that cell with the in-memory codec kept the quotes, which
