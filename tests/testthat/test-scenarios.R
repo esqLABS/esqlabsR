@@ -380,9 +380,6 @@ test_that("a scenario written back by an authoring function follows a later setO
   )
   duplicateScenario(project, "testscenario", "copied")
   renameScenario(project, "copied", "renamed")
-  record <- project$definitions$scenarios[["testscenario"]]
-  record$id <- "from_record"
-  addScenario(project, record)
 
   newPath <- "Organism|Kidney|Urine|Aciclovir|Concentration"
   setOutputPath(project, "aciclovir_pvb", newPath)
@@ -390,8 +387,7 @@ test_that("a scenario written back by an authoring function follows a later setO
   for (id in c(
     "testscenario",
     "testscenario_steadystate",
-    "renamed",
-    "from_record"
+    "renamed"
   )) {
     expect_identical(
       project$definitions$scenarios[[id]]$outputPaths,
@@ -995,122 +991,23 @@ test_that("setScenario rejects an unsound solverSettings block", {
   )
 })
 
-# Passing a parsed Scenario record back ----
+# A Scenario record is not an id ----
 
-test_that("a parsed scenario is accepted back by addScenario() unchanged", {
-  # Three of the record's fields are stored in a different shape from the one
-  # authoring takes (resolved output paths, a parsed time grid, a base-unit
-  # steady-state time). Handing the record back has to survive all of that: the
-  # copy must equal the original in every field but its id.
+test_that("addScenario() and setScenario() stop when given a Scenario record as id", {
+  # A record read out of the project is not an id; copying a scenario is
+  # `duplicateScenario()`. The error comes before `addScenario()` would miss its
+  # `modelFile`, so it names the actual mistake.
   project <- testProject()
-  setScenario(project, "testscenario", solverSettings = list(relTol = 1e-6))
-  sc <- project$definitions$scenarios[["testscenario"]]
-
-  addScenario(project, sc, overwrite = TRUE)
-  copy <- project$definitions$scenarios[["testscenario"]]
-
-  # This record declares no `steadyStateTimeUnit`, and a definition file cannot
-  # carry a steady-state time without one, so the copy gains the default "min" -
-  # the unit the stored value is already in, leaving the duration unchanged. This
-  # is what re-adding a scenario from its written definition file does too.
-  expect_null(sc$steadyStateTimeUnit)
-  expect_equal(copy$steadyStateTimeUnit, "min")
-  expect_equal(copy$steadyStateTime, sc$steadyStateTime)
-  rest <- setdiff(names(sc), "steadyStateTimeUnit")
-  expect_equal(copy[rest], sc[rest])
-
-  # And into a second project, under the record's own id.
-  other <- testProject()
-  removeScenario(other, "testscenario")
-  addScenario(other, sc)
-  expect_equal(other$definitions$scenarios[["testscenario"]][rest], sc[rest])
+  before <- project$definitions$scenarios
+  sc <- before[["testscenario"]]
+  expect_snapshot(error = TRUE, addScenario(project, sc))
+  expect_snapshot(error = TRUE, addScenario(project, sc, overwrite = TRUE))
+  expect_snapshot(error = TRUE, setScenario(project, sc))
+  expect_snapshot(error = TRUE, project$setScenario(sc))
+  expect_identical(project$definitions$scenarios, before)
 })
 
-test_that("a scenario carrying a multi-interval time grid and a non-minute steady state round-trips", {
-  # The two record fields whose stored shape differs most from the authoring
-  # argument: a list of intervals, and a steady-state time held in minutes while
-  # the scenario declares hours.
-  project <- testProject()
-  addScenario(
-    project,
-    "grid",
-    modelFile = "Aciclovir.pkml",
-    simulationTime = "0, 42, 48; 48, 96, 24",
-    steadyState = TRUE,
-    steadyStateTime = 5,
-    steadyStateTimeUnit = "h"
-  )
-  sc <- project$definitions$scenarios[["grid"]]
-  expect_length(sc$simulationTime, 2L)
-  expect_equal(sc$steadyStateTime, 300)
-
-  addScenario(project, sc, overwrite = TRUE)
-  expect_equal(project$definitions$scenarios[["grid"]], sc)
-})
-
-test_that("setScenario() takes a parsed scenario, so an edited record writes back", {
-  project <- testProject()
-  sc <- project$definitions$scenarios[["testscenario"]]
-  sc$modelFile <- "Aciclovir.pkml"
-  sc$simulationTimeUnit <- "min"
-
-  setScenario(project, sc)
-  after <- project$definitions$scenarios[["testscenario"]]
-  expect_equal(after$modelFile, "Aciclovir.pkml")
-  expect_equal(after$simulationTimeUnit, "min")
-  rest <- setdiff(names(sc), "steadyStateTimeUnit")
-  expect_equal(after[rest], sc[rest])
-})
-
-test_that("setScenario() clears the optional fields an edited record leaves empty", {
-  project <- testProject()
-  setScenario(project, "testscenario", label = "Aciclovir IV 250 mg")
-  sc <- project$definitions$scenarios[["testscenario"]]
-  sc$label <- NULL
-  sc$individual <- NULL
-  sc$application <- NULL
-  sc$simulationTime <- NULL
-
-  setScenario(project, sc)
-
-  after <- project$definitions$scenarios[["testscenario"]]
-  expect_equal(
-    after[c("label", "individual", "application", "simulationTime")],
-    list(
-      label = NULL,
-      individual = NULL,
-      application = NULL,
-      simulationTime = NULL
-    )
-  )
-  expect_identical(after$modelFile, "Aciclovir.pkml")
-})
-
-test_that("a scenario record passed with field arguments alongside it aborts", {
-  project <- testProject()
-  sc <- project$definitions$scenarios[["testscenario"]]
-  expect_snapshot(
-    error = TRUE,
-    addScenario(project, sc, modelFile = "Other.pkml")
-  )
-  expect_snapshot(error = TRUE, setScenario(project, sc, individual = NULL))
-})
-
-test_that("a scenario record passed with an unnamed field alongside it aborts", {
-  # An all-positional `...` has no names attribute at all, so a guard reading
-  # only the names sees nothing to object to and the value goes nowhere: the
-  # record supplies every field the branch forwards.
-  project <- testProject()
-  sc <- project$definitions$scenarios[["testscenario"]]
-  expect_snapshot(error = TRUE, setScenario(project, sc, "Other.pkml"))
-
-  # Partially named, so the names attribute exists but carries a blank. The
-  # unnamed field is reported by its position, not as an empty field name.
-  expect_snapshot(
-    error = TRUE,
-    setScenario(project, sc, individual = NULL, "Other.pkml")
-  )
-})
+# addScenario() field shapes ----
 
 test_that("addScenario() reads a list of intervals as one grid for one scenario", {
   # A parsed multi-interval `simulationTime` is a list of length-3 numerics; with

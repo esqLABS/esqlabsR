@@ -1252,16 +1252,14 @@ messages$unknownScenarioNamesSkipped <- function(unknownNames) {
   )
 }
 
-# Raised when a `Scenario` record is passed where an id goes, together with field
-# arguments. The record carries every field, so an accompanying one would be
-# quietly overruled by it; the message names the two ways forward instead.
-messages$scenarioRecordWithFields <- function(fields) {
+# Raised when `addScenario()` or `setScenario()` get a `Scenario` record where
+# the id of a scenario goes. Copying a scenario is `duplicateScenario()`.
+messages$scenarioRecordAsId <- function() {
   cliBullets(
-    "A {.cls Scenario} passed as {.arg id} carries every field, so \\
-    {.arg {fields}} cannot be given alongside it.",
-    "i" = "Edit the record's own field and pass it back \\
-    ({.code sc$modelFile <- \"other.pkml\"}), or name the scenario's id instead \\
-    of the record."
+    "{.arg id} must be the id of a scenario, not a {.cls Scenario} record.",
+    "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
+    give each field as its own argument.",
+    "i" = "To copy a scenario, use {.fn duplicateScenario}."
   )
 }
 
@@ -1342,10 +1340,10 @@ messages$scenarioIdRequired <- function() {
   ospsuite.utils::cliFormat("{.arg id} must be a single non-empty string.")
 }
 
-# One problem line of the `addScenario()` / `setScenario()` abort, for a `label`
-# that is not one non-empty string. It also names the way out, because a
-# record passed back to `setScenario()` carries a hand-edited label the caller
-# may not have touched.
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `label` that is not one non-empty string.
+# It also names the way out, because the label may come from a hand-edited
+# definition file the caller did not touch here.
 messages$scenarioLabelNotString <- function() {
   ospsuite.utils::cliFormat(
     "{.field label} must be a single non-empty string or {.code NULL}; \\

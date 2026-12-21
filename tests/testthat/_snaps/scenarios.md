@@ -175,43 +175,45 @@
       ! Cannot modify scenario "testscenario":
       x solverSettings$hMax must be a single non-negative number
 
-# a scenario record passed with field arguments alongside it aborts
+# addScenario() and setScenario() stop when given a Scenario record as id
 
     Code
-      addScenario(project, sc, modelFile = "Other.pkml")
+      addScenario(project, sc)
     Condition
       Error in `addScenario()`:
-      ! A <Scenario> passed as `id` carries every field, so `modelFile` cannot be given alongside it.
-      i Edit the record's own field and pass it back (`sc$modelFile <- "other.pkml"`), or name the scenario's id instead of the record.
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, use `duplicateScenario()`.
 
 ---
 
     Code
-      setScenario(project, sc, individual = NULL)
+      addScenario(project, sc, overwrite = TRUE)
     Condition
-      Error in `setScenario()`:
-      ! A <Scenario> passed as `id` carries every field, so `individual` cannot be given alongside it.
-      i Edit the record's own field and pass it back (`sc$modelFile <- "other.pkml"`), or name the scenario's id instead of the record.
-
-# a scenario record passed with an unnamed field alongside it aborts
-
-    Code
-      setScenario(project, sc, "Other.pkml")
-    Condition
-      Error in `setScenario()`:
-      ! Every field must be named.
-      x No name on field 1.
-      i Pass each field as `name = value`.
+      Error in `addScenario()`:
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, use `duplicateScenario()`.
 
 ---
 
     Code
-      setScenario(project, sc, individual = NULL, "Other.pkml")
+      setScenario(project, sc)
     Condition
       Error in `setScenario()`:
-      ! Every field must be named.
-      x No name on field 2.
-      i Pass each field as `name = value`.
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, use `duplicateScenario()`.
+
+---
+
+    Code
+      project$setScenario(sc)
+    Condition
+      Error:
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, use `duplicateScenario()`.
 
 # addScenario() refuses a one-element list for a single-value field
 

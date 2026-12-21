@@ -39,10 +39,9 @@
 #'   [runScenarios()] at execution time.
 #'
 #'   A `Scenario` is a named list with copy semantics: an entry extracted
-#'   from `scenarios` definitions is an independent copy. The section accessor is
-#'   read-only, so to apply a change you edit the record and pass it to an
-#'   authoring function (`addScenario()` / `setScenario()`), which validates it
-#'   and puts it back into the project; [saveProject()] then writes it to disk.
+#'   from `scenarios` definitions is an independent copy, and changing it does
+#'   not change the project. To change a scenario, pass its id and the new
+#'   values to [setScenario()]; [saveProject()] then writes it to disk.
 #'
 #' @param id Character. Id of the scenario. Required.
 #' @param label Character or `NULL`. Free-text name of the scenario, kept
@@ -62,8 +61,7 @@
 #'   `outputPaths` id array, so the named-vector invariant must be preserved.
 #'   The project keeps only the ids: a scenario read from `scenarios`
 #'   definitions shows the path each id has in `outputPaths` definitions at
-#'   that moment, and a record passed to [addScenario()] contributes its ids,
-#'   not its paths.
+#'   that moment.
 #' @param simulationType Character. `"Individual"` or `"Population"`.
 #'   Defaults to `"Population"` when `population` is set,
 #'   `"Individual"` otherwise.
@@ -973,29 +971,8 @@ buildSimulations <- function(
 
 #' Add a scenario to a Project
 #'
-#' @section Passing a scenario back:
-#'   `id` also takes a `Scenario` record read out of a project
-#'   (`project$definitions$scenarios[["sc"]]`), in which case the record supplies
-#'   every field and no other field argument may be given. That is how a scenario
-#'   is copied to another project, or revised by editing the record's own field
-#'   and passing it back:
-#'
-#'   ```
-#'   sc <- project$definitions$scenarios[["aciclovir_iv"]]
-#'   sc$modelFile <- "Aciclovir_v2.pkml"
-#'   addScenario(project, sc, overwrite = TRUE)
-#'   ```
-#'
-#'   An optional field the record leaves empty (`label`, `individual`,
-#'   `population`, `application`, `simulationTime`, `solverSettings`, or an
-#'   empty reference vector) is empty in the scenario too, so
-#'   `sc$individual <- NULL; setScenario(project, sc)` removes the individual. A
-#'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
-#'   is left to `addScenario()`'s default.
-#'
 #' @param project A `Project` object.
-#' @param id Character, the id of the new scenario. A
-#'   `Scenario` record is also accepted; see the section below.
+#' @param id Character, the id of the new scenario.
 #' @param modelFile Character, name of the `.pkml` model file
 #'   (relative to model folder).
 #' @param individual Character scalar or `NULL` (default). Id of an individual from the
@@ -1069,15 +1046,6 @@ addScenario <- function(
   overwrite = FALSE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  if (inherits(id, "Scenario")) {
-    .assertScenarioRecordAlone(
-      .addScenarioExtraFields(match.call(), missing(modelFile))
-    )
-    return(do.call(
-      project$addScenario,
-      c(.scenarioRecordArgs(id), list(overwrite = overwrite))
-    ))
-  }
   project$addScenario(
     id = id,
     modelFile = modelFile,
@@ -1131,6 +1099,7 @@ addScenario <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertScenarioIdNotRecord(id)
   .assertSingleId(id, "addScenario", "scenario")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
@@ -1373,11 +1342,8 @@ removeScenario <- function(project, id) {
 #' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
 #'   value.
 #'
-#' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character. The scenario must already exist. A
-#'   `Scenario` record is also accepted, and then supplies every field; see the
-#'   section below.
+#' @param id Character. The scenario must already exist.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
@@ -1397,15 +1363,6 @@ setScenario <- function(project, id, ...) {
   if ("overwrite" %in% names(dots)) {
     cli::cli_abort(messages$setScenarioNoOverwrite())
   }
-  if (inherits(id, "Scenario")) {
-    # This branch returns before `.setScenario_impl()` runs, so the naming rule
-    # is enforced here too. An all-unnamed `...` has no names attribute at all,
-    # which would leave `.assertScenarioRecordAlone()` with nothing to report.
-    .assertAuthoringFieldsNamed(dots)
-    .assertScenarioRecordAlone(names(dots))
-    return(do.call(project$setScenario, .scenarioRecordArgs(id)))
-  }
-
   project$setScenario(id, ...)
 }
 
@@ -1441,6 +1398,7 @@ setScenario <- function(project, id, ...) {
 # @noRd
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
+  .assertScenarioIdNotRecord(id)
   .assertSingleId(id, "setScenario", "scenario")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
@@ -1917,95 +1875,19 @@ duplicateScenario <- function(project, id, newId) {
   invisible(NULL)
 }
 
-# Translate a parsed `Scenario` record into the named argument list
-# `addScenario()` / `setScenario()` take, so a scenario read out of a project can
-# be handed straight back to the function that authors one.
-#
-# The record's fields carry the argument names, so only three shapes differ:
-# the `id -> path` map of `outputPaths` becomes its ids again, the base-unit
-# `steadyStateTime` returns to its declared unit, and the derived
-# `simulationType` is dropped because it is not an argument. A list of
-# `simulationTime` intervals is passed as it is, since the authoring functions
-# take that shape.
-#
-# A field whose authoring default is "none" (`.scenarioClearableFields`, and the
-# reference vectors, passed empty when the record has none) is always passed, so
-# a record handed to `setScenario()` clears what the record leaves empty, and
-# `addScenario()` gets the value its default would give anyway. Any other `NULL`
-# field is dropped, so the authoring default applies: that is what keeps
-# `steadyStateTime` / `steadyStateTimeUnit` round-tripping when the record
-# declares no unit.
+# Abort when a `Scenario` record is passed where `addScenario()` or
+# `setScenario()` take the id of one scenario: copying a scenario is
+# `duplicateScenario()`, and a change is passed field by field. Checked with
+# `inherits()` rather than `ospsuite.utils::isOfType()`, which also accepts an
+# empty vector or list as an object of any type.
 #
 # @keywords internal
 # @noRd
-.scenarioRecordArgs <- function(record) {
-  fields <- setdiff(.scenarioFieldNames, "simulationType")
-  args <- lapply(stats::setNames(fields, fields), function(f) record[[f]])
-  args$outputPaths <- names(record$outputPaths) %||% record$outputPaths
-  for (field in c("parameterSets", "initialConditions", "outputPaths")) {
-    args[field] <- list(args[[field]] %||% character(0))
-  }
-  args["steadyStateTime"] <- list(
-    if (!is.null(record$steadyStateTimeUnit)) {
-      ospsuite::toUnit(
-        quantityOrDimension = ospsuite::ospDimensions$Time,
-        values = record$steadyStateTime,
-        targetUnit = record$steadyStateTimeUnit
-      )
-    }
-  )
-  if (length(args$solverSettings) == 0L) {
-    args["solverSettings"] <- list(NULL)
-  }
-  keep <- !vapply(args, is.null, logical(1)) |
-    names(args) %in% .scenarioClearableFields
-  args[keep]
-}
-
-# The optional scenario fields whose authoring default is `NULL`, so passing
-# `NULL` for one means "this scenario has none".
-#
-# @keywords internal
-# @noRd
-.scenarioClearableFields <- c(
-  "label",
-  "individual",
-  "population",
-  "application",
-  "simulationTime",
-  "solverSettings"
-)
-
-# Abort when a `Scenario` record is passed as `id` alongside field arguments.
-# The record is the whole field set, so an accompanying field would be silently
-# ignored; edit the record's own field and pass it back, or name the id instead
-# of the record. `extra` is the field names the caller was given, which each
-# entrypoint reads off its own arguments: `setScenario()` from its `...`,
-# `addScenario()` from `match.call()` plus the one field its formals let through
-# positionally.
-#
-# @keywords internal
-# @noRd
-.assertScenarioRecordAlone <- function(extra, errorCall = rlang::caller_env()) {
-  if (length(extra) > 0L) {
-    cli::cli_abort(messages$scenarioRecordWithFields(extra), call = errorCall)
+.assertScenarioIdNotRecord <- function(id, call = rlang::caller_env()) {
+  if (inherits(id, "Scenario")) {
+    cli::cli_abort(messages$scenarioRecordAsId(), call = call)
   }
   invisible(NULL)
-}
-
-# The field names an `addScenario()` call carried alongside a `Scenario` record.
-# `call` is the caller's `match.call()`, whose names cover every named argument;
-# `modelFileMissing` covers the one field that can be passed positionally (and a
-# further positional argument implies it was).
-#
-# @keywords internal
-# @noRd
-.addScenarioExtraFields <- function(call, modelFileMissing) {
-  extra <- setdiff(names(call), c("", "project", "id", "overwrite"))
-  if (!modelFileMissing) {
-    extra <- union("modelFile", extra)
-  }
-  extra
 }
 
 # Bring a `simulationTime` authoring argument to the one string form the rest of
