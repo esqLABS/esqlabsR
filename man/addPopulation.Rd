@@ -11,7 +11,7 @@ addPopulation(project, id, species, numberOfIndividuals = NULL, ...)
 
 \item{id}{Character, the id of the new population.}
 
-\item{species}{Character, the species name, on of \code{ospsuite::Species}; or an
+\item{species}{Character, the species name, one of \code{ospsuite::Species}; or an
 \link[ospsuite:Population]{ospsuite::Population} object to inject.}
 
 \item{numberOfIndividuals}{Positive whole number, the number of individuals
@@ -53,7 +53,7 @@ Accepts two forms:
 optional \code{...} fields). PK-Sim draws the individuals from these
 demographics when the scenario runs (unless the scenario reads the
 population from a CSV file).
-\item A \link[ospsuite:Population]{ospsuite::Population} object in the
+\item An \link[ospsuite:Population]{ospsuite::Population} object in the
 \code{species} position. The object is stored in the R session and the
 scenario runs against it directly (a changed or programmatically built
 population). \code{numberOfIndividuals} and \code{...} fields are not accepted for
