@@ -281,6 +281,85 @@ test_that(".parseScenarios errors when steadyStateTime set without unit", {
   )
 })
 
+test_that(".parseScenarios gives a steady-state scenario without a unit minutes", {
+  # The file turns steady state on but names neither the steady-state time nor
+  # its unit: the time is the default 1000 min, so its unit is minutes.
+  raw <- list(
+    list(
+      id = "aciclovir_iv_steadystate",
+      individual = "indiv1",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE
+    )
+  )
+  sc <- .parseScenarios(raw)[["aciclovir_iv_steadystate"]]
+
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+})
+
+test_that("a loaded steady-state scenario without a unit saves with minutes", {
+  projectDir <- .copyTestProjectDir()
+  scenarioDir <- file.path(projectDir, "definitions", "scenarios")
+  steadyFile <- file.path(scenarioDir, "testscenario_steadystate.json")
+  entry <- jsonlite::read_json(steadyFile)
+  entry$steadyStateTime <- NULL
+  entry$steadyStateTimeUnit <- NULL
+  jsonlite::write_json(
+    entry,
+    steadyFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  # A scenario with steady state off, which must keep its file as it is.
+  noSteadyFile <- file.path(scenarioDir, "testscenario.json")
+  noSteadyBefore <- readLines(noSteadyFile)
+
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  # The unit is what the file means, not an edit: the project has nothing to
+  # save.
+  expect_false(project$isModified())
+  expect_true(project$status$tree_in_sync)
+
+  # Any later save writes the unit into the file.
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  saved <- jsonlite::read_json(steadyFile)
+  expect_identical(
+    saved[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000L,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios, project$definitions$scenarios)
+
+  # The file of the scenario with steady state off gains no unit.
+  expect_identical(readLines(noSteadyFile), noSteadyBefore)
+})
+
 test_that(".parseScenarios parses simulationTime to a list of length-3 numerics", {
   project <- exampleProject()
   sc <- project$definitions$scenarios[["aciclovir_iv"]]

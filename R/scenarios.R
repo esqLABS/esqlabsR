@@ -307,6 +307,12 @@ print.Scenario <- function(x, ...) {
       )
       steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
     }
+    # A file that turns steady state on without naming a time or unit means the
+    # default time, which is in minutes.
+    steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+      isTRUE(entry[["steadyState"]]),
+      steadyStateTimeUnit
+    )
 
     # Collapse a repeated id to a single entry (first-seen order) so the same
     # output path is never resolved, run, or plotted twice; `unique()` keeps
