@@ -535,6 +535,56 @@ test_that("createScenariosFromPKML accepts the numeric simulation-time grid", {
   expect_identical(sc$simulationTimeUnit, "h")
 })
 
+test_that("createScenariosFromPKML reads a simulation-time list as one grid per scenario", {
+  project <- testProject()
+  pkml <- pkmlInProject(project)
+  suppressMessages(createScenariosFromPKML(
+    c(pkml, pkml),
+    project = project,
+    scenarios = c("aciclovir_24h", "aciclovir_48h"),
+    simulationTime = list(c(0, 24, 1), c(0, 48, 2)),
+    simulationTimeUnit = "h"
+  ))
+  expect_equal(
+    lapply(
+      project$definitions$scenarios[c("aciclovir_24h", "aciclovir_48h")],
+      `[[`,
+      "simulationTime"
+    ),
+    list(
+      aciclovir_24h = list(c(0, 24, 1)),
+      aciclovir_48h = list(c(0, 48, 2))
+    )
+  )
+})
+
+test_that("createScenariosFromPKML names the per-scenario form of an invalid simulation time", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  pkml <- pkmlInProject(project)
+  # A grid without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkml,
+      project = project,
+      scenarios = "aciclovir_24h",
+      simulationTime = c(0, 24)
+    )
+  )
+  # One grid per scenario, the second without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      c(pkml, pkml),
+      project = project,
+      scenarios = c("aciclovir_24h", "aciclovir_48h"),
+      simulationTime = list(c(0, 24, 1), c(0, 48))
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
 test_that("a user simulationTimeUnit is recorded on the extracted scenario", {
   # When simulationTime is left to PKML extraction, a user-supplied
   # simulationTimeUnit overrides the schema's own unit.

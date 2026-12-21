@@ -133,6 +133,24 @@
     Message
       Added 2 scenarios: "s{x}" and "s{x}_2"
 
+# createScenariosFromPKML names the per-scenario form of an invalid simulation time
+
+    Code
+      createScenariosFromPKML(pkml, project = project, scenarios = "aciclovir_24h",
+        simulationTime = c(0, 24))
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give each scenario its own grid, pass a list with one grid per scenario.
+
+---
+
+    Code
+      createScenariosFromPKML(c(pkml, pkml), project = project, scenarios = c(
+        "aciclovir_24h", "aciclovir_48h"), simulationTime = list(c(0, 24, 1), c(0, 48)))
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give each scenario its own grid, pass a list with one grid per scenario.
+
 # NULL simulationsFolder falls back to the absolute pkml path with a warning
 
     Code

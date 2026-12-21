@@ -1994,7 +1994,11 @@ duplicateScenario <- function(project, id, newId) {
       call = call
     ))
   }
-  .simulationTimeIntervalString(simulationTime, call = call)
+  .simulationTimeIntervalString(
+    simulationTime,
+    perScenario = perScenario,
+    call = call
+  )
 }
 
 # One scenario's time grid as a string. Accepts the string form verbatim, turns
