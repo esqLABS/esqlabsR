@@ -1823,6 +1823,7 @@ test_that("duplicateScenario stops on a field it does not know or that has no na
 
 test_that("duplicateScenario stops on a reference that does not exist and changes nothing", {
   project <- testProject()
+  .markValidated(project)
   before <- project$definitions$scenarios
   statusBefore <- project$status
   expect_snapshot(
@@ -1836,6 +1837,7 @@ test_that("duplicateScenario stops on a reference that does not exist and change
   )
   expect_identical(project$definitions$scenarios, before)
   expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
 })
 
 test_that("duplicateScenario stops on a reference copied from a scenario whose definition was removed", {
@@ -1843,6 +1845,10 @@ test_that("duplicateScenario stops on a reference copied from a scenario whose d
   # Every scenario of the test project records this output path, so removing it
   # warns; `removeOutputPath()` tests that warning.
   suppressWarnings(removeOutputPath(project, "aciclovir_pvb"))
+  # Saved, so the project starts with no unsaved changes and a write by the
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
   before <- project$definitions$scenarios
   statusBefore <- project$status
 
@@ -1852,6 +1858,7 @@ test_that("duplicateScenario stops on a reference copied from a scenario whose d
   )
   expect_identical(project$definitions$scenarios, before)
   expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
 
   # Giving the copy an output path that exists lets it through.
   duplicateScenario(

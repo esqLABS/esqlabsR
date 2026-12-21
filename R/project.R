@@ -33,12 +33,12 @@
 #'   A `Project` cannot be copied with `$clone()` — because nothing is
 #'   written to disk until you save, there is no need for a working copy: the
 #'   loaded project itself is one. Reading a definition (for example
-#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
-#'   copy, so changing `sc` does not change the project; to change a
-#'   definition, pass its id and the new values to the matching set function.
-#'   The one exception is observed data
-#'   added as a `DataSet` object via [addObservedDataSource()]: the `DataSet` is
-#'   shared, so changes to that object are seen by the project too.
+#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an
+#'   independent copy, so changing `sc` does not change the project. The one
+#'   exception is observed data added as a `DataSet` object via
+#'   [addObservedDataSource()]: the `DataSet` is shared, so changes to that
+#'   object are seen by the project too. To change a definition, pass its id
+#'   and the new values to the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)

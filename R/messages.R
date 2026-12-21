@@ -1325,6 +1325,12 @@ messages$authoringFieldNotSingleValue <- function(field, value) {
   )
 }
 
+# One problem line of the `addScenario()` / `duplicateScenario()` abort, for a
+# scenario without a model file.
+messages$scenarioModelFileMissing <- function() {
+  ospsuite.utils::cliFormat("modelFile must be a non-empty string")
+}
+
 # One problem line of the `setScenario()` abort, for a `modelFile` passed as
 # `NULL`, `NA` or `""`. The model file is the one required scenario field, so
 # unlike the optional ones it cannot be cleared.
@@ -1342,8 +1348,7 @@ messages$scenarioIdRequired <- function() {
 
 # One problem line of the `addScenario()` / `setScenario()` /
 # `duplicateScenario()` abort, for a `label` that is not one non-empty string.
-# It also names the way out, because the label may come from a hand-edited
-# definition file the caller did not touch here.
+# It names `NULL` as the way to remove the label.
 messages$scenarioLabelNotString <- function() {
   ospsuite.utils::cliFormat(
     "{.field label} must be a single non-empty string or {.code NULL}; \\
@@ -1354,11 +1359,7 @@ messages$scenarioLabelNotString <- function() {
 # Raised when a name reaching the field set of `setScenario()` or
 # `duplicateScenario()` (`fn`) is not a scenario field. Without the guard the
 # value would be aligned as a per-definition field and then dropped in silence.
-messages$setScenarioUnknownFields <- function(
-  fields,
-  settable,
-  fn = "setScenario"
-) {
+messages$setScenarioUnknownFields <- function(fields, settable, fn) {
   cliBullets(
     "{.fn {fn}} cannot set {.field {fields}}.",
     "i" = "The settable fields are {.field {settable}}."
@@ -1379,14 +1380,14 @@ messages$scenarioDuplicateProblems <- function(id, newId) {
   cliBullets("Cannot duplicate scenario {.val {id}} as {.val {newId}}:")
 }
 
-# The closing hint of the `duplicateScenario()` abort when the problems come
+# The closing hint of the `duplicateScenario()` abort when the `n` problems come
 # from values the copy took over from scenario `id` rather than from the fields
 # passed to the call.
-messages$scenarioDuplicateInheritedHint <- function(id) {
+messages$scenarioDuplicateInheritedHint <- function(id, n) {
   cliBullets(
-    "i" = "These values are copied from scenario {.val {id}}. Pass the field \\
-    to {.fn duplicateScenario} to give the copy another value, or \\
-    {.code NULL} to leave it empty."
+    "i" = "{cli::qty(n)}{?This value is/These values are} copied from \\
+    scenario {.val {id}}. Pass the field to {.fn duplicateScenario} to give \\
+    the copy another value, or {.code NULL} to leave it empty."
   )
 }
 

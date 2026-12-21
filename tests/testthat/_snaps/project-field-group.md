@@ -13,8 +13,7 @@
     Condition
       Error in `onReadOnly()`:
       ! scenarios is read-only and cannot be assigned into.
-      i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To change one definition, pass its id and the new values to a set function: `setScenario(project, "id", modelFile = "new.pkml")`.
+      i To change a definition, pass its id and the new values to its set function, such as `setScenario(project, "id", modelFile = "new.pkml")`; add or remove one with `addScenario()` / `removeScenario()` and their per-section siblings, or edit its '.json' file.
 
 # .projectFieldReadOnlyError names the field and its group
 

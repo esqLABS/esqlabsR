@@ -504,7 +504,7 @@
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
       x outputPaths not found in outputPaths: aciclovir_pvb
-      i These values are copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave it empty.
+      i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave it empty.
 
 # duplicateScenario refuses to leave the copy without a model file
 

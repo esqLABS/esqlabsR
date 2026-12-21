@@ -1241,15 +1241,15 @@ addScenario <- function(
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
 # no definition in `project`, and unsound solver settings. The references in
-# `fields` must already be canonical. Fields are read with `[[`, since `$` would
-# match `simulationTime` to `simulationTimeUnit` by partial matching.
+# `fields` must already be canonical. Fields are read with `[[`, which never
+# partially matches.
 #
 # @keywords internal
 # @noRd
 .scenarioEntryProblems <- function(project, fields) {
   errors <- character()
   if (!.isNonEmptyString(fields[["modelFile"]])) {
-    errors <- c(errors, "modelFile must be a non-empty string")
+    errors <- c(errors, messages$scenarioModelFileMissing())
   }
   label <- fields[["label"]]
   if (!is.null(label) && !.isNonEmptyString(label)) {
@@ -1857,7 +1857,7 @@ duplicateScenario <- function(project, id, newId, ...) {
     cli::cli_abort(c(
       header,
       stats::setNames(problems, rep("x", length(problems))),
-      messages$scenarioDuplicateInheritedHint(id)
+      messages$scenarioDuplicateInheritedHint(id, length(problems))
     ))
   }
 
