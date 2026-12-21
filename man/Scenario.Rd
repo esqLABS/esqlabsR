@@ -73,8 +73,9 @@ parse it to this shape.}
 \item{steadyStateTime}{Numeric. Steady-state time \strong{in base unit
 (minutes)}.}
 
-\item{steadyStateTimeUnit}{Character. Original unit for
-\code{steadyStateTime}, preserved for round-trip serialization.}
+\item{steadyStateTimeUnit}{Character or \code{NULL}. The unit the steady-state
+time is written in to the definition file; \code{steadyStateTime} itself is
+held in minutes. A steady-state scenario in a project always has one.}
 
 \item{overwriteFormulasInSS}{Logical. Overwrite formula parameters
 during steady-state.}
