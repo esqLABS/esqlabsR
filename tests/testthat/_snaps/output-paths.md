@@ -4,7 +4,7 @@
       addOutputPath(project, existing, "Organism|other|Concentration in container")
     Condition
       Error in `addOutputPath()`:
-      ! output path "aciclovir_fat_cell" already exists.
+      ! Output path "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addOutputPath() stops on several ids and leaves the project unchanged

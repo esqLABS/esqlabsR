@@ -74,25 +74,22 @@ NULL
   allowEmpty = FALSE,
   call = rlang::caller_env()
 ) {
-  if (
-    !is.character(id) ||
-      (!allowEmpty && length(id) == 0L) ||
-      any(is.na(id)) ||
-      any(nchar(id) == 0)
-  ) {
-    if (allowEmpty) {
-      cli::cli_abort(
-        "{.arg {arg}} must be a character vector with no NA or empty element.",
-        call = call
-      )
-    }
-    cli::cli_abort(
-      "{.arg {arg}} must be a non-empty character vector with no NA or \\
-      empty element.",
-      call = call
-    )
+  if (!.isIdVector(id, allowEmpty = allowEmpty)) {
+    cli::cli_abort(messages$idVectorInvalid(arg, allowEmpty), call = call)
   }
   invisible(id)
+}
+
+# Is `x` a character vector of ids, with no NA or empty element? With
+# `allowEmpty = FALSE` it must also hold at least one id.
+#
+# @keywords internal
+# @noRd
+.isIdVector <- function(x, allowEmpty = FALSE) {
+  is.character(x) &&
+    (allowEmpty || length(x) > 0L) &&
+    !anyNA(x) &&
+    all(nzchar(x))
 }
 
 # Validate the `proteinOntogenies` value of one individual or population: a
@@ -274,7 +271,7 @@ NULL
 
 # Abort when an `add*()` / `set*()` function that takes one definition per call
 # is given several ids. Checks the count only: the caller's own id check
-# (`.assertIdVector()` or `.requireNonEmptyStringVector()`) runs after it and
+# (`.assertIdVector()`) runs after it and
 # keeps its own messages for an empty, missing or non-character id. A list of
 # several ids, or of several scenario records, counts the same as a vector. Any
 # other object is left to that check too, which names its type: the length of

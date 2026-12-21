@@ -38,8 +38,21 @@
       * "Aciclovir_PVB" -> "aciclovir_pvb"
       * "Aciclovir_Fat_Cell" -> "aciclovir_fat_cell"
       Error in `project$createScenariosFromPKML()`:
-      ! output paths "aciclovir_pvb" and "aciclovir_fat_cell" already exist.
+      ! Output paths "aciclovir_pvb" and "aciclovir_fat_cell" already exist.
       i Choose names that the project does not use yet.
+
+# one new outputPaths name that converts to an existing id aborts and leaves the project unchanged
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, scenarios = "seeded",
+      outputPaths = c(Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Aciclovir_PVB" -> "aciclovir_pvb"
+      Error in `project$createScenariosFromPKML()`:
+      ! Output path "aciclovir_pvb" already exists.
+      i Choose a name that the project does not use yet.
 
 # two new outputPaths names that differ only by letter case abort and leave the project unchanged
 

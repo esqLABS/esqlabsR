@@ -1588,10 +1588,9 @@ setPITask <- function(project, id, scenarios, configuration) {
   }
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(c(
-      "Cannot modify PI task {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addPITask} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionToChangeNotFound("PI task", id, "addPITask")
+    )
   }
 
   dots <- list(...)
@@ -1599,11 +1598,13 @@ setPITask <- function(project, id, scenarios, configuration) {
   # it aborts naming what can be set here.
   unknown <- setdiff(names(dots), c("scenarios", "configuration"))
   if (length(unknown) > 0L) {
-    cli::cli_abort(c(
-      "{.fn setPITask} cannot set {.field {unknown}}.",
-      "i" = "It sets {.field scenarios} and {.field configuration}; use \\
-      {.fn addPIParameter} / {.fn addPIOutputMapping} for a task's parameters \\
-      and output mappings."
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "PI task",
+      id,
+      unknown,
+      c("scenarios", "configuration"),
+      hint = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+      task's parameters and output mappings."
     ))
   }
   if (length(dots) == 0L) {
@@ -1615,11 +1616,9 @@ setPITask <- function(project, id, scenarios, configuration) {
     scenarios <- .canonicalizeVectorIdRef(dots$scenarios)
     unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
     if (length(unknownScenarios) > 0L) {
-      cli::cli_abort(c(
-        "Cannot modify PI task {.val {id}}:",
-        "x" = "scenarios not found in {.code project$definitions$scenarios}: \\
-        {.val {unknownScenarios}}"
-      ))
+      cli::cli_abort(
+        messages$piTaskScenariosToChangeNotFound(id, unknownScenarios)
+      )
     }
     task$scenarios <- .asPITaskScenarios(scenarios, id)
   }

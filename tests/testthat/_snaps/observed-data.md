@@ -130,7 +130,7 @@
       addObservedDataSource(project, entry = ds2)
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "prog_ds" already exists.
+      ! Observed-data source "prog_ds" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addObservedDataSource checks a DataSet name against the names already loaded
@@ -164,7 +164,7 @@
       addObservedDataSource(project, entry = scratch)
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "scratch_measurement" already exists.
+      ! Observed-data source "scratch_measurement" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addObservedDataSource refuses a DataSet whose PKML file another source reads
@@ -278,13 +278,13 @@
       addObservedDataSource(project, entry = list(type = "pkml", file = "dirB/obs.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "obs" already exists.
+      ! Observed-data source "obs" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = list(type = "pkml", file = "data.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "data" already exists.
+      ! Observed-data source "data" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # a config entry that reads the file of a pending DataSet aborts the add
@@ -384,7 +384,7 @@
       addObservedDataSource(project, entry = list(id = "obs", type = "pkml", file = "b.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "obs" already exists.
+      ! Observed-data source "obs" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # the id argument wins over the entry's id, which wins over the source
@@ -482,13 +482,13 @@
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "cohort_b" already exists.
+      ! Observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "cohort b"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "cohort_b" already exists.
+      ! Observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"),

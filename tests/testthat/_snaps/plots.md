@@ -25,7 +25,7 @@
       addPlot(project, "p", "dc", "population", title = "second")
     Condition
       Error in `addPlot()`:
-      ! plot "p" already exists.
+      ! Plot "p" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addPlotGrid aborts on an existing id, replaces it with overwrite
@@ -34,7 +34,7 @@
       addPlotGrid(project, "g", plots = "p", title = "second")
     Condition
       Error in `addPlotGrid()`:
-      ! plot grid "g" already exists.
+      ! Plot grid "g" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addPlot stops when several ids are given
@@ -100,8 +100,8 @@
       addPlot(project, "aciclovir_profile", "aciclovir_individual", "timeProfile")
     Condition
       Error in `addPlot()`:
-      ! Invalid plotType "timeProfile".
-      i Must be one of: "individual", "population", "observedVsSimulated", "residualsVsSimulated", and "residualsVsTime".
+      ! `plotType` must be one of "individual", "population", "observedVsSimulated", "residualsVsSimulated", or "residualsVsTime".
+      x It is "timeProfile".
 
 # addPlot stops on a field given without a name
 
@@ -212,13 +212,23 @@
       x "p_oral"
       i Add it first with `addPlot()`.
 
+# addPlotGrid names every unknown plot id and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = c("p_oral", "p_renal"))
+    Condition
+      Error in `addPlotGrid()`:
+      ! `plots` lists plots that are not in the project:
+      x "p_oral" and "p_renal"
+      i Add them first with `addPlot()`.
+
 # addPlotGrid stops on an empty list of plot ids and adds nothing
 
     Code
       addPlotGrid(project, "aciclovir_overview", plots = list())
     Condition
       Error in `addPlotGrid()`:
-      ! `plots` must be a non-empty character vector
+      ! `plots` must list at least one plot id, as a character vector or a list of ids.
 
 # .validatePlots names the closest existing id for a dangling reference
 

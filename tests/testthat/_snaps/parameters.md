@@ -65,7 +65,7 @@
       addParameterSet(project, "global")
     Condition
       Error in `addParameterSet()`:
-      ! parameter set "global" already exists.
+      ! Parameter set "global" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addParameterSet stops when several ids are given and adds nothing
@@ -199,7 +199,7 @@
       addInitialConditions(project, "dupset")
     Condition
       Error in `addInitialConditions()`:
-      ! initial-condition set "dupset" already exists.
+      ! Initial-condition set "dupset" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addInitialConditions stops when several ids are given

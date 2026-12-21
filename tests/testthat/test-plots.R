@@ -900,6 +900,20 @@ test_that("addPlotGrid stops on an unknown plot id given in a list and adds noth
   expect_identical(project$definitions$plotGrids, before)
 })
 
+test_that("addPlotGrid names every unknown plot id and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(
+      project,
+      "aciclovir_overview",
+      plots = c("p_oral", "p_renal")
+    )
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
 test_that("addPlotGrid stops on an empty list of plot ids and adds nothing", {
   project <- exampleProject()
   before <- project$definitions$plotGrids

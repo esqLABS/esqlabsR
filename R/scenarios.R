@@ -1597,7 +1597,7 @@ setScenario <- function(project, id, ...) {
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
-        "Cannot modify scenario {.val {id}}:",
+        messages$scenarioChangeProblems(id),
         stats::setNames(errors, rep("x", length(errors)))
       ),
       call = call

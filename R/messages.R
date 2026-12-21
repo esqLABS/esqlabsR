@@ -1382,18 +1382,15 @@ messages$invalidSimulationRunOptions <- function(value) {
 # `setScenario()` read a list as the intervals of their one scenario.
 messages$invalidSimulationTimeArgument <- function(perScenario = FALSE) {
   listForm <- if (perScenario) {
-    "To give each scenario its own grid, pass a list with one grid per \\
-    scenario."
+    "To give each scenario its own grid, pass a list with one grid per scenario."
   } else {
-    "Several intervals can also be given as a list of length-3 numeric \\
-    vectors."
+    "Several intervals can also be given as a list of length-3 numeric vectors."
   }
-  ospsuite.utils::cliFormat(paste(
+  ospsuite.utils::cliFormat(
     "{.arg simulationTime} must be a length-3 numeric vector \\
     {.code c(start, end, resolution)}, or the same grid as a string \\
-    {.val 0, 42, 48} (several intervals separated by {.val ;}).",
-    listForm
-  ))
+    {.val 0, 42, 48} (several intervals separated by {.val ;}). {listForm}"
+  )
 }
 
 messages$wrongTimeIntervalString <- function(timeIntervalString) {
@@ -2724,6 +2721,8 @@ messages$definitionAlreadyExists <- function(
   # Pluralized here: interpolating `definition` would reset the quantity cli
   # pluralizes on.
   label <- if (n == 1L) definition else paste0(definition, "s")
+  # The label starts the sentence.
+  label <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
   cliBullets(
     "{label} {.val {ids}} already exist{?s/}.",
     "i" = hint
@@ -2739,12 +2738,36 @@ messages$definitionToChangeNotFound <- function(definition, id, addFn) {
   )
 }
 
-# Raised by `setIndividual()` / `setPopulation()` for a field name that the
-# definition does not have.
-messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+# Raised by `setIndividual()`, `setPopulation()` and `setPITask()` for a field
+# name that the definition does not have. `hint`, if given, adds one more line,
+# e.g. which function changes what this one does not.
+messages$unknownFieldsToChange <- function(
+  definition,
+  id,
+  unknown,
+  allowed,
+  hint = NULL
+) {
   cliBullets(
     "Cannot change {definition} {.val {id}}:",
-    "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+    "x" = "{cli::qty(length(unknown))}Unknown field{?s}: {.val {unknown}}.",
+    "i" = "Allowed fields: {.val {allowed}}.",
+    if (!is.null(hint)) c("i" = hint)
+  )
+}
+
+# The header of the `setScenario()` abort that lists every problem of the
+# change, one `x` line each.
+messages$scenarioChangeProblems <- function(id) {
+  ospsuite.utils::cliFormat("Cannot change scenario {.val {id}}:")
+}
+
+# Raised by `setPITask()` for scenario ids that are not in the project.
+messages$piTaskScenariosToChangeNotFound <- function(id, scenarioIds) {
+  cliBullets(
+    "Cannot change PI task {.val {id}}:",
+    "x" = "scenarios not found in {.code project$definitions$scenarios}: \\
+    {.val {scenarioIds}}"
   )
 }
 
@@ -2761,16 +2784,31 @@ messages$outputPathNotString <- function() {
 # not a set of ids.
 messages$scenarioReferenceListInvalid <- function(field) {
   ospsuite.utils::cliFormat(
-    "{.field {field}} must be ids given as a character vector or a list of \\
-    ids, with no NA or empty entries"
+    "{.field {field}} must be a character vector or a list of ids, with no NA \\
+    or empty id"
   )
 }
 
-# Raised by the plot authoring functions for an `id`, the ids of a
-# `remove*()`, or a grid's `plots` that are not character strings.
-messages$nonEmptyCharacterVectorRequired <- function(arg) {
+# Raised by `.assertIdVector()` for an id argument that is not a character
+# vector of ids. `allowEmpty` is `TRUE` for an argument where selecting no id
+# is a valid choice.
+messages$idVectorInvalid <- function(arg, allowEmpty = FALSE) {
+  if (allowEmpty) {
+    return(ospsuite.utils::cliFormat(
+      "{.arg {arg}} must be a character vector with no NA or empty element."
+    ))
+  }
   ospsuite.utils::cliFormat(
-    "{.arg {arg}} must be a non-empty character vector"
+    "{.arg {arg}} must be a non-empty character vector with no NA or empty \\
+    element."
+  )
+}
+
+# Raised by `addPlotGrid()` for `plots` that are not plot ids.
+messages$plotGridPlotsInvalid <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg plots} must list at least one plot id, as a character vector or a \\
+    list of ids."
   )
 }
 
@@ -2794,8 +2832,8 @@ messages$plotDataCombinedNotFound <- function(dataCombined) {
 # Raised by `addPlot()` for a `plotType` it does not support.
 messages$invalidPlotType <- function(plotType, validTypes) {
   cliBullets(
-    "Invalid plotType {.val {plotType}}.",
-    "i" = "Must be one of: {.val {validTypes}}."
+    "{.arg plotType} must be one of {.or {.val {validTypes}}}.",
+    "x" = "It is {.val {plotType}}."
   )
 }
 

@@ -199,7 +199,7 @@
       setPITask(project, "ghost", scenarios = "x")
     Condition
       Error in `setPITask()`:
-      ! Cannot modify PI task "ghost": it does not exist.
+      ! Cannot change PI task "ghost": it does not exist.
       i Use `addPITask()` to create it first.
 
 ---
@@ -208,7 +208,7 @@
       setPITask(project, "cfg", scenarios = "ghost")
     Condition
       Error in `setPITask()`:
-      ! Cannot modify PI task "cfg":
+      ! Cannot change PI task "cfg":
       x scenarios not found in `project$definitions$scenarios`: "ghost"
 
 ---
@@ -217,8 +217,10 @@
       project$setPITask("cfg", parameters = list())
     Condition
       Error:
-      ! `setPITask()` cannot set parameters.
-      i It sets scenarios and configuration; use `addPIParameter()` / `addPIOutputMapping()` for a task's parameters and output mappings.
+      ! Cannot change PI task "cfg":
+      x Unknown field: "parameters".
+      i Allowed fields: "scenarios" and "configuration".
+      i Use `addPIParameter()` / `addPIOutputMapping()` for a task's parameters and output mappings.
 
 # addPITask() errors on unknown scenario id
 

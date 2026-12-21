@@ -443,7 +443,8 @@
     Condition
       Error in `setPopulation()`:
       ! Cannot change population "testpopulation":
-      x unknown fields: "numberOfIndividual". Allowed: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+      x Unknown field: "numberOfIndividual".
+      i Allowed fields: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species
 
@@ -548,7 +549,7 @@
       addPopulation(project, "pop", species = "Human", numberOfIndividuals = 9)
     Condition
       Error in `addPopulation()`:
-      ! population "pop" already exists.
+      ! Population "pop" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # removePopulation warns when still referenced by a scenario, removes anyway

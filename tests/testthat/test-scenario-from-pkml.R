@@ -219,6 +219,25 @@ test_that("new outputPaths names that convert to existing ids abort naming every
   expect_identical(names(project$definitions$scenarios), scenariosBefore)
 })
 
+test_that("one new outputPaths name that converts to an existing id aborts and leaves the project unchanged", {
+  project <- testProject()
+  outputPathsBefore <- project$definitions$outputPaths
+  scenariosBefore <- names(project$definitions$scenarios)
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "seeded",
+      outputPaths = c(
+        Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
+
 test_that("two new outputPaths names that differ only by letter case abort and leave the project unchanged", {
   project <- testProject()
   outputPathsBefore <- project$definitions$outputPaths

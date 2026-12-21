@@ -82,7 +82,7 @@
       addApplication(project, "aciclovir_iv_250mg")
     Condition
       Error in `addApplication()`:
-      ! application "aciclovir_iv_250mg" already exists.
+      ! Application "aciclovir_iv_250mg" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addApplication stops when several ids are given

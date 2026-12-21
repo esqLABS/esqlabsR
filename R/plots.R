@@ -1071,18 +1071,18 @@ print.DataCombined <- function(x, ...) {
   errors
 }
 
-# Abort with every field problem of the given Plot definitions, one bullet per
+# Abort with every field problem of the given Plot definition, one bullet per
 # problem. Each bullet interpolates its message as a value, so a field name
 # holding `{` or `}` is printed as is.
 #
-# @param entries A list of Plot definitions.
-# @returns `entries`, invisibly, when no definition has a field problem.
+# @param entry A Plot definition.
+# @returns `entry`, invisibly, when it has no field problem.
 # @keywords internal
 # @noRd
-.abortOnPlotEntryFieldErrors <- function(entries, call = rlang::caller_env()) {
-  problems <- unlist(lapply(entries, .plotEntryFieldErrors))
+.abortOnPlotEntryFieldErrors <- function(entry, call = rlang::caller_env()) {
+  problems <- .plotEntryFieldErrors(entry)
   if (length(problems) == 0L) {
-    return(invisible(entries))
+    return(invisible(entry))
   }
   bullets <- rlang::set_names(
     sprintf("{problems[[%d]]}", seq_along(problems)),
@@ -1095,29 +1095,6 @@ print.DataCombined <- function(x, ...) {
     ),
     call = call
   )
-}
-
-# Reject a character vector argument (an id, the ids of a `remove*()`, a grid's
-# `plots`) uniformly across the plot add/remove fns. It must be a non-empty
-# character vector with no NA / empty element. The caller canonicalizes ids
-# separately.
-#
-# @keywords internal
-# @noRd
-.requireNonEmptyStringVector <- function(
-  x,
-  arg,
-  call = rlang::caller_env()
-) {
-  if (
-    !is.character(x) ||
-      length(x) == 0L ||
-      any(is.na(x)) ||
-      any(nchar(x) == 0)
-  ) {
-    cli::cli_abort(messages$nonEmptyCharacterVectorRequired(arg), call = call)
-  }
-  invisible(x)
 }
 
 # Read the `...` of `addPlot()` / `addPlotGrid()`. Every field must be named; a
@@ -1335,7 +1312,7 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlot", "plot")
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   required <- .assertSingleValueFields(list(
     dataCombined = dataCombined,
     plotType = plotType
@@ -1345,13 +1322,13 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   id <- .canonicalizeId(id)
   dataCombined <- .canonicalizeIdRef(required$dataCombined)
   plotType <- required$plotType
-  dots <- .plotFieldsFromDots(list(...))
+  parsed <- .plotFieldsFromDots(list(...))
 
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plots),
     "plot",
-    dots$overwrite
+    parsed$overwrite
   )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
     cli::cli_abort(messages$plotDataCombinedNotFound(dataCombined))
@@ -1359,8 +1336,8 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   if (!plotType %in% .validPlotTypes) {
     cli::cli_abort(messages$invalidPlotType(plotType, .validPlotTypes))
   }
-  entry <- .buildPlotEntry(id, dataCombined, plotType, dots$fields)
-  .abortOnPlotEntryFieldErrors(list(entry), call = .call)
+  entry <- .buildPlotEntry(id, dataCombined, plotType, parsed$fields)
+  .abortOnPlotEntryFieldErrors(entry, call = .call)
 
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
   plotConfig[[id]] <- entry
@@ -1409,7 +1386,7 @@ removePlot <- function(project, id) {
 # @noRd
 .removePlot_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
@@ -1475,15 +1452,15 @@ addPlotGrid <- function(project, id, plots, ...) {
 .addPlotGrid_impl <- function(self, private, id, plots, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlotGrid", "plot grid")
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   id <- .canonicalizeId(id)
-  dots <- .plotFieldsFromDots(list(...))
+  parsed <- .plotFieldsFromDots(list(...))
 
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plotGrids),
     "plot grid",
-    dots$overwrite
+    parsed$overwrite
   )
   existingPlotIDs <- names(self$definitions$plots)
   if (is.null(existingPlotIDs)) {
@@ -1494,14 +1471,16 @@ addPlotGrid <- function(project, id, plots, ...) {
   if (is.list(plots)) {
     plots <- unlist(plots, use.names = FALSE)
   }
-  .requireNonEmptyStringVector(plots, "plots")
+  if (!.isIdVector(plots)) {
+    cli::cli_abort(messages$plotGridPlotsInvalid())
+  }
   plots <- unname(.canonicalizeIdRef(plots))
   unknown <- setdiff(unique(plots), existingPlotIDs)
   if (length(unknown) > 0L) {
     cli::cli_abort(messages$plotGridUnknownPlots(unknown))
   }
 
-  entry <- c(list(id = id, plots = plots), dots$fields)
+  entry <- c(list(id = id, plots = plots), parsed$fields)
   class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
@@ -1532,7 +1511,7 @@ removePlotGrid <- function(project, id) {
 # @noRd
 .removePlotGrid_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
@@ -1606,7 +1585,7 @@ addDataCombined <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addDataCombined", "DataCombined")
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(
@@ -1672,7 +1651,7 @@ removeDataCombined <- function(project, id) {
 # @noRd
 .removeDataCombined_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
+  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dataCombined <- .unwrapDefinitionList(private$.getSection(

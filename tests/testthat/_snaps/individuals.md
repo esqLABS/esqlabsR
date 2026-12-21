@@ -4,7 +4,7 @@
       addIndividual(project, "indiv1", species = "Human", gender = "MALE")
     Condition
       Error in `addIndividual()`:
-      ! individual "indiv1" already exists.
+      ! Individual "indiv1" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addIndividual rejects a non-logical overwrite passed through ...
@@ -184,7 +184,8 @@
     Condition
       Error in `setIndividual()`:
       ! Cannot change individual "indiv1":
-      x unknown fields: "Weight". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+      x Unknown field: "Weight".
+      i Allowed fields: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
 
 ---
 
@@ -193,7 +194,8 @@
     Condition
       Error in `setIndividual()`:
       ! Cannot change individual "indiv1":
-      x unknown fields: "wieght". Allowed: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
+      x Unknown field: "wieght".
+      i Allowed fields: "species", "population", "gender", "weight", "height", "age", "seed", "proteinOntogenies", and "parameterSets".
 
 # setIndividual stops on a field without a name
 
