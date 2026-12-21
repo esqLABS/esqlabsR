@@ -55,9 +55,10 @@
 #' @keywords internal
 NULL
 
-# Validate the `id` vector that sets N for a vectorized authoring call: a
-# non-empty character vector with no NA / empty element. Returns the value
-# unchanged. The caller canonicalizes ids separately. `arg` names the argument
+# Validate an `id` argument: a non-empty character vector with no NA / empty
+# element. A `remove*()` takes several ids; an `add*()` / `set*()` checks the
+# count first with `.assertSingleId()`. Returns the value unchanged. The caller
+# canonicalizes ids separately. `arg` names the argument
 # in the abort, `call` attributes it to the public caller. With
 # `allowEmpty = TRUE`, `id` may be `character(0)`: use this for an argument
 # that selects ids, such as `sources` in `loadObservedData()`, where selecting
@@ -86,26 +87,6 @@ NULL
     cli::cli_abort(
       "{.arg {arg}} must be a non-empty character vector with no NA or \\
       empty element.",
-      call = call
-    )
-  }
-  invisible(id)
-}
-
-# Abort when a batch `add*` id vector repeats the same (canonical) id, naming
-# the offenders. Batch `add*` functions fold each entry into the section keyed
-# by its id, so a repeated id would silently overwrite the earlier entry rather
-# than add a distinct one. `.canonicalizeId()` deliberately lets an identical
-# repeat through (it aborts only on distinct pre-images that collapse together),
-# so the within-batch guard is the caller's responsibility. Call after
-# canonicalization so the check runs on the ids actually used as keys.
-#
-# @keywords internal
-# @noRd
-.assertNoDuplicateIds <- function(id, definition, call = rlang::caller_env()) {
-  if (anyDuplicated(id) > 0L) {
-    cli::cli_abort(
-      "duplicate {definition} id{?s} in the batch: {.val {id[duplicated(id)]}}",
       call = call
     )
   }
@@ -163,13 +144,14 @@ NULL
 }
 
 # The shared duplicate-collision guard for the overwrite-aware `add*` functions.
-# When not overwriting, aborts on a within-batch duplicate id (via
-# `.assertNoDuplicateIds()`) and then on any id that already exists in the
-# section, raising the shared `messages$definitionAlreadyExists()` hint so the
-# wording stays identical across every `add*` site. When overwriting, both
-# checks are skipped (an existing id is replaced, an in-batch repeat resolves
-# last-write-wins). `definition` is the singular label for the kind (e.g.
-# "scenario", "parameter set"); `existingIds` is the section's current ids.
+# When not overwriting, aborts on any id that already exists in the section,
+# raising the shared `messages$definitionAlreadyExists()` so the wording stays
+# identical across every `add*` site. When overwriting, the check is skipped
+# (an existing id is replaced). `id` is the one id of an `add*()` call, or the
+# new output-path ids of a `createScenariosFromPKML()` call, which cannot repeat
+# (`.canonicalizeId()` stops on two names that convert to one id).
+# `definition` is the singular label for the kind (e.g. "scenario", "parameter
+# set"); `existingIds` is the section's current ids.
 #
 # @keywords internal
 # @noRd
@@ -183,7 +165,6 @@ NULL
   if (overwrite) {
     return(invisible(id))
   }
-  .assertNoDuplicateIds(id, definition, call = call)
   clash <- intersect(id, existingIds)
   if (length(clash) > 0L) {
     cli::cli_abort(
@@ -194,93 +175,8 @@ NULL
   invisible(id)
 }
 
-# Recycle / align one scalar-per-definition field to N definitions. A length-1 value
-# is recycled to all N; a length-N value is aligned by position; any other
-# length aborts naming the field and the lengths. `NULL` passes through as
-# `NULL` (an absent field stays absent, recycled to all N). A list of length N
-# also aligns (so a per-definition scalar can be given as a length-N list).
-#
-# @keywords internal
-# @noRd
-.recycleField <- function(value, n, field, call = rlang::caller_env()) {
-  if (is.null(value)) {
-    return(rep(list(NULL), n))
-  }
-  len <- length(value)
-  if (len == 1L) {
-    return(rep(list(.element(value, 1L)), n))
-  }
-  if (len == n) {
-    return(lapply(seq_len(n), function(i) .element(value, i)))
-  }
-  cli::cli_abort(
-    c(
-      if (n == 1L) {
-        "{.arg {field}} must be length 1 (one id was given)."
-      } else {
-        "{.arg {field}} must be length 1 or length {n} (the number of ids)."
-      },
-      "x" = "It is length {len}."
-    ),
-    call = call
-  )
-}
-
-# Resolve a whole-vector-per-definition field to N per-definition values. A length-N
-# list aligns by position (one element per definition); any other value (a scalar,
-# an atomic vector, or `NULL`) is applied verbatim to every definition. This is the
-# "applied whole, never split positionally" rule for vector-valued fields.
-#
-# @keywords internal
-# @noRd
-.wholeField <- function(value, n) {
-  if (is.list(value) && length(value) == n) {
-    return(value)
-  }
-  rep(list(value), n)
-}
-
-# Align an id vector + named scalar/whole field lists into N per-definition field
-# sets. `scalarFields` and `wholeFields` are named lists of argument values;
-# each scalar field is recycled/aligned (rule 2), each whole field applied
-# verbatim (rule 3). Returns a list of N named lists, one per definition, each
-# carrying every supplied field (NULL fields preserved as NULL so an `add*`
-# builder can tell "absent" from "present"). `call` attributes any length-error
-# abort to the public caller.
-#
-# @keywords internal
-# @noRd
-.alignAuthoringArgs <- function(
-  id,
-  scalarFields = list(),
-  wholeFields = list(),
-  call = rlang::caller_env()
-) {
-  n <- length(id)
-  perScalar <- lapply(names(scalarFields), function(nm) {
-    .recycleField(scalarFields[[nm]], n, nm, call = call)
-  })
-  names(perScalar) <- names(scalarFields)
-  perWhole <- lapply(names(wholeFields), function(nm) {
-    .wholeField(wholeFields[[nm]], n)
-  })
-  names(perWhole) <- names(wholeFields)
-
-  lapply(seq_len(n), function(i) {
-    fields <- list()
-    for (nm in names(perScalar)) {
-      fields[nm] <- list(perScalar[[nm]][[i]])
-    }
-    for (nm in names(perWhole)) {
-      fields[nm] <- list(perWhole[[nm]][[i]])
-    }
-    fields
-  })
-}
-
-# Abort when a `set*()` field arrived without a name. Every field a `set*_impl`
-# handles is looked up by name (the whole/scalar split, the alignment, the
-# per-definition apply), so an unnamed one is invisible to all of them and would
+# Abort when an authoring field arrived without a name. Every field an
+# `add*_impl` / `set*_impl` handles is looked up by name, so an unnamed one would
 # be dropped without a word. A field passed positionally arrives that way, since
 # the `...` those functions forward carries no formals to match it against. With
 # no named field at all R drops the names attribute entirely, so both that and a
@@ -298,19 +194,6 @@ NULL
     cli::cli_abort(messages$unnamedAuthoringFields(unnamed), call = call)
   }
   invisible(fields)
-}
-
-# Extract element `i` of a vector or list, preserving the scalar shape. Used by
-# `.recycleField` so a character vector yields a length-1 string and a list
-# yields its i-th element.
-#
-# @keywords internal
-# @noRd
-.element <- function(value, i) {
-  if (is.list(value)) {
-    return(value[[i]])
-  }
-  value[[i]]
 }
 
 # Does a numeric authoring field mean "not set"? A length-1 `NA` of any type

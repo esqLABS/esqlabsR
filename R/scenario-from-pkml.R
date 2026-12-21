@@ -280,10 +280,10 @@ createScenariosFromPKML <- function(
   if (!is.null(outputPaths)) {
     ospsuite.utils::validateIsCharacter(outputPaths)
   }
-  # Take the numeric time grid too, as `addScenario()` does. Converting before
-  # the count below matters: a length-3 numeric left as-is would be read there
-  # as three scenarios.
-  simulationTime <- .asSimulationTimeString(simulationTime)
+  # Take the numeric time grid too, as `addScenario()` does, and a list as one
+  # grid per scenario. Converting before the count below matters: a length-3
+  # numeric left as-is would be read there as three scenarios.
+  simulationTime <- .asSimulationTimeString(simulationTime, perScenario = TRUE)
   if (!is.null(simulationTime)) {
     ospsuite.utils::validateIsCharacter(simulationTime)
   }

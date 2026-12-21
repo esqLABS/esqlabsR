@@ -1097,9 +1097,10 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-# Reject a character vector argument (e.g. the id vector that sets N) uniformly
-# across the plot add/remove fns. It must be a non-empty character vector with
-# no NA / empty element. The caller canonicalizes ids separately.
+# Reject a character vector argument (an id, the ids of a `remove*()`, a grid's
+# `plots`) uniformly across the plot add/remove fns. It must be a non-empty
+# character vector with no NA / empty element. The caller canonicalizes ids
+# separately.
 #
 # @keywords internal
 # @noRd
@@ -1113,34 +1114,6 @@ print.DataCombined <- function(x, ...) {
     cli::cli_abort("{.arg {arg}} must be a non-empty character vector")
   }
   invisible(x)
-}
-
-# Build the N per-definition `...` field sets for a vectorized plot / grid add. A
-# `...` field that is a list of length N aligns by position (one element per
-# definition); any other `...` field (a scalar, or an atomic vector, e.g.
-# `quantiles = c(0.05, 0.5, 0.95)`) is a whole-per-definition value applied to
-# every definition. This matches the recycling rule: vector-valued-per-definition
-# fields are applied whole, never split positionally; to vary a multi-valued
-# field per definition, pass a length-N list. Each per-definition set is normalized
-# via `.namedDotsAsFields` (NULL dropped, atomic vector collapsed to CSV).
-#
-# @keywords internal
-# @noRd
-.dotsToPerDefinitionFields <- function(dots, n) {
-  perDefinition <- vector("list", n)
-  for (i in seq_len(n)) {
-    fields <- list()
-    for (nm in names(dots)) {
-      value <- dots[[nm]]
-      fields[[nm]] <- if (is.list(value) && length(value) == n) {
-        value[[i]]
-      } else {
-        value
-      }
-    }
-    perDefinition[[i]] <- do.call(.namedDotsAsFields, fields)
-  }
-  perDefinition
 }
 
 # Normalise `...` into a keyed list of optional plot / grid fields:

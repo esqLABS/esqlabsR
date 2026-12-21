@@ -1135,8 +1135,7 @@ addScenario <- function(
   .assertSingleId(id, "addScenario", "scenario")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  # With one scenario, a list is always that scenario's intervals.
-  simulationTime <- .asSimulationTimeString(simulationTime, n = 1L)
+  simulationTime <- .asSimulationTimeString(simulationTime)
 
   fields <- list(
     modelFile = modelFile,
@@ -1444,7 +1443,7 @@ setScenario <- function(project, id, ...) {
     # a present-but-NULL element, where `x$name <- NULL` would drop the name and
     # turn "clear it" into "leave it untouched".
     fields["simulationTime"] <- list(
-      .asSimulationTimeString(fields$simulationTime, n = 1L)
+      .asSimulationTimeString(fields$simulationTime)
     )
   }
   # The reference lists hold several ids and `solverSettings` several settings;
@@ -1961,27 +1960,25 @@ duplicateScenario <- function(project, id, newId) {
 }
 
 # Bring a `simulationTime` authoring argument to the one string form the rest of
-# the pipeline reads, so `addScenario()` and `setScenario()` accept the numeric
-# time grid as readily as the string. A length-3 numeric vector
-# `c(start, end, resolution)` is one interval, and a character value passes
-# through untouched, which is how several intervals stay expressible in one
-# string ("0, 42, 48; 48, 96, 24"). Converting here, ahead of
-# `.alignAuthoringArgs()`, is what keeps a length-3 numeric from being read as
-# three per-definition values.
+# the pipeline reads, so `addScenario()`, `setScenario()` and
+# `createScenariosFromPKML()` accept the numeric time grid as readily as the
+# string. A length-3 numeric vector `c(start, end, resolution)` is one interval,
+# and a character value passes through untouched, which is how several
+# intervals stay expressible in one string ("0, 42, 48; 48, 96, 24").
 #
-# A list is read two ways, and `n` (the id count) decides which: one element per
-# id is the documented per-definition form, and any other length is one
-# multi-interval grid applied to every id. That second reading is the shape a
-# parsed scenario's own `simulationTime` carries, so a scenario's time grid can
-# be handed straight back. `n = NULL` means the caller does not know the id count
-# yet because it derives it from these very lengths
-# (`createScenariosFromPKML()`), so there every list is one element per id.
+# A list is read two ways, and `perScenario` decides which. For the one
+# scenario of `addScenario()` / `setScenario()` (`perScenario = FALSE`) a list
+# holds that scenario's intervals, the shape a parsed scenario's own
+# `simulationTime` carries, so a scenario's time grid can be handed straight
+# back. `createScenariosFromPKML()` creates several scenarios and passes
+# `perScenario = TRUE`: there a list holds one grid per scenario, and the result
+# has one string per scenario.
 #
 # @keywords internal
 # @noRd
 .asSimulationTimeString <- function(
   simulationTime,
-  n = NULL,
+  perScenario = FALSE,
   call = rlang::caller_env()
 ) {
   if (is.null(simulationTime) || is.character(simulationTime)) {
@@ -1990,9 +1987,7 @@ duplicateScenario <- function(project, id, newId) {
   if (length(simulationTime) == 0L) {
     return(NULL)
   }
-  perId <- is.list(simulationTime) &&
-    (is.null(n) || length(simulationTime) == n)
-  if (perId) {
+  if (perScenario && is.list(simulationTime)) {
     return(vapply(
       simulationTime,
       .simulationTimeIntervalString,
