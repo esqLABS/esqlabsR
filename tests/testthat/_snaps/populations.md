@@ -624,7 +624,7 @@
         testpopulation)
     Condition
       Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object, not <Population>.
+      ! `population` must be an <ospsuite::Population> object, not a population definition of the project.
       i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
 
 # addPopulationObject stops on an existing id and replaces it with overwrite

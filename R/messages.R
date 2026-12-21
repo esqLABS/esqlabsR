@@ -2662,11 +2662,22 @@ messages$populationNotDemographics <- function(id, type, file = NULL) {
 }
 
 # Raised by `addPopulationObject()` when `population` is not an
-# `ospsuite::Population`.
+# `ospsuite::Population`. A population definition read from
+# `project$definitions` is an S3 list whose first class is "Population" (or
+# "PopulationSource"), so naming its class would repeat the expected one.
 messages$populationObjectWrongType <- function(population) {
+  hint <- "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. To add a population from a species and a number of individuals, use {.fn addPopulation}."
+  isDefinition <- !R6::is.R6(population) &&
+    class(population)[[1]] %in% c("Population", "PopulationSource")
+  if (isDefinition) {
+    return(cliBullets(
+      "{.arg population} must be an {.cls ospsuite::Population} object, not a population definition of the project.",
+      "i" = hint
+    ))
+  }
   cliBullets(
     "{.arg population} must be an {.cls ospsuite::Population} object, not {.cls {class(population)[[1]]}}.",
-    "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. To add a population from a species and a number of individuals, use {.fn addPopulation}."
+    "i" = hint
   )
 }
 
