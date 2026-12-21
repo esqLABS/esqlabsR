@@ -27,7 +27,9 @@ section. An initial-condition set holds molecule start values (\code{path},
 Each \verb{add*()} and \verb{set*()} function adds or changes one definition per call.
 To add several scenarios, call \code{\link[=addScenario]{addScenario()}} once for each; several ids in
 one call stop with an error that names the function. The \verb{remove*()}
-functions take a vector of ids and remove all of them in one call.
+functions take a vector of ids and remove all of them in one call, except
+\code{\link[=removePIParameter]{removePIParameter()}} and \code{\link[=removePIOutputMapping]{removePIOutputMapping()}}, which remove one
+parameter or output mapping per call.
 \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}} and their \verb{remove*()}
 counterparts add or remove several entries of one set in one call, and
 \code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}} creates several scenarios in one call.
