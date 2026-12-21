@@ -1276,23 +1276,17 @@ removeParameterEntry <- function(
 
 # Public CRUD: initialConditions ----
 
-#' Create one or more initial-condition sets
+#' Add an initial-condition set definition to a Project
 #'
-#' Adds empty initial-condition sets to the project's `initialConditions`
-#' section, vectorizing over a vector of ids (all N added in one in-memory edit).
-#' An initial-condition set holds molecule start values (`path`, `value`,
-#' `unit`) a scenario applies through its `initialConditions` field, distinct
-#' from parameter sets (which set model parameters, not molecule start values).
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one empty initial-condition set definition to the project's `initialConditions`
+#' section. An initial-condition set holds molecule start values (`path`,
+#' `value`, `unit`) a scenario applies. Fill the set with [addInitialConditionEntry()].
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is canonicalized to a safe,
-#'   lowercase id (a warning names the result if it changed); each canonical
-#'   id must not already exist.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing set is replaced with a new empty
-#'   set (last-write-wins).
+#' @param id Character, the id of the new initial-condition set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing initial-condition set is
+#'   replaced with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1315,6 +1309,7 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addInitialConditions", "initial-condition set")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -1324,26 +1319,24 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
     overwrite
   )
   initialConditions <- private$.getSection("initialConditions") %||% list()
-  for (one in id) {
-    # Replacing an existing set with an empty one discards its entries, so warn
-    # if it is still referenced, matching removeInitialConditions()'s behaviour.
-    if (overwrite && one %in% names(initialConditions)) {
-      .warnIfReferenced(self, "initialConditions", one)
-    }
-    initialConditions[[one]] <- .asInitialConditionSet(list())
+  # Replacing an existing set with an empty one discards its entries, so warn
+  # if it is still referenced, matching removeInitialConditions()'s behaviour.
+  if (overwrite && id %in% names(initialConditions)) {
+    .warnIfReferenced(self, "initialConditions", id)
   }
+  initialConditions[[id]] <- .asInitialConditionSet(list())
   private$.setSection("initialConditions", initialConditions)
   invisible(self)
 }
 
 #' Remove one or more initial-condition sets
 #'
-#' Drop the initial-condition sets with matching ids in one in-memory edit.
-#' Warns (and skips) any id not present, and warns when a removed set is still
-#' referenced.
+#' Removes the initial-condition sets with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
-#' @inheritParams addInitialConditions
+#' @param project A `Project` object.
+#' @param id Character vector of initial-condition set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters

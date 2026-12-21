@@ -192,13 +192,24 @@
       ! initial-condition set "dupset" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addInitialConditions aborts on a duplicate id in the batch
+# addInitialConditions stops when several ids are given
 
     Code
-      addInitialConditions(project, c("a", "a"))
+      addInitialConditions(project, c("plasma_start", "liver_start"))
     Condition
       Error in `addInitialConditions()`:
-      ! duplicate initial-condition set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addInitialConditions()` adds one initial-condition set per call. Call it once for each initial-condition set.
+
+# addInitialConditions overwrite warns when a scenario uses the replaced set
+
+    Code
+      addInitialConditions(project, "testinitialset", overwrite = TRUE)
+    Condition
+      Warning:
+      Removed initialConditions "testinitialset" is still referenced by 1 scenario:
+      * scenario 'testscenario'
+      i Update this scenario.
 
 # addInitialConditionEntry creates the set on demand and appends
 
