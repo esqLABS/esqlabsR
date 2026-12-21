@@ -1825,17 +1825,6 @@ messages$invalidDataSetName <- function(dataSetNames) {
   )
 }
 
-messages$invalidConfigurationPropertyFromExcel <- function(
-  propertyName,
-  configurationType
-) {
-  ospsuite.utils::cliFormat(
-    "Trying to apply property {.arg {propertyName}} that is not supported by 
-    the configuration {.var {configurationType}}! Check column names in the 
-    excel file defining plot configurations."
-  )
-}
-
 messages$invalidSimulationResultNames <- function(
   simulationResultNames,
   parameterPaths

@@ -801,3 +801,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
 - 2026-12-21 15:56: addPlotGrid() refuses an unknown grid field, plotList, or a value outside its field's rule, from a new table of plot grid fields. (#1509)
 - 2026-12-21 16:10: validateProject() reports an unknown plot grid field, plotList, or a grid value outside its rule as a critical error. (#1509)
+- 2026-12-21 16:21: createPlots() reads each plot grid field by its type, so a caption keeps its commas and widths and nColumns reach the figure as numbers. (#1509)
