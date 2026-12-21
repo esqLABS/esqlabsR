@@ -269,7 +269,7 @@ To keep a readable name, give the scenario a `label`, as above. A label is free 
 project$definitions$scenarios
 ```
 
-The label is only a description: results and messages still use the id. Change a label with `setScenario(label = )`, or remove it with `label = NULL`. Two scenarios can share a label, and `duplicateScenario()` gives the copy no label.
+The label is only a description: results and messages still use the id. Change a label with `setScenario(label = )`, or remove it with `label = NULL`. Two scenarios can share a label, and `duplicateScenario()` gives the copy no label unless you pass one.
 
 As in the simplest scenario above, only `modelFile` is required. Each reference or setting you leave out will use the defaults defined in the simulation, except two: steady state is off unless you turn it on, and the solver settings come from the project's `defaultSolverSettings` where it has any. `vignette("reference-definition-fields")` lists every field with what happens when you omit it.
 
@@ -343,12 +343,20 @@ project$definitions$scenarios[["aciclovir_iv_ckd"]]$outputPaths
 
 ## Renaming, duplicating, and removing scenarios
 
-A common move is to take a working scenario as a template for a new scenario. `duplicateScenario()` makes an independent copy under a new id:
+A common move is to take a working scenario as a template for a new scenario. `duplicateScenario()` makes an independent copy under a new id. Give the fields in which the copy differs in the same call, with the names `setScenario()` takes. Here the copy of `aciclovir_iv` uses the 500 mg administration protocol defined above and gets its own label:
 
 ```{r}
-duplicateScenario(project, id = "aciclovir_iv", newId = "aciclovir_iv_highdose")
-names(project$definitions$scenarios)
+duplicateScenario(
+  project,
+  id = "aciclovir_iv",
+  newId = "aciclovir_iv_highdose",
+  application = "aciclovir_iv_500mg",
+  label = "Aciclovir IV 500 mg"
+)
+project$definitions$scenarios[["aciclovir_iv_highdose"]]
 ```
+
+A field you leave out is copied from the original, and a field passed as `NULL` is left empty. The copy is checked like a scenario added with `addScenario()`: if it refers to a definition that does not exist, `duplicateScenario()` stops with an error and the project stays as it was.
 
 `renameScenario()` gives a scenario a new id:
 

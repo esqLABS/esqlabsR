@@ -1136,11 +1136,10 @@ test_that("sub-element and negative-index assignment are rejected on every secti
   }
 })
 
-test_that("reading a record, editing the copy, and re-submitting it is the supported edit loop", {
+test_that("editing a record read from the project changes only the copy", {
   project <- testProject()
-  # The canonical edit loop: the accessor returns a detached copy; mutating it
-  # does not touch the project, and the change lands only when re-submitted
-  # through an authoring function.
+  # The accessor returns a detached copy; changing it does not touch the
+  # project, and the change lands only through an authoring function.
   sc <- project$definitions$scenarios[["testscenario"]]
   sc$modelFile <- "Edited.pkml"
   expect_false(

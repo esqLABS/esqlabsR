@@ -109,7 +109,7 @@
       Error:
       ! scenarios is read-only and cannot be assigned into.
       i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To edit one record, read it, change the copy, then re-submit it with an authoring function: `sc <- project$definitions$scenarios[["id"]]; sc$field <- value; setScenario(project, "id", ...)`.
+      i To change one definition, pass its id and the new values to a set function: `setScenario(project, "id", modelFile = "new.pkml")`.
 
 # a subscript assignment through a section accessor is rejected
 
@@ -120,7 +120,7 @@
       Error in `[[<-`:
       ! scenarios is read-only and cannot be assigned into.
       i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To edit one record, read it, change the copy, then re-submit it with an authoring function: `sc <- project$definitions$scenarios[["id"]]; sc$field <- value; setScenario(project, "id", ...)`.
+      i To change one definition, pass its id and the new values to a set function: `setScenario(project, "id", modelFile = "new.pkml")`.
 
 # a nested field assignment through a section accessor is rejected
 
@@ -130,7 +130,7 @@
       Error in `[[<-`:
       ! scenarios is read-only and cannot be assigned into.
       i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To edit one record, read it, change the copy, then re-submit it with an authoring function: `sc <- project$definitions$scenarios[["id"]]; sc$field <- value; setScenario(project, "id", ...)`.
+      i To change one definition, pass its id and the new values to a set function: `setScenario(project, "id", modelFile = "new.pkml")`.
 
 # a negative-index assignment through a section accessor is rejected
 
@@ -140,7 +140,7 @@
       Error in `[<-`:
       ! scenarios is read-only and cannot be assigned into.
       i To change a definition, edit its '.json' file or use an authoring function (e.g. `addScenario()` / `setScenario()` / `removeScenario()` and their per-section siblings).
-      i To edit one record, read it, change the copy, then re-submit it with an authoring function: `sc <- project$definitions$scenarios[["id"]]; sc$field <- value; setScenario(project, "id", ...)`.
+      i To change one definition, pass its id and the new values to a set function: `setScenario(project, "id", modelFile = "new.pkml")`.
 
 # info$projectFilePath is the loaded path and is read-only
 

@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:08: Split the field checks of setScenario() into helpers that duplicateScenario() can share. (#1505)
 - 2026-12-21 17:11: addScenario() and setScenario() take only a scenario id and stop on a Scenario record, which they no longer read field by field. (#1505)
 - 2026-12-21 17:15: duplicateScenario() takes field overrides with setScenario()'s rules and checks the copy like addScenario() before adding it. (#1505)
+- 2026-12-21 17:24: The help, NEWS and scenarios article say to change a scenario by its id and show duplicateScenario() with different fields. (#1505)

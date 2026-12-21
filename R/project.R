@@ -34,8 +34,9 @@
 #'   written to disk until you save, there is no need for a working copy: the
 #'   loaded project itself is one. Reading a definition (for example
 #'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
-#'   copy, so changing `sc` does not change the project until you re-submit
-#'   it with the matching set function. The one exception is observed data
+#'   copy, so changing `sc` does not change the project; to change a
+#'   definition, pass its id and the new values to the matching set function.
+#'   The one exception is observed data
 #'   added as a `DataSet` object via [addObservedDataSource()]: the `DataSet` is
 #'   shared, so changes to that object are seen by the project too.
 #'
@@ -91,8 +92,9 @@
 #' @param overwrite Logical scalar controlling duplicate-collision behaviour of
 #'   the `add*` authoring methods. See [addParameterEntry()], [addPITask()].
 #' @param ... Passed to the matching authoring free function (e.g. the
-#'   partial-update fields of [setScenario()] / [setIndividual()], or the
-#'   remaining arguments of [createScenariosFromPKML()]).
+#'   partial-update fields of [setScenario()] / [setIndividual()], the fields
+#'   that differ in a copy made with [duplicateScenario()], or the remaining
+#'   arguments of [createScenariosFromPKML()]).
 #' @format NULL
 #' @import fs
 #' @export
