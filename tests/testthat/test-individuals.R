@@ -372,14 +372,6 @@ test_that("setIndividual accepts a valid GenderInt token", {
   expect_identical(project$definitions$individuals[["indiv1"]]$gender, "FEMALE")
 })
 
-test_that("setIndividual rejects parameterSets that do not resolve", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    setIndividual(project, "indiv1", parameterSets = "Ghost")
-  )
-})
-
 test_that("setIndividual stays in memory until saveProject()", {
   source <- testProject()
   before <- source$definitions$individuals[["indiv1"]]
@@ -474,14 +466,29 @@ test_that("setIndividual stops when a field has several values", {
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 
-test_that("setIndividual refuses ontogenies given as a list", {
+test_that("setIndividual refuses ontogenies it cannot store", {
+  # Only "Protein:Ontogeny" text can be saved. A list is refused, and so is an
+  # `ospsuite::MoleculeOntogeny` object, which used to reach `saveProject()`
+  # and leave the whole project unsaved.
   project <- testProject()
   before <- project$definitions$individuals[["indiv1"]]
   expect_snapshot(
     error = TRUE,
     setIndividual(project, "indiv1", proteinOntogenies = list("CYP3A4:CYP3A4"))
   )
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(
+      project,
+      "indiv1",
+      proteinOntogenies = ospsuite::MoleculeOntogeny$new(
+        molecule = "CYP3A4",
+        ontogeny = ospsuite::StandardOntogeny$CYP3A4
+      )
+    )
+  )
   expect_identical(project$definitions$individuals[["indiv1"]], before)
+  expect_no_error(saveProject(project))
 })
 
 test_that("setIndividual refuses a list for a single-value field", {
@@ -615,25 +622,6 @@ test_that("an individual stored with comma-joined ontogenies still loads", {
   )
 })
 
-test_that("setIndividual refuses an ontogeny value it cannot store", {
-  # An `ospsuite::MoleculeOntogeny` object stored unchecked reached
-  # `saveProject()` as an R6 object the JSON writer cannot serialize, which left
-  # the whole project unsaved.
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    setIndividual(
-      project,
-      "indiv1",
-      proteinOntogenies = ospsuite::MoleculeOntogeny$new(
-        molecule = "CYP3A4",
-        ontogeny = ospsuite::StandardOntogeny$CYP3A4
-      )
-    )
-  )
-  expect_no_error(saveProject(project))
-})
-
 test_that("addIndividual stops when a field holds several values", {
   project <- testProject()
   before <- project$definitions$individuals
@@ -709,7 +697,10 @@ test_that("setIndividual aborts on a NaN numeric field and keeps the old value",
   project <- testProject()
   addIndividual(project, "keepweight", "Human", weight = 70)
 
-  expect_error(setIndividual(project, "keepweight", weight = NaN))
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "keepweight", weight = NaN)
+  )
   # NaN must not be read as "clear the field": the stored weight survives.
   expect_equal(project$definitions$individuals$keepweight$weight, 70)
 })

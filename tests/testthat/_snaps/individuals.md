@@ -109,18 +109,6 @@
       Error in `setIndividual()`:
       ! weight must be a single finite number
 
-# setIndividual rejects parameterSets that do not resolve
-
-    Code
-      setIndividual(project, "indiv1", parameterSets = "Ghost")
-    Condition
-      Warning:
-      Canonicalized 1 id to a safe form:
-      * "Ghost" -> "ghost"
-      Error in `setIndividual()`:
-      ! `parameterSets` references undefined parameter sets:
-      x "ghost"
-
 # setIndividual aborts on an undefined parameter set
 
     Code
@@ -151,7 +139,7 @@
       ! `weight` must be a single value.
       x It has 2 values.
 
-# setIndividual refuses ontogenies given as a list
+# setIndividual refuses ontogenies it cannot store
 
     Code
       setIndividual(project, "indiv1", proteinOntogenies = list("CYP3A4:CYP3A4"))
@@ -159,6 +147,17 @@
       Error in `setIndividual()`:
       ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
       x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
+---
+
+    Code
+      setIndividual(project, "indiv1", proteinOntogenies = ospsuite::MoleculeOntogeny$
+        new(molecule = "CYP3A4", ontogeny = ospsuite::StandardOntogeny$CYP3A4))
+    Condition
+      Error in `setIndividual()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a <MoleculeOntogeny> object.
       i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
 
 # setIndividual refuses a list for a single-value field
@@ -205,17 +204,6 @@
       ! Every field must be named.
       x No name on field 1.
       i Pass each field as `name = value`.
-
-# setIndividual refuses an ontogeny value it cannot store
-
-    Code
-      setIndividual(project, "indiv1", proteinOntogenies = ospsuite::MoleculeOntogeny$
-        new(molecule = "CYP3A4", ontogeny = ospsuite::StandardOntogeny$CYP3A4))
-    Condition
-      Error in `setIndividual()`:
-      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
-      x It is a <MoleculeOntogeny> object.
-      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
 
 # addIndividual stops when a field holds several values
 
@@ -273,6 +261,14 @@
       Error in `addIndividual()`:
       ! Cannot add individual "nanweight":
       x weight must be a single finite number
+
+# setIndividual aborts on a NaN numeric field and keeps the old value
+
+    Code
+      setIndividual(project, "keepweight", weight = NaN)
+    Condition
+      Error in `setIndividual()`:
+      ! weight must be a single finite number
 
 # addIndividual and setIndividual refuse a seed that is not a whole number
 
