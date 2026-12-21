@@ -1689,6 +1689,37 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
   )
 })
 
+test_that("a scenario runs with the individuals of a population added with addPopulationFromCSV", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  addPopulationFromCSV(project, "pksim_adults", "testpopulation.csv")
+  setScenario(project, "populationscenario", population = "pksim_adults")
+  table <- utils::read.csv(
+    file.path(project$paths$populationsFolder, "testpopulation.csv")
+  )
+
+  built <- .buildScenarioSimulations(
+    project,
+    scenarioNames = "populationscenario"
+  )
+  expect_identical(
+    built$prepared$populationscenario$population$allIndividualIds,
+    as.integer(table$IndividualId)
+  )
+})
+
+test_that("a population added with addPopulationFromCSV names its missing file when the scenario runs", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  addPopulationFromCSV(project, "pksim_adults", "pksim_adults.csv")
+  setScenario(project, "populationscenario", population = "pksim_adults")
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "populationscenario"),
+    transform = .redactTestProjectDir
+  )
+})
+
 test_that("a CSV population resolves under the case its file is spelled with", {
   # The id is canonical (lowercase) and the file keeps the author's spelling, so
   # reading it must not depend on a case-insensitive filesystem (#1213).

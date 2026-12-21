@@ -503,7 +503,8 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   runs (unless the scenario reads the population from a CSV file).
 #'
 #'   To add a population you built or changed in R, use
-#'   [addPopulationObject()].
+#'   [addPopulationObject()]; to add one read from a CSV file, use
+#'   [addPopulationFromCSV()].
 #'
 #' @inherit authoringRules details
 #' @param project A `Project` object.
@@ -534,7 +535,8 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'     replaced.
 #' @returns The `project` object, invisibly.
 #' @seealso [addPopulationObject()] to add a population from an
-#'   [ospsuite::Population] object.
+#'   [ospsuite::Population] object, [addPopulationFromCSV()] to add a
+#'   population from a CSV file.
 #' @export
 #' @family population
 addPopulation <- function(
@@ -635,7 +637,8 @@ addPopulation <- function(
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
-#' @seealso [addPopulation()] to add a population from demographics.
+#' @seealso [addPopulation()] to add a population from demographics,
+#'   [addPopulationFromCSV()] to add a population from a CSV file.
 #' @examples
 #' project <- loadProject(exampleProjectPath())
 #' population <- ospsuite::loadPopulation(
@@ -686,6 +689,100 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   populations[[id]] <- sentinel
   private$.setSection("populations", populations)
   private$.programmaticPopulations[[id]] <- population
+  invisible(self)
+}
+
+#' Add a population from a CSV file to a Project
+#'
+#' @description Adds a population whose individuals are read from a population
+#'   table (a CSV file) in the project's populations folder
+#'   (`project$paths$populationsFolder`), for example a population exported
+#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()]. A
+#'   scenario uses it through its `population` field and runs with exactly the
+#'   individuals of the table; PK-Sim draws no new ones.
+#'
+#'   The file is read when a scenario that uses the population runs. A file
+#'   that is not there yet is accepted here; running a scenario that uses the
+#'   population then stops with an error naming the file, and
+#'   [validateProject()] warns about it.
+#'
+#'   [saveProject()] saves the definition (the id and the file name), but does
+#'   not copy or change the file.
+#'
+#'   [setPopulation()] does not change a population added this way. To read
+#'   another file, add the population again with `overwrite = TRUE`.
+#'
+#'   To add a population that PK-Sim draws from demographics, use
+#'   [addPopulation()]; to add one you built or changed in R, use
+#'   [addPopulationObject()].
+#'
+#' @inherit authoringRules details
+#' @param project A `Project` object.
+#' @param id Character, the id of the new population.
+#' @param file Character, the name of the CSV file, relative to the
+#'   populations folder, for example `"Adults.csv"`. The file must be in that
+#'   folder or in one of its subfolders.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing population is replaced.
+#' @returns The `project` object, invisibly.
+#' @seealso [addPopulation()] to add a population from demographics,
+#'   [addPopulationObject()] to add a population from an
+#'   [ospsuite::Population] object.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' addPopulationFromCSV(project, "test_population", "TestPopulation.csv")
+#' setScenario(
+#'   project,
+#'   "aciclovir_iv_population",
+#'   population = "test_population"
+#' )
+#' @export
+#' @family population
+addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addPopulationFromCSV(id, file, overwrite)
+}
+
+# Implementation behind `project$addPopulationFromCSV()` /
+# `addPopulationFromCSV()`. Writes a `{type: "csv", file}` entry into the
+# `populations` section. The file is not read here: the run path loads it and
+# reports a missing one (`.resolveCsvPopulation()`), as for a csv entry read
+# from disk.
+#
+# @keywords internal
+# @noRd
+.addPopulationFromCSV_impl <- function(
+  self,
+  private,
+  id,
+  file,
+  overwrite = FALSE,
+  .call
+) {
+  rlang::local_error_call(.call)
+  .assertSingleId(id, "addPopulationFromCSV", "population")
+  .assertIdVector(id)
+  id <- .canonicalizeId(id)
+  overwrite <- .validateOverwriteFlag(overwrite)
+  file <- unname(.assertNonEmptyString(file, "file"))
+  # A file outside the populations folder can never be read (the run path
+  # refuses it), so it is refused here, where it was typed. Without a folder
+  # there is nothing to check against; the run reports the missing folder.
+  populationsFolder <- self$paths$populationsFolder
+  if (!is.null(populationsFolder)) {
+    .resolveProjectPath(file, populationsFolder, "file", call = .call)
+  }
+
+  .assertNoOverwriteClash(
+    id,
+    names(self$definitions$populations),
+    "population",
+    overwrite
+  )
+
+  populations <- private$.getSection("populations") %||% list()
+  populations[[id]] <- .asPopulationSource(list(type = "csv", file = file))
+  private$.setSection("populations", populations)
   invisible(self)
 }
 

@@ -896,8 +896,8 @@ test_that(".validatePopulations flags an unrecognized type", {
 }
 
 # Writes `entry` (a list with a `type`) as population `id` of `project`, for
-# entries no authoring function writes: a CSV file reference, an unknown type,
-# or an object population whose object is not in the session.
+# entries no authoring function writes: an unknown type, or an object
+# population whose object is not in the session.
 .setPopulationEntry <- function(project, id, entry) {
   populations <- .getSection(project, "populations")
   populations[[id]] <- .asPopulationSource(entry)
@@ -1066,11 +1066,7 @@ test_that("setPopulation stops on a population object and keeps it", {
 
 test_that("setPopulation stops on a population read from a CSV file and keeps it", {
   project <- testProject()
-  .setPopulationEntry(
-    project,
-    "adults",
-    list(type = "csv", file = "adults.csv")
-  )
+  addPopulationFromCSV(project, "adults", "adults.csv")
 
   expect_snapshot(
     error = TRUE,
@@ -1109,6 +1105,207 @@ test_that("removePopulation drops the population object from the runtime store",
   removePopulation(project, "asian_adults")
   expect_null(project$getProgrammaticPopulation("asian_adults"))
   expect_false("asian_adults" %in% names(project$definitions$populations))
+})
+
+# Populations from a CSV file ----
+
+# The entry a population read from `file` has in the populations section.
+.csvPopulationEntry <- function(file) {
+  structure(
+    list(type = "csv", file = file),
+    class = c("PopulationSource", "Population", "list")
+  )
+}
+
+test_that("addPopulationFromCSV writes a csv entry naming the file", {
+  project <- testProject()
+  expect_silent(addPopulationFromCSV(project, "adults", "Adults_PK-Sim.csv"))
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("Adults_PK-Sim.csv")
+  )
+})
+
+test_that("addPopulationFromCSV stores the file name without its names", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", c(table = "adults.csv"))
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("adults.csv")
+  )
+})
+
+test_that("addPopulationFromCSV accepts a file in a subfolder of the populations folder", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "Study 1/adults.csv")
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("Study 1/adults.csv")
+  )
+})
+
+test_that("a population from a CSV file survives a save and reload", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "Adults_PK-Sim.csv")
+  suppressMessages(saveProject(project))
+
+  file <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "populations",
+    "adults.json"
+  )
+  expect_identical(
+    jsonlite::read_json(file),
+    list(id = "adults", type = "csv", file = "Adults_PK-Sim.csv")
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$populations$adults,
+    .csvPopulationEntry("Adults_PK-Sim.csv")
+  )
+})
+
+test_that("addPopulationFromCSV stops on an existing id and replaces it with overwrite", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "testpopulation", "adults.csv")
+  )
+  expect_identical(project$definitions$populations, before)
+
+  addPopulationFromCSV(
+    project,
+    "testpopulation",
+    "adults.csv",
+    overwrite = TRUE
+  )
+  expect_identical(
+    project$definitions$populations$testpopulation,
+    .csvPopulationEntry("adults.csv")
+  )
+})
+
+test_that("addPopulationFromCSV replaces a population object with overwrite, and saving writes no CSV file from the object", {
+  project <- testProject()
+  addPopulationObject(project, "adults", .populationObject())
+  addPopulationFromCSV(project, "adults", "adults.csv", overwrite = TRUE)
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("adults.csv")
+  )
+  suppressMessages(saveProject(project))
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("adults.csv")
+  )
+  expect_false(file.exists(
+    file.path(project$paths$populationsFolder, "adults.csv")
+  ))
+})
+
+test_that("addPopulation replaces a population from a CSV file with overwrite", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "adults.csv")
+  addPopulation(
+    project,
+    "adults",
+    "Human",
+    numberOfIndividuals = 10,
+    overwrite = TRUE
+  )
+
+  expect_identical(
+    project$definitions$populations$adults,
+    structure(
+      list(species = "Human", numberOfIndividuals = 10),
+      class = c("Population", "list")
+    )
+  )
+})
+
+test_that("addPopulationFromCSV stops when several ids are given", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, c("adults", "children"), "adults.csv")
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulationFromCSV stops on a file that is not one file name", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", c("adults.csv", "children.csv"))
+  })
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", 1)
+  })
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", NA_character_)
+  })
+  expect_snapshot(error = TRUE, {
+    addPopulationFromCSV(project, "adults", "")
+  })
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulationFromCSV stops on a file outside the populations folder", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", "../adults.csv"),
+    transform = .redactTestProjectDir
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulationFromCSV accepts a file when the project has no populations folder", {
+  # Without a folder there is nothing to check the file against yet; running a
+  # scenario that uses the population reports the missing folder.
+  project <- testProject()
+  project$paths$populationsFolder <- NULL
+  addPopulationFromCSV(project, "adults", "adults.csv")
+
+  expect_identical(
+    project$definitions$populations$adults,
+    .csvPopulationEntry("adults.csv")
+  )
+})
+
+test_that("addPopulationFromCSV stops on an overwrite flag that is not TRUE or FALSE", {
+  project <- testProject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", "adults.csv", overwrite = "yes")
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("validateProject reports a missing file of a population from a CSV file", {
+  project <- testProject()
+  addPopulationFromCSV(project, "adults", "adults.csv")
+  setScenario(project, "populationscenario", population = "adults")
+
+  results <- suppressWarnings(validateProject(project))
+  warnings <- vapply(
+    results$scenarios$warnings,
+    \(w) w$message,
+    character(1)
+  )
+  expect_contains(
+    warnings,
+    "Scenario 'populationscenario' reads population 'adults' from a non-existent csv file: adults.csv"
+  )
 })
 
 # An id is canonicalized to lowercase while the csv file keeps the case its
@@ -1179,11 +1376,7 @@ test_that("saveProject aborts when a frozen population CSV would collide with an
   # An injected population "injected" freezes to "injected.csv"; a separate csv
   # entry already pointing at that basename makes the freeze collide.
   project <- testProject()
-  .setPopulationEntry(
-    project,
-    "other",
-    list(type = "csv", file = "injected.csv")
-  )
+  addPopulationFromCSV(project, "other", "injected.csv")
 
   pop <- .populationObject()
   addPopulationObject(project, "injected", pop)

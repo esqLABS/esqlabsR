@@ -692,6 +692,73 @@
       ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
       x Its type is "pksim".
 
+# addPopulationFromCSV stops on an existing id and replaces it with overwrite
+
+    Code
+      addPopulationFromCSV(project, "testpopulation", "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! Population "testpopulation" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addPopulationFromCSV stops when several ids are given
+
+    Code
+      addPopulationFromCSV(project, c("adults", "children"), "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulationFromCSV()` adds one population per call. Call it once for each population.
+
+# addPopulationFromCSV stops on a file that is not one file name
+
+    Code
+      addPopulationFromCSV(project, "adults", c("adults.csv", "children.csv"))
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", 1)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", NA_character_)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", "")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+# addPopulationFromCSV stops on a file outside the populations folder
+
+    Code
+      addPopulationFromCSV(project, "adults", "../adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      x file "../adults.csv" resolves outside the project folder.
+      i It must stay under '<project>/Populations'. A project file cannot reference a path outside the project.
+
+# addPopulationFromCSV stops on an overwrite flag that is not TRUE or FALSE
+
+    Code
+      addPopulationFromCSV(project, "adults", "adults.csv", overwrite = "yes")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `overwrite` must be a single `TRUE` or `FALSE`.
+
 # saveProject aborts freezing an injected Population without a populations folder
 
     Code

@@ -57,6 +57,8 @@
 #' @param population Character id (or `NULL`) of the population a scenario
 #'   references (see [addScenario()]), or the `ospsuite::Population` object to
 #'   add (see [addPopulationObject()]).
+#' @param file Character name of a population CSV file in the populations
+#'   folder. See [addPopulationFromCSV()].
 #' @param parameterSets,initialConditions,outputPaths Character vectors (or
 #'   `NULL`) of definition ids a scenario references, or the target of an
 #'   `add*`/`set*`/`remove*` call. See [addScenario()].
@@ -356,6 +358,12 @@ Project <- R6::R6Class(
     #'   See [addPopulationObject()].
     addPopulationObject = function(id, population, overwrite = FALSE) {
       private$.impl(.addPopulationObject_impl, id, population, overwrite)
+    },
+
+    #' @description Add a population read from a CSV file. See
+    #'   [addPopulationFromCSV()].
+    addPopulationFromCSV = function(id, file, overwrite = FALSE) {
+      private$.impl(.addPopulationFromCSV_impl, id, file, overwrite)
     },
 
     #' @description Remove populations. See [removePopulation()].
