@@ -18,28 +18,20 @@ print.Application <- function(x, ...) {
 
 # Public CRUD: applications ----
 
-#' Add one or more application protocols to a Project
+#' Add an application protocol definition to a Project
 #'
-#' Add protocols to `applications` definitions, vectorizing over a vector of ids
-#' (see the recycling rule under Details). `parameterSets` is
-#' vector-valued-per-definition: it is applied whole to every protocol; to give a
-#' different set per protocol, pass a list of the same length as `id` (one
-#' character vector per protocol).
-#'
-#' @inherit vectorizedAuthoring details
+#' A protocol names the parameter sets that hold its dose, start time and other
+#' administration parameters; a scenario uses it through its `application`
+#' field.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique protocol ids (the number of protocols
-#'   to add). Each is canonicalized to a safe, lowercase id (a warning names
-#'   the result if it changed).
-#' @param parameterSets Optional character vector of set ids referencing
-#'   `parameterSets` definitions, applied whole to every protocol. Defaults to
-#'   `NULL`; `character(0)` and the empty list a definition file's `[]` reads as
-#'   mean the same thing (there are none). Use a list of the same length as `id`
-#'   for a per-protocol set.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing protocol is replaced
-#'   (last-write-wins).
+#' @param id Character, the id of the new application protocol.
+#' @param parameterSets Optional ids of the parameter sets the protocol uses,
+#'   from the project's `parameterSets` definitions, as a character vector; an unknown id stops with an error.  `NULL` (default), `character(0)` and an empty list all mean the protocol uses no
+#'   parameter sets.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing application protocol is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -67,10 +59,9 @@ addApplication <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addApplication", "application")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  perId <- .wholeField(parameterSets, n)
 
   .assertNoOverwriteClash(
     id,
@@ -78,15 +69,10 @@ addApplication <- function(
     "application",
     overwrite
   )
-  call <- .call
-  apps <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .buildApplicationEntry(self, perId[[i]], call = call)
-  }))
+  app <- .buildApplicationEntry(self, parameterSets, call = .call)
 
   applications <- private$.getSection("applications") %||% list()
-  for (i in seq_len(n)) {
-    applications[[id[[i]]]] <- apps[[i]]
-  }
+  applications[[id]] <- app
   private$.setSection("applications", applications)
   invisible(self)
 }
@@ -134,18 +120,15 @@ removeApplication <- function(project, id) {
   invisible(self)
 }
 
-#' Replace the parameter-set references on one or more applications
-#'
-#' @inherit vectorizedAuthoring details
+#' Change the parameter sets an application uses
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids. Each is canonicalized the
-#'   same way [addApplication()] canonicalizes it.
-#' @param parameterSets Character vector of set ids (from
-#'   `parameterSets` definitions), applied whole to every application; use
-#'   `character(0)`, `list()` or `NULL` to clear. To set a different list per
-#'   application, pass a list of the same length as `id` (one character vector
-#'   per application).
+#' @param id Character, the id of the application to change. The application must already
+#'   exist.
+#' @param parameterSets Ids of the parameter sets the application uses,
+#'   replacing its current ones, from the project's `parameterSets`
+#'   definitions. `NULL`, `character(0)` and an empty list remove all its
+#'   parameter sets.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -171,24 +154,16 @@ setApplicationParameterSets <- function(
   .call
 ) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "setApplicationParameterSets", "application")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$applications))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort("application {.val {missingIds}} not found")
+  if (!id %in% names(self$definitions$applications)) {
+    cli::cli_abort("application {.val {id}} not found")
   }
-  perId <- .wholeField(parameterSets, n)
-
-  call <- .call
-  resolved <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .resolveParameterSetRefs(self, perId[[i]], call = call)
-  }))
+  resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)
 
   applications <- private$.getSection("applications")
-  for (i in seq_len(n)) {
-    applications[[id[[i]]]]$parameterSets <- resolved[[i]]
-  }
+  applications[[id]]$parameterSets <- resolved
   private$.setSection("applications", applications)
   invisible(self)
 }
@@ -196,13 +171,16 @@ setApplicationParameterSets <- function(
 # Internal helpers ----
 
 # Validate and canonicalize a `parameterSets` reference vector for an
-# application, checking it is a character vector of ids that resolve against
-# `parameterSets` definitions, and returning the canonicalized ids (`NULL` when
-# there are none). The single source of truth for this check, shared by
-# `.buildApplicationEntry()` (the add path) and `setApplicationParameterSets()`
+# application or an individual, checking it is a character vector of ids that
+# resolve against `parameterSets` definitions, and returning the canonicalized
+# ids (`NULL` when there are none). The single source of truth for this check,
+# shared by `.buildApplicationEntry()` and `.buildIndividualEntry()` (the add
+# paths) and `setApplicationParameterSets()`
 # (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
-# inside `.canonicalizeVectorIdRef()`, so the caller's
-# `.collectCanonicalizedRefs()` still surfaces any canonicalization warning.
+# inside `.canonicalizeVectorIdRef()` and records each converted id with the
+# canonicalization collector every authoring call runs in (`private$.impl()`,
+# `R/project.R`), which reports the definition's id and its references in one
+# warning.
 #
 # @keywords internal
 # @noRd
@@ -214,8 +192,8 @@ setApplicationParameterSets <- function(
   # `.canonicalizeVectorIdRef()` is the shared reference-list normalizer: it
   # flattens the list a JSON reader yields for an id array and reads a
   # zero-length value as "there are none" (returning `NULL`), so an
-  # application's own written `parameterSets` field goes straight back in,
-  # whether the project has one set, several, or none.
+  # application's or individual's own written `parameterSets` field goes
+  # straight back in, whether the project has one set, several, or none.
   sets <- .canonicalizeVectorIdRef(sets)
   if (is.null(sets)) {
     return(NULL)

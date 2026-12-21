@@ -349,9 +349,14 @@ test_that("addParameterSet aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addParameterSet(project, "global"))
 })
 
-test_that("addParameterSet aborts on a duplicate id in the batch", {
+test_that("addParameterSet stops when several ids are given and adds nothing", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addParameterSet(project, c("a", "a")))
+  before <- project$definitions$parameterSets
+  expect_snapshot(
+    error = TRUE,
+    addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
+  )
+  expect_identical(project$definitions$parameterSets, before)
 })
 
 test_that("addParameterSet overwrite = TRUE replaces the set with an empty one", {
@@ -740,36 +745,12 @@ test_that("the three former parameter-set kinds are merged into project$definiti
   )
 })
 
-# Vectorized addParameterSet / removeParameterSet ----
-
-test_that("addParameterSet adds N sets in one saveProject()", {
-  project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addParameterSet(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$parameterSets)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$parameterSets)
-  ))
-})
-
-test_that("addParameterSet aborts the whole batch on a clash and writes nothing", {
-  project <- testProject()
-  before <- names(project$definitions$parameterSets)
-  expect_error(addParameterSet(project, c("newone", "global")))
-  expect_identical(names(project$definitions$parameterSets), before)
-})
+# removeParameterSet ----
 
 test_that("removeParameterSet removes a vector of ids in one saveProject()", {
   project <- testProject()
-  addParameterSet(project, c("a", "b"))
+  addParameterSet(project, "a")
+  addParameterSet(project, "b")
   removeParameterSet(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$parameterSets)))
   saveProject(project)

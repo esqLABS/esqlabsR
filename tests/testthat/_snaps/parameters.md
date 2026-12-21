@@ -68,13 +68,14 @@
       ! parameter set "global" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addParameterSet aborts on a duplicate id in the batch
+# addParameterSet stops when several ids are given and adds nothing
 
     Code
-      addParameterSet(project, c("a", "a"))
+      addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
     Condition
       Error in `addParameterSet()`:
-      ! duplicate parameter set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
 # addParameterEntry creates the set on demand and appends entries
 
