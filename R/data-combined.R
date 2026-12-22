@@ -5,10 +5,6 @@
 #'
 #' The observed data is loaded from the project.
 #'
-#' Each curve is named by the `label` of its entry. An entry without `label`
-#' is named by what is written in its `path` (simulated entry) or by its
-#' `dataSet` (observed entry).
-#'
 #' @param project A `Project` (see [loadProject()]).
 #' @param dataCombined Character vector of DataCombined ids to build.
 #' @param plotGrids Character vector of plot grid ids whose DataCombined
@@ -263,7 +259,7 @@ createDataCombined <- function(
     }
   )
   allObservedEntries <- lapply(spec$observed %||% list(), function(entry) {
-    entry$label <- .effectiveObservedLabel(entry)
+    entry$label <- .effectiveLabel(entry, "dataSet")
     entry
   })
 
@@ -376,42 +372,29 @@ createDataCombined <- function(
   outputPaths,
   call = rlang::caller_env()
 ) {
-  entry$label <- .effectiveSimulatedLabel(entry)
+  entry$label <- .effectiveLabel(entry, "path")
   resolved <- .resolveOutputPathValue(entry$path, outputPaths, call = call)
   entry$path <- resolved$path
   entry$.outputPathId <- resolved$fromId
   entry
 }
 
-# The label a simulated entry is known by, or `NULL` when it has neither a
-# label nor a `path` to default from.
+# The label an entry is known by: its own `label` when it carries one,
+# otherwise the value of its `fallback` field exactly as written (`"path"` on
+# a simulated entry, `"dataSet"` on an observed one, the name of the
+# DataSet). `NULL` when it has neither, which the required-field check
+# reports.
 #
 # @keywords internal
 # @noRd
-.effectiveSimulatedLabel <- function(entry) {
+.effectiveLabel <- function(entry, fallback) {
   if (!.isMissingField(entry$label)) {
     return(entry$label)
   }
-  if (.isMissingField(entry$path)) {
+  if (.isMissingField(entry[[fallback]])) {
     return(NULL)
   }
-  as.character(entry$path)
-}
-
-# The label an observed entry is known by: its own `label` when it carries
-# one, otherwise its `dataSet`, the name of the DataSet exactly as written.
-# `NULL` when it has neither, which the required-field check reports.
-#
-# @keywords internal
-# @noRd
-.effectiveObservedLabel <- function(entry) {
-  if (!.isMissingField(entry$label)) {
-    return(entry$label)
-  }
-  if (.isMissingField(entry$dataSet)) {
-    return(NULL)
-  }
-  as.character(entry$dataSet)
+  as.character(entry[[fallback]])
 }
 
 # The labels that occur more than once across one DataCombined's simulated and
@@ -425,8 +408,8 @@ createDataCombined <- function(
 # @noRd
 .duplicateDataCombinedLabels <- function(simulated, observed) {
   labels <- c(
-    lapply(simulated %||% list(), .effectiveSimulatedLabel),
-    lapply(observed %||% list(), .effectiveObservedLabel)
+    lapply(simulated %||% list(), .effectiveLabel, fallback = "path"),
+    lapply(observed %||% list(), .effectiveLabel, fallback = "dataSet")
   )
   labels <- as.character(unlist(labels, use.names = FALSE))
   unique(labels[duplicated(labels)])
