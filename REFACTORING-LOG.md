@@ -813,3 +813,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 16:20: Shortened help texts of the parameter set, PI and DataCombined functions and one line of the main article. (#1476)
 - 2026-12-22 16:24: Regenerated the help pages. (#1476)
 - 2026-12-22 16:23: Rewrapped four help texts in the parameter set and population functions. (#1476)
+- 2026-12-22 16:23: Regenerated the help pages. (#1476)

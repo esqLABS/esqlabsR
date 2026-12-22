@@ -20,8 +20,7 @@ The \code{project} object, invisibly.
 }
 \description{
 Adds one empty parameter set definition to the project's \code{parameterSets}
-section. Fill the new set with
-\code{\link[=addParameterEntry]{addParameterEntry()}}.
+section. Fill the new set with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 }
 \seealso{
 Other parameters:

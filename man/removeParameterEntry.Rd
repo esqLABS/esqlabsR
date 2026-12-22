@@ -19,10 +19,10 @@ removeParameterEntry(project, id, containerPath, parameterName)
 The \code{project} object, invisibly.
 }
 \description{
-\code{containerPath} and \code{parameterName} accept vectors of equal length N to remove all N
-entries in a single call. If every entry of the set is removed, the set itself is auto-removed
-from \code{parameterSets} definitions. Warns if the set or any named entry
-doesn't exist.
+\code{containerPath} and \code{parameterName} accept vectors of equal length N to
+remove all N entries in a single call. If every entry of the set is removed,
+the set itself is auto-removed from \code{parameterSets} definitions. Warns if the
+set or any named entry doesn't exist.
 }
 \seealso{
 Other parameters:
