@@ -1644,13 +1644,11 @@ removePITask <- function(project, id) {
 # @noRd
 .removePITask_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterIdentification))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("PI task", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterIdentification))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterIdentification),
+    "PI task"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }

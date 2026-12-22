@@ -811,13 +811,11 @@ removeParameterSet <- function(project, id) {
 # @noRd
 .removeParameterSet_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterSets))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("parameter set", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterSets))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterSets),
+    "parameter set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1327,16 +1325,11 @@ removeInitialConditions <- function(project, id) {
 # @noRd
 .removeInitialConditions_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$initialConditions))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound(
-      "initial-condition set",
-      missingIds
-    ))
-  }
-  toRemove <- intersect(id, names(self$definitions$initialConditions))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$initialConditions),
+    "initial-condition set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }

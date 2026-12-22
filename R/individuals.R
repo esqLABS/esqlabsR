@@ -379,14 +379,11 @@ removeIndividual <- function(project, id) {
 # @noRd
 .removeIndividual_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$individuals))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("individual", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$individuals))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$individuals),
+    "individual"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }

@@ -97,14 +97,11 @@ removeApplication <- function(project, id) {
 # @noRd
 .removeApplication_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$applications))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("application", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$applications))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$applications),
+    "application"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }

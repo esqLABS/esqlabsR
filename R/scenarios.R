@@ -1313,14 +1313,7 @@ removeScenario <- function(project, id) {
 # @noRd
 .removeScenario_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("scenario", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$scenarios))
+  toRemove <- .idsToRemove(id, names(self$definitions$scenarios), "scenario")
   for (one in toRemove) {
     .warnIfReferenced(self, "scenario", one)
   }

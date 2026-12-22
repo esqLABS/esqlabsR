@@ -805,14 +805,11 @@ removePopulation <- function(project, id) {
 # @noRd
 .removePopulation_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("population", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$populations))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$populations),
+    "population"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
