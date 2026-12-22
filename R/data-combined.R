@@ -258,7 +258,7 @@ createDataCombined <- function(
       .effectiveSimulatedEntry(entry, outputPaths, call = call)
     }
   )
-  allObservedEntries <- lapply(spec$observed %||% list(), function(entry) {
+  observedEntries <- lapply(spec$observed %||% list(), function(entry) {
     entry$label <- .effectiveLabel(entry, "dataSet")
     entry
   })
@@ -308,7 +308,6 @@ createDataCombined <- function(
     }
   }
 
-  observedEntries <- allObservedEntries
   if (length(observedEntries) > 0) {
     dataSetIds <- vapply(observedEntries, function(e) e$dataSet, character(1))
     missingDataSets <- setdiff(dataSetIds, names(observedData))
@@ -321,13 +320,6 @@ createDataCombined <- function(
       }
       cli::cli_warn(messages$combineInvalidDataSetName(missingDataSets))
       keep <- !(dataSetIds %in% missingDataSets)
-      # Record the dropped labels so the transform step below skips them too:
-      # their data was never added, so a transform would run against an absent
-      # (all-NA) row.
-      skippedLabels <- c(
-        skippedLabels,
-        vapply(observedEntries[!keep], function(e) e$label, character(1))
-      )
       observedEntries <- observedEntries[keep]
       dataSetIds <- dataSetIds[keep]
     }
@@ -347,7 +339,7 @@ createDataCombined <- function(
   .applyDataCombinedTransformations(
     dataCombined,
     name = name,
-    entries = c(simulatedEntries, allObservedEntries),
+    entries = c(simulatedEntries, observedEntries),
     skippedLabels = skippedLabels
   )
 
