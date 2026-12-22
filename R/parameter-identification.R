@@ -1569,9 +1569,7 @@ setPITask <- function(project, id, scenarios, configuration) {
 # @noRd
 .setPITask_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a single non-empty string.")
-  }
+  .assertSingleId(id, "setPITask", "PI task")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterIdentification))) {
     cli::cli_abort(
