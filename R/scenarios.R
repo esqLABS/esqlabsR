@@ -317,6 +317,7 @@ print.Scenario <- function(x, ...) {
     }
     steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
       entry[["steadyState"]],
+      steadyStateTime,
       steadyStateTimeUnit
     )
 
@@ -1170,14 +1171,17 @@ addScenario <- function(
 }
 
 # The unit of a scenario's steady-state time. A steady-state scenario always
-# has one: with none declared it is `"min"`, the base unit of time and the unit
-# `steadyStateTime` is stored in. A scenario without steady state keeps an
-# empty unit.
+# has one, and so does a scenario whose steady-state time (`time`, in minutes)
+# is not the default 1000 min, since its definition file stores no time without
+# a unit. With none declared it is `"min"`, the base unit of time and the unit
+# `steadyStateTime` is stored in. Any other scenario keeps an empty unit, so its
+# file gets no steady-state time.
 #
 # @keywords internal
 # @noRd
-.steadyStateTimeUnitOrBase <- function(steadyState, unit) {
-  if (isTRUE(steadyState) && is.null(unit)) "min" else unit
+.steadyStateTimeUnitOrBase <- function(steadyState, time, unit) {
+  needsUnit <- isTRUE(steadyState) || isTRUE(time != 1000)
+  if (needsUnit && is.null(unit)) "min" else unit
 }
 
 # The problem line for a steady-state scenario whose unit was given as `NULL`,
@@ -1295,7 +1299,25 @@ addScenario <- function(
     )
   }
 
+  # The field contract stores steadyStateTime in the base unit (minutes); a
+  # time given with a unit is converted from it, so a non-minute unit
+  # round-trips (the serializer converts back to steadyStateTimeUnit), and a
+  # time given without one is read in minutes.
   steadyStateTimeUnit <- fields$steadyStateTimeUnit
+  steadyStateTime <- if (is.null(steadyStateTimeUnit)) {
+    fields$steadyStateTime
+  } else {
+    ospsuite::toBaseUnit(
+      quantityOrDimension = ospsuite::ospDimensions$Time,
+      values = fields$steadyStateTime,
+      unit = steadyStateTimeUnit
+    )
+  }
+  steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+    fields$steadyState,
+    steadyStateTime,
+    steadyStateTimeUnit
+  )
   Scenario(
     id = id,
     label = fields$label,
@@ -1310,14 +1332,7 @@ addScenario <- function(
       .parseSimulationTimeIntervals(fields$simulationTime)
     },
     simulationTimeUnit = fields$simulationTimeUnit,
-    # The field contract stores steadyStateTime in the base unit (minutes);
-    # convert from the user-declared unit so a non-minute unit round-trips
-    # correctly (the serializer converts back to steadyStateTimeUnit).
-    steadyStateTime = ospsuite::toBaseUnit(
-      quantityOrDimension = ospsuite::ospDimensions$Time,
-      values = fields$steadyStateTime,
-      unit = steadyStateTimeUnit
-    ),
+    steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = fields$overwriteFormulasInSS,
     parameterSets = parameterSets,
@@ -1784,20 +1799,18 @@ setScenario <- function(project, id, ...) {
   )
   if (any(steadyStateFields %in% supplied)) {
     # steadyStateTime is stored in the base unit (minutes). The effective unit
-    # is the supplied one if given, else the record's; a steady-state scenario
-    # left without one gets minutes, the unit its time is already stored in.
-    # A supplied value is read in the effective unit and converted to the base
-    # value. A unit-only change relabels: the stored base value stays, since
-    # converting it would rescale the physical duration. `sc$steadyState`
-    # already holds this call's value.
+    # is the supplied one if given, else the record's. A supplied value is read
+    # in the effective unit, or in minutes when there is none, and converted to
+    # the base value. A unit-only change relabels: the stored base value stays,
+    # since converting it would rescale the physical duration. A scenario left
+    # without a unit gets minutes, the unit its time is already stored in, when
+    # it has steady state on or a time other than the default.
+    # `sc$steadyState` already holds this call's value.
     newUnit <- if ("steadyStateTimeUnit" %in% supplied) {
       fields[["steadyStateTimeUnit"]]
     } else {
       sc[["steadyStateTimeUnit"]]
     }
-    newUnit <- .steadyStateTimeUnitOrBase(sc[["steadyState"]], newUnit)
-    # The `[` form keeps the slot when the unit is empty.
-    sc["steadyStateTimeUnit"] <- list(newUnit)
     if ("steadyStateTime" %in% supplied) {
       sc$steadyStateTime <- if (is.null(newUnit)) {
         fields$steadyStateTime
@@ -1809,6 +1822,13 @@ setScenario <- function(project, id, ...) {
         )
       }
     }
+    newUnit <- .steadyStateTimeUnitOrBase(
+      sc[["steadyState"]],
+      sc[["steadyStateTime"]],
+      newUnit
+    )
+    # The `[` form keeps the slot when the unit is empty.
+    sc["steadyStateTimeUnit"] <- list(newUnit)
   }
   if ("overwriteFormulasInSS" %in% supplied) {
     sc$overwriteFormulasInSS <- fields$overwriteFormulasInSS
