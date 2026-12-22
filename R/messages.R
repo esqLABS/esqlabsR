@@ -1252,16 +1252,14 @@ messages$unknownScenarioNamesSkipped <- function(unknownNames) {
   )
 }
 
-# Raised when a `Scenario` record is passed where an id goes, together with field
-# arguments. The record carries every field, so an accompanying one would be
-# quietly overruled by it; the message names the two ways forward instead.
-messages$scenarioRecordWithFields <- function(fields) {
+# Raised when `addScenario()` or `setScenario()` get a `Scenario` record where
+# the id of a scenario goes. Copying a scenario is `duplicateScenario()`.
+messages$scenarioRecordAsId <- function() {
   cliBullets(
-    "A {.cls Scenario} passed as {.arg id} carries every field, so \\
-    {.arg {fields}} cannot be given alongside it.",
-    "i" = "Edit the record's own field and pass it back \\
-    ({.code sc$modelFile <- \"other.pkml\"}), or name the scenario's id instead \\
-    of the record."
+    "{.arg id} must be the id of a scenario, not a {.cls Scenario} record.",
+    "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
+    give each field as its own argument.",
+    "i" = "To copy a scenario, use {.fn duplicateScenario}."
   )
 }
 
@@ -1327,6 +1325,12 @@ messages$authoringFieldNotSingleValue <- function(field, value) {
   )
 }
 
+# One problem line of the `addScenario()` / `duplicateScenario()` abort, for a
+# scenario without a model file.
+messages$scenarioModelFileMissing <- function() {
+  ospsuite.utils::cliFormat("modelFile must be a non-empty string")
+}
+
 # One problem line of the `setScenario()` abort, for a `modelFile` passed as
 # `NULL`, `NA` or `""`. The model file is the one required scenario field, so
 # unlike the optional ones it cannot be cleared.
@@ -1342,10 +1346,9 @@ messages$scenarioIdRequired <- function() {
   ospsuite.utils::cliFormat("{.arg id} must be a single non-empty string.")
 }
 
-# One problem line of the `addScenario()` / `setScenario()` abort, for a `label`
-# that is not one non-empty string. It also names the way out, because a
-# record passed back to `setScenario()` carries a hand-edited label the caller
-# may not have touched.
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `label` that is not one non-empty string.
+# It names `NULL` as the way to remove the label.
 messages$scenarioLabelNotString <- function() {
   ospsuite.utils::cliFormat(
     "{.field label} must be a single non-empty string or {.code NULL}; \\
@@ -1353,13 +1356,39 @@ messages$scenarioLabelNotString <- function() {
   )
 }
 
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be aligned as a per-definition field
-# and then dropped in silence.
-messages$setScenarioUnknownFields <- function(fields, settable) {
+# Raised when a name reaching the field set of `setScenario()` or
+# `duplicateScenario()` (`fn`) is not a scenario field. Without the guard the
+# value would be aligned as a per-definition field and then dropped in silence.
+messages$setScenarioUnknownFields <- function(fields, settable, fn) {
   cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
+    "{.fn {fn}} cannot set {.field {fields}}.",
     "i" = "The settable fields are {.field {settable}}."
+  )
+}
+
+# The header of the `setScenario()` abort that lists every problem of the
+# change, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioChangeProblems <- function(id) {
+  cliBullets("Cannot modify scenario {.val {id}}:")
+}
+
+# The header of the `duplicateScenario()` abort that lists every problem of the
+# copy, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioDuplicateProblems <- function(id, newId) {
+  cliBullets("Cannot duplicate scenario {.val {id}} as {.val {newId}}:")
+}
+
+# The closing hint of the `duplicateScenario()` abort when the `n` problems come
+# from values the copy took over from scenario `id` rather than from the fields
+# passed to the call.
+messages$scenarioDuplicateInheritedHint <- function(id, n) {
+  cliBullets(
+    "i" = "{cli::qty(n)}{?This value is/These values are} copied from \\
+    scenario {.val {id}}. Pass the field to {.fn duplicateScenario} to give \\
+    the copy another value, or {.code NULL} to leave an optional field \\
+    empty."
   )
 }
 

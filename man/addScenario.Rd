@@ -29,8 +29,7 @@ addScenario(
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character, the id of the new scenario. A
-\code{Scenario} record is also accepted; see the section below.}
+\item{id}{Character, the id of the new scenario.}
 
 \item{modelFile}{Character, name of the \code{.pkml} model file
 (relative to model folder).}
@@ -102,27 +101,6 @@ The \code{project} object, invisibly.
 \description{
 Add a scenario to a Project
 }
-\section{Passing a scenario back}{
-
-\code{id} also takes a \code{Scenario} record read out of a project
-(\code{project$definitions$scenarios[["sc"]]}), in which case the record supplies
-every field and no other field argument may be given. That is how a scenario
-is copied to another project, or revised by editing the record's own field
-and passing it back:
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{sc <- project$definitions$scenarios[["aciclovir_iv"]]
-sc$modelFile <- "Aciclovir_v2.pkml"
-addScenario(project, sc, overwrite = TRUE)
-}\if{html}{\out{</div>}}
-
-An optional field the record leaves empty (\code{label}, \code{individual},
-\code{population}, \code{application}, \code{simulationTime}, \code{solverSettings}, or an
-empty reference vector) is empty in the scenario too, so
-\verb{sc$individual <- NULL; setScenario(project, sc)} removes the individual. A
-unit the record leaves empty (\code{simulationTimeUnit}, \code{steadyStateTimeUnit})
-is left to \code{addScenario()}'s default.
-}
-
 \seealso{
 Other scenario:
 \code{\link[=duplicateScenario]{duplicateScenario()}},

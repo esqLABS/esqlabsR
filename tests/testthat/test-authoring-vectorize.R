@@ -128,7 +128,7 @@ test_that(".assertSingleId passes one id", {
     .assertSingleId(notAnId, "addIndividual", "individual"),
     notAnId
   )
-  # One scenario record passed back is one definition, not one per field.
+  # One scenario record counts as one object, not as one id per field.
   record <- Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml")
   expect_identical(
     .assertSingleId(record, "addScenario", "scenario"),
@@ -153,7 +153,7 @@ test_that(".assertSingleId names the function and the definition for several ids
       "individual"
     )
   )
-  # Two scenario records passed back at once, as a list of the two.
+  # Two scenario records at once, as a list of the two.
   records <- list(
     Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
     Scenario(id = "aciclovir_po", modelFile = "Aciclovir.pkml")

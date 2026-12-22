@@ -4,7 +4,7 @@
 \alias{duplicateScenario}
 \title{Duplicate an existing scenario}
 \usage{
-duplicateScenario(project, id, newId)
+duplicateScenario(project, id, newId, ...)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
@@ -14,20 +14,49 @@ duplicateScenario(project, id, newId)
 
 \item{newId}{Character. Id for the new copy; its canonical form must not
 already belong to an existing scenario.}
+
+\item{...}{Named fields that differ in the copy, with the names and rules of
+\code{\link[=setScenario]{setScenario()}}: a field you leave out is copied from \code{id}, a field passed
+as \code{NULL} is left empty, and any other name is an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Creates a deep copy of the scenario currently keyed \code{id} under
-\code{newId}, leaving the original untouched. The copy is a new definition
-written through to \code{newId} (the in-memory store and the on-disk project
-both gain an independent scenario). The copy has no \code{label}, since the
-label names the original; give it one with \code{setScenario(project, newId, label = ...)}.
+Copies the scenario \code{id} under the id \code{newId} and leaves the
+original as it is. The copy keeps every field of \code{id} except the label and
+the fields you give in \code{...}. It has no \code{label}, since the label names the
+original, unless you pass one.
+
+The copy is checked like a scenario added with \code{\link[=addScenario]{addScenario()}}: every
+individual, population, application, parameter set, initial-condition set
+and output path it refers to must exist in the project. If a check fails,
+the call stops with an error and the project stays as it was. The copy
+is written to its own definition file on the next \code{\link[=saveProject]{saveProject()}}.
 
 Both \code{id} and \code{newId} are canonicalized the same way \code{\link[=addScenario]{addScenario()}}
 canonicalizes an id (lowercased, made a safe single-path-segment id, with
 a warning when the value changed).
+
+Copying a scenario into another project is not supported.
+}
+\examples{
+project <- loadProject(exampleProjectPath())
+# A copy that uses another model file
+duplicateScenario(
+  project,
+  "aciclovir_iv",
+  "aciclovir_iv_v2",
+  modelFile = "Aciclovir_v2.pkml"
+)
+# A copy with its own label
+duplicateScenario(
+  project,
+  "aciclovir_iv",
+  "aciclovir_iv_labelled",
+  label = "Aciclovir IV, 250 mg"
+)
+project$definitions$scenarios[["aciclovir_iv_labelled"]]
 }
 \seealso{
 Other scenario:

@@ -559,8 +559,8 @@ test_that(".scenariosToJson keeps unknown outputPaths (referential, lazy)", {
 
 test_that(".scenarioToJson errors when outputPaths has unnamed elements", {
   # A project stores a scenario's output paths as bare ids and its accessor
-  # always names them, so the bad state only reaches the serializer as an
-  # edited record handed back to an authoring function; call it directly.
+  # always names them, so the bad state cannot reach the serializer through a
+  # project; call it directly.
   sc <- Scenario(id = "S", modelFile = "m.pkml")
   sc$outputPaths <- unname(c(PVB = "Organism|PVB|Drug"))
 
