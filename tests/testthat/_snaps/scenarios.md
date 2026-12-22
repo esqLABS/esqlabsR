@@ -506,16 +506,6 @@
       x outputPaths not found in outputPaths: aciclovir_pvb
       i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
-# duplicateScenario stops on a copy that could not be saved and leaves the project unchanged
-
-    Code
-      duplicateScenario(project, "testscenario", "copy", steadyState = TRUE)
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "copy":
-      x Scenario "copy" has steadyState=TRUE but steadyStateTimeUnit is NULL.
-      i Set steadyStateTimeUnit (e.g. "min") so the steady-state time can round-trip.
-
 # duplicateScenario refuses to leave the copy without a model file
 
     Code

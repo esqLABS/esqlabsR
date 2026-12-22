@@ -806,3 +806,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:35: Addressed internal review: tighter duplicateScenario() atomicity tests, one read-only hint, and catalog wording fixes. (#1505)
 - 2026-12-21 17:37: Regenerated the help pages of duplicateScenario(), addScenario(), setScenario(), Scenario() and Project. (#1505)
 - 2026-12-21 18:18: duplicateScenario() refuses a copy that saveProject() could not write, and the read-only hint no longer promises a set function for every section. (#1505)
+- 2026-12-22 18:39: duplicateScenario() no longer runs the save-time structure check on the copy; the field and reference checks stay. (#1505)

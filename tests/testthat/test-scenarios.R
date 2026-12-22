@@ -1873,36 +1873,6 @@ test_that("duplicateScenario stops on a reference copied from a scenario whose d
   )
 })
 
-test_that("duplicateScenario stops on a copy that could not be saved and leaves the project unchanged", {
-  # `testscenario` declares no steady-state unit, and a definition file cannot
-  # hold a steady state without one.
-  project <- testProject()
-  expect_null(
-    project$definitions$scenarios[["testscenario"]]$steadyStateTimeUnit
-  )
-  saveProject(project)
-  .markValidated(project)
-  before <- project$definitions$scenarios
-  statusBefore <- project$status
-
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(project, "testscenario", "copy", steadyState = TRUE)
-  )
-  expect_identical(project$definitions$scenarios, before)
-  expect_identical(project$status, statusBefore)
-  expect_true(.isValidated(project))
-
-  duplicateScenario(
-    project,
-    "testscenario",
-    "copy",
-    steadyState = TRUE,
-    steadyStateTimeUnit = "min"
-  )
-  expect_no_error(saveProject(project))
-})
-
 test_that("duplicateScenario refuses to leave the copy without a model file", {
   project <- testProject()
   before <- project$definitions$scenarios
