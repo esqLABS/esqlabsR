@@ -195,7 +195,7 @@ projectWithBrokenPlotLinks <- function() {
   )
 }
 
-test_that("createDataCombined stops on a plot or DataCombined the project does not define", {
+test_that("createDataCombined stops when a requested plot grid or plot links to a plot or DataCombined the project does not define", {
   project <- projectWithBrokenPlotLinks()
   expect_snapshot(
     createDataCombined(

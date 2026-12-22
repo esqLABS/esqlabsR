@@ -38,7 +38,7 @@
       x Plot: "plot_typo".
       x DataCombined: "dc_typo".
 
-# createDataCombined stops on a plot or DataCombined the project does not define
+# createDataCombined stops when a requested plot grid or plot links to a plot or DataCombined the project does not define
 
     Code
       createDataCombined(project, plotGrids = "po_profiles", plots = "p_iv_urine")
