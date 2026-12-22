@@ -27,40 +27,6 @@ A protocol names the parameter sets that hold its dose, start time and other
 administration parameters; a scenario uses it through its \code{application}
 field.
 }
-\details{
-Each \verb{add*()} and \verb{set*()} function adds or changes one definition per call.
-To add several scenarios, call \code{\link[=addScenario]{addScenario()}} once for each; several ids in
-one call stop with an error that names the function. The \verb{remove*()}
-functions take a vector of ids and remove all of them in one call.
-\code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}} and their \verb{remove*()}
-counterparts add or remove several entries of one set in one call, and
-\code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}} creates several scenarios in one call.
-
-A field that holds several ids of one definition (a scenario's
-\code{parameterSets}, \code{initialConditions} and \code{outputPaths}, an individual's or
-an application's \code{parameterSets}, a parameter identification task's
-\code{scenarios}, a plot grid's \code{plots}) takes them as a character vector or as a
-list of ids, the form a definition file's list of ids is read into, so a
-definition's own fields can be passed straight back. \code{NULL}, \code{character(0)}
-and an empty list all mean there are none; only a plot grid must list at
-least one plot.
-
-Every id that a scenario, individual, application, plot or plot grid refers
-to is checked when you make the call: an id with no matching definition
-stops with an error naming it, so a mistyped id shows up where you typed it
-rather than at the next run. The scenarios a DataCombined uses are checked
-later, by \code{\link[=validateProject]{validateProject()}}. Add the definitions in the order they refer
-to each other, for example \code{\link[=addIndividual]{addIndividual()}} before the \code{\link[=addScenario]{addScenario()}} that
-uses the individual. A scenario's errors also name the closest existing id,
-as \code{\link[=validateProject]{validateProject()}} does.
-
-Reading a project does not stop on such an id: \code{\link[=loadProject]{loadProject()}} and
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} read a project whose references do not all
-match a definition, and \code{\link[=validateProject]{validateProject()}} reports all of them at once.
-
-A call that stops with an error leaves the project as it was. Changes reach
-the definition files when you call \code{\link[=saveProject]{saveProject()}}.
-}
 \seealso{
 Other application:
 \code{\link[=removeApplication]{removeApplication()}},
