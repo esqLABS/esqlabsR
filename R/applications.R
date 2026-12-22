@@ -24,7 +24,6 @@ print.Application <- function(x, ...) {
 #' administration parameters; a scenario uses it through its `application`
 #' field.
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application protocol.
 #' @param parameterSets Optional ids of the parameter sets the protocol uses,
@@ -121,7 +120,6 @@ removeApplication <- function(project, id) {
 
 #' Change the parameter sets an application uses
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the application to change. The application must already
 #'   exist.

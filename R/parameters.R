@@ -753,7 +753,6 @@ print.InitialConditionSet <- function(x, ...) {
 #' through its `parameterSets` field. Fill the new set with
 #' [addParameterEntry()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already
@@ -1293,7 +1292,6 @@ removeParameterEntry <- function(
 #' section. An initial-condition set holds molecule start values (`path`,
 #' `value`, `unit`) a scenario applies. Fill the set with [addInitialConditionEntry()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new initial-condition set.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists

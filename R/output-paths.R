@@ -9,7 +9,6 @@
 
 #' Add an output path definition to a Project
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new output path.
 #' @param path Character, the full model path of the output in OSPS
@@ -106,7 +105,6 @@ removeOutputPath <- function(project, id) {
 #'   that use the output path use the new path at once; the change is written
 #'   to the output-path files when you call [saveProject()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the output path to change. The output path must already
 #'   exist.

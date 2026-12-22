@@ -1253,7 +1253,6 @@ print.DataCombined <- function(x, ...) {
 
 #' Add a plot configuration definition to a Project
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new plot.
 #' @param dataCombined Character id of an existing DataCombined of
@@ -1413,7 +1412,6 @@ removePlot <- function(project, id) {
 
 #' Add a plot grid definition to a Project
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new plot grid.
 #' @param plots The plot ids of the grid, in panel order, as a character vector or
@@ -1523,7 +1521,6 @@ removePlotGrid <- function(project, id) {
 #' Adds one DataCombined definition, with one or more simulated and/or observed
 #' entries, to the project.
 #'
-#' @inherit authoringRules details
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new DataCombined.

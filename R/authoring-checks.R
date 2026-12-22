@@ -14,49 +14,6 @@
 # `overwrite` flag, the existing-id clash, unnamed fields, protein ontogenies,
 # and the numeric fields of individuals and populations.
 
-#' Rules shared by the functions that add, change and remove definitions
-#'
-#' @description Rules shared by the `add*()`, `set*()` and `remove*()`
-#'   functions of a project.
-#'
-#' @details
-#' Each `add*()` and `set*()` function adds or changes one definition per call.
-#' To add several scenarios, call [addScenario()] once for each; several ids in
-#' one call stop with an error that names the function. The `remove*()`
-#' functions take a vector of ids and remove all of them in one call.
-#' [addParameterEntry()], [addInitialConditionEntry()] and their `remove*()`
-#' counterparts add or remove several entries of one set in one call, and
-#' [createScenariosFromPKML()] creates several scenarios in one call.
-#'
-#' A field that holds several ids of one definition (a scenario's
-#' `parameterSets`, `initialConditions` and `outputPaths`, an individual's or
-#' an application's `parameterSets`, a parameter identification task's
-#' `scenarios`, a plot grid's `plots`) takes them as a character vector or as a
-#' list of ids, the form a definition file's list of ids is read into, so a
-#' definition's own fields can be passed straight back. `NULL`, `character(0)`
-#' and an empty list all mean there are none; only a plot grid must list at
-#' least one plot.
-#'
-#' Every id that a scenario, individual, application, plot or plot grid refers
-#' to is checked when you make the call: an id with no matching definition
-#' stops with an error naming it, so a mistyped id shows up where you typed it
-#' rather than at the next run. The scenarios a DataCombined uses are checked
-#' later, by [validateProject()]. Add the definitions in the order they refer
-#' to each other, for example [addIndividual()] before the [addScenario()] that
-#' uses the individual. A scenario's errors also name the closest existing id,
-#' as [validateProject()] does.
-#'
-#' Reading a project does not stop on such an id: [loadProject()] and
-#' [importProjectFromExcel()] read a project whose references do not all
-#' match a definition, and [validateProject()] reports all of them at once.
-#'
-#' A call that stops with an error leaves the project as it was. Changes reach
-#' the definition files when you call [saveProject()].
-#'
-#' @name authoringRules
-#' @keywords internal
-NULL
-
 # Validate an `id` argument: a non-empty character vector with no NA / empty
 # element. A `remove*()` takes several ids; an `add*()` / `set*()` checks the
 # count first with `.assertSingleId()`. Returns the value unchanged. The caller
