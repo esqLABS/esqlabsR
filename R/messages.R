@@ -2815,15 +2815,11 @@ messages$scenarioReferenceListInvalid <- function(field) {
 # vector of ids. `allowEmpty` is `TRUE` for an argument where selecting no id
 # is a valid choice.
 messages$idVectorInvalid <- function(arg, allowEmpty = FALSE) {
-  if (allowEmpty) {
-    return(ospsuite.utils::cliFormat(
-      "{.arg {arg}} must be a character vector with no NA or empty element."
-    ))
-  }
-  ospsuite.utils::cliFormat(
-    "{.arg {arg}} must be a non-empty character vector with no NA or empty \\
-    element."
-  )
+  ospsuite.utils::cliFormat(paste0(
+    "{.arg {arg}} must be a ",
+    if (!allowEmpty) "non-empty ",
+    "character vector with no NA or empty element."
+  ))
 }
 
 # Raised by `addPlotGrid()` for `plots` that are not plot ids.
