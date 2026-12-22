@@ -32,19 +32,18 @@ test_that(".validateDataCombined accepts an observed entry without a label", {
   expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
-test_that(".validateDataCombined flags a simulated entry missing scenario", {
-  dc <- list(DC = list(simulated = list(list(label = "l", path = "p"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags a simulated entry missing path", {
-  dc <- list(DC = list(simulated = list(list(label = "l", scenario = "s"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags an observed entry missing dataSet", {
-  dc <- list(DC = list(observed = list(list(label = "l"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
+test_that(".validateDataCombined names the missing required field of each entry", {
+  dc <- list(
+    aciclovir_no_scenario = list(
+      simulated = list(list(label = "Plasma", path = "aciclovir_pvb"))
+    ),
+    aciclovir_no_path = list(
+      simulated = list(list(label = "Plasma", scenario = "aciclovir_iv"))
+    ),
+    aciclovir_no_data_set = list(observed = list(list(label = "Laskin 1982")))
+  )
+  result <- .validateDataCombined(dc)
+  expect_snapshot(vapply(result$critical_errors, \(e) e$message, character(1)))
 })
 
 test_that(".validateDataCombined reports a blank dataSet only as missing, not as a repeated label", {
@@ -62,7 +61,7 @@ test_that(".validateDataCombined reports a blank dataSet only as missing, not as
   expect_identical(
     msgs,
     rep(
-      "DataCombined 'aciclovir_report' has a observed entry missing required field: dataSet",
+      "DataCombined 'aciclovir_report' has an observed entry missing required field: dataSet",
       2
     )
   )

@@ -566,7 +566,8 @@ createDataCombined <- function(
         paste0(
           "DataCombined '",
           id,
-          "' has a ",
+          "' has ",
+          if (dataType == "observed") "an " else "a ",
           dataType,
           " entry missing required field: ",
           field
