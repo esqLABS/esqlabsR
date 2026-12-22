@@ -1302,7 +1302,6 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlot", "plot")
-  .assertIdVector(id)
   required <- .assertSingleValueFields(list(
     dataCombined = dataCombined,
     plotType = plotType
@@ -1439,7 +1438,6 @@ addPlotGrid <- function(project, id, plots, ...) {
 .addPlotGrid_impl <- function(self, private, id, plots, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlotGrid", "plot grid")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   parsed <- .plotFieldsFromDots(list(...))
 
@@ -1573,7 +1571,6 @@ addDataCombined <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addDataCombined", "DataCombined")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(

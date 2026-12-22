@@ -556,7 +556,6 @@ addPopulation <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -861,7 +860,6 @@ setPopulation <- function(project, id, ...) {
 .setPopulation_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$populations)) {
     cli::cli_abort(

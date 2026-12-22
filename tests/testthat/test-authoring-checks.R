@@ -38,26 +38,24 @@ test_that(".assertSingleId passes one id", {
     .assertSingleId("aciclovir_iv", "addScenario", "scenario"),
     "aciclovir_iv"
   )
-  # No id at all is left to the caller's own id check, which says what an id
-  # must be.
-  expect_identical(
-    .assertSingleId(character(0), "addScenario", "scenario"),
-    character(0)
-  )
-  # So is an object passed as the id: its length counts its bindings, not ids.
+})
+
+test_that(".assertSingleId says what an id must be for a value that is not one", {
+  # No id at all, and objects whose length counts their bindings or fields
+  # rather than ids, get the id message, not the several-ids one.
   notAnId <- new.env()
   notAnId$species <- "Human"
   notAnId$weight <- 73
-  expect_identical(
-    .assertSingleId(notAnId, "addIndividual", "individual"),
-    notAnId
-  )
-  # One scenario record passed back is one definition, not one per field.
   record <- Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml")
-  expect_identical(
-    .assertSingleId(record, "addScenario", "scenario"),
-    record
-  )
+  expect_snapshot(error = TRUE, {
+    .assertSingleId(character(0), "addScenario", "scenario")
+  })
+  expect_snapshot(error = TRUE, {
+    .assertSingleId(notAnId, "addIndividual", "individual")
+  })
+  expect_snapshot(error = TRUE, {
+    .assertSingleId(record, "addScenario", "scenario")
+  })
 })
 
 test_that(".assertSingleId names the function and the definition for several ids", {

@@ -774,7 +774,6 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addParameterSet", "parameter set")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
@@ -1320,7 +1319,6 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addInitialConditions", "initial-condition set")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,

@@ -231,7 +231,6 @@ addIndividual <- function(project, id, species, ...) {
 .addIndividual_impl <- function(self, private, id, species, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -426,7 +425,6 @@ setIndividual <- function(project, id, ...) {
 .setIndividual_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$individuals)) {
     cli::cli_abort(

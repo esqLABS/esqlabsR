@@ -60,7 +60,6 @@ addApplication <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addApplication", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(
@@ -153,7 +152,6 @@ setApplicationParameterSets <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setApplicationParameterSets", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$applications)) {
     cli::cli_abort(

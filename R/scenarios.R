@@ -1133,7 +1133,6 @@ addScenario <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addScenario", "scenario")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   simulationTime <- .asSimulationTimeString(simulationTime)
 
@@ -1421,7 +1420,6 @@ setScenario <- function(project, id, ...) {
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setScenario", "scenario")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
     cli::cli_abort(

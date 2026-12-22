@@ -40,7 +40,6 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addOutputPath", "output path")
-  .assertIdVector(id)
   path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -126,7 +125,6 @@ setOutputPath <- function(project, id, path) {
 .setOutputPath_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setOutputPath", "output path")
-  .assertIdVector(id)
   path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$outputPaths)) {

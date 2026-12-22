@@ -15,8 +15,9 @@
 # and the numeric fields of individuals and populations.
 
 # Validate an `id` argument: a non-empty character vector with no NA / empty
-# element. A `remove*()` takes several ids; an `add*()` / `set*()` checks the
-# count first with `.assertSingleId()`. Returns the value unchanged. The caller
+# element. A `remove*()` takes several ids; an `add*()` / `set*()` calls
+# `.assertSingleId()`, which checks the count and then runs this check. Returns
+# the value unchanged. The caller
 # canonicalizes ids separately. `arg` names the argument
 # in the abort, `call` attributes it to the public caller. With
 # `allowEmpty = TRUE`, `id` may be `character(0)`: use this for an argument
@@ -226,14 +227,14 @@
   coerced != round(coerced) || abs(coerced) > .Machine$integer.max
 }
 
-# Abort when an `add*()` / `set*()` function that takes one definition per call
-# is given several ids. Checks the count only: the caller's own id check
-# (`.assertIdVector()`) runs after it and keeps its own messages for an empty,
-# missing or non-character id. A list of several ids, or of several scenario
-# records, counts the same as a vector. Any other object is left to that check
-# too, which names its type: the length of an environment, R6 object or classed
-# list (one `Scenario` record, a data.frame) counts its bindings or fields, not
-# ids.
+# Validate the `id` of an `add*()` / `set*()` function, which takes one
+# definition per call. Several ids abort with a message that names the
+# function; then `.assertIdVector()` checks the one id, with its own messages
+# for an empty, missing or non-character id. A list of several ids, or of
+# several scenario records, counts as several ids. Any other object is left to
+# `.assertIdVector()`, which rejects it: the length of an environment, R6
+# object or classed list (one `Scenario` record, a data.frame) counts its
+# bindings or fields, not ids.
 #
 # `fn` is the public function's name as a string, because `rlang::call_name()`
 # gives `NULL` for a method call such as `project$addScenario()`. `definition`
@@ -249,7 +250,7 @@
       call = call
     )
   }
-  invisible(id)
+  .assertIdVector(id, call = call)
 }
 
 # Abort on the first field of `fields` (a named list of authoring fields) that
