@@ -356,7 +356,7 @@ duplicateScenario(
 project$definitions$scenarios[["aciclovir_iv_highdose"]]
 ```
 
-A field you leave out is copied from the original, and a field passed as `NULL` is left empty, with the same exceptions as in `setScenario()`. Turning steady state on in the copy, or giving it a steady-state time other than 1000 min, also gives it `"min"` when the original has no steady-state time unit or you pass `steadyStateTimeUnit = NULL`. The copy is checked like a scenario added with `addScenario()`: if it refers to a definition that does not exist, `duplicateScenario()` stops with an error and the project stays as it was.
+A field you leave out is copied from the original, and a field passed as `NULL` is left empty, with the same exceptions as in `setScenario()`. Turning steady state on in the copy, or giving it a steady-state time other than 1000 min, gives it `"min"` when the original has no steady-state time unit. Passing `steadyStateTimeUnit = NULL` also gives the copy `"min"`, but only when its steady-state time is not 1000 min; with steady state on, `steadyStateTimeUnit = NULL` is an error. The copy is checked like a scenario added with `addScenario()`: if it refers to a definition that does not exist, `duplicateScenario()` stops with an error and the project stays as it was.
 
 `renameScenario()` gives a scenario a new id:
 
