@@ -2140,10 +2140,6 @@ messages$PIScenarioNotFound <- function(scenarioName, availableScenarios) {
   )
 }
 
-messages$PITaskNotFound <- function(task) {
-  ospsuite.utils::cliFormat("PI task {.val {task}} not found")
-}
-
 # Warned by a `remove*()` function for the ids it does not find; those ids are
 # skipped. `definition` is the singular label of what is removed (e.g. "output
 # path"). By default the ids name definitions of the project. For what lives
@@ -2757,10 +2753,11 @@ messages$definitionAlreadyExists <- function(
 
 # Raised when a function is given ids of definitions that are not in the
 # project: a `set*()` function for the definition it is asked to change,
-# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots` and
-# `setPITask()` for its `scenarios`. `definition` is the singular label of the
-# kind (e.g. "plot"), `ids` the ids the project does not have, and `addFn` the
-# function that adds such a definition.
+# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`,
+# `setPITask()` for its `scenarios`, and the functions that add or remove the
+# parameters and output mappings of a PI task for that task. `definition` is the
+# singular label of the kind (e.g. "plot"), `ids` the ids the project does not
+# have, and `addFn` the function that adds such a definition.
 messages$definitionsNotInProject <- function(definition, ids, addFn) {
   n <- length(ids)
   label <- .definitionLabel(definition, n)

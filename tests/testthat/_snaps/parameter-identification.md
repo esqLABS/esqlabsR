@@ -283,7 +283,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `addPIParameter()`:
-      ! PI task "ghost" not found
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 # addPIParameter() errors on unknown scenario id
 

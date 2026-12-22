@@ -1570,12 +1570,7 @@ setPITask <- function(project, id, scenarios, configuration) {
 .setPITask_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setPITask", "PI task")
-  id <- .canonicalizeId(id)
-  if (!(id %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(
-      messages$definitionsNotInProject("PI task", id, "addPITask")
-    )
-  }
+  id <- .requirePITask(self, id)
 
   dots <- list(...)
   # A name that is not a task-level field would otherwise be a silent no-op, so
@@ -1800,7 +1795,10 @@ addPIParameter <- function(
 .requirePITask <- function(self, task, call = rlang::caller_env()) {
   task <- .canonicalizeId(task)
   if (!(task %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(messages$PITaskNotFound(task), call = call)
+    cli::cli_abort(
+      messages$definitionsNotInProject("PI task", task, "addPITask"),
+      call = call
+    )
   }
   task
 }

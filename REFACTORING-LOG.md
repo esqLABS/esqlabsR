@@ -833,3 +833,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:08: setPITask() checks its id with .assertSingleId() like the other functions that change a definition, so an invalid id gets the shared messages. (#1476)
 - 2026-12-22 18:15: addPlot(), addPlotGrid() and setPITask() report ids that are not in the project with one shared message. (#1476)
 - 2026-12-22 18:23: The set functions report a definition that is not in the project with the shared message of addPlotGrid() and setPITask(). (#1476)
+- 2026-12-22 18:26: The PI parameter and output mapping functions report an unknown task with the shared message, and setPITask() looks its task up with the same helper. (#1476)
