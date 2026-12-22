@@ -29,16 +29,42 @@ test_that("addOutputPath aborts on a duplicate id", {
   )
 })
 
-test_that("addOutputPath aborts on a duplicate id in the batch", {
+test_that("addOutputPath() stops on several ids and leaves the project unchanged", {
   project <- testProject()
+  before <- project$definitions$outputPaths
   expect_snapshot(
     error = TRUE,
     addOutputPath(
       project,
-      c("a", "a"),
-      "Organism|other|Concentration in container"
+      c("liver_conc", "kidney_conc"),
+      "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
     )
   )
+  expect_identical(project$definitions$outputPaths, before)
+})
+
+test_that("addOutputPath() stops when `path` holds several paths", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(
+    error = TRUE,
+    addOutputPath(
+      project,
+      "liver_conc",
+      c(
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        "Organism|Kidney|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, before)
+})
+
+test_that("addOutputPath() stores a named path as the path alone", {
+  project <- testProject()
+  liverPath <- "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+  addOutputPath(project, "liver_conc", c(liver = liverPath))
+  expect_identical(project$definitions$outputPaths[["liver_conc"]], liverPath)
 })
 
 test_that("addOutputPath overwrite = TRUE replaces an existing id", {
@@ -49,20 +75,6 @@ test_that("addOutputPath overwrite = TRUE replaces an existing id", {
   addOutputPath(project, existing, newPath, overwrite = TRUE)
   expect_length(project$definitions$outputPaths, before)
   expect_identical(project$definitions$outputPaths[[existing]], newPath)
-})
-
-test_that("addOutputPath overwrite = TRUE keeps the last value on an in-batch duplicate", {
-  project <- testProject()
-  addOutputPath(
-    project,
-    c("dup", "dup"),
-    c("Organism|A|Concentration", "Organism|B|Concentration"),
-    overwrite = TRUE
-  )
-  expect_identical(
-    project$definitions$outputPaths[["dup"]],
-    "Organism|B|Concentration"
-  )
 })
 
 test_that("removeOutputPath warns when the id is referenced by a scenario, removes anyway", {
@@ -153,6 +165,57 @@ test_that("setOutputPath rejects an empty path", {
     setOutputPath(project, id, "")
   )
   expect_equal(project$definitions$outputPaths[[id]], before)
+})
+
+test_that("setOutputPath() stores a named path as the plain path a reload gives back", {
+  project <- testProject()
+  paths <- c(
+    kidney = "Organism|Kidney|Urine|Aciclovir|Concentration",
+    liver = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+  )
+  setOutputPath(project, "aciclovir_pvb", paths["kidney"])
+  expect_identical(
+    project$definitions$outputPaths[["aciclovir_pvb"]],
+    "Organism|Kidney|Urine|Aciclovir|Concentration"
+  )
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    project$definitions$outputPaths[["aciclovir_pvb"]],
+    reloaded$definitions$outputPaths[["aciclovir_pvb"]]
+  )
+})
+
+test_that("setOutputPath() changes one output path per call and stops on several ids", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(
+    error = TRUE,
+    setOutputPath(
+      project,
+      c("aciclovir_pvb", "aciclovir_fat_cell"),
+      "Organism|Kidney|Urine|Aciclovir|Concentration"
+    )
+  )
+  expect_identical(project$definitions$outputPaths, before)
+})
+
+test_that("setOutputPath() stops when `path` holds several paths", {
+  project <- testProject()
+  before <- project$definitions$outputPaths
+  expect_snapshot(
+    error = TRUE,
+    setOutputPath(
+      project,
+      "aciclovir_pvb",
+      c(
+        "Organism|Kidney|Urine|Aciclovir|Concentration",
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, before)
 })
 
 test_that("setOutputPath stays in memory until saveProject()", {
@@ -246,61 +309,14 @@ test_that("removeOutputPath leaves a scenario that still records the id with no 
 
 # Vectorized authoring ----
 
-test_that("addOutputPath recycles a single path to every id", {
-  project <- testProject()
-  addOutputPath(project, c("a", "b"), "Organism|Liver|X")
-  expect_identical(project$definitions$outputPaths$a, "Organism|Liver|X")
-  expect_identical(project$definitions$outputPaths$b, "Organism|Liver|X")
-})
-
-test_that("addOutputPath aligns a length-N path vector by position", {
-  project <- testProject()
-  addOutputPath(project, c("a", "b"), c("Organism|A", "Organism|B"))
-  expect_identical(project$definitions$outputPaths$a, "Organism|A")
-  expect_identical(project$definitions$outputPaths$b, "Organism|B")
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(reloaded$definitions$outputPaths$a, "Organism|A")
-  expect_identical(reloaded$definitions$outputPaths$b, "Organism|B")
-})
-
-test_that("addOutputPath aborts on a path length that is neither 1 nor N", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    addOutputPath(project, c("a", "b", "c"), c("X", "Y"))
-  )
-})
-
-test_that("setOutputPath vectorizes across N ids", {
-  project <- testProject()
-  addOutputPath(project, c("a", "b"), c("Organism|A", "Organism|B"))
-  setOutputPath(project, c("a", "b"), c("Organism|A2", "Organism|B2"))
-  expect_identical(project$definitions$outputPaths$a, "Organism|A2")
-  expect_identical(project$definitions$outputPaths$b, "Organism|B2")
-})
-
 test_that("removeOutputPath removes a vector of ids in one write-through", {
   project <- testProject()
-  addOutputPath(project, c("a", "b"), "Organism|X")
+  addOutputPath(project, "a", "Organism|X")
+  addOutputPath(project, "b", "Organism|X")
   removeOutputPath(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$outputPaths)))
   reloaded <- loadProject(project$info$projectFilePath)
   expect_false(any(c("a", "b") %in% names(reloaded$definitions$outputPaths)))
-})
-
-test_that("addOutputPath aborts the whole batch and writes nothing on one bad id", {
-  project <- testProject()
-  before <- names(project$definitions$outputPaths)
-  existing <- before[[1]]
-  expect_error(
-    # "a" is new but the second id already exists, so the whole batch aborts.
-    addOutputPath(project, c("a", existing), "Organism|X")
-  )
-  # Neither memory nor disk gained the new id.
-  expect_identical(names(project$definitions$outputPaths), before)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(names(reloaded$definitions$outputPaths), before)
 })
 
 test_that("addOutputPath rejects an empty or NA path", {
@@ -308,7 +324,5 @@ test_that("addOutputPath rejects an empty or NA path", {
   before <- names(project$definitions$outputPaths)
   expect_error(addOutputPath(project, "empty", ""), "non-empty")
   expect_error(addOutputPath(project, "missing", NA_character_), "non-empty")
-  # A bad path in a batch aborts the whole call and writes nothing.
-  expect_error(addOutputPath(project, c("a", "b"), c("Organism|X", "")))
   expect_identical(names(project$definitions$outputPaths), before)
 })

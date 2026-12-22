@@ -44,6 +44,7 @@
 #   - `kind`: the folder under `definitions/`.
 #   - `definitionLabel`: the kind named in a definition-file error.
 #   - `label`: the set's kind in an authoring message.
+#   - `addFn`: the exported function that adds a set to the section.
 #   - `printLabel`: the line `print(project)` counts the section under.
 #   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
 #     sets load into this section.
@@ -64,6 +65,7 @@
     kind = "parameter-sets",
     definitionLabel = "parameterSet",
     label = "general parameter set",
+    addFn = "addParameterSet",
     printLabel = "Parameter Sets",
     legacyInlineKeys = c("modelParameterSets", "individualParameterSets"),
     warnIfEmpty = TRUE
@@ -72,6 +74,7 @@
     kind = "application-parameter-sets",
     definitionLabel = "applicationParameterSet",
     label = "application parameter set",
+    addFn = "addApplicationParameterSet",
     printLabel = "Application Parameter Sets",
     legacyInlineKeys = character(),
     warnIfEmpty = FALSE
@@ -166,7 +169,7 @@
   if (is.na(section)) NULL else section
 }
 
-# Abort when one of `id` is already a set of another parameter-set section than
+# Abort when `id` is already a set of another parameter-set section than
 # `section`. Replacing it there would leave two sets with one id, so this stops
 # even when the caller passed `overwrite = TRUE`.
 #
@@ -178,14 +181,12 @@
   section,
   call = rlang::caller_env()
 ) {
-  owners <- .parameterSetSectionsOf(project, id)
-  clash <- which(!is.na(owners) & owners != section)
-  if (length(clash) > 0L) {
-    first <- clash[[1L]]
+  owner <- .parameterSetSectionOf(project, id)
+  if (!is.null(owner) && owner != section) {
     cli::cli_abort(
       messages$parameterSetExistsInOtherSection(
-        id[[first]],
-        .parameterSetSections[[owners[[first]]]]$label
+        id,
+        .parameterSetSections[[owner]]$label
       ),
       call = call
     )
@@ -986,30 +987,26 @@ print.InitialConditionSet <- function(x, ...) {
 
 # Public CRUD: parameterSets ----
 
-#' Create one or more parameter sets
+#' Add a parameter set definition to a Project
 #'
 #' @description
-#' Adds empty general parameter sets to the project; pass several ids to add
-#' them all in one call. They are listed under
+#' Adds one empty general parameter set to the project. It is listed under
 #' `project$definitions$parameterSets` and saved in
 #' `definitions/parameter-sets/`. A scenario, an individual or an application
-#' applies a set by naming its id in its `parameterSets` field.
+#' uses a set by naming its id in its `parameterSets` field. Fill the new set
+#' with [addParameterEntry()].
 #'
 #' Parameter sets can also be kept with the definitions they belong to: use
 #' [addApplicationParameterSet()] for the sets of an application. All parameter
 #' sets share one list of ids, so an id can be used only once across them, and
 #' every `parameterSets` field can name a set of any kind.
 #'
-#' @inherit vectorizedAuthoring details
-#'
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is canonicalized to a safe,
-#'   lowercase id (a warning names the result if it changed); each canonical
-#'   id must not already exist.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists stops with an error. When `TRUE`, a new empty set replaces the
-#'   existing one. A set of another kind (for example an application parameter
-#'   set) is never replaced: its id always stops with an error.
+#' @param id Character, the id of the new parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already
+#'   exists stops with an error. `TRUE`: the existing parameter set is replaced
+#'   with an empty one. A set of another kind (for example an application
+#'   parameter set) is never replaced: its id always stops with an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1018,12 +1015,11 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   project$addParameterSet(id, overwrite)
 }
 
-#' Create one or more application parameter sets
+#' Add an application parameter set definition to a Project
 #'
 #' @description
-#' Adds empty parameter sets for applications to the project; pass several ids
-#' to add them all in one call. They are listed under
-#' `project$definitions$applicationParameterSets` and saved in
+#' Adds one empty parameter set for an application to the project. It is listed
+#' under `project$definitions$applicationParameterSets` and saved in
 #' `definitions/application-parameter-sets/`, apart from the general sets of
 #' [addParameterSet()], so the dose and protocol settings of each application
 #' are easy to find.
@@ -1040,17 +1036,12 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' across them. Moving a set's file between `definitions/parameter-sets/` and
 #' `definitions/application-parameter-sets/` keeps the project working.
 #'
-#' @inherit vectorizedAuthoring details
-#'
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is canonicalized to a safe,
-#'   lowercase id (a warning names the result if it changed); each canonical
-#'   id must not already exist.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists stops with an error. When `TRUE`, a new empty set replaces an
-#'   existing application parameter set. A set of another kind (for example a
-#'   general parameter set) is never replaced: its id always stops with an
-#'   error.
+#' @param id Character, the id of the new application parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing application parameter set is replaced
+#'   with an empty one. A set of another kind (for example a general parameter
+#'   set) is never replaced: its id always stops with an error.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' project <- loadProject(exampleProjectPath())
@@ -1078,7 +1069,7 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
 
 # Implementation behind `project$addParameterSet()` / `addParameterSet()` and
 # `project$addApplicationParameterSet()` / `addApplicationParameterSet()`.
-# `section` is the parameter-set section the sets go to; an id held by any other
+# `section` is the parameter-set section the set goes to; an id held by any other
 # parameter-set section aborts, `overwrite` or not.
 #
 # @keywords internal
@@ -1093,6 +1084,7 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, .parameterSetSections[[section]]$addFn, "parameter set")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertParameterSetIdNotInOtherSection(self, id, section)
@@ -1103,27 +1095,26 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
     overwrite
   )
   sets <- private$.getSection(section) %||% list()
-  for (one in id) {
-    # Replacing an existing set with an empty one discards its entries, so warn
-    # if it is still referenced, matching removeParameterSet()'s behaviour.
-    if (overwrite && one %in% names(sets)) {
-      .warnIfReferenced(self, "parameterSet", one)
-    }
-    sets[[one]] <- .asParameterSet(list())
+  # Replacing an existing set with an empty one discards its entries, so warn
+  # if it is still referenced, matching removeParameterSet()'s behaviour.
+  if (overwrite && id %in% names(sets)) {
+    .warnIfReferenced(self, "parameterSet", id)
   }
+  sets[[id]] <- .asParameterSet(list())
   private$.setSection(section, sets)
   invisible(self)
 }
 
 #' Remove one or more parameter sets
 #'
-#' Removes the parameter sets with matching ids in one call, whatever their
-#' kind: a general set ([addParameterSet()]) or an application parameter
-#' set ([addApplicationParameterSet()]). Warns (and skips) any id not present,
-#' and warns when a removed set is still referenced.
+#' Removes the parameter sets with these ids, whatever their kind: a general
+#' set ([addParameterSet()]) or an application parameter set
+#' ([addApplicationParameterSet()]). An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
-#' @inheritParams addParameterSet
+#' @param project A `Project` object.
+#' @param id Character vector of parameter set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1618,23 +1609,17 @@ removeParameterEntry <- function(
 
 # Public CRUD: initialConditions ----
 
-#' Create one or more initial-condition sets
+#' Add an initial-condition set definition to a Project
 #'
-#' Adds empty initial-condition sets to the project's `initialConditions`
-#' section, vectorizing over a vector of ids (all N added in one in-memory edit).
-#' An initial-condition set holds molecule start values (`path`, `value`,
-#' `unit`) a scenario applies through its `initialConditions` field, distinct
-#' from parameter sets (which set model parameters, not molecule start values).
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one empty initial-condition set definition to the project's `initialConditions`
+#' section. An initial-condition set holds molecule start values (`path`,
+#' `value`, `unit`) a scenario applies. Fill the set with [addInitialConditionEntry()].
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of set ids. Each is canonicalized to a safe,
-#'   lowercase id (a warning names the result if it changed); each canonical
-#'   id must not already exist.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing set is replaced with a new empty
-#'   set (last-write-wins).
+#' @param id Character, the id of the new initial-condition set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing initial-condition set is
+#'   replaced with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -1657,6 +1642,7 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addInitialConditions", "initial-condition set")
   .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -1666,26 +1652,24 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
     overwrite
   )
   initialConditions <- private$.getSection("initialConditions") %||% list()
-  for (one in id) {
-    # Replacing an existing set with an empty one discards its entries, so warn
-    # if it is still referenced, matching removeInitialConditions()'s behaviour.
-    if (overwrite && one %in% names(initialConditions)) {
-      .warnIfReferenced(self, "initialConditions", one)
-    }
-    initialConditions[[one]] <- .asInitialConditionSet(list())
+  # Replacing an existing set with an empty one discards its entries, so warn
+  # if it is still referenced, matching removeInitialConditions()'s behaviour.
+  if (overwrite && id %in% names(initialConditions)) {
+    .warnIfReferenced(self, "initialConditions", id)
   }
+  initialConditions[[id]] <- .asInitialConditionSet(list())
   private$.setSection("initialConditions", initialConditions)
   invisible(self)
 }
 
 #' Remove one or more initial-condition sets
 #'
-#' Drop the initial-condition sets with matching ids in one in-memory edit.
-#' Warns (and skips) any id not present, and warns when a removed set is still
-#' referenced.
+#' Removes the initial-condition sets with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @inherit vectorizedAuthoring details
-#' @inheritParams addInitialConditions
+#' @param project A `Project` object.
+#' @param id Character vector of initial-condition set ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters

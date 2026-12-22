@@ -678,6 +678,8 @@ Project <- R6::R6Class(
     #'   If `FALSE`, they are returned so the operation can leave out what uses
     #'   them, except an error that belongs to no definition, which still
     #'   aborts.
+    #' @param call The frame the abort is attributed to. The default, the
+    #'   caller, names the public function that set it as its error call.
     #' @returns Invisibly, `NULL` when no critical error counts, otherwise
     #'   `list(broken, lines, otherCount)`: the definitions with counted
     #'   errors, one line per counted error, and the number of errors that
@@ -687,9 +689,10 @@ Project <- R6::R6Class(
       sections,
       opName,
       used = NULL,
-      stopOnError = TRUE
+      stopOnError = TRUE,
+      call = rlang::caller_env()
     ) {
-      private$.ensureValid(sections, opName, used, stopOnError)
+      private$.ensureValid(sections, opName, used, stopOnError, call)
     },
 
     #' @description Package-internal reader for the raw `filePaths` block: a
@@ -1389,7 +1392,8 @@ Project <- R6::R6Class(
       sections,
       opName,
       used = NULL,
-      stopOnError = TRUE
+      stopOnError = TRUE,
+      call = rlang::caller_env()
     ) {
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
@@ -1428,7 +1432,8 @@ Project <- R6::R6Class(
           results,
           opName,
           lines = lines,
-          otherCount = otherCount
+          otherCount = otherCount,
+          call = call
         )
       }
       invisible(list(

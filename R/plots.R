@@ -215,12 +215,6 @@ print.DataCombined <- function(x, ...) {
   dataCombinedKeys <- names(dataCombined %||% list())
   links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedKeys)
 
-  # The shape of each `dataCombined` entry (required `label`/`scenario`/`path`
-  # on simulated, `label`/`dataSet` on observed) is validated by the
-  # `dataCombined` adapter (`.validateDataCombined()`, `R/data-combined.R`).
-  # Here `dataCombined` is used only as the set of known ids the plot list may
-  # reference (see the `dataCombined` check below).
-
   if (length(plotConfig) == 0) {
     result$addWarning("Data", "plotConfiguration is empty")
   } else {
@@ -1115,27 +1109,6 @@ print.DataCombined <- function(x, ...) {
   invisible(x)
 }
 
-# Recycle / align a scalar-per-definition argument to N definitions. A length-1 value
-# is recycled to all N; a length-N value is aligned by position. Any other
-# length aborts naming the argument and the lengths. Used by the vectorized
-# plot mutators so a scalar field follows the same recycling rule as the id
-# vector.
-#
-# @keywords internal
-# @noRd
-.recycleScalarArg <- function(x, n, arg) {
-  if (length(x) == 1L) {
-    return(rep(x, n))
-  }
-  if (length(x) == n) {
-    return(x)
-  }
-  cli::cli_abort(c(
-    "{.arg {arg}} must be length 1 or length {n} (the number of ids).",
-    "x" = "It is length {length(x)}."
-  ))
-}
-
 # Build the N per-definition `...` field sets for a vectorized plot / grid add. A
 # `...` field that is a list of length N aligns by position (one element per
 # definition); any other `...` field (a scalar, or an atomic vector, e.g.
@@ -1213,20 +1186,17 @@ print.DataCombined <- function(x, ...) {
     (length(val) == 1L && (is.na(val) || identical(as.character(val), "")))
 }
 
-# The required fields of a DataCombined entry, by data type. One definition
+# The required fields of a DataCombined entry, by data type (simulated or observed). One definition
 # shared by the write-time gate (`.checkDataCombinedEntry()`) and the load-time
-# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`) so the
-# two can never disagree on what a well-formed entry must carry.
+# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`).
 #
 # @keywords internal
 # @noRd
 .requiredDataCombinedFields <- function(dataType) {
   if (dataType == "simulated") {
-    # `label` is optional on a simulated entry: it defaults to the `path` value
-    # exactly as written (see `.effectiveSimulatedLabel()`).
     c("scenario", "path")
   } else {
-    c("label", "dataSet")
+    "dataSet"
   }
 }
 
@@ -1307,26 +1277,14 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-#' Add a plot configuration to a Project
-#'
-#' Add one or more entries to `plots` definitions (a keyed list, one entry per
-#' plot). Errors if an `id` already exists, if a `dataCombined` is not
-#' present in `dataCombined` definitions, if a `plotType` is not one of the
-#' supported types, or if a field in `...` is not supported or has an invalid
-#' value. Nothing is added when one plot fails these checks.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add a plot configuration definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique plot identifiers (the number of plots
-#'   to add). Each is canonicalized to a safe, lowercase id (a warning names
-#'   the result if it changed). Stored in the `id` field.
-#' @param dataCombined Character, length 1 (recycled to all plots) or the
-#'   same length as `id` (aligned by position). Each must reference an
-#'   existing DataCombined id on the project.
-#' @param plotType Character, length 1 (recycled) or the same length as `id`.
-#'   Each one of `"individual"`, `"population"`, `"observedVsSimulated"`,
-#'   `"residualsVsSimulated"`, `"residualsVsTime"`.
+#' @param id Character, the id of the new plot.
+#' @param dataCombined Character id of an existing DataCombined of
+#'   the project, whose data the plot shows.
+#' @param plotType Character scalar, one of `"individual"`, `"population"`,
+#'   `"observedVsSimulated"`, `"residualsVsSimulated"`, `"residualsVsTime"`.
 #' @param ... Optional plot-configuration fields: the plot settings of
 #'   esqlabsR 5.x (titles and their text style, legend, axes, ticks, grid,
 #'   backgrounds, watermark, colors, line, point, ribbon, and error bar style,
@@ -1335,31 +1293,18 @@ print.DataCombined <- function(x, ...) {
 #'   every field with its values and the plot types it applies to. A field
 #'   that is not set takes the ESQlabs value of
 #'   [createEsqlabsPlotConfiguration()], or the default of the `{ospsuite}`
-#'   plot function. An unknown field name or a value outside its rule is an
-#'   error. A field on a plot type that does not apply it is ignored, and
-#'   [validateProject()] warns about it. The watermark settings,
+#'   plot function. A field on a plot type that does not apply it is ignored. The watermark settings,
 #'   `displayLLOQ`, and `foldLinesLegendDiagonal` are accepted but have no
 #'   effect yet, and [validateProject()] warns about them too.
 #'
-#'   A multi-value field (e.g. `quantiles = c(0.05, 0.5, 0.95)`) is applied
-#'   whole to every plot and stored as a comma-separated string (an element
-#'   that holds a comma is put in double quotes); to set a
-#'   scalar field differently per plot, pass a list of the same length as
-#'   `id`.
+#'   Each field must be named. A field given as several values (a vector or a
+#'   list), such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one
+#'   comma-separated value (`"0.05, 0.5, 0.95"`); a value that holds a comma
+#'   is put in double quotes.
 #'
-#'   Note the deliberate asymmetry with the positional scalar args above: a
-#'   length-`N` *vector* passed to `dataCombined` or `plotType` aligns to the
-#'   ids **by position** (one value per plot), whereas a length-`N` *atomic
-#'   vector* passed as a `...` field is treated as one multi-value field and
-#'   applied **whole** to every plot (collapsed to a comma-separated string),
-#'   not split one-per-plot. So `title = c("A", "B")` gives every plot the
-#'   single title `"A, B"`, not plot 1 `"A"` and plot 2 `"B"`. To vary a
-#'   `...` field per plot, pass a length-`N` **list** (`title = list("A",
-#'   "B")`).
-#'
-#'   `...` also accepts `overwrite`, a logical scalar (default `FALSE`): a
-#'   plot id that already exists aborts unless `overwrite = TRUE`, which
-#'   replaces it (last-write-wins).
+#'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
+#'   that already exists stops with an error. `TRUE`: the existing plot is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1382,52 +1327,47 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
   .call
 ) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "addPlot", "plot")
   .requireNonEmptyStringVector(id, "id")
+  .assertSingleValueFields(list(
+    dataCombined = dataCombined,
+    plotType = plotType
+  ))
+  .assertNonEmptyString(dataCombined, "dataCombined")
+  .assertNonEmptyString(plotType, "plotType")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  dataCombined <- .canonicalizeIdRef(
-    .recycleScalarArg(dataCombined, n, "dataCombined")
-  )
-  plotType <- .recycleScalarArg(plotType, n, "plotType")
+  # A definition file stores no names, so a named value such as
+  # `plotType = c(type = "individual")` is stored without its name and
+  # reloads equal.
+  dataCombined <- .canonicalizeIdRef(unname(dataCombined))
+  plotType <- unname(plotType)
   dots <- list(...)
+  .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value.
+  dots <- dots[!duplicated(names(dots))]
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a plot field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  perDefinitionFields <- .dotsToPerDefinitionFields(dots, n)
+  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
-  # Validate the whole batch first (all-or-nothing): no entry is folded in (and
-  # so nothing is written through) unless every entry is valid. A within-batch
-  # duplicate id or an existing id aborts unless overwriting, in which case the
-  # last one wins.
   .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)
-  unknownDc <- setdiff(dataCombined, names(self$definitions$dataCombined))
-  if (length(unknownDc) > 0L) {
-    cli::cli_abort("dataCombined {.val {unknownDc}} not found in project")
+  if (!dataCombined %in% names(self$definitions$dataCombined)) {
+    cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
   }
-  badType <- setdiff(plotType, .validPlotTypes)
-  if (length(badType) > 0L) {
+  if (!plotType %in% .validPlotTypes) {
+    # cli reads `{.validPlotTypes}` as a style, so the list goes in a local.
+    validTypes <- .validPlotTypes
     cli::cli_abort(c(
-      "Invalid plotType {.val {badType}}.",
-      "i" = "Must be one of: {.val {.validPlotTypes}}."
+      "Invalid plotType {.val {plotType}}.",
+      "i" = "Must be one of: {.val {validTypes}}."
     ))
   }
-  newEntries <- lapply(seq_len(n), function(i) {
-    .buildPlotEntry(
-      id[[i]],
-      dataCombined[[i]],
-      plotType[[i]],
-      perDefinitionFields[[i]]
-    )
-  })
-  .abortOnPlotEntryFieldErrors(newEntries, call = .call)
+  entry <- .buildPlotEntry(id, dataCombined, plotType, fields)
+  .abortOnPlotEntryFieldErrors(list(entry), call = .call)
 
-  # Fold all N entries into the section in memory, then ONE assignment triggers
-  # exactly one write-through.
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
-  for (i in seq_len(n)) {
-    plotConfig[[id[[i]]]] <- newEntries[[i]]
-  }
+  plotConfig[[id]] <- entry
   private$.setSection("plots", plotConfig)
   invisible(self)
 }
@@ -1504,36 +1444,20 @@ removePlot <- function(project, id) {
   invisible(self)
 }
 
-#' Add one or more plot grids to a Project
-#'
-#' Add new entries to `plotGrids` definitions (a keyed list, one entry per grid).
-#' Errors if an `id` already exists or if any of the supplied `plots`
-#' are not present in `plots` definitions.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add a plot grid definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique plot-grid ids (the number of grids to
-#'   add). Each is canonicalized to a safe, lowercase id (a warning names the
-#'   result if it changed). Stored in the `id` field.
-#' @param plots The plot ids each grid includes, in the order of its panels.
-#'   A character vector is applied whole to every grid; to give a different set
-#'   of plot ids per grid, pass a list of the same length as `id` (one
-#'   character vector per grid).
-#' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. A scalar
-#'   field is recycled to every grid; to set one differently per grid, pass a
-#'   list of the same length as `id`.
+#' @param id Character, the id of the new plot grid.
+#' @param plots The plot ids of the grid, in panel order, as a character vector or
+#'   a list of ids.
+#' @param ... Optional plot-grid fields, e.g. `title`, `subtitle`. Each field
+#'   must be named. A field given as several values (a vector or a list), such
+#'   as `title = c("A", "B")`, is stored as one comma-separated value
+#'   (`"A, B"`).
 #'
-#'   A length-`N` *atomic vector* passed as a `...` field is treated as one
-#'   multi-value field and applied **whole** to every grid (collapsed to a
-#'   comma-separated string), not split one-per-grid. So `title = c("A", "B")`
-#'   gives every grid the single title `"A, B"`, not grid 1 `"A"` and grid 2
-#'   `"B"`. To vary a `...` field per grid, pass a length-`N` **list**
-#'   (`title = list("A", "B")`).
-#'
-#'   `...` also accepts `overwrite`, a logical scalar (default `FALSE`): a
-#'   plot-grid id that already exists aborts unless `overwrite = TRUE`, which
-#'   replaces it (last-write-wins).
+#'   `...` also accepts `overwrite`, a logical scalar. `FALSE` (default): an id
+#'   that already exists stops with an error. `TRUE`: the existing plot grid is
+#'   replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1548,30 +1472,21 @@ addPlotGrid <- function(project, id, plots, ...) {
 # @noRd
 .addPlotGrid_impl <- function(self, private, id, plots, ..., .call) {
   rlang::local_error_call(.call)
+  .assertSingleId(id, "addPlotGrid", "plot grid")
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  # `plots` is whole-per-grid: a bare character vector applies to every grid.
-  # A per-grid list (one id vector per grid) is meaningful only when there is
-  # more than one grid; then a length-N list aligns by position. For a single
-  # grid, `plots = list("p1", "p2")` is that grid's whole id set, treated the
-  # same as `plots = c("p1", "p2")`, so any list is flattened to a vector.
-  perGridPlotIds <- if (n > 1L && is.list(plots) && length(plots) == n) {
-    plots
-  } else if (is.list(plots)) {
-    rep(list(unlist(plots, use.names = FALSE)), n)
-  } else {
-    rep(list(plots), n)
-  }
   dots <- list(...)
+  .assertAuthoringFieldsNamed(dots)
+  # A field given twice keeps its first value.
+  dots <- dots[!duplicated(names(dots))]
   # `overwrite` arrives through `...`; pull it out before building fields so it
   # is not stored as a grid field.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  perGridFields <- .dotsToPerDefinitionFields(dots, n)
+  # A value picked from a named vector keeps its name; a grid read back from its
+  # file has none, so neither does the stored one.
+  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
 
-  # Validate the whole batch first (all-or-nothing). A within-batch duplicate id
-  # aborts unless overwriting, in which case the last one wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plotGrids),
@@ -1585,11 +1500,14 @@ addPlotGrid <- function(project, id, plots, ...) {
       "i" = "use {.fn addPlot} to add plots referenced by {.arg plots}."
     ))
   }
-  canonPlotIds <- lapply(perGridPlotIds, function(p) {
-    .requireNonEmptyStringVector(p, "plots")
-    .canonicalizeIdRef(p)
-  })
-  unknown <- setdiff(unique(unlist(canonPlotIds)), existingPlotIDs)
+  # A definition file's JSON array of plot ids is read as a list; it holds the
+  # grid's plot ids like a character vector does.
+  if (is.list(plots)) {
+    plots <- unlist(plots, use.names = FALSE)
+  }
+  .requireNonEmptyStringVector(plots, "plots")
+  plots <- unname(.canonicalizeIdRef(plots))
+  unknown <- setdiff(unique(plots), existingPlotIDs)
   if (length(unknown) > 0L) {
     cli::cli_abort(c(
       "{.arg plots} references unknown plot ids:",
@@ -1597,20 +1515,11 @@ addPlotGrid <- function(project, id, plots, ...) {
     ))
   }
 
-  # Fold all N grids in, then ONE assignment triggers one write-through.
+  entry <- c(list(id = id, plots = plots), fields)
+  class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
-  for (i in seq_len(n)) {
-    entry <- c(
-      list(
-        id = id[[i]],
-        plots = unname(canonPlotIds[[i]])
-      ),
-      perGridFields[[i]]
-    )
-    class(entry) <- c("PlotGrid", "list")
-    plotGrids[[id[[i]]]] <- entry
-  }
+  plotGrids[[id]] <- entry
   private$.setSection("plotGrids", plotGrids)
   invisible(self)
 }
@@ -1656,39 +1565,32 @@ removePlotGrid <- function(project, id) {
   invisible(self)
 }
 
-#' Add one or more DataCombined to a Project
+#' Add a DataCombined definition to a Project
 #'
-#' Append new DataCombined entries (each with one or more simulated and/or
-#' observed rows) to `dataCombined` definitions. Pass a vector of ids to add
-#' several DataCombined in one call. The labels of the curves in one
-#' DataCombined must be distinct, counting default labels and simulated and
-#' observed curves together; a repeated label aborts, so a project that cannot
-#' be plotted is never written to disk.
-#'
-#' @inherit vectorizedAuthoring details
+#' Adds one DataCombined definition, with one or more simulated and/or observed
+#' entries, to the project.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique DataCombined ids (the number of
-#'   DataCombined to add). Each is canonicalized to a safe, lowercase id (a
-#'   warning names the result if it changed).
-#' @param simulated For a single DataCombined (`id` length 1), a list of
-#'   named lists, each including `scenario` and `path` (optional `label`,
-#'   `group`, `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
-#'   `xScaleFactors`, `yScaleFactors`). `path` may be either a model quantity
-#'   path or an output-path id (a key of the project's `outputPaths`
-#'   definitions); an id is resolved to its model path when the DataCombined is
-#'   built by [createDataCombined()], and is matched the way the project's
-#'   other references are matched, so its spelling need not be the canonical
-#'   one. When `label` is left out, the curve is named by whatever is written
-#'   in `path`. The `scenario` reference is canonicalized to match its scenario
-#'   definition. To add several DataCombined in one call, pass a list of the
-#'   same length as `id`, one such simulated list per DataCombined.
-#' @param observed Like `simulated`, but each named list includes `label` and
-#'   `dataSet` (optional fields as `simulated` minus `scenario` and `path`).
-#'   `label` is required here.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing DataCombined is replaced
-#'   (last-write-wins).
+#' @param id Character, the id of the new DataCombined.
+#' @param simulated A list of the DataCombined's simulated entries, each a
+#'   named list including `scenario` and `path` (optional `label`, `group`,
+#'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry in `list()`:
+#'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
+#'   `path` may be either a model quantity path or an output-path id (a key of
+#'   the project's `outputPaths` definitions); an id is resolved to its model
+#'   path when the DataCombined is built by [createDataCombined()]. When
+#'   `label` is not specified, it is set to whatever is written in `path`.
+#' @param observed A list of the DataCombined's observed entries, each a named
+#'   list including `dataSet`, the name of the observed data set as
+#'   [getObservedDataNames()] lists it (optional `label`, `group`,
+#'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
+#'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
+#'   in `list()`:
+#'   `observed = list(list(dataSet = "Laskin 1982"))`. When `label` is not specified,
+#'   it is set to the `dataSet` name.
+#' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
+#'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family dataCombined
@@ -1718,83 +1620,50 @@ addDataCombined <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertSingleId(id, "addDataCombined", "DataCombined")
   .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  # For a single DataCombined, `simulated` / `observed` are the entry lists. For
-  # several, they are per-DataCombined lists (one entry list each); a length-N
-  # list aligns by position, otherwise the same list applies to every id.
-  perIdSimulated <- .perDataCombinedEntries(simulated, n)
-  perIdObserved <- .perDataCombinedEntries(observed, n)
 
-  # Validate the whole batch first (all-or-nothing). A within-batch duplicate id
-  # aborts unless overwriting, in which case the last one wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$dataCombined),
     "DataCombined",
     overwrite
   )
-  for (i in seq_len(n)) {
-    if (length(perIdSimulated[[i]]) == 0L && length(perIdObserved[[i]]) == 0L) {
-      cli::cli_abort(
-        "addDataCombined requires at least one simulated or observed entry"
-      )
-    }
-    for (e in perIdSimulated[[i]]) {
-      .checkDataCombinedEntry(e, "simulated", id[[i]])
-    }
-    for (e in perIdObserved[[i]]) {
-      .checkDataCombinedEntry(e, "observed", id[[i]])
-    }
-    duplicated <- .duplicateDataCombinedLabels(
-      perIdSimulated[[i]],
-      perIdObserved[[i]]
+  if (length(simulated) == 0L && length(observed) == 0L) {
+    cli::cli_abort(
+      "addDataCombined requires at least one simulated or observed entry"
     )
-    if (length(duplicated) > 0L) {
-      cli::cli_abort(messages$duplicateDataCombinedLabels(id[[i]], duplicated))
-    }
+  }
+  for (e in simulated) {
+    .checkDataCombinedEntry(e, "simulated", id)
+  }
+  for (e in observed) {
+    .checkDataCombinedEntry(e, "observed", id)
+  }
+  duplicated <- .duplicateDataCombinedLabels(simulated, observed)
+  if (length(duplicated) > 0L) {
+    cli::cli_abort(messages$duplicateDataCombinedLabels(id, duplicated))
   }
 
-  # Fold all N in, then ONE assignment triggers one write-through.
+  # Canonicalize the scenario reference on each simulated entry so it matches
+  # the canonical scenario id its definition was filed under.
+  simulated <- lapply(simulated, function(e) {
+    if (!is.null(e$scenario)) {
+      e$scenario <- .canonicalizeIdRef(e$scenario)
+    }
+    e
+  })
+  entry <- list(simulated = simulated, observed = observed)
+  class(entry) <- c("DataCombined", "list")
+
   dataCombined <- .unwrapDefinitionList(private$.getSection(
     "dataCombined"
   )) %||%
     list()
-  for (i in seq_len(n)) {
-    # Canonicalize the scenario reference on each simulated entry so it matches
-    # the canonical scenario id its definition was filed under.
-    sim <- lapply(perIdSimulated[[i]], function(e) {
-      if (!is.null(e$scenario)) {
-        e$scenario <- .canonicalizeIdRef(e$scenario)
-      }
-      e
-    })
-    entry <- list(
-      simulated = sim,
-      observed = perIdObserved[[i]]
-    )
-    class(entry) <- c("DataCombined", "list")
-    dataCombined[[id[[i]]]] <- entry
-  }
+  dataCombined[[id]] <- entry
   private$.setSection("dataCombined", dataCombined)
   invisible(self)
-}
-
-# Resolve the `simulated` / `observed` argument to a per-DataCombined list of
-# entry lists. A length-N list of lists aligns by position; anything else (the
-# scalar entry list, or an empty list) applies to every id.
-#
-# @keywords internal
-# @noRd
-.perDataCombinedEntries <- function(entries, n) {
-  isListOfEntryLists <- is.list(entries) &&
-    length(entries) == n &&
-    all(vapply(entries, is.list, logical(1)))
-  if (n > 1L && isListOfEntryLists) {
-    return(entries)
-  }
-  rep(list(entries), n)
 }
 
 #' Remove one or more DataCombined from a Project

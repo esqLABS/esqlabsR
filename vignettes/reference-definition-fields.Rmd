@@ -276,13 +276,13 @@ An `observed` entry:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
-| `label` | **yes** | string | Critical error. |
+| `label` | no | string | The curve is named by whatever is written in `dataSet`. |
 | `dataSet` | **yes** | DataSet name | Critical error. This is the DataSet name, not the observed-data source id. Read it from `getObservedDataNames(project)`. |
 | `group` | no | string | The curve is not grouped. |
 
-`label` is required on an observed entry: DataSet names are long, so a name taken from the data would read worse in the legend than the one you write.
+DataSet names are long, so write a `label` when the legend should show a shorter name.
 
-The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
+The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path` or `dataSet`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
 
 Optional per-curve transforms, applied before plotting. An offset requires its unit field:
 

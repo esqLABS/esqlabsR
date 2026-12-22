@@ -68,13 +68,14 @@
       ! parameter set "global" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addParameterSet aborts on a duplicate id in the batch
+# addParameterSet stops when several ids are given and adds nothing
 
     Code
-      addParameterSet(project, c("a", "a"))
+      addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
     Condition
       Error in `addParameterSet()`:
-      ! duplicate parameter set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
 # addParameterEntry creates the set on demand and appends entries
 
@@ -188,6 +189,15 @@
       Error in `addParameterSet()`:
       ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
 
+# addApplicationParameterSet stops when several ids are given and adds nothing
+
+    Code
+      addApplicationParameterSet(project, c("iv_500mg", "iv_1000mg"))
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
+
 # an id with braces from another section is named as typed
 
     Code
@@ -263,13 +273,24 @@
       ! initial-condition set "dupset" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addInitialConditions aborts on a duplicate id in the batch
+# addInitialConditions stops when several ids are given
 
     Code
-      addInitialConditions(project, c("a", "a"))
+      addInitialConditions(project, c("plasma_start", "liver_start"))
     Condition
       Error in `addInitialConditions()`:
-      ! duplicate initial-condition set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addInitialConditions()` adds one initial-condition set per call. Call it once for each initial-condition set.
+
+# addInitialConditions overwrite warns when a scenario uses the replaced set
+
+    Code
+      addInitialConditions(project, "testinitialset", overwrite = TRUE)
+    Condition
+      Warning:
+      Removed initialConditions "testinitialset" is still referenced by 1 scenario:
+      * scenario 'testscenario'
+      i Update this scenario.
 
 # addInitialConditionEntry creates the set on demand and appends
 

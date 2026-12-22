@@ -168,16 +168,26 @@ The `parameterSets` argument is a character vector of ids referencing the projec
 
 `proteinOntogenies` sets how the amount of an enzyme or transporter changes with age. Each entry pairs a protein in the model with one of PK-Sim's standard ontogenies, written `"Protein:Ontogeny"`; `ospsuite::StandardOntogeny` lists them. A protein you do not list keeps the ontogeny stored in the model file. Above, the model's CYP3A4 gets PK-Sim's CYP3A4 ontogeny, as in the example project's `adult_male`. Here that changes nothing: the Aciclovir model already carries this ontogeny, and a 60-year-old has the full adult amount. You need the field when a protein in the model has no ontogeny, or when you want a different one, and it matters most for children.
 
-To add several individuals in one call, pass a vector of ids. The id sets the count, and the other arguments are recycled or aligned against it; `vignette("reference-definition-fields")` gives the exact rules. If any one definition fails validation, none is applied.
+Each call to `addIndividual()` adds one individual. To add several, call it once for each:
 
 ```{r}
 addIndividual(
   project,
-  c("teen_male", "teen_female"),
+  "teen_male",
   species = "Human",
   population = "European_ICRP_2002",
-  gender = c("MALE", "FEMALE"),
-  weight = c(50, 48),
+  gender = "MALE",
+  weight = 50,
+  height = 160,
+  age = 14
+)
+addIndividual(
+  project,
+  "teen_female",
+  species = "Human",
+  population = "European_ICRP_2002",
+  gender = "FEMALE",
+  weight = 48,
   height = 160,
   age = 14
 )
