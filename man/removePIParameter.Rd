@@ -2,7 +2,7 @@
 % Please edit documentation in R/parameter-identification.R
 \name{removePIParameter}
 \alias{removePIParameter}
-\title{Remove a parameter from a PI task}
+\title{Remove parameters from a PI task}
 \usage{
 removePIParameter(project, task, id)
 }
@@ -11,16 +11,17 @@ removePIParameter(project, task, id)
 
 \item{task}{Character scalar. Existing PI task id.}
 
-\item{id}{Character scalar. Parameter id to remove, matched exactly as the
-task stores it.}
+\item{id}{Character vector. Ids of the parameters to remove, matched
+exactly as the task stores them.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Warns, and changes nothing, when the task has no parameter with this id.
-When the parameter is removed and the task has neither parameters nor output
-mappings left, the task is removed as well, with a warning.
+Removes the parameters with these ids from the task. An id that the task
+does not have is skipped with a warning. When the task has neither
+parameters nor output mappings left, the task is removed as well, with a
+warning.
 }
 \seealso{
 Other parameterIdentification:

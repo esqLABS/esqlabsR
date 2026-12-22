@@ -801,3 +801,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
 - 2026-12-22 14:51: Merged v6 into the one-definition-per-call branch, keeping the shared rules section in the addDataCombined() help. (#1476)
 - 2026-12-22 14:53: removePIParameter() and removePIOutputMapping() take a vector of ids, like the other remove functions. (#1476)
+- 2026-12-22 14:54: Regenerated the help pages for the PI removers. (#1476)

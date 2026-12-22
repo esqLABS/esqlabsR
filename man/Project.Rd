@@ -1136,7 +1136,8 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-removePIParameter"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIParameter}{}}}
 \subsection{\code{Project$removePIParameter()}}{
-  Remove a parameter from a PI task. See \code{\link[=removePIParameter]{removePIParameter()}}.
+  Remove parameters from a PI task. See
+\code{\link[=removePIParameter]{removePIParameter()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$removePIParameter(task, id)}
@@ -1196,7 +1197,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removePIOutputMapping"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIOutputMapping}{}}}
 \subsection{\code{Project$removePIOutputMapping()}}{
-  Remove an output mapping from a PI task. See
+  Remove output mappings from a PI task. See
 \code{\link[=removePIOutputMapping]{removePIOutputMapping()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
