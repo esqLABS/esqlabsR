@@ -1351,6 +1351,32 @@ messages$scenarioSteadyStateUnitRequired <- function() {
   )
 }
 
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a steady-state flag (`field`) that is not
+# `TRUE` or `FALSE`.
+messages$scenarioFieldNotFlag <- function(field) {
+  ospsuite.utils::cliFormat(
+    "{.field {field}} must be a single {.code TRUE} or {.code FALSE}"
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `steadyStateTime` that is not one number.
+messages$scenarioSteadyStateTimeNotNumber <- function() {
+  ospsuite.utils::cliFormat("{.field steadyStateTime} must be a single number")
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `steadyStateTimeUnit` that is not a time
+# unit. Built with `cliBullets()` because the value is the user's and may hold
+# `{` or `}`.
+messages$scenarioSteadyStateUnitUnknown <- function(unit) {
+  cliBullets(
+    "{.field steadyStateTimeUnit} must be a time unit such as {.val min}, \\
+    {.val h} or {.val day(s)}, not {.val {unit}}"
+  )
+}
+
 # Raised by `Scenario()` when it gets no id: a scenario is stored under its id.
 messages$scenarioIdRequired <- function() {
   ospsuite.utils::cliFormat("{.arg id} must be a single non-empty string.")

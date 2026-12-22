@@ -815,3 +815,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 20:18: Addressed CodeRabbit review: the addScenario() help and the scenarios article say exactly when a steady-state scenario gets minutes and when its unit cannot be cleared. (#1516)
 - 2026-12-21 20:58: Addressed CodeRabbit review: the scenarios article says a scenario turned to steady state without a unit gets minutes. (#1516)
 - 2026-12-22 18:39: duplicateScenario() no longer runs the save-time structure check on the copy; the field and reference checks stay. (#1505)
+- 2026-12-22 18:55: addScenario() and duplicateScenario() refuse a steady-state flag that is not TRUE or FALSE, a steady-state time that is not one number, and a unit that is not a time unit. (#1524)

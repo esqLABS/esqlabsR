@@ -133,6 +133,16 @@
     Message
       Added 2 scenarios: "s{x}" and "s{x}_2"
 
+# createScenariosFromPKML stops on a steady-state unit that is not a time unit and adds nothing
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, scenarios = "ss",
+      steadyState = TRUE, steadyStateTime = 10, steadyStateTimeUnit = "hours")
+    Condition
+      Error in `project$createScenariosFromPKML()`:
+      ! Cannot add scenario "ss":
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "hours"
+
 # NULL simulationsFolder falls back to the absolute pkml path with a warning
 
     Code

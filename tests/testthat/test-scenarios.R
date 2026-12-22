@@ -1028,6 +1028,85 @@ test_that("addScenario takes no unit for a scenario without steady state", {
   )
 })
 
+# Steady-state values that no saved project can hold, each with the field its
+# error names. Shared by the `addScenario()`, `setScenario()` and
+# `duplicateScenario()` tests below.
+invalidSteadyStateValues <- list(
+  list(steadyState = "yes"),
+  list(steadyState = 1),
+  list(steadyState = NA),
+  list(steadyState = NULL),
+  list(overwriteFormulasInSS = NULL),
+  list(steadyStateTime = NA),
+  list(steadyStateTime = NULL),
+  list(steadyStateTime = Inf),
+  list(steadyStateTime = "120")
+)
+
+test_that("addScenario stops on steady-state values a project cannot hold and adds nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyState = NA,
+      steadyStateTime = "abc",
+      steadyStateTimeUnit = "banana",
+      overwriteFormulasInSS = NA
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = ""
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = NA_character_
+    )
+  )
+  for (value in invalidSteadyStateValues) {
+    expect_error(
+      do.call(
+        addScenario,
+        c(
+          list(
+            project,
+            "aciclovir_steady",
+            modelFile = "Aciclovir.pkml",
+            individual = "indiv1"
+          ),
+          value
+        )
+      ),
+      regexp = paste(names(value), "must be a single")
+    )
+  }
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
 test_that("setScenario rejects `overwrite` instead of quietly setting a different field", {
   # `overwrite` is a unique prefix of `overwriteFormulasInSS`, so R's partial
   # matching turned the habit picked up from `addScenario()` into a silent change
@@ -2205,6 +2284,37 @@ test_that("duplicateScenario gives a copy without a unit minutes when it turns s
   expect_equal(
     reloaded$definitions$scenarios[["aciclovir_iv_steadystate_copy"]],
     copy
+  )
+})
+
+test_that("duplicateScenario stops on a steady-state value copied from the original", {
+  project <- testProject()
+  # A value no authoring function stores, put in place the way a hand-edited
+  # definition file could bring it in.
+  scenarios <- .getSection(project, "scenarios")
+  scenarios[["testscenario"]]$overwriteFormulasInSS <- "yes"
+  .setSection(project, "scenarios", scenarios)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "testscenario", "testscenario_copy")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+
+  # Giving the copy its own value lets it through.
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_copy",
+    overwriteFormulasInSS = FALSE
+  )
+  expect_false(
+    project$definitions$scenarios[["testscenario_copy"]]$overwriteFormulasInSS
   )
 })
 

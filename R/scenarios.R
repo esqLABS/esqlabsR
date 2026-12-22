@@ -1192,6 +1192,51 @@ addScenario <- function(
   character()
 }
 
+# The problem lines for steady-state values a definition file cannot hold: a
+# flag that is not `TRUE` or `FALSE`, a time that is not one finite number, or
+# a unit that is not a time unit. Only the fields present in `fields` are
+# checked, so it serves a whole scenario as well as the fields one call
+# changes. A `NULL` unit is left to `.steadyStateUnitProblem()`. Fields are
+# read with `[[`, which never partially matches.
+#
+# @keywords internal
+# @noRd
+.steadyStateValueProblems <- function(fields) {
+  present <- names(fields)
+  problems <- character()
+  if ("steadyState" %in% present && !rlang::is_bool(fields[["steadyState"]])) {
+    problems <- c(problems, messages$scenarioFieldNotFlag("steadyState"))
+  }
+  if ("steadyStateTime" %in% present) {
+    time <- fields[["steadyStateTime"]]
+    if (!(is.numeric(time) && length(time) == 1L && is.finite(time))) {
+      problems <- c(problems, messages$scenarioSteadyStateTimeNotNumber())
+    }
+  }
+  unit <- fields[["steadyStateTimeUnit"]]
+  # `hasUnit()` matches the unit whatever its letter case, as the unit
+  # conversion does, and fails on a value that is not a string, so the string
+  # check comes first.
+  if (
+    !is.null(unit) &&
+      !(.isNonEmptyString(unit) &&
+        ospsuite::hasUnit(unit, ospsuite::ospDimensions$Time))
+  ) {
+    problems <- c(problems, messages$scenarioSteadyStateUnitUnknown(unit))
+  }
+  if (
+    "overwriteFormulasInSS" %in%
+      present &&
+      !rlang::is_bool(fields[["overwriteFormulasInSS"]])
+  ) {
+    problems <- c(
+      problems,
+      messages$scenarioFieldNotFlag("overwriteFormulasInSS")
+    )
+  }
+  problems
+}
+
 # Build one `Scenario` record from its id and field list, running the
 # foreign-key and structural checks of `addScenario()`. Aborts naming the
 # scenario on a problem. `call` attributes the abort to the public caller.
@@ -1234,7 +1279,9 @@ addScenario <- function(
       outputPaths = outputPaths,
       solverSettings = fields$solverSettings,
       steadyState = fields$steadyState,
-      steadyStateTimeUnit = fields$steadyStateTimeUnit
+      steadyStateTime = fields$steadyStateTime,
+      steadyStateTimeUnit = fields$steadyStateTimeUnit,
+      overwriteFormulasInSS = fields$overwriteFormulasInSS
     )
   )
 
@@ -1281,9 +1328,10 @@ addScenario <- function(
 
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, unsound solver settings, and a steady-state
-# scenario without a steady-state unit. The references in `fields` must already
-# be canonical. Fields are read with `[[`, which never partially matches.
+# no definition in `project`, unsound solver settings, a steady-state value a
+# definition file cannot hold, and a steady-state scenario without a
+# steady-state unit. The references in `fields` must already be canonical.
+# Fields are read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1335,6 +1383,7 @@ addScenario <- function(
       "outputPaths"
     ),
     .checkSolverSettings(fields[["solverSettings"]]),
+    .steadyStateValueProblems(fields),
     .steadyStateUnitProblem(
       fields[["steadyState"]],
       fields[["steadyStateTimeUnit"]]
