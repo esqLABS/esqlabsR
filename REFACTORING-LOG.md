@@ -836,3 +836,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:26: The PI parameter and output mapping functions report an unknown task with the shared message, and setPITask() looks its task up with the same helper. (#1476)
 - 2026-12-22 18:27: The application and individual functions report an unknown parameter set with the shared message. (#1476)
 - 2026-12-22 18:28: Merged the two addPlotGrid() tests of unknown plot ids into one. (#1476)
+- 2026-12-22 18:58: The header comment of R/authoring-checks.R says which remove functions use .idsToRemove() and that the two PI member removals check their ids themselves. (#1476)

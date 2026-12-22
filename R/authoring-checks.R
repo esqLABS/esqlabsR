@@ -5,8 +5,11 @@
 # `.assertSingleValueFields()` stops a field that is not one value, except the
 # fields the caller names as holding several (a reference list such as
 # `parameterSets`, `proteinOntogenies`, `solverSettings`). The `remove*()`
-# functions take a vector of ids, which `.idsToRemove()` checks with
-# `.assertIdVector()` before it leaves out the ids the project does not have.
+# functions take a vector of ids. Those that remove definitions hand it to
+# `.idsToRemove()`, which checks it with `.assertIdVector()` and leaves out the
+# ids the project does not have. `removePIParameter()` /
+# `removePIOutputMapping()` call `.assertIdVector()` themselves, because the id
+# of a PI parameter or output mapping is not canonicalized.
 # `addParameterEntry()` / `addInitialConditionEntry()` and their removals take
 # several entries of one set, and `createScenariosFromPKML()` keeps its vector
 # arguments; both check their own vectors.
