@@ -18,9 +18,9 @@ The \code{project} object, invisibly.
 }
 \description{
 Removes the parameters with these ids from the task. An id that the task
-does not have is skipped with a warning. When the task has neither
-parameters nor output mappings left, the task is removed as well, with a
-warning.
+does not have is skipped with a warning. A task without any parameters left
+stays in the project, with its scenarios and configuration; to remove the
+task, use \code{\link[=removePITask]{removePITask()}}.
 }
 \seealso{
 Other parameterIdentification:

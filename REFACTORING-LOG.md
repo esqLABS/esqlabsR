@@ -817,3 +817,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 20:04: Removing the last entry of a parameter or initial-condition set keeps the empty set in the project. (#1522)
 - 2026-12-22 20:04: Removing the last parameter and output mapping of a PI task keeps the task in the project. (#1522)
 - 2026-12-22 20:04: runPI() stops only on errors in the tasks it runs and the definitions they use. (#1522)
+- 2026-12-22 20:04: Regenerated the help pages. (#1522)
