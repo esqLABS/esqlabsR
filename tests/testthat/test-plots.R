@@ -475,6 +475,79 @@ test_that("validateProject() reports a plot grid file that names no plots", {
   expect_snapshot(cat(msgs, sep = "\n"))
 })
 
+test_that("validateProject() reports unknown and invalid fields in a plot grid file", {
+  project <- exampleProject()
+  gridsDir <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "plot-grids"
+  )
+  # Grid files as a modeler may write them by hand: a misspelled field, the
+  # `plotList` of `PlotGridConfiguration`, and values outside their rule.
+  grids <- list(
+    misspelled = list(id = "misspelled", plots = list("p1"), nColumn = 2),
+    plot_list = list(id = "plot_list", plots = list("p1"), plotList = "p1"),
+    bad_values = list(
+      id = "bad_values",
+      plots = list("p1"),
+      nColumns = 0,
+      widths = list(2, "wide"),
+      guides = "colect"
+    ),
+    # An infinite number of columns, as the text "Inf" in a hand-written file.
+    infinite = list(id = "infinite", plots = list("p1"), nColumns = "Inf"),
+    valid = list(
+      id = "valid",
+      plots = list("p1"),
+      caption = "Aciclovir IV, 250 mg",
+      nColumns = 1,
+      widths = list(2, 1),
+      byRow = TRUE
+    )
+  )
+  for (id in names(grids)) {
+    jsonlite::write_json(
+      grids[[id]],
+      file.path(gridsDir, paste0(id, ".json")),
+      auto_unbox = TRUE,
+      pretty = TRUE
+    )
+  }
+  project <- loadProject(project$info$projectFilePath)
+
+  results <- validateProject(project)
+
+  errors <- results$plots$critical_errors
+  expect_snapshot(cat(
+    vapply(
+      errors,
+      \(e) paste0(e$category, ": ", e$message),
+      character(1)
+    ),
+    sep = "\n"
+  ))
+})
+
+test_that("validateProject() reports an unknown plot grid field in an inline Project.json", {
+  project <- exampleProject()
+  grids <- .getSection(project, "plotGrids")
+  grids$individual_diagnostics$nColumn <- 2
+  grids$individual_diagnostics$guides <- "colect"
+  .setSection(project, "plotGrids", grids)
+  # One Project.json that holds every section, with no definitions folder.
+  project <- .reloadThroughInlineFile(project)
+  expect_false(dir.exists(
+    file.path(project$info$projectDirPath, "definitions", "plot-grids")
+  ))
+
+  results <- validateProject(project)
+
+  expect_snapshot(cat(
+    vapply(results$plots$critical_errors, \(e) e$message, character(1)),
+    sep = "\n"
+  ))
+})
+
 test_that(".validatePlots accepts the 5.x plot settings", {
   dataCombined <- list(
     DC1 = list(
@@ -908,6 +981,155 @@ test_that("addPlotGrid stops on an empty list of plot ids and adds nothing", {
     addPlotGrid(project, "aciclovir_overview", plots = list())
   )
   expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("the plot grid fields are the fields of PlotGridConfiguration except plotList", {
+  expect_identical(
+    names(.plotGridFields),
+    setdiff(names(PlotGridConfiguration$public_fields), "plotList")
+  )
+})
+
+test_that("the Grid fields table of the reference vignette lists every plot grid field", {
+  vignettePath <- testthat::test_path(
+    "../../vignettes/reference-definition-fields.Rmd"
+  )
+  # The vignettes are not installed, so the test runs from the source tree.
+  skip_if_not(file.exists(vignettePath))
+  lines <- readLines(vignettePath, encoding = "UTF-8")
+  # The section runs from its heading to the next heading.
+  start <- which(lines == "### Grid fields")
+  end <- start + which(grepl("^#", lines[-seq_len(start)]))[[1]] - 1L
+  tableRows <- grep("^\\| `", lines[start:end], value = TRUE)
+  firstColumn <- vapply(
+    strsplit(tableRows, " | ", fixed = TRUE),
+    function(cells) sub("^\\| ", "", cells[[1]]),
+    character(1)
+  )
+  names <- unlist(regmatches(firstColumn, gregexpr("`[^`]+`", firstColumn)))
+  names <- gsub("`", "", names)
+  # `<text>Color` stands for `titleColor`, `subtitleColor`, and `captionColor`.
+  placeholder <- grepl("<text>", names, fixed = TRUE)
+  expanded <- unlist(lapply(names[placeholder], function(name) {
+    vapply(
+      c("title", "subtitle", "caption"),
+      function(text) sub("<text>", text, name, fixed = TRUE),
+      character(1),
+      USE.NAMES = FALSE
+    )
+  }))
+  documented <- unique(c(names[!placeholder], expanded))
+
+  expect_setequal(documented, names(.plotGridFields))
+})
+
+test_that("addPlotGrid stops on an unknown field, lists the grid fields, and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  # `nColumn` is a misspelled `nColumns`.
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumn = 2)
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on plotList and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_overview", plots = "p1", plotList = "p1")
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stops on grid field values outside their rule and adds nothing", {
+  project <- exampleProject()
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(
+      project,
+      "aciclovir_overview",
+      plots = "p1",
+      nColumns = "two",
+      nRows = 2.5,
+      byRow = "rowwise",
+      widths = c(2, -1),
+      guides = "colect",
+      tagPosition = "upper left",
+      tagLevels = "x",
+      titleMargin = c(20, 2),
+      captionColor = "reddish"
+    )
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid takes a single NA as an unset field, and refuses an NA among several values", {
+  project <- exampleProject()
+  # A single NA, as an empty Excel cell gives, is accepted and leaves the
+  # field unset when the grid is drawn.
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    widths = NA,
+    byRow = NA
+  )
+  grid <- project$definitions$plotGrids[["aciclovir_overview"]]
+  config <- .plotGridConfigurationForEntry(
+    grid,
+    createEsqlabsPlotGridConfiguration()
+  )
+  expect_identical(
+    list(
+      stored = unclass(grid)[c("widths", "byRow")],
+      drawn = list(widths = config$widths, byRow = config$byRow)
+    ),
+    list(
+      stored = list(widths = NA, byRow = NA),
+      drawn = list(widths = NULL, byRow = NULL)
+    )
+  )
+
+  # An NA among several values breaks the rule of the field.
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_widths", plots = "p1", widths = c(2, NA))
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
+test_that("addPlotGrid stores grid fields as given, a vector as one comma-separated value", {
+  project <- exampleProject()
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    caption = "Aciclovir IV, 250 mg",
+    nColumns = 2,
+    byRow = FALSE,
+    widths = c(2, 1),
+    tagLevels = "A"
+  )
+  expect_identical(
+    project$definitions$plotGrids[["aciclovir_overview"]],
+    structure(
+      list(
+        id = "aciclovir_overview",
+        plots = "p1",
+        caption = "Aciclovir IV, 250 mg",
+        nColumns = 2,
+        byRow = FALSE,
+        widths = "2, 1",
+        tagLevels = "A"
+      ),
+      class = c("PlotGrid", "list")
+    )
+  )
 })
 
 # Validation ----

@@ -1541,18 +1541,47 @@ messages$logScaleWithZeroLimit <- function(
 # The plot-field entries below also feed `validationResult` messages, which
 # are not passed through `cli` again, so they are built without a trailing `\\`
 # line continuation.
-messages$unknownPlotFields <- function(plotId, fields) {
+# `owner` names the kind of definition: `"Plot"` or `"Plot grid"`.
+messages$unknownPlotFields <- function(plotId, fields, owner = "Plot") {
+  kind <- tolower(owner)
   ospsuite.utils::cliFormat(paste(
-    "Plot {.val {plotId}} has unknown field{?s} {.field {fields}}.",
-    "See {.code vignette(\"reference-definition-fields\")} for the plot fields."
+    "{owner} {.val {plotId}} has unknown field{?s} {.field {fields}}.",
+    "See {.code vignette(\"reference-definition-fields\")} for the {kind}",
+    "fields."
   ))
 }
 
-messages$invalidPlotFieldValue <- function(plotId, field, value, rule) {
+# The first line of the error that lists invalid plot or plot grid fields.
+# `kind` names the fields: `"plot configuration"` or `"plot grid"`.
+messages$invalidPlotFieldsHeader <- function(kind, count) {
+  ospsuite.utils::cliFormat("Invalid {kind} {cli::qty(count)}field{?s}:")
+}
+
+# `owner` as in `unknownPlotFields()`.
+messages$invalidPlotFieldValue <- function(
+  plotId,
+  field,
+  value,
+  rule,
+  owner = "Plot"
+) {
   ospsuite.utils::cliFormat(paste(
-    "Plot {.val {plotId}} has {.field {field}} {.val {value}}.",
+    "{owner} {.val {plotId}} has {.field {field}} {.val {value}}.",
     "Expected: {rule}."
   ))
+}
+
+messages$plotGridPlotListField <- function(gridId) {
+  ospsuite.utils::cliFormat(paste(
+    "Plot grid {.val {gridId}} sets {.field plotList}, which is not a plot",
+    "grid field. Name the plots of a grid in its {.field plots} field."
+  ))
+}
+
+messages$plotGridAllowedFields <- function(fields) {
+  ospsuite.utils::cliFormat(
+    "Plot grid fields: {.field {cli::cli_vec(fields, list('vec-trunc' = Inf))}}."
+  )
 }
 
 messages$invalidPlotAxisScale <- function(plotId, field, value, allowedValues) {
@@ -1794,17 +1823,6 @@ messages$plotIdsNotFound <- function(plotIds) {
 messages$invalidDataSetName <- function(dataSetNames) {
   ospsuite.utils::cliFormat(
     "The following data sets are not present in {.var observedData}: {.val {cli::cli_vec(dataSetNames, list('vec-trunc' = Inf))}}"
-  )
-}
-
-messages$invalidConfigurationPropertyFromExcel <- function(
-  propertyName,
-  configurationType
-) {
-  ospsuite.utils::cliFormat(
-    "Trying to apply property {.arg {propertyName}} that is not supported by 
-    the configuration {.var {configurationType}}! Check column names in the 
-    excel file defining plot configurations."
   )
 }
 

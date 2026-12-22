@@ -54,3 +54,23 @@
       Error in `createPlots()`:
       ! The following plots are not defined in the project: "ghost_plot"
 
+# createPlots stops on a grid file with an unknown field, or leaves the grid out
+
+    Code
+      createPlots(project)
+    Condition
+      Error in `.abortValidationErrors()`:
+      ! Cannot createPlots: project has 1 critical validation error.
+      x [plots] Plot grid "individual_diagnostics" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      i Run `validateProject(project)` for a full report.
+
+---
+
+    Code
+      result <- createPlots(project, stopIfNotFound = FALSE)
+    Condition
+      Warning:
+      ! `createPlots()` leaves out 1 figure that uses a definition with a critical error: "individual_diagnostics".
+      x [plots] Plot grid "individual_diagnostics" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      i The other figures are built. Fix the definitions above, or set `stopIfNotFound = TRUE` to stop on these errors instead.
+

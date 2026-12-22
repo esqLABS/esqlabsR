@@ -306,72 +306,27 @@ createPlots <- function(
   }
 }
 
-#' Create a plotGridConfiguration object from a keyed list of grid fields
+#' The grid settings of one Plot Grid definition
 #'
-#' @param defaultConfiguration default plotGridConfiguration to clone and
-#'   customize.
-#' @param fields Named list of configuration properties (one per field). An
-#'   absent optional field is simply absent from the list (no NA cell).
-#' @returns A customized plotGridConfiguration object.
+#' @param entry One Plot Grid definition (a named list).
+#' @param defaultConfiguration The `PlotGridConfiguration` to start from. It is
+#'   cloned, not changed.
+#' @returns A clone of `defaultConfiguration` with the definition's fields,
+#'   converted to their types by `.plotGridFields`, in place of its values.
+#'   Free text, such as a caption with a comma, is used as written. A field
+#'   that is `NULL` or a single `NA` is unset and keeps the default.
 #' @keywords internal
 #' @noRd
-.createConfigurationFromEntry <- function(defaultConfiguration, fields) {
-  newConfiguration <- defaultConfiguration$clone()
-  for (colName in names(fields)) {
-    value <- fields[[colName]]
-    if (is.null(value) || (length(value) == 1L && is.na(value))) {
+.plotGridConfigurationForEntry <- function(entry, defaultConfiguration) {
+  config <- defaultConfiguration$clone()
+  for (field in intersect(names(entry), names(.plotGridFields))) {
+    value <- entry[[field]]
+    if (.isUnsetPlotGridField(value)) {
       next
     }
-    # Check if the field name is supported by the configuration class
-    if (!.validateClassHasField(object = newConfiguration, field = colName)) {
-      msg <- messages$invalidConfigurationPropertyFromExcel(
-        propertyName = colName,
-        configurationType = class(newConfiguration)[[1]]
-      )
-      cli::cli_abort("{msg}")
-    }
-    # For fields that require multiple values, values are separated by a ','.
-    # Alternatively, the values can be enclosed in "" in case a value should
-    # contain a ','. Split the input string by ',' but do not split within "".
-    value <- unlist(trimws(scan(
-      text = as.character(value),
-      what = "character",
-      sep = ",",
-      quiet = TRUE
-    )))
-
-    # Expected type of the field to cast the value to the correct type. For
-    # fields that do not have a default value (NULL), we have to assume
-    # character until a better solution is found.
-    expectedType <- "character"
-    defVal <- newConfiguration[[colName]]
-    if (!is.null(defVal)) {
-      expectedType <- typeof(defVal)
-    }
-    newConfiguration[[colName]] <- methods::as(
-      object = value,
-      Class = expectedType
-    )
+    config[[field]] <- .parsePlotFieldValue(value, .plotGridFields[[field]])
   }
-
-  return(newConfiguration)
-}
-
-#' Check that an object has a named field
-#'
-#' Check if the `object` contains an active binding with the name `field`
-#'
-#' @param object A class or an instance of a class to check
-#' @param field Name of the field
-#'
-#' @returns `TRUE` if the `object` has an active binding `field`, `FALSE`
-#'   otherwise.
-#' @keywords internal
-.validateClassHasField <- function(object, field) {
-  if (!(field %in% names(object))) {
-    return(FALSE)
-  }
-  return(TRUE)
+  config
 }
 
 # Stop when a plot draws from a DataCombined that is not in the list the plots
@@ -414,7 +369,8 @@ createPlots <- function(
 #'   `.abortOnMissingDataCombined()` aborts on any `dataCombined` missing from
 #'   the list.
 #' @param plotGrids keyed list (one entry per grid), each entry a named list
-#'   with `id`, `plots` (character vector of plot ids), `title`.
+#'   with `id`, `plots` (character vector of plot ids), plus the fields of
+#'   `.plotGridFields`.
 #' @param standalonePlotIds Character vector of plot ids to additionally
 #'   return as standalone single plots (each keyed by its `id` in the
 #'   result).
@@ -447,22 +403,11 @@ createPlots <- function(
   names(plotList) <- configPlotIds
 
   defaultPlotGridConfig <- createEsqlabsPlotGridConfiguration()
-  gridStyleFields <- c("id", "plots", "title", "subtitle")
   builtGrids <- lapply(plotGrids, function(entry) {
-    plotGridConfiguration <- .createConfigurationFromEntry(
-      defaultConfiguration = defaultPlotGridConfig,
-      fields = entry[!(names(entry) %in% gridStyleFields)]
+    plotGridConfiguration <- .plotGridConfigurationForEntry(
+      entry,
+      defaultPlotGridConfig
     )
-    # Free-text scalar fields are excluded from `gridStyleFields` and re-applied
-    # here verbatim, not through `.createConfigurationFromEntry`, so a value
-    # containing a comma (e.g. "Model A, Model B") is not shredded into a
-    # character vector by the comma-splitting scan.
-    if (!is.null(entry$title)) {
-      plotGridConfiguration$title <- entry$title
-    }
-    if (!is.null(entry$subtitle)) {
-      plotGridConfiguration$subtitle <- entry$subtitle
-    }
     plotsToAdd <- plotList[intersect(
       entry$plots,
       configPlotIds

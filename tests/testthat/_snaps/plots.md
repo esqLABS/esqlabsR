@@ -169,6 +169,28 @@
       Plot grid 'empty_list' names no plots: set its 'plots' field to the ids of the plots it shows
       Plot grid 'null_plots' names no plots: set its 'plots' field to the ids of the plots it shows
 
+# validateProject() reports unknown and invalid fields in a plot grid file
+
+    Code
+      cat(vapply(errors, function(e) paste0(e$category, ": ", e$message), character(1)),
+      sep = "\n")
+    Output
+      Invalid Field: Plot grid "bad_values" has nColumns "0". Expected: a whole number of at least 1.
+      Invalid Field: Plot grid "bad_values" has widths "2, wide". Expected: numbers.
+      Invalid Field: Plot grid "bad_values" has guides "colect". Expected: one of: collect, keep, auto.
+      Invalid Field: Plot grid "infinite" has nColumns "Inf". Expected: a whole number of at least 1.
+      Invalid Field: Plot grid "misspelled" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      Invalid Field: Plot grid "plot_list" sets plotList, which is not a plot grid field. Name the plots of a grid in its plots field.
+
+# validateProject() reports an unknown plot grid field in an inline Project.json
+
+    Code
+      cat(vapply(results$plots$critical_errors, function(e) e$message, character(1)),
+      sep = "\n")
+    Output
+      Plot grid "individual_diagnostics" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      Plot grid "individual_diagnostics" has guides "colect". Expected: one of: collect, keep, auto.
+
 # .validatePlots warns about plot fields that have no effect
 
     Code
@@ -217,6 +239,54 @@
     Condition
       Error in `.requireNonEmptyStringVector()`:
       ! `plots` must be a non-empty character vector
+
+# addPlotGrid stops on an unknown field, lists the grid fields, and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumn = 2)
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_overview" has unknown field nColumn. See `vignette("reference-definition-fields")` for the plot grid fields.
+      i Plot grid fields: title, titleColor, titleSize, titleFontFace, titleFontFamily, titleHorizontalJustification, titleVerticalJustification, titleAngle, titleMargin, subtitle, subtitleColor, subtitleSize, subtitleFontFace, subtitleFontFamily, subtitleHorizontalJustification, subtitleVerticalJustification, subtitleAngle, subtitleMargin, caption, captionColor, captionSize, captionFontFace, captionFontFamily, captionHorizontalJustification, captionVerticalJustification, captionAngle, captionMargin, nColumns, nRows, byRow, widths, heights, guides, design, tagLevels, tagPrefix, tagSuffix, tagSeparator, tagPosition, tagColor, tagSize, tagFontFace, tagFontFamily, tagHorizontalJustification, tagVerticalJustification, tagAngle, tagLineHeight, and tagMargin.
+
+# addPlotGrid stops on plotList and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", plotList = "p1")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_overview" sets plotList, which is not a plot grid field. Name the plots of a grid in its plots field.
+
+# addPlotGrid stops on grid field values outside their rule and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", nColumns = "two",
+        nRows = 2.5, byRow = "rowwise", widths = c(2, -1), guides = "colect",
+        tagPosition = "upper left", tagLevels = "x", titleMargin = c(20, 2),
+        captionColor = "reddish")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid fields:
+      x Plot grid "aciclovir_overview" has nColumns "two". Expected: a whole number of at least 1.
+      x Plot grid "aciclovir_overview" has nRows "2.5". Expected: a whole number of at least 1.
+      x Plot grid "aciclovir_overview" has byRow "rowwise". Expected: TRUE or FALSE.
+      x Plot grid "aciclovir_overview" has widths "2, -1". Expected: numbers from 0 to Inf.
+      x Plot grid "aciclovir_overview" has guides "colect". Expected: one of: collect, keep, auto.
+      x Plot grid "aciclovir_overview" has tagPosition "upper left". Expected: one of: topleft, top, topright, left, right, bottomleft, bottom, bottomright.
+      x Plot grid "aciclovir_overview" has tagLevels "x". Expected: one of: a, A, 1, i, I.
+      x Plot grid "aciclovir_overview" has titleMargin "20, 2". Expected: 4 values.
+      x Plot grid "aciclovir_overview" has captionColor "reddish". Expected: color names or hexadecimal color codes.
+
+# addPlotGrid takes a single NA as an unset field, and refuses an NA among several values
+
+    Code
+      addPlotGrid(project, "aciclovir_widths", plots = "p1", widths = c(2, NA))
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_widths" has widths "2, NA". Expected: numbers.
 
 # .validatePlots names the closest existing id for a dangling reference
 
