@@ -805,3 +805,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 17:53: Removed a PI test that checked only the unchanged project files, so it could not fail.
 - 2026-12-22 18:00: Removed test assertions that read the project files without a saveProject() before them, so they could not fail, and retitled the tests they came from.
 - 2026-12-22 18:01: Regenerated the help pages, which removes the page of .parseExcelMultiValueField().
+- 2026-12-22 18:59: Retitled the setScenario() test of an unknown scenario, which checks the error and no file.

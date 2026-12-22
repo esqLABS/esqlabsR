@@ -1328,7 +1328,7 @@ test_that("setScenario can clear an optional field with NULL", {
   )
 })
 
-test_that("setScenario aborts on a non-existent scenario, no file written", {
+test_that("setScenario aborts on a non-existent scenario", {
   project <- testProject()
 
   expect_snapshot(
