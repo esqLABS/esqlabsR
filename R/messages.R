@@ -2144,36 +2144,34 @@ messages$PITaskNotFound <- function(task) {
   ospsuite.utils::cliFormat("PI task {.val {task}} not found")
 }
 
-# Warned by a `remove*()` function for the ids that name no definition of the
-# project; those ids are skipped. `definition` is the singular label of the
-# kind (e.g. "output path").
-messages$removedIdsNotFound <- function(definition, ids) {
-  # `cliBullets()`: an id may hold `{` or `}`.
+# Warned by a `remove*()` function for the ids it does not find; those ids are
+# skipped. `definition` is the singular label of what is removed (e.g. "output
+# path"). By default the ids name definitions of the project. For what lives
+# inside one definition, `container` and `containerId` name it:
+# `removePIParameter()` / `removePIOutputMapping()` pass "PI task" and the task
+# id, `removeParameterEntry()` / `removeInitialConditionEntry()` the set's label
+# and id. `key` is what identifies the removed item, "id" or, for the entries of
+# a set, "path".
+messages$removedIdsNotFound <- function(
+  definition,
+  ids,
+  container = NULL,
+  containerId = NULL,
+  key = "id"
+) {
+  thisKey <- if (length(ids) == 1L) {
+    paste("this", key)
+  } else {
+    paste0("these ", key, "s")
+  }
+  where <- if (is.null(container)) {
+    "the project"
+  } else {
+    "{container} {.val {containerId}}"
+  }
+  # `cliBullets()`: an id or a path may hold `{` or `}`.
   cliBullets(
-    "Skipped {.val {ids}}: no {definition} with \\
-    {cli::qty(length(ids))}{?this id/these ids} in the project."
-  )
-}
-
-# Warned by `removePIParameter()` / `removePIOutputMapping()` for the member
-# ids the task does not have; those ids are skipped. `label` is "parameter" or
-# "output mapping". `cliBullets()`: an id may hold `{` or `}`.
-messages$PIMemberNotFound <- function(label, ids, task) {
-  cliBullets(
-    "Skipped {.val {ids}}: no {label} with \\
-    {cli::qty(length(ids))}{?this id/these ids} in PI task {.val {task}}."
-  )
-}
-
-# Warned by `removeParameterEntry()` / `removeInitialConditionEntry()` for an
-# entry path the set does not hold; that path is skipped. `entry` is
-# "parameter" or "initial condition", `set` "parameter set" or
-# "initial-condition set", `setId` the id of the set. `cliBullets()`: a path or
-# id may hold `{` or `}`.
-messages$entriesNotFoundInSet <- function(entry, paths, set, setId) {
-  cliBullets(
-    "Skipped {.val {paths}}: no {entry} with \\
-    {cli::qty(length(paths))}{?this path/these paths} in {set} {.val {setId}}."
+    paste0("Skipped {.val {ids}}: no {definition} with {thisKey} in ", where, ".")
   )
 }
 

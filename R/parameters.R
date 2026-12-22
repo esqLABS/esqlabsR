@@ -991,11 +991,12 @@ removeParameterEntry <- function(
     parameterName
   )
   if (length(result$missing) > 0L) {
-    cli::cli_warn(messages$entriesNotFoundInSet(
+    cli::cli_warn(messages$removedIdsNotFound(
       "parameter",
       result$missing,
-      "parameter set",
-      id
+      container = "parameter set",
+      containerId = id,
+      key = "path"
     ))
   }
   if (!result$removed) {
@@ -1506,11 +1507,12 @@ removeInitialConditionEntry <- function(project, id, path) {
     path
   )
   if (length(result$missing) > 0L) {
-    cli::cli_warn(messages$entriesNotFoundInSet(
+    cli::cli_warn(messages$removedIdsNotFound(
       "initial condition",
       result$missing,
-      "initial-condition set",
-      id
+      container = "initial-condition set",
+      containerId = id,
+      key = "path"
     ))
   }
   if (!result$removed) {

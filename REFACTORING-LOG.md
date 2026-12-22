@@ -807,3 +807,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 15:19: The single-value field check runs over the fields once. (#1476)
 - 2026-12-22 15:19: Regenerated the help pages without the shared rules section. (#1476)
 - 2026-12-22 15:26: setScenario() and setPITask() report an unknown field with the message setIndividual() and setPopulation() use. (#1476)
+- 2026-12-22 15:28: The remove functions share one skipped-id warning, also for PI task members and set entries. (#1476)

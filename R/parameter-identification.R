@@ -1935,7 +1935,12 @@ removePIParameter <- function(project, task, id) {
   ids <- vapply(piTask[[field]], `[[`, character(1), "id")
   missingIds <- setdiff(id, ids)
   if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$PIMemberNotFound(label, missingIds, task))
+    cli::cli_warn(messages$removedIdsNotFound(
+      label,
+      missingIds,
+      container = "PI task",
+      containerId = task
+    ))
   }
   toRemove <- ids %in% id
   if (!any(toRemove)) {
