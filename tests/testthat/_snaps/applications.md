@@ -25,8 +25,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setApplicationParameterSets()`:
-      ! `parameterSets` references undefined parameter sets:
-      x "ghost"
+      ! Parameter set "ghost" is not in the project.
+      i Add it first with `addParameterSet()`.
 
 # setApplicationParameterSets stops on several ids and changes nothing
 
@@ -118,8 +118,8 @@
       addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
     Condition
       Error in `addApplication()`:
-      ! `parameterSets` references undefined parameter sets:
-      x "ghost"
+      ! Parameter set "ghost" is not in the project.
+      i Add it first with `addParameterSet()`.
 
 # addApplication names a converted id and its converted sets in one warning
 

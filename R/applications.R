@@ -202,10 +202,7 @@ setApplicationParameterSets <- function(
   bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
   if (length(bad) > 0L) {
     cli::cli_abort(
-      c(
-        "{.arg parameterSets} references undefined parameter sets:",
-        "x" = "{.val {bad}}"
-      ),
+      messages$definitionsNotInProject("parameter set", bad, "addParameterSet"),
       call = call
     )
   }

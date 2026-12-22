@@ -2754,10 +2754,11 @@ messages$definitionAlreadyExists <- function(
 # Raised when a function is given ids of definitions that are not in the
 # project: a `set*()` function for the definition it is asked to change,
 # `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`,
-# `setPITask()` for its `scenarios`, and the functions that add or remove the
-# parameters and output mappings of a PI task for that task. `definition` is the
-# singular label of the kind (e.g. "plot"), `ids` the ids the project does not
-# have, and `addFn` the function that adds such a definition.
+# `setPITask()` for its `scenarios`, the application and individual functions
+# for their `parameterSets`, and the functions that add or remove the parameters
+# and output mappings of a PI task for that task. `definition` is the singular
+# label of the kind (e.g. "plot"), `ids` the ids the project does not have, and
+# `addFn` the function that adds such a definition.
 messages$definitionsNotInProject <- function(definition, ids, addFn) {
   n <- length(ids)
   label <- .definitionLabel(definition, n)
