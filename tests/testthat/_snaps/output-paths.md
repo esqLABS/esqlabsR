@@ -48,14 +48,6 @@
       ! Cannot change output path "ghost": it does not exist.
       i Use `addOutputPath()` to create it first.
 
-# setOutputPath rejects an empty path
-
-    Code
-      setOutputPath(project, id, "")
-    Condition
-      Error in `setOutputPath()`:
-      ! `path` must be a non-empty string, the full model path of the output.
-
 # setOutputPath checks the path before the id, as addOutputPath does
 
     Code

@@ -158,23 +158,14 @@ test_that("setOutputPath aborts on a non-existent id", {
   )
 })
 
-test_that("setOutputPath rejects an empty path", {
-  project <- testProject()
-  id <- names(project$definitions$outputPaths)[[1]]
-  before <- project$definitions$outputPaths[[id]]
-  expect_snapshot(
-    error = TRUE,
-    setOutputPath(project, id, "")
-  )
-  expect_equal(project$definitions$outputPaths[[id]], before)
-})
-
 test_that("setOutputPath checks the path before the id, as addOutputPath does", {
   # Both functions report an empty path the same way, whether or not the id
   # names an output path of the project.
   project <- testProject()
+  before <- project$definitions$outputPaths
   expect_snapshot(error = TRUE, setOutputPath(project, "Ghost", ""))
   expect_snapshot(error = TRUE, addOutputPath(project, "Ghost", ""))
+  expect_identical(project$definitions$outputPaths, before)
 })
 
 test_that("setOutputPath() stores a named path as the plain path a reload gives back", {
@@ -329,10 +320,9 @@ test_that("removeOutputPath removes a vector of ids in one write-through", {
   expect_false(any(c("a", "b") %in% names(reloaded$definitions$outputPaths)))
 })
 
-test_that("addOutputPath rejects an empty or NA path", {
+test_that("addOutputPath rejects an NA path", {
   project <- testProject()
   before <- names(project$definitions$outputPaths)
-  expect_error(addOutputPath(project, "empty", ""), "non-empty")
   expect_error(addOutputPath(project, "missing", NA_character_), "non-empty")
   expect_identical(names(project$definitions$outputPaths), before)
 })
