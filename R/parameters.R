@@ -1205,48 +1205,26 @@ removeParameterEntry <- function(
   anyRemoved <- FALSE
   missing <- character()
   for (i in seq_along(containerPath)) {
-    result <- .removeParameterEntry(
+    idx <- .findParameterEntryIndex(
       parameters,
       containerPath[[i]],
       parameterName[[i]]
     )
-    anyRemoved <- anyRemoved || result$removed
-    if (!result$removed) {
+    if (length(idx) == 0L) {
       missing <- c(
         missing,
         paste(containerPath[[i]], parameterName[[i]], sep = "|")
       )
+    } else {
+      anyRemoved <- TRUE
+      parameters <- parameters[-idx]
     }
-    # A removal that empties the set yields `NULL`; preserve it so a later
-    # entry is looked up in the empty set.
-    parameters <- result$parameters
   }
-  list(parameters = parameters, removed = anyRemoved, missing = missing)
-}
-
-# Drop one parameter entry from a JSON-faithful array-of-records
-# parameter set. Returns a list with:
-#   - `parameters`: the updated set, or `NULL` if removal emptied the set
-#     (callers use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
-#     entry was not found. Callers gate the section update on this so a
-#     not-found entry doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
-#
-# @keywords internal
-# @noRd
-.removeParameterEntry <- function(parameters, containerPath, parameterName) {
-  idx <- if (length(parameters) > 0L) {
-    .findParameterEntryIndex(parameters, containerPath, parameterName)
-  }
-  if (length(idx) == 0L) {
-    return(list(parameters = parameters, removed = FALSE))
-  }
-  parameters <- parameters[-idx]
-  if (length(parameters) == 0L) {
-    return(list(parameters = NULL, removed = TRUE))
-  }
-  list(parameters = parameters, removed = TRUE)
+  list(
+    parameters = if (length(parameters) > 0L) parameters,
+    removed = anyRemoved,
+    missing = missing
+  )
 }
 
 # Locate a `(containerPath, parameterName)` entry in a parameter-set
@@ -1660,41 +1638,19 @@ removeInitialConditionEntry <- function(project, id, path) {
   anyRemoved <- FALSE
   missing <- character()
   for (i in seq_along(path)) {
-    result <- .removeInitialConditionEntry(entries, path[[i]])
-    anyRemoved <- anyRemoved || result$removed
-    if (!result$removed) {
+    idx <- .findInitialConditionEntryIndex(entries, path[[i]])
+    if (length(idx) == 0L) {
       missing <- c(missing, path[[i]])
+    } else {
+      anyRemoved <- TRUE
+      entries <- entries[-idx]
     }
-    # A removal that empties the set yields `NULL`; preserve it so a later
-    # entry is looked up in the empty set.
-    entries <- result$entries
   }
-  list(entries = entries, removed = anyRemoved, missing = missing)
-}
-
-# Drop one initial-condition entry from a JSON-faithful array-of-records set.
-# Returns a list with:
-#   - `entries`: the updated set, or `NULL` if removal emptied the set (callers
-#     use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
-#     entry was not found. Callers gate the section update on this so a
-#     not-found entry doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
-#
-# @keywords internal
-# @noRd
-.removeInitialConditionEntry <- function(entries, path) {
-  idx <- if (length(entries) > 0L) {
-    .findInitialConditionEntryIndex(entries, path)
-  }
-  if (length(idx) == 0L) {
-    return(list(entries = entries, removed = FALSE))
-  }
-  entries <- entries[-idx]
-  if (length(entries) == 0L) {
-    return(list(entries = NULL, removed = TRUE))
-  }
-  list(entries = entries, removed = TRUE)
+  list(
+    entries = if (length(entries) > 0L) entries,
+    removed = anyRemoved,
+    missing = missing
+  )
 }
 
 # Locate a `path` entry in an initial-condition array-of-records. Returns an

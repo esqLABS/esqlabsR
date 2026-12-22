@@ -819,3 +819,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 17:41: Removed a type check of simulationTime in createScenariosFromPKML() that no input could reach. (#1476)
 - 2026-12-22 17:44: Four spelled-out id-list conditions (scenario reference lists, PIParameter(), PIOutputMapping(), PI task scenarios) call .isIdVector() instead, same messages. (#1476)
 - 2026-12-22 17:45: The parameter and initial-condition entry functions check their set id with .assertNonEmptyString() instead of four spelled-out copies, same message. (#1476)
+- 2026-12-22 17:46: The loops that remove several parameter or initial-condition entries find and drop each entry themselves; the two one-entry helpers they called are gone. (#1476)
