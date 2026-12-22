@@ -835,3 +835,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:23: The set functions report a definition that is not in the project with the shared message of addPlotGrid() and setPITask(). (#1476)
 - 2026-12-22 18:26: The PI parameter and output mapping functions report an unknown task with the shared message, and setPITask() looks its task up with the same helper. (#1476)
 - 2026-12-22 18:27: The application and individual functions report an unknown parameter set with the shared message. (#1476)
+- 2026-12-22 18:28: Merged the two addPlotGrid() tests of unknown plot ids into one. (#1476)
