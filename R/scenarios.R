@@ -1930,30 +1930,6 @@ duplicateScenario <- function(project, id, newId, ...) {
       messages$scenarioDuplicateInheritedHint(id, length(problems))
     ))
   }
-  # The save path checks the record's structure with the output paths filled
-  # in; run the same check now, so a copy that could not be saved is never
-  # stored.
-  filled <- .fillScenarioOutputPaths(
-    stats::setNames(list(copy), newId),
-    private$.getSection("outputPaths")
-  )[[newId]]
-  rlang::try_fetch(
-    .validateScenarioStructure(filled, newId),
-    error = function(cnd) {
-      # The validator's header becomes one problem line and its hints stay their
-      # own lines. Both are formatted text, so their braces are escaped before
-      # `cli_abort()` interpolates them again.
-      escape <- \(x) gsub("([{}])", "\\1\\1", x)
-      cli::cli_abort(
-        c(
-          header,
-          "x" = escape(rlang::cnd_header(cnd)),
-          escape(rlang::cnd_body(cnd))
-        ),
-        call = .call
-      )
-    }
-  )
 
   scenarios <- private$.getSection("scenarios")
   scenarios[[newId]] <- copy

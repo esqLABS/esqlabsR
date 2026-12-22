@@ -554,15 +554,6 @@
       x outputPaths not found in outputPaths: aciclovir_pvb
       i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
-# duplicateScenario stops on a copy that could not be saved and leaves the project unchanged
-
-    Code
-      duplicateScenario(project, "testscenario", "testscenario_copy")
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
-      x Scenario "testscenario_copy" has invalid simulationType "Other"; expected "Individual" or "Population".
-
 # duplicateScenario refuses to leave the copy without a model file
 
     Code

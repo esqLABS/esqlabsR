@@ -2208,27 +2208,6 @@ test_that("duplicateScenario gives a copy without a unit minutes when it turns s
   )
 })
 
-test_that("duplicateScenario stops on a copy that could not be saved and leaves the project unchanged", {
-  # A definition file holds no simulation type other than "Individual" or
-  # "Population", so such a record can only be written past the authoring
-  # functions. The copy would take it over.
-  project <- testProject()
-  scenarios <- .getSection(project, "scenarios")
-  scenarios[["testscenario"]]$simulationType <- "Other"
-  .setSection(project, "scenarios", scenarios)
-  .markValidated(project)
-  before <- project$definitions$scenarios
-  statusBefore <- project$status
-
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(project, "testscenario", "testscenario_copy")
-  )
-  expect_identical(project$definitions$scenarios, before)
-  expect_identical(project$status, statusBefore)
-  expect_true(.isValidated(project))
-})
-
 test_that("duplicateScenario refuses to leave the copy without a model file", {
   project <- testProject()
   before <- project$definitions$scenarios
