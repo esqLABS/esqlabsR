@@ -1642,10 +1642,6 @@ setPITask <- function(project, id, scenarios, configuration) {
 #' Removes the parameter identification tasks with these ids. An id that is not
 #' in the project is skipped with a warning.
 #'
-#' Like the other `add*()` functions, [addPITask()] adds one task per call,
-#' and [addPIParameter()], [addPIOutputMapping()] and their `remove*()`
-#' counterparts change one task, the one named by `task`.
-#'
 #' @param project A `Project` object.
 #' @param id Character vector of task ids to remove.
 #' @returns The `project` object, invisibly.
@@ -1894,8 +1890,7 @@ addPIParameter <- function(
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character vector. Ids of the parameters to remove, matched
-#'   exactly as the task stores them.
+#' @param id Character vector. Ids of the parameters to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -2087,8 +2082,7 @@ addPIOutputMapping <- function(
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character vector. Ids of the output mappings to remove, matched
-#'   exactly as the task stores them.
+#' @param id Character vector. Ids of the output mappings to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification

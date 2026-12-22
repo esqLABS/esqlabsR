@@ -749,8 +749,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' Add a parameter set definition to a Project
 #'
 #' Adds one empty parameter set definition to the project's `parameterSets`
-#' section. A scenario, an individual or an application references the sets
-#' through its `parameterSets` field. Fill the new set with
+#' section. Fill the new set with
 #' [addParameterEntry()].
 #'
 #' @param project A `Project` object.
@@ -835,18 +834,14 @@ removeParameterSet <- function(project, id) {
 #' Add one or many parameter entries to a named parameter set
 #'
 #' Adds parameter entries to the named set in `parameterSets` definitions.
-#' `containerPath`, `parameterName`, `value`, and `units` accept parallel
-#' vectors of equal length N to add all N entries in a single call; a scalar
-#' call (length-1 vectors) adds one entry.
-#'
-#' Unlike the other `add*` functions, which abort on a missing parent, this
-#' creates the parent set on demand if it does not yet exist (informing you
-#' when it does). A duplicate `(containerPath, parameterName)` pair (already in
+#' `containerPath`, `parameterName`, `value`, and `units` accept
+#' vectors of equal length N to add all N entries in a single call.
+#' If the specified parameter set does not exist yet, it is created on demand. A duplicate `(containerPath, parameterName)` pair (already in
 #' the set, or repeated within one call) aborts unless `overwrite = TRUE`, in
 #' which case the last value wins.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, set id. Canonicalized; created if not present.
+#' @param id Character scalar, set id. Created if not present.
 #' @param containerPath Character vector of container paths (length N).
 #' @param parameterName Character vector of parameter names (length N).
 #' @param value Numeric vector of values (length N).
@@ -935,12 +930,10 @@ addParameterEntry <- function(
   invisible(self)
 }
 
-#' Remove one or many parameter entries from a named parameter set
+#' Remove parameter entries from a named parameter set
 #'
-#' Removes parameter entries from the named set. `containerPath` and
-#' `parameterName` accept parallel vectors of equal length N to remove all N
-#' entries in a single call; a scalar call (length-1 vectors) removes one
-#' entry. If every entry of the set is removed, the set itself is auto-removed
+#' `containerPath` and `parameterName` accept vectors of equal length N to remove all N
+#' entries in a single call. If every entry of the set is removed, the set itself is auto-removed
 #' from `parameterSets` definitions. Warns if the set or any named entry
 #' doesn't exist.
 #'
