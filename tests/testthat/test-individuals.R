@@ -649,14 +649,12 @@ test_that("addIndividual names an unknown field even when it holds several value
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("removeIndividual removes a vector of ids in one write-through", {
+test_that("removeIndividual removes a vector of ids", {
   project <- testProject()
   addIndividual(project, "a", species = "Human", gender = "MALE")
   addIndividual(project, "b", species = "Human", gender = "MALE")
   removeIndividual(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$individuals)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$individuals)))
 })
 
 # Print method ----

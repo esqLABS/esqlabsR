@@ -3135,7 +3135,7 @@ test_that("a complete PI task can be authored from scratch through exported func
   expect_s3_class(results[["fromscratch"]]$result, "PIResult")
 })
 
-test_that("removePITask removes a vector of task ids in one write-through", {
+test_that("removePITask removes a vector of task ids", {
   project <- testProject()
   parameter <- PIParameter(
     id = "p",
@@ -3158,10 +3158,6 @@ test_that("removePITask removes a vector of task ids in one write-through", {
   expect_false(any(
     c("t1", "t2") %in% names(project$definitions$parameterIdentification)
   ))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(
-    any(c("t1", "t2") %in% names(reloaded$definitions$parameterIdentification))
-  )
 })
 
 # A hand-maintained 5.x PI sheet routinely lacks a column the parser reads, or

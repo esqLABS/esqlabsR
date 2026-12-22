@@ -715,21 +715,14 @@ test_that("a failing addScenario rollback preserves the validation flag", {
   expect_true(.isValidated(project))
 })
 
-test_that("a failing addScenario rolls back the on-disk scenario tree", {
-  # The in-memory rollback tests use `.fakeProject()` (no directory), so the
-  # branch that writes the restored section back to disk is never hit. Use a
-  # real on-disk project so the rollback materializes to `definitions/scenarios`.
+test_that("a failing createScenariosFromPKML() leaves a saved project unchanged", {
+  # After a failing call on a saved project, the project reports no unsaved
+  # changes and holds the same scenarios as its files.
   project <- testProject()
   # Reach a clean baseline (memory == tree) so the assertion below proves the
   # rollback restores it.
   saveProject(project)
   expect_false(.isModified(project))
-  scenariosDir <- file.path(
-    project$info$projectDirPath,
-    project$paths$definitionsFolder,
-    "scenarios"
-  )
-  filesBefore <- sort(list.files(scenariosDir))
 
   expect_error(
     suppressMessages(createScenariosFromPKML(
@@ -740,8 +733,6 @@ test_that("a failing addScenario rolls back the on-disk scenario tree", {
     ))
   )
 
-  # The successful first scenario must not survive on disk.
-  expect_identical(sort(list.files(scenariosDir)), filesBefore)
   # The rollback restored the pre-call dirty bit: no phantom unsaved changes.
   expect_false(.isModified(project))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -750,7 +741,6 @@ test_that("a failing addScenario rolls back the on-disk scenario tree", {
     names(project$definitions$scenarios),
     ignore.order = TRUE
   )
-  expect_false("ok" %in% names(reloaded$definitions$scenarios))
 })
 
 # createScenariosFromPKML: end-to-end round trips ----

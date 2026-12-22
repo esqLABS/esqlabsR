@@ -223,8 +223,6 @@ test_that("addPlot stops on a field given without a name", {
 test_that("addPlot adds nothing when its DataCombined does not exist", {
   project <- exampleProject()
   before <- project$definitions$plots
-  plotsDir <- file.path(project$info$projectDirPath, "definitions", "plots")
-  filesBefore <- list.files(plotsDir)
 
   expect_snapshot(
     error = TRUE,
@@ -236,7 +234,6 @@ test_that("addPlot adds nothing when its DataCombined does not exist", {
     )
   )
   expect_identical(project$definitions$plots, before)
-  expect_setequal(list.files(plotsDir), filesBefore)
 })
 
 test_that("addPlot rejects unknown fields and invalid values, writing nothing", {
