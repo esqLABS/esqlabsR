@@ -892,9 +892,7 @@ addParameterEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   units <- .normalizeParameterUnits(units, length(containerPath))
   # Validate the batch shape up front so a mismatched call fails fast, before
@@ -968,9 +966,7 @@ removeParameterEntry <- function(
   .call
 ) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterSets))) {
     cli::cli_warn(messages$removedIdsNotFound("parameter set", id))
@@ -1428,9 +1424,7 @@ addInitialConditionEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   # Validate the batch shape up front so a mismatched call fails fast, before
   # any on-demand set creation is reported.
@@ -1485,9 +1479,7 @@ removeInitialConditionEntry <- function(project, id, path) {
 # @noRd
 .removeInitialConditionEntry_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$initialConditions))) {
     cli::cli_warn(messages$removedIdsNotFound("initial-condition set", id))
