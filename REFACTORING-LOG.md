@@ -824,3 +824,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 17:58: Removed two test assertions that compared project$definitions with an earlier project$definitions: both read the current state, so they could not fail. (#1476)
 - 2026-12-22 17:58: Merged the two tests of removePITask() with one unknown id into one. (#1476)
 - 2026-12-22 17:58: Removed the older test of setScenario() with an unknown individual; the test with braces in the scenario id makes the same call and also checks that the scenario is unchanged. (#1476)
+- 2026-12-22 17:58: Merged the two tests of addIndividual() storing a named value and a one-cell table value as plain values. (#1476)
