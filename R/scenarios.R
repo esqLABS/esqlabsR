@@ -79,7 +79,8 @@
 #'   (minutes)**.
 #' @param steadyStateTimeUnit Character or `NULL`. The unit the steady-state
 #'   time is written in to the definition file; `steadyStateTime` itself is
-#'   held in minutes. A steady-state scenario in a project always has one.
+#'   held in minutes. A scenario in a project always has one when it has
+#'   steady state on or a steady-state time other than 1000 min.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters
 #'   during steady-state.
 #' @param parameterSets Character vector. Parameter-set ids
@@ -1010,18 +1011,22 @@ buildSimulations <- function(
 #'   `simulationTime` carries.
 #' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
 #'   Default `"h"`.
-#' @param steadyState Logical scalar. Whether to simulate steady state.
-#'   Default `FALSE`.
-#' @param steadyStateTime Numeric scalar. Steady-state time in
-#'   `steadyStateTimeUnit`. Default `1000`.
-#' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
-#'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit,
-#'   so `NULL` is then an error. A steady-state scenario read from a definition
-#'   file that gives neither a steady-state time nor a unit, or switched to
-#'   steady state with [setScenario()] or [duplicateScenario()] while it has
-#'   none, gets `"min"`.
-#' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
-#'   steady state. Default `FALSE`.
+#' @param steadyState `TRUE` or `FALSE`. Whether the scenario is first brought
+#'   to steady state. Default `FALSE`.
+#' @param steadyStateTime A single number. How long the steady-state run lasts,
+#'   in `steadyStateTimeUnit`. Default `1000`.
+#' @param steadyStateTimeUnit A time unit that OSPS knows, such as `"min"`,
+#'   `"h"` or `"day(s)"`. The unit of `steadyStateTime`. Default `"min"`. A
+#'   scenario with `steadyState = TRUE` always has a unit, so `NULL` is then an
+#'   error. A scenario whose steady-state time is not the default 1000 min also
+#'   always has one: when it has none, or `NULL` is passed, it gets `"min"`. A
+#'   steady-state scenario read from a definition file that gives neither a
+#'   steady-state time nor a unit, or switched to steady state with
+#'   [setScenario()] or [duplicateScenario()] while it has none, gets `"min"`
+#'   too.
+#' @param overwriteFormulasInSS `TRUE` or `FALSE`. Whether molecules and
+#'   parameters whose start value is a formula get their steady-state value
+#'   instead. Default `FALSE`: they keep the formula.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.
 #'   Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
@@ -1457,11 +1462,13 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as
-#'   `NULL` is cleared. `steadyStateTimeUnit` cannot be cleared while the
-#'   scenario has `steadyState = TRUE`; a scenario that gets
-#'   `steadyState = TRUE` and has no unit gets `"min"`. Any other field is an
-#'   error.
+#'   `readPopulationFromCSV`, `solverSettings`, `label`. An optional field
+#'   passed as `NULL` is cleared. `modelFile`, `steadyState`, `steadyStateTime`
+#'   and `overwriteFormulasInSS` always need a value, and `steadyStateTimeUnit`
+#'   cannot be cleared while the scenario has `steadyState = TRUE`. A scenario
+#'   without a steady-state time unit gets `"min"` when it gets
+#'   `steadyState = TRUE` or a steady-state time other than 1000 min. Each
+#'   value must be one [addScenario()] accepts. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
