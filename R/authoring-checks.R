@@ -278,21 +278,17 @@
 ) {
   .assertAuthoringFieldsNamed(fields, call = call)
   for (i in seq_along(fields)) {
-    if (names(fields)[[i]] %in% except) {
-      next
-    }
+    name <- names(fields)[[i]]
     value <- fields[[i]]
-    if (is.null(value) || (is.atomic(value) && length(value) == 1L)) {
-      next
+    isSingle <- is.null(value) || (is.atomic(value) && length(value) == 1L)
+    if (!isSingle && !name %in% except) {
+      cli::cli_abort(
+        messages$authoringFieldNotSingleValue(name, value),
+        call = call
+      )
     }
-    cli::cli_abort(
-      messages$authoringFieldNotSingleValue(names(fields)[[i]], value),
-      call = call
-    )
-  }
-  for (i in seq_along(fields)) {
-    if (!names(fields)[[i]] %in% keepNames) {
-      fields[i] <- list(.plainFieldValue(fields[[i]]))
+    if (!name %in% keepNames) {
+      fields[i] <- list(.plainFieldValue(value))
     }
   }
   invisible(fields)
