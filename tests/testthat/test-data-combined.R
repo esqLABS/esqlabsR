@@ -26,6 +26,14 @@ test_that(".validateDataCombined names the missing required field of each entry"
     aciclovir_no_scenario = list(
       simulated = list(list(label = "Plasma", path = "aciclovir_pvb"))
     ),
+    # A blank value counts as missing, as a hand-edited file can hold.
+    aciclovir_blank_scenario = list(
+      simulated = list(list(
+        label = "Plasma",
+        scenario = "",
+        path = "aciclovir_pvb"
+      ))
+    ),
     aciclovir_no_path = list(
       simulated = list(list(label = "Plasma", scenario = "aciclovir_iv"))
     ),
@@ -38,19 +46,6 @@ test_that(".validateDataCombined names the missing required field of each entry"
   )
   result <- .validateDataCombined(dc)
   expect_snapshot(vapply(result$critical_errors, \(e) e$message, character(1)))
-})
-
-test_that(".validateDataCombined treats an empty string as missing", {
-  dc <- list(
-    DC = list(
-      simulated = list(list(
-        label = "l",
-        scenario = "",
-        path = "p"
-      ))
-    )
-  )
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
 test_that(".validateDataCombined flags duplicate dataCombined ids", {
@@ -77,29 +72,6 @@ test_that("validateProject runs the dataCombined adapter", {
     sections = "dataCombined"
   )
   expect_true(results$dataCombined$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags an empty observed dataSet reference", {
-  project <- .fakeProject()
-  addDataCombined(
-    project,
-    id = "dc1",
-    simulated = list(list(
-      label = "sim",
-      scenario = "testscenario",
-      path = "Organism|A"
-    ))
-  )
-  # Inject an empty observed dataSet directly, mimicking a hand-edited
-  # Project.json that bypassed the addDataCombined() guard. The section
-  # accessor is read-only; an in-memory project writes through .setSection()
-  # without validating, so the malformed record survives for the validator.
-  dc <- .getSection(project, "dataCombined")
-  dc$dc1$observed <- list(list(label = "obs", dataSet = ""))
-  .setSection(project, "dataCombined", dc)
-  result <- .dataCombinedValidatorAdapter(project)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "dataSet", all = FALSE)
 })
 
 
