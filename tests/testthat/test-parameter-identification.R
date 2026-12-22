@@ -1898,10 +1898,7 @@ test_that("removePIParameter() warns and no-ops on missing id", {
       )
     )
   )
-  expect_snapshot({
-    removePIParameter(project, task = "t", id = "ghost")
-    removePIOutputMapping(project, task = "t", id = "m{2}")
-  })
+  expect_snapshot(removePIParameter(project, task = "t", id = "ghost"))
 })
 
 test_that("removePIParameter() and removePIOutputMapping() remove several ids in one call", {

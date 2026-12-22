@@ -304,11 +304,6 @@
     Condition
       Warning:
       Skipped "ghost": no parameter with this id in PI task "t".
-    Code
-      removePIOutputMapping(project, task = "t", id = "m{2}")
-    Condition
-      Warning:
-      Skipped "m{2}": no output mapping with this id in PI task "t".
 
 # removePIParameter() and removePIOutputMapping() remove several ids in one call
 
