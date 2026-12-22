@@ -321,7 +321,7 @@ createPlots <- function(
   config <- defaultConfiguration$clone()
   for (field in intersect(names(entry), names(.plotGridFields))) {
     value <- entry[[field]]
-    if (is.null(value) || (length(value) == 1L && is.na(value))) {
+    if (.isUnsetPlotGridField(value)) {
       next
     }
     config[[field]] <- .parsePlotFieldValue(value, .plotGridFields[[field]])

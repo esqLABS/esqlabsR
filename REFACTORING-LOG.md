@@ -809,3 +809,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 17:15: Tests for a plotGrids sheet with an unknown column or a quoted caption, and NEWS says quotes around grid texts are kept. (#1509)
 - 2026-12-21 17:15: The grid field table states the justification and angle rules the code applies, and the patchwork default. (#1509)
 - 2026-12-21 17:24: An infinite nColumns or nRows is reported as a value outside its rule instead of stopping validation. (#1509)
+- 2026-12-22 12:09: A plot grid field holding a single NA counts as unset in the field check, as it does when the grid is drawn. (#1509)

@@ -279,6 +279,15 @@
       x Plot grid "aciclovir_overview" has titleMargin "20, 2". Expected: 4 values.
       x Plot grid "aciclovir_overview" has captionColor "reddish". Expected: color names or hexadecimal color codes.
 
+# addPlotGrid takes a single NA as an unset field, and refuses an NA among several values
+
+    Code
+      addPlotGrid(project, "aciclovir_widths", plots = "p1", widths = c(2, NA))
+    Condition
+      Error in `addPlotGrid()`:
+      ! Invalid plot grid field:
+      x Plot grid "aciclovir_widths" has widths "2, NA". Expected: numbers.
+
 # .validatePlots names the closest existing id for a dangling reference
 
     Code

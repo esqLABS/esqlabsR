@@ -1229,6 +1229,17 @@ print.DataCombined <- function(x, ...) {
   invisible(entries)
 }
 
+# Whether a plot grid field value leaves the field unset: `NULL`, or a single
+# `NA` (an empty Excel cell). Shared by the field check and the grid builder,
+# so a value the builder skips is never reported. A value of several elements
+# that holds an `NA` is set, and its `NA` breaks the field's rule.
+#
+# @keywords internal
+# @noRd
+.isUnsetPlotGridField <- function(value) {
+  is.null(value) || (length(value) == 1L && is.na(value))
+}
+
 # The field names of one Plot Grid definition that are not grid fields,
 # `plotList` included.
 #
@@ -1265,7 +1276,7 @@ print.DataCombined <- function(x, ...) {
   }
 
   for (field in intersect(names(entry), names(.plotGridFields))) {
-    if (is.null(entry[[field]])) {
+    if (.isUnsetPlotGridField(entry[[field]])) {
       next
     }
     errors <- c(

@@ -1067,6 +1067,42 @@ test_that("addPlotGrid stops on grid field values outside their rule and adds no
   expect_identical(project$definitions$plotGrids, before)
 })
 
+test_that("addPlotGrid takes a single NA as an unset field, and refuses an NA among several values", {
+  project <- exampleProject()
+  # A single NA, as an empty Excel cell gives, is accepted and leaves the
+  # field unset when the grid is drawn.
+  addPlotGrid(
+    project,
+    "aciclovir_overview",
+    plots = "p1",
+    widths = NA,
+    byRow = NA
+  )
+  grid <- project$definitions$plotGrids[["aciclovir_overview"]]
+  config <- .plotGridConfigurationForEntry(
+    grid,
+    createEsqlabsPlotGridConfiguration()
+  )
+  expect_identical(
+    list(
+      stored = unclass(grid)[c("widths", "byRow")],
+      drawn = list(widths = config$widths, byRow = config$byRow)
+    ),
+    list(
+      stored = list(widths = NA, byRow = NA),
+      drawn = list(widths = NULL, byRow = NULL)
+    )
+  )
+
+  # An NA among several values breaks the rule of the field.
+  before <- project$definitions$plotGrids
+  expect_snapshot(
+    error = TRUE,
+    addPlotGrid(project, "aciclovir_widths", plots = "p1", widths = c(2, NA))
+  )
+  expect_identical(project$definitions$plotGrids, before)
+})
+
 test_that("addPlotGrid stores grid fields as given, a vector as one comma-separated value", {
   project <- exampleProject()
   addPlotGrid(
