@@ -2171,13 +2171,11 @@ messages$removedIdsNotFound <- function(
   }
   # `cliBullets()`: an id or a path may hold `{` or `}`.
   cliBullets(
-    paste0("Skipped {.val {ids}}: no {definition} with {thisKey} in ", where, ".")
-  )
-}
-
-messages$PITaskNowEmpty <- function(task) {
-  ospsuite.utils::cliFormat(
-    "PI task {.val {task}} is now empty and has been removed."
+    paste0(
+      "Skipped {.val {ids}}: no {definition} with {thisKey} in ",
+      where,
+      "."
+    )
   )
 }
 

@@ -396,7 +396,7 @@ A plot accepts these esqlabsR 5.x settings, so a project or workbook that uses t
 
 Leaving `configuration` out uses the runtime's own optimization defaults. A task can be created empty and filled in afterwards, but an empty task cannot run: validation reports a missing `scenarios`, `parameters`, or `outputMappings` as a critical error, and the run gates on validation.
 
-Removing the last parameter and the last mapping leaves nothing to fit, so the now-empty task is removed for you, with a warning saying so.
+Removing the last parameter or the last mapping leaves the task in the project, with its `scenarios` and `configuration`. To remove the task, use `removePITask()`.
 
 ### PI parameter
 

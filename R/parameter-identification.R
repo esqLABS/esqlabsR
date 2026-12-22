@@ -1884,9 +1884,9 @@ addPIParameter <- function(
 #' Remove parameters from a PI task
 #'
 #' Removes the parameters with these ids from the task. An id that the task
-#' does not have is skipped with a warning. When the task has neither
-#' parameters nor output mappings left, the task is removed as well, with a
-#' warning.
+#' does not have is skipped with a warning. A task without any parameters left
+#' stays in the project, with its scenarios and configuration; to remove the
+#' task, use [removePITask()].
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
@@ -1918,10 +1918,8 @@ removePIParameter <- function(project, task, id) {
 
 # Remove members of a PI task: `id` is a vector of member ids, `field` the task
 # field holding them (`parameters` or `outputMappings`) and `label` names the
-# kind in the one warning for the ids the task does not have. A task left with
-# neither parameters nor output mappings carries no work, so it is dropped
-# rather than stored empty, and this is checked once, after all removals.
-# `task` must already be canonical and known (see `.requirePITask()`).
+# kind in the one warning for the ids the task does not have. `task` must
+# already be canonical and known (see `.requirePITask()`).
 #
 # @keywords internal
 # @noRd
@@ -1943,12 +1941,7 @@ removePIParameter <- function(project, task, id) {
   }
   piTask[[field]] <- piTask[[field]][!toRemove]
   tasks <- private$.getSection("parameterIdentification")
-  if (length(piTask$parameters) == 0L && length(piTask$outputMappings) == 0L) {
-    cli::cli_warn(messages$PITaskNowEmpty(task))
-    tasks[[task]] <- NULL
-  } else {
-    tasks[[task]] <- piTask
-  }
+  tasks[[task]] <- piTask
   private$.setSection("parameterIdentification", tasks)
   invisible(self)
 }
@@ -2076,9 +2069,9 @@ addPIOutputMapping <- function(
 #' Remove output mappings from a PI task
 #'
 #' Removes the output mappings with these ids from the task. An id that the
-#' task does not have is skipped with a warning. When the task has neither
-#' parameters nor output mappings left, the task is removed as well, with a
-#' warning.
+#' task does not have is skipped with a warning. A task without any output
+#' mappings left stays in the project, with its scenarios and configuration; to
+#' remove the task, use [removePITask()].
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.

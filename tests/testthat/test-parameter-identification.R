@@ -2167,32 +2167,33 @@ test_that("removePIParameter / removePIOutputMapping update the task file on dis
   expect_setequal(mapIds, "pvb")
 })
 
-test_that("removing the last PI parameter and mapping deletes the task file on save", {
+test_that("a PI task without parameters and output mappings is saved and loaded again", {
   project <- testProject()
+  expected <- project$definitions$parameterIdentification$aciclovirsimple
+  expected$parameters <- list()
+  expected$outputMappings <- list()
+
+  expect_no_warning({
+    removePIOutputMapping(project, task = "aciclovirsimple", id = "pvb")
+    removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+  })
+  expect_identical(
+    project$definitions$parameterIdentification$aciclovirsimple,
+    expected
+  )
+
   saveProject(project)
-  dir <- file.path(
+  expect_true(file.exists(file.path(
     project$info$projectDirPath,
     "definitions",
-    "parameter-identification"
-  )
-  expect_true(file.exists(file.path(dir, "aciclovirsimple.json")))
-
-  # Removing the last mapping then the last parameter empties the task, which
-  # auto-removes it; on save the definition file is deleted.
-  suppressWarnings(
-    removePIOutputMapping(project, task = "aciclovirsimple", id = "pvb")
-  )
-  suppressWarnings(
-    removePIParameter(project, task = "aciclovirsimple", id = "ehc")
-  )
-
-  expect_false(
-    "aciclovirsimple" %in% names(project$definitions$parameterIdentification)
-  )
-  saveProject(project)
-  expect_false(file.exists(file.path(dir, "aciclovirsimple.json")))
+    "parameter-identification",
+    "aciclovirsimple.json"
+  )))
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_length(reloaded$definitions$parameterIdentification, 0L)
+  expect_identical(
+    reloaded$definitions$parameterIdentification$aciclovirsimple,
+    expected
+  )
 })
 
 test_that("addPIOutputMapping() errors on unknown outputPath", {
@@ -2242,75 +2243,63 @@ test_that("loadProject() parses TestProject's parameterIdentification section", 
   )
 })
 
-test_that("removePIParameter() auto-removes the task when it becomes empty", {
+test_that("the only parameter and output mapping of a PI task can be removed and then added anew", {
   project <- testProject()
+  configuration <- list(algorithm = "BOBYQA", ciMethod = "hessian")
   addPITask(
     project,
-    id = "t",
+    id = "aciclovir_fit",
     scenarios = "testscenario",
-    parameters = list(
-      PIParameter(
-        id = "p1",
-        scenarios = "testscenario",
-        path = "x|y",
-        minValue = 0,
-        maxValue = 1,
-        startValue = 0.5
-      )
-    ),
-    outputMappings = list(
-      PIOutputMapping(
-        id = "m1",
-        scenarios = "testscenario",
-        outputPath = "aciclovir_pvb",
-        observedData = "L"
-      )
-    )
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping()),
+    configuration = configuration
   )
-  removePIOutputMapping(project, task = "t", id = "m1")
-  expect_length(
-    project$definitions$parameterIdentification$t$outputMappings,
-    0L
-  )
-  expect_warning(
-    removePIParameter(project, task = "t", id = "p1"),
-    "empty"
-  )
-  expect_null(project$definitions$parameterIdentification[["t"]])
-})
 
-test_that("removePIOutputMapping() auto-removes the task when it becomes empty", {
-  project <- testProject()
-  addPITask(
+  expect_no_warning({
+    removePIParameter(project, task = "aciclovir_fit", id = "EHC")
+    removePIOutputMapping(project, task = "aciclovir_fit", id = "PVB")
+  })
+  addPIParameter(
     project,
-    id = "t",
+    task = "aciclovir_fit",
+    id = "lipophilicity",
+    path = "Aciclovir|Lipophilicity",
     scenarios = "testscenario",
-    parameters = list(
-      PIParameter(
-        id = "p1",
+    minValue = -10,
+    maxValue = 10,
+    startValue = -0.1
+  )
+  addPIOutputMapping(
+    project,
+    task = "aciclovir_fit",
+    id = "fat_cell",
+    outputPath = "aciclovir_fat_cell",
+    observedData = testObservedDataId,
+    scenarios = "testscenario"
+  )
+
+  expect_equal(
+    project$definitions$parameterIdentification$aciclovir_fit,
+    PITask(
+      id = "aciclovir_fit",
+      scenarios = "testscenario",
+      parameters = list(PIParameter(
+        id = "lipophilicity",
         scenarios = "testscenario",
-        path = "x|y",
-        minValue = 0,
-        maxValue = 1,
-        startValue = 0.5
-      )
-    ),
-    outputMappings = list(
-      PIOutputMapping(
-        id = "m1",
+        path = "Aciclovir|Lipophilicity",
+        minValue = -10,
+        maxValue = 10,
+        startValue = -0.1
+      )),
+      outputMappings = list(PIOutputMapping(
+        id = "fat_cell",
         scenarios = "testscenario",
-        outputPath = "aciclovir_pvb",
-        observedData = "L"
-      )
+        outputPath = "aciclovir_fat_cell",
+        observedData = testObservedDataId
+      )),
+      configuration = configuration
     )
   )
-  removePIParameter(project, task = "t", id = "p1")
-  expect_length(project$definitions$parameterIdentification$t$parameters, 0L)
-  expect_warning(
-    removePIOutputMapping(project, task = "t", id = "m1"),
-    "empty"
-  )
-  expect_null(project$definitions$parameterIdentification[["t"]])
 })
 
 test_that("Project save / load round-trip preserves the parameterIdentification section", {
@@ -2805,12 +2794,11 @@ test_that("a PI output mapping is removable by the id both doors stored it under
     task = "t",
     id = "Plasma (Peripheral Venous Blood)"
   )
-  # Removing the last mapping leaves the task with no work at all, so it goes.
-  expect_warning(
-    removePIOutputMapping(project, task = "t", id = "scalarWeight"),
-    "now empty"
+  removePIOutputMapping(project, task = "t", id = "scalarWeight")
+  expect_identical(
+    project$definitions$parameterIdentification$t$outputMappings,
+    list()
   )
-  expect_null(project$definitions$parameterIdentification$t)
 })
 
 test_that(".validatePI surfaces duplicate output mapping ids within a task", {

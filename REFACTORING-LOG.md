@@ -815,3 +815,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 16:23: Rewrapped four help texts in the parameter set and population functions. (#1476)
 - 2026-12-22 16:23: Regenerated the help pages. (#1476)
 - 2026-12-22 20:04: Removing the last entry of a parameter or initial-condition set keeps the empty set in the project. (#1522)
+- 2026-12-22 20:04: Removing the last parameter and output mapping of a PI task keeps the task in the project. (#1522)
