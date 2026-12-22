@@ -8,19 +8,14 @@ test_that("addOutputPath() clears the validation flag", {
   expect_false(.isValidated(project))
 })
 
-test_that("removeOutputPath() warns on missing key and is a no-op", {
-  project <- testProject()
-  .markValidated(project)
-  expect_snapshot(removeOutputPath(project, "ghost"))
-  # A no-op must not invalidate the validation cache.
-  expect_true(.isValidated(project))
-})
-
 test_that("removeOutputPath() names every skipped id, braces included", {
   project <- testProject()
+  .markValidated(project)
   before <- project$definitions$outputPaths
   expect_snapshot(removeOutputPath(project, c("aciclovir{liver}", "ghost")))
   expect_identical(project$definitions$outputPaths, before)
+  # A no-op must not invalidate the validation cache.
+  expect_true(.isValidated(project))
 })
 
 test_that("addOutputPath aborts on a duplicate id", {

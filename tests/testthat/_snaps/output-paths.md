@@ -1,11 +1,3 @@
-# removeOutputPath() warns on missing key and is a no-op
-
-    Code
-      removeOutputPath(project, "ghost")
-    Condition
-      Warning:
-      Skipped "ghost": no output path with this id in the project.
-
 # removeOutputPath() names every skipped id, braces included
 
     Code
