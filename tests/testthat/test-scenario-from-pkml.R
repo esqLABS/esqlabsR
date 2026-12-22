@@ -583,6 +583,26 @@ test_that("steadyState defaults to 1000 min when no time is supplied", {
   expect_identical(sc$steadyStateTimeUnit, "min")
 })
 
+test_that("createScenariosFromPKML stops on a steady-state unit that is not a time unit and adds nothing", {
+  project <- testProject()
+  scenariosBefore <- project$definitions$scenarios
+  outputPathsBefore <- project$definitions$outputPaths
+
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "ss",
+      steadyState = TRUE,
+      steadyStateTime = 10,
+      steadyStateTimeUnit = "hours"
+    )
+  )
+  expect_identical(project$definitions$scenarios, scenariosBefore)
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+})
+
 test_that("seeded scenarios match addScenario-created scenarios field for field", {
   fromPkml <- testProject()
   suppressMessages(createScenariosFromPKML(

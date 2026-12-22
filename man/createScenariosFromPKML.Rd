@@ -95,8 +95,8 @@ intervals, or set to \code{"min"} (minutes) if not available. Can be a single
 string (recycled for all scenarios) or a vector with the same length as
 \code{pkmlFilePaths}.}
 
-\item{steadyState}{Logical vector. Whether to simulate steady-state for
-each scenario. Default is \code{FALSE}. Can be a single logical value
+\item{steadyState}{\code{TRUE} or \code{FALSE} values. Whether to simulate
+steady-state for each scenario. Default is \code{FALSE}. Can be a single value
 (recycled for all scenarios) or a vector with the same length as
 \code{pkmlFilePaths}.}
 
@@ -106,17 +106,17 @@ each scenario. Default is \code{FALSE}. Can be a single logical value
 scenario. Can be a single numeric value (recycled for all scenarios) or a
 vector with the same length as \code{pkmlFilePaths}.}
 
-\item{steadyStateTimeUnit}{Character vector. Steady-state time units. Only
-used when \code{steadyState = TRUE} and \code{steadyStateTime} is provided. If
-\code{NULL} (default), \code{"min"} will be used. Can be a single string (recycled
-for all scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
+\item{steadyStateTimeUnit}{Character vector. The unit of each steady-state
+time, a time unit such as \code{"min"}, \code{"h"} or \code{"day(s)"}. If \code{NULL}
+(default), \code{"min"} will be used. Can be a single string (recycled for all
+scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
 
-\item{overwriteFormulasInSS}{Logical vector. Whether to overwrite
+\item{overwriteFormulasInSS}{\code{TRUE} or \code{FALSE} values. Whether to overwrite
 formula-defined parameters with their steady-state values. When \code{TRUE},
 corresponds to \code{ignoreIfFormula = FALSE} in \code{ospsuite::getSteadyState()}
 (formulas are overwritten). Default is \code{FALSE} (formula-defined
-parameters are kept unchanged). Can be a single logical value (recycled
-for all scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
+parameters are kept unchanged). Can be a single value (recycled for all
+scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
 
 \item{readPopulationFromCSV}{Logical vector. Whether to read population
 from CSV for each scenario. Default is \code{FALSE}. Can be a single logical

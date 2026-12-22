@@ -1028,6 +1028,116 @@ test_that("addScenario takes no unit for a scenario without steady state", {
   )
 })
 
+# Steady-state values that no saved project can hold, each with the field its
+# error names. Shared by the `addScenario()`, `setScenario()` and
+# `duplicateScenario()` tests below.
+invalidSteadyStateValues <- list(
+  list(steadyState = "yes"),
+  list(steadyState = 1),
+  list(steadyState = NA),
+  list(steadyState = NULL),
+  list(overwriteFormulasInSS = NULL),
+  list(steadyStateTime = NA),
+  list(steadyStateTime = NULL),
+  list(steadyStateTime = Inf),
+  list(steadyStateTime = "120"),
+  list(steadyStateTime = TRUE),
+  list(steadyStateTimeUnit = ""),
+  list(steadyStateTimeUnit = NA_character_),
+  list(overwriteFormulasInSS = "yes"),
+  list(overwriteFormulasInSS = 1)
+)
+
+test_that("addScenario stops on steady-state values a project cannot hold and adds nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyState = NA,
+      steadyStateTime = "abc",
+      steadyStateTimeUnit = "banana",
+      overwriteFormulasInSS = NA
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = ""
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = NA_character_
+    )
+  )
+  for (value in invalidSteadyStateValues) {
+    expect_error(
+      do.call(
+        addScenario,
+        c(
+          list(
+            project,
+            "aciclovir_steady",
+            modelFile = "Aciclovir.pkml",
+            individual = "indiv1"
+          ),
+          value
+        )
+      ),
+      regexp = paste(names(value), "must be a")
+    )
+  }
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
+test_that("addScenario gives a steady-state time other than the default minutes when no unit is passed", {
+  project <- testProject()
+
+  addScenario(
+    project,
+    "aciclovir_two_hours",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyStateTime = 120,
+    steadyStateTimeUnit = NULL
+  )
+
+  sc <- project$definitions$scenarios[["aciclovir_two_hours"]]
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["aciclovir_two_hours"]], sc)
+})
+
 test_that("setScenario rejects `overwrite` instead of quietly setting a different field", {
   # `overwrite` is a unique prefix of `overwriteFormulasInSS`, so R's partial
   # matching turned the habit picked up from `addScenario()` into a silent change
@@ -1584,39 +1694,181 @@ test_that("setScenario reads a steady-state time given without a unit as minutes
   )
 })
 
-test_that("setScenario keeps the steadyStateTimeUnit field when it sets steadyStateTime", {
-  # `testscenario` has steady state off and no steady-state unit.
-  project <- testProject()
+test_that("setScenario gives a scenario without a unit minutes when it sets the steady-state time", {
+  # `aciclovir_iv` has steady state off and names no steady-state time or unit
+  # in its definition file, which stores no time without a unit.
+  project <- exampleProject()
 
-  setScenario(project, "testscenario", steadyStateTime = 5)
+  # A whole number, stored as the double the loader reads back.
+  setScenario(project, "aciclovir_iv", steadyStateTime = 120L)
 
-  stored <- .getSection(project, "scenarios")[["testscenario"]]
+  stored <- .getSection(project, "scenarios")[["aciclovir_iv"]]
   expect_named(stored, .scenarioFieldNames)
   expect_identical(
-    stored[c("steadyStateTime", "steadyStateTimeUnit")],
-    list(steadyStateTime = 5, steadyStateTimeUnit = NULL)
+    stored[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  sc <- project$definitions$scenarios[["aciclovir_iv"]]
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$scenarios[["aciclovir_iv"]], sc)
+})
+
+test_that("setScenario keeps a steady-state time in minutes when it clears the unit", {
+  project <- testProject()
+  addScenario(
+    project,
+    "aciclovir_two_hours",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "h"
+  )
+
+  setScenario(project, "aciclovir_two_hours", steadyStateTimeUnit = NULL)
+
+  sc <- project$definitions$scenarios[["aciclovir_two_hours"]]
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["aciclovir_two_hours"]], sc)
+
+  # A time passed together with an empty unit is read in minutes.
+  setScenario(
+    project,
+    "aciclovir_two_hours",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = NULL
+  )
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_two_hours"]][c(
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyStateTime = 2, steadyStateTimeUnit = "min")
   )
 })
 
-test_that("setScenario clears the unit of a scenario it turns steady state off for", {
+test_that("setScenario clears the unit of a scenario it turns steady state off for at the default time", {
   project <- testProject()
 
   setScenario(
     project,
     "testscenario_steadystate",
     steadyState = FALSE,
+    steadyStateTime = 1000,
     steadyStateTimeUnit = NULL
   )
 
-  # The stored time keeps its value in minutes.
   expect_identical(
     project$definitions$scenarios[["testscenario_steadystate"]][c(
       "steadyState",
       "steadyStateTime",
       "steadyStateTimeUnit"
     )],
-    list(steadyState = FALSE, steadyStateTime = 500, steadyStateTimeUnit = NULL)
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = NULL
+    )
   )
+})
+
+test_that("setScenario leaves a scenario at the default steady-state time without a unit", {
+  # `aciclovir_iv` has steady state off and names no steady-state time or unit.
+  project <- exampleProject()
+  scenarioFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "scenarios",
+    "aciclovir_iv.json"
+  )
+  fileBefore <- readLines(scenarioFile)
+
+  setScenario(project, "aciclovir_iv", steadyState = FALSE)
+
+  expect_null(
+    project$definitions$scenarios[["aciclovir_iv"]]$steadyStateTimeUnit
+  )
+  saveProject(project)
+  expect_identical(readLines(scenarioFile), fileBefore)
+})
+
+test_that("addScenario and setScenario keep a time unit as it is typed", {
+  project <- testProject()
+  addScenario(
+    project,
+    "aciclovir_two_hours",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "H"
+  )
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_two_hours"]][c(
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
+  )
+
+  setScenario(
+    project,
+    "testscenario",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "H"
+  )
+
+  sc <- project$definitions$scenarios[["testscenario"]]
+  expect_identical(
+    sc[c("steadyStateTime", "steadyStateTimeUnit")],
+    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$scenarios[["testscenario"]], sc)
+})
+
+test_that("setScenario stops on steady-state values a project cannot hold and changes nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      steadyState = NA,
+      steadyStateTime = "abc",
+      steadyStateTimeUnit = "banana",
+      overwriteFormulasInSS = NA
+    )
+  )
+  for (value in invalidSteadyStateValues) {
+    expect_error(
+      do.call(setScenario, c(list(project, "testscenario"), value)),
+      regexp = paste(names(value), "must be a")
+    )
+  }
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
 })
 
 test_that("setScenario and duplicateScenario refuse a steady-state scenario without a unit", {
@@ -2205,6 +2457,139 @@ test_that("duplicateScenario gives a copy without a unit minutes when it turns s
   expect_equal(
     reloaded$definitions$scenarios[["aciclovir_iv_steadystate_copy"]],
     copy
+  )
+})
+
+test_that("duplicateScenario gives a copy without a unit minutes when it sets the steady-state time", {
+  # `aciclovir_iv` names no steady-state time or unit in its definition file.
+  project <- exampleProject()
+  parent <- project$definitions$scenarios[["aciclovir_iv"]]
+
+  duplicateScenario(
+    project,
+    "aciclovir_iv",
+    "aciclovir_iv_two_hours",
+    steadyStateTime = 120
+  )
+
+  expected <- parent
+  expected$id <- "aciclovir_iv_two_hours"
+  expected$steadyStateTime <- 120
+  expected$steadyStateTimeUnit <- "min"
+  copy <- project$definitions$scenarios[["aciclovir_iv_two_hours"]]
+  expect_identical(copy, expected)
+  expect_identical(project$definitions$scenarios[["aciclovir_iv"]], parent)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$scenarios[["aciclovir_iv_two_hours"]],
+    copy
+  )
+})
+
+test_that("duplicateScenario keeps a steady-state time in minutes when it clears the unit", {
+  project <- testProject()
+  addScenario(
+    project,
+    "aciclovir_two_hours",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "h"
+  )
+
+  duplicateScenario(
+    project,
+    "aciclovir_two_hours",
+    "aciclovir_two_hours_copy",
+    steadyStateTimeUnit = NULL
+  )
+
+  copy <- project$definitions$scenarios[["aciclovir_two_hours_copy"]]
+  expect_identical(
+    copy[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_two_hours"]]$steadyStateTimeUnit,
+    "h"
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$scenarios[["aciclovir_two_hours_copy"]],
+    copy
+  )
+})
+
+test_that("duplicateScenario stops on steady-state values a project cannot hold and adds nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_copy",
+      steadyState = NA,
+      steadyStateTime = "abc",
+      steadyStateTimeUnit = "banana",
+      overwriteFormulasInSS = NA
+    )
+  )
+  for (value in invalidSteadyStateValues) {
+    expect_error(
+      do.call(
+        duplicateScenario,
+        c(list(project, "testscenario", "testscenario_copy"), value)
+      ),
+      regexp = paste(names(value), "must be a")
+    )
+  }
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
+test_that("duplicateScenario stops on a steady-state value copied from the original", {
+  project <- testProject()
+  # A value no authoring function stores, put in place the way a hand-edited
+  # definition file could bring it in.
+  scenarios <- .getSection(project, "scenarios")
+  scenarios[["testscenario"]]$overwriteFormulasInSS <- "yes"
+  .setSection(project, "scenarios", scenarios)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "testscenario", "testscenario_copy")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+
+  # Giving the copy its own value lets it through.
+  duplicateScenario(
+    project,
+    "testscenario",
+    "testscenario_copy",
+    overwriteFormulasInSS = FALSE
+  )
+  expect_false(
+    project$definitions$scenarios[["testscenario_copy"]]$overwriteFormulasInSS
   )
 })
 

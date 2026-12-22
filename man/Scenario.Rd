@@ -75,7 +75,8 @@ parse it to this shape.}
 
 \item{steadyStateTimeUnit}{Character or \code{NULL}. The unit the steady-state
 time is written in to the definition file; \code{steadyStateTime} itself is
-held in minutes. A steady-state scenario in a project always has one.}
+held in minutes. A scenario in a project always has one when it has
+steady state on or a steady-state time other than 1000 min.}
 
 \item{overwriteFormulasInSS}{Logical. Overwrite formula parameters
 during steady-state.}

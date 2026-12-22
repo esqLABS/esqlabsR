@@ -136,6 +136,40 @@
       ! Cannot add scenario "aciclovir_steady":
       x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
 
+# addScenario stops on steady-state values a project cannot hold and adds nothing
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyState = NA, steadyStateTime = "abc",
+        steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyState must be a single `TRUE` or `FALSE`
+      x steadyStateTime must be a single finite number
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+      x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
+
+---
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyStateTimeUnit = "")
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not ""
+
+---
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyStateTimeUnit = NA_character_)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
+
 # setScenario rejects `overwrite` instead of quietly setting a different field
 
     Code
@@ -332,6 +366,19 @@
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
       x individual 'ghost' not found in individuals
+
+# setScenario stops on steady-state values a project cannot hold and changes nothing
+
+    Code
+      setScenario(project, "testscenario", steadyState = NA, steadyStateTime = "abc",
+        steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot modify scenario "testscenario":
+      x steadyState must be a single `TRUE` or `FALSE`
+      x steadyStateTime must be a single finite number
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+      x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
 
 # setScenario and duplicateScenario refuse a steady-state scenario without a unit
 
@@ -552,6 +599,30 @@
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
       x outputPaths not found in outputPaths: aciclovir_pvb
+      i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
+
+# duplicateScenario stops on steady-state values a project cannot hold and adds nothing
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_copy", steadyState = NA,
+        steadyStateTime = "abc", steadyStateTimeUnit = "banana",
+        overwriteFormulasInSS = NA)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x steadyState must be a single `TRUE` or `FALSE`
+      x steadyStateTime must be a single finite number
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+      x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
+
+# duplicateScenario stops on a steady-state value copied from the original
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_copy")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
       i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
 # duplicateScenario refuses to leave the copy without a model file

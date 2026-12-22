@@ -64,21 +64,25 @@ length-3 numeric vectors, which is the shape a scenario's parsed
 \item{simulationTimeUnit}{Character scalar. Time unit of \code{simulationTime}.
 Default \code{"h"}.}
 
-\item{steadyState}{Logical scalar. Whether to simulate steady state.
-Default \code{FALSE}.}
+\item{steadyState}{\code{TRUE} or \code{FALSE}. Whether the scenario is first brought
+to steady state. Default \code{FALSE}.}
 
-\item{steadyStateTime}{Numeric scalar. Steady-state time in
-\code{steadyStateTimeUnit}. Default \code{1000}.}
+\item{steadyStateTime}{A single number. How long the steady-state run lasts,
+in \code{steadyStateTimeUnit}. Default \code{1000}.}
 
-\item{steadyStateTimeUnit}{Character scalar. Unit for \code{steadyStateTime}.
-Default \code{"min"}. A scenario with \code{steadyState = TRUE} always has a unit,
-so \code{NULL} is then an error. A steady-state scenario read from a definition
-file that gives neither a steady-state time nor a unit, or switched to
-steady state with \code{\link[=setScenario]{setScenario()}} or \code{\link[=duplicateScenario]{duplicateScenario()}} while it has
-none, gets \code{"min"}.}
+\item{steadyStateTimeUnit}{A time unit that OSPS knows, such as \code{"min"},
+\code{"h"} or \code{"day(s)"}. The unit of \code{steadyStateTime}. Default \code{"min"}.
+\code{NULL} is an error when \code{steadyState = TRUE}. Otherwise \code{NULL} reads
+\code{steadyStateTime} in minutes, and a scenario whose time is not the default
+1000 min gets \code{"min"}, so the time is kept when the project is saved. A
+steady-state scenario read from a definition file that gives neither a
+steady-state time nor a unit, or switched to steady state with
+\code{\link[=setScenario]{setScenario()}} or \code{\link[=duplicateScenario]{duplicateScenario()}} while it has none, gets \code{"min"}
+too.}
 
-\item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during
-steady state. Default \code{FALSE}.}
+\item{overwriteFormulasInSS}{\code{TRUE} or \code{FALSE}. Whether molecules and
+parameters whose start value is a formula get their steady-state value
+instead. Default \code{FALSE}: they keep the formula.}
 
 \item{readPopulationFromCSV}{Logical scalar. Load population from CSV.
 Default \code{FALSE}.}
