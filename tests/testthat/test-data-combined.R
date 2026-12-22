@@ -405,31 +405,42 @@ test_that("createDataCombined errors when dataCombined is not a string", {
 test_that("createDataCombined resolves an output-path id in a simulated path", {
   project <- testProject()
   # `aciclovir_pvb` is an outputPaths id; passing it as `path` must resolve to
-  # the literal model path when the DataCombined is built.
+  # the literal model path when the DataCombined is built. A second
+  # DataCombined names that model path directly, so both must carry the same
+  # simulated values.
   addDataCombined(
     project,
     "dc_byid",
     simulated = list(list(
       label = "sim",
       scenario = "testscenario",
-      path = "aciclovir_pvb",
-      group = "g"
+      path = "aciclovir_pvb"
+    ))
+  )
+  addDataCombined(
+    project,
+    "dc_bypath",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = project$definitions$outputPaths$aciclovir_pvb
     ))
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
   result <- createDataCombined(
     project,
-    dataCombined = "dc_byid",
+    dataCombined = c("dc_byid", "dc_bypath"),
     scenarioResults = simulated
   )
 
-  # The id is stored verbatim in the spec, not expanded to the literal path.
+  # The id is stored verbatim in the definition, not expanded to the path.
   storedPath <- project$definitions$dataCombined$dc_byid$simulated[[1]]$path
   expect_identical(storedPath, "aciclovir_pvb")
-  # The built DataCombined nonetheless carries the resolved simulated data.
-  df <- result$dc_byid$toDataFrame()
-  expect_true("simulated" %in% df$dataType)
+  byId <- result$dc_byid$toDataFrame()
+  byPath <- result$dc_bypath$toDataFrame()
+  expect_gt(nrow(byId), 0)
+  expect_equal(byId, byPath)
 })
 
 test_that("createDataCombined applies declared offsets and scale factors", {
