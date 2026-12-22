@@ -3728,3 +3728,112 @@ test_that("runPI(project) refuses an individual whose seed is not a whole number
   .setSection(project, "individuals", individuals)
   expect_snapshot(error = TRUE, runPI(project))
 })
+
+# Validation errors of the tasks run only ----
+
+test_that("runPI(tasks = ) runs a task while another task is empty", {
+  project <- testProject()
+  addPITask(
+    project,
+    id = "aciclovir_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping()),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+  removePIOutputMapping(project, task = "aciclovirsimple", id = "pvb")
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, tasks = "aciclovir_fit"))
+  expect_named(builds(), "aciclovir_fit")
+
+  expect_snapshot(error = TRUE, runPI(project))
+  expect_snapshot(error = TRUE, runPI(project, tasks = "aciclovirsimple"))
+})
+
+test_that("runPI(tasks = ) stops on a critical error in a definition the task uses", {
+  project <- testProject()
+  addPITask(
+    project,
+    id = "fat_cell_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    # An output path the scenario itself does not name.
+    outputMappings = list(testPIOutputMapping(
+      outputPath = "aciclovir_fat_cell"
+    ))
+  )
+  breakDefinition <- function(section, id, change) {
+    definitions <- .unwrapDefinitionList(.getSection(project, section))
+    definitions[[id]] <- change(definitions[[id]])
+    .setSection(project, section, definitions)
+  }
+  breakDefinition("scenarios", "testscenario", \(x) {
+    x$modelFile <- ""
+    x
+  })
+  breakDefinition("individuals", "indiv1", \(x) {
+    x$seed <- 1.5
+    x
+  })
+  breakDefinition("outputPaths", "aciclovir_fat_cell", \(x) "")
+  breakDefinition("observedDataSources", "aciclovir_timevaluesdata", \(x) {
+    x$type <- "csv"
+    x
+  })
+  # The task uses neither the population nor the other task.
+  breakDefinition("populations", "testpopulation", \(x) {
+    x$seed <- 1.5
+    x
+  })
+  removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+
+  expect_snapshot(error = TRUE, runPI(project, tasks = "fat_cell_fit"))
+})
+
+test_that("runPI(tasks = ) stops on a reference of the task or its scenario to an undefined definition", {
+  project <- testProject()
+  scenarios <- .unwrapDefinitionList(.getSection(project, "scenarios"))
+  scenarios$testscenario$individual <- "indiv_misspelled"
+  .setSection(project, "scenarios", scenarios)
+  tasks <- .unwrapDefinitionList(
+    .getSection(project, "parameterIdentification")
+  )
+  tasks$aciclovir_fit <- PITask(
+    id = "aciclovir_fit",
+    scenarios = c("testscenario", "scenario_misspelled"),
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      outputPath = "output_misspelled",
+      observedData = "Data set misspelled"
+    ))
+  )
+  .setSection(project, "parameterIdentification", tasks)
+
+  expect_snapshot(error = TRUE, runPI(project, tasks = "aciclovir_fit"))
+})
+
+test_that("runPI() checks what a scenario uses that the task names in another letter case", {
+  project <- testProject()
+  .setSection(
+    project,
+    "parameterIdentification",
+    list(
+      aciclovir_fit = PITask(
+        id = "aciclovir_fit",
+        scenarios = "TestScenario",
+        parameters = list(testPIParameter(scenarios = "TestScenario")),
+        outputMappings = list(testPIOutputMapping(scenarios = "TestScenario"))
+      )
+    )
+  )
+  individuals <- .unwrapDefinitionList(project$definitions$individuals)
+  individuals$indiv1$seed <- 1.5
+  .setSection(project, "individuals", individuals)
+
+  expect_error(
+    suppressMessages(runPI(project)),
+    "Field 'seed' in individual 'indiv1' must be a whole number"
+  )
+})

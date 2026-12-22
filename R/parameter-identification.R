@@ -1148,6 +1148,13 @@ print.PITask <- function(x, ...) {
 
 #' Run Parameter Identification tasks defined in a Project
 #'
+#' @description Runs the tasks and returns their fits. Before anything is built,
+#'   the tasks to run are checked, together with their scenarios, the
+#'   individuals and populations of these scenarios, the output paths they use,
+#'   and all observed-data sources of the project (also when you pass
+#'   `observedData`). A critical error in one of them stops the call; a critical
+#'   error in another definition, for example in another task, does not.
+#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
@@ -1188,19 +1195,6 @@ runPI <- function(
     )
   }
 
-  project$ensureValid(
-    sections = c(
-      "parameterIdentification",
-      "scenarios",
-      "individuals",
-      "populations",
-      "outputPaths",
-      "observedDataSources",
-      "crossReferences"
-    ),
-    opName = "runPI"
-  )
-
   taskMap <- project$definitions$parameterIdentification %||% list()
   if (is.null(tasks)) {
     tasks <- names(taskMap)
@@ -1217,6 +1211,23 @@ runPI <- function(
       )
     }
   }
+
+  # Only what the requested tasks use (`.piTaskUses()`) can stop the run.
+  project$ensureValid(
+    sections = c(
+      "parameterIdentification",
+      "scenarios",
+      "individuals",
+      "populations",
+      "outputPaths",
+      "observedDataSources",
+      "crossReferences"
+    ),
+    opName = "runPI",
+    used = .mergeDefinitions(
+      lapply(tasks, function(id) .piTaskUses(project, id))
+    )
+  )
 
   availableDataSets <- NULL
   if (is.null(observedData)) {

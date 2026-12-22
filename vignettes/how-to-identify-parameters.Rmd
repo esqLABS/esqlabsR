@@ -145,15 +145,33 @@ Once a task has the parameters and mappings you want, run it the same way as the
 
 ## Remove parameters and mappings
 
-`removePIParameter()` and `removePIOutputMapping()` take the task id and the id of the record to drop. A task must always keep at least one parameter and one mapping, so removing the last of both leaves an empty task with nothing to fit. Rather than leave that empty shell on the project, `esqlabsR` removes the now-empty task for you and warns that it did so. The following strips `ehc_fit` down to nothing; the final removal triggers the auto-removal:
+`removePIParameter()` and `removePIOutputMapping()` take the task id and the ids of the records to remove. They remove only these records. A task without any parameters or output mappings left stays in the project and keeps its scenarios and configuration, so you can replace its only parameter by removing it and then adding another one.
 
-```{r removeAndAutoRemove}
-project <- removePIParameter(project, "ehc_fit", "ehc_alt")
-project <- removePIParameter(project, "ehc_fit", template$parameters[[1]]$id)
-project <- removePIOutputMapping(project, "ehc_fit", "pvb_alt")
-project <- removePIOutputMapping(project, "ehc_fit", template$outputMappings[[1]]$id)
+Here we remove all parameters and output mappings of `ehc_fit`:
 
-project$definitions$parameterIdentification
+```{r removeRecords}
+project <- removePIParameter(
+  project,
+  "ehc_fit",
+  c("ehc_alt", template$parameters[[1]]$id)
+)
+project <- removePIOutputMapping(
+  project,
+  "ehc_fit",
+  c("pvb_alt", template$outputMappings[[1]]$id)
+)
+
+project$definitions$parameterIdentification[["ehc_fit"]]
+```
+
+Such a task cannot run: `validateProject()` reports what it is missing, and `runPI()` stops when it is asked to run it. The other tasks can still be run by naming them in `tasks`.
+
+To remove a whole task, use `removePITask()`:
+
+```{r removeTask}
+project <- removePITask(project, "ehc_fit")
+
+names(project$definitions$parameterIdentification)
 ```
 
 The example task `aciclovirsimple` is untouched, since we only edited the in-memory copy of `ehc_fit`; nothing was written back to disk.

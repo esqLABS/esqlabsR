@@ -662,6 +662,33 @@ validationSummary <- function(validationResults) {
   ))
 }
 
+# What a PI task uses: itself, what its scenarios use, the output paths its
+# output mappings name, and every observed-data source when it has an output
+# mapping (see `.dataCombinedUses()` for why every source). A scenario name
+# that resolves to no scenario is an error of the task itself.
+# @keywords internal
+# @noRd
+.piTaskUses <- function(project, taskId) {
+  task <- .unwrapDefinitionList(
+    project$definitions$parameterIdentification
+  )[[taskId]]
+  sources <- if (length(task$outputMappings) > 0L) {
+    names(project$definitions$observedDataSources %||% list())
+  }
+  scenarioKeys <- names(project$definitions$scenarios %||% list())
+  .mergeDefinitions(c(
+    list(list(
+      parameterIdentification = taskId,
+      outputPaths = lapply(task$outputMappings, \(m) m$outputPathId),
+      observedDataSources = sources
+    )),
+    lapply(task$scenarios, function(ref) {
+      id <- .resolveDefinitionKey(ref, scenarioKeys)
+      if (!is.null(id)) .scenarioUses(project, id)
+    })
+  ))
+}
+
 # What a plot grid uses: itself and what its plots use.
 # @keywords internal
 # @noRd
