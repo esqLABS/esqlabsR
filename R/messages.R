@@ -2756,25 +2756,17 @@ messages$definitionAlreadyExists <- function(
 }
 
 # Raised when a function is given ids of definitions that are not in the
-# project: `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`
-# and `setPITask()` for its `scenarios`. `definition` is the singular label of
-# the kind (e.g. "plot"), `ids` the ids the project does not have, and `addFn`
-# the function that adds such a definition.
+# project: a `set*()` function for the definition it is asked to change,
+# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots` and
+# `setPITask()` for its `scenarios`. `definition` is the singular label of the
+# kind (e.g. "plot"), `ids` the ids the project does not have, and `addFn` the
+# function that adds such a definition.
 messages$definitionsNotInProject <- function(definition, ids, addFn) {
   n <- length(ids)
   label <- .definitionLabel(definition, n)
   cliBullets(
     "{label} {.val {ids}} {?is/are} not in the project.",
     "i" = "Add {cli::qty(n)}{?it/them} first with {.fn {addFn}}."
-  )
-}
-
-# Raised by a `set*()` function when the definition it is asked to change is
-# not in the project. `addFn` is the function that creates one.
-messages$definitionToChangeNotFound <- function(definition, id, addFn) {
-  cliBullets(
-    "Cannot change {definition} {.val {id}}: it does not exist.",
-    "i" = "Use {.fn {addFn}} to create it first."
   )
 }
 

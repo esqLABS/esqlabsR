@@ -126,7 +126,7 @@ setOutputPath <- function(project, id, path) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$outputPaths)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("output path", id, "addOutputPath")
+      messages$definitionsNotInProject("output path", id, "addOutputPath")
     )
   }
 

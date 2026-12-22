@@ -152,7 +152,7 @@ setApplicationParameterSets <- function(
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$applications)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("application", id, "addApplication")
+      messages$definitionsNotInProject("application", id, "addApplication")
     )
   }
   resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)

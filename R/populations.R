@@ -860,7 +860,7 @@ setPopulation <- function(project, id, ...) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$populations)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("population", id, "addPopulation")
+      messages$definitionsNotInProject("population", id, "addPopulation")
     )
   }
 

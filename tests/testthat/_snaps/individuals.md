@@ -82,8 +82,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setIndividual()`:
-      ! Cannot change individual "ghost": it does not exist.
-      i Use `addIndividual()` to create it first.
+      ! Individual "ghost" is not in the project.
+      i Add it first with `addIndividual()`.
 
 # setIndividual rejects an empty gender like addIndividual
 

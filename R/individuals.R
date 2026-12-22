@@ -425,7 +425,7 @@ setIndividual <- function(project, id, ...) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$individuals)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("individual", id, "addIndividual")
+      messages$definitionsNotInProject("individual", id, "addIndividual")
     )
   }
 

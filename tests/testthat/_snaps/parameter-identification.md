@@ -199,8 +199,8 @@
       setPITask(project, "ghost", scenarios = "x")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "ghost": it does not exist.
-      i Use `addPITask()` to create it first.
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 ---
 

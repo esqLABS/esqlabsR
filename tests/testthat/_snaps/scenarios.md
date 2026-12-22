@@ -288,8 +288,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot change scenario "ghost": it does not exist.
-      i Use `addScenario()` to create it first.
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 # setScenario refuses to clear the required modelFile
 

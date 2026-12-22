@@ -832,3 +832,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:03: Removed the tests of a one-interval list as simulationTime in addScenario() and setScenario(); a list of any length now takes the same path. (#1476)
 - 2026-12-22 18:08: setPITask() checks its id with .assertSingleId() like the other functions that change a definition, so an invalid id gets the shared messages. (#1476)
 - 2026-12-22 18:15: addPlot(), addPlotGrid() and setPITask() report ids that are not in the project with one shared message. (#1476)
+- 2026-12-22 18:23: The set functions report a definition that is not in the project with the shared message of addPlotGrid() and setPITask(). (#1476)

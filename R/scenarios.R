@@ -1416,7 +1416,7 @@ setScenario <- function(project, id, ...) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("scenario", id, "addScenario")
+      messages$definitionsNotInProject("scenario", id, "addScenario")
     )
   }
 

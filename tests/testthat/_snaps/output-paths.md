@@ -45,8 +45,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setOutputPath()`:
-      ! Cannot change output path "ghost": it does not exist.
-      i Use `addOutputPath()` to create it first.
+      ! Output path "ghost" is not in the project.
+      i Add it first with `addOutputPath()`.
 
 # setOutputPath checks the path before the id, as addOutputPath does
 

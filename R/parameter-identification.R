@@ -1573,7 +1573,7 @@ setPITask <- function(project, id, scenarios, configuration) {
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterIdentification))) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("PI task", id, "addPITask")
+      messages$definitionsNotInProject("PI task", id, "addPITask")
     )
   }
 
