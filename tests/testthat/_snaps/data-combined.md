@@ -3,9 +3,11 @@
     Code
       vapply(result$critical_errors, function(e) e$message, character(1))
     Output
-      [1] "DataCombined 'aciclovir_no_scenario' has a simulated entry missing required field: scenario"
-      [2] "DataCombined 'aciclovir_no_path' has a simulated entry missing required field: path"        
-      [3] "DataCombined 'aciclovir_no_data_set' has an observed entry missing required field: dataSet" 
+      [1] "DataCombined 'aciclovir_no_scenario' has a simulated entry missing required field: scenario"   
+      [2] "DataCombined 'aciclovir_no_path' has a simulated entry missing required field: path"           
+      [3] "DataCombined 'aciclovir_no_data_set' has an observed entry missing required field: dataSet"    
+      [4] "DataCombined 'aciclovir_blank_data_sets' has an observed entry missing required field: dataSet"
+      [5] "DataCombined 'aciclovir_blank_data_sets' has an observed entry missing required field: dataSet"
 
 # createDataCombined errors when a requested plotGrids name is unknown
 

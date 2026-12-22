@@ -29,31 +29,15 @@ test_that(".validateDataCombined names the missing required field of each entry"
     aciclovir_no_path = list(
       simulated = list(list(label = "Plasma", scenario = "aciclovir_iv"))
     ),
-    aciclovir_no_data_set = list(observed = list(list(label = "Laskin 1982")))
-  )
-  result <- .validateDataCombined(dc)
-  expect_snapshot(vapply(result$critical_errors, \(e) e$message, character(1)))
-})
-
-test_that(".validateDataCombined reports a blank dataSet only as missing, not as a repeated label", {
-  # Two observed entries without a label and with a blank `dataSet`, as a
-  # hand-edited definition file can hold. Neither entry has a name for its
-  # curve, so each is reported once as missing `dataSet` and the two are not
-  # also reported as sharing a label.
-  dc <- list(
-    aciclovir_report = list(
+    aciclovir_no_data_set = list(observed = list(list(label = "Laskin 1982"))),
+    # Without a label, an observed curve is named by its `dataSet`. Two blank
+    # ones must be reported as missing only, not also as a repeated label "".
+    aciclovir_blank_data_sets = list(
       observed = list(list(dataSet = ""), list(dataSet = ""))
     )
   )
   result <- .validateDataCombined(dc)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_identical(
-    msgs,
-    rep(
-      "DataCombined 'aciclovir_report' has an observed entry missing required field: dataSet",
-      2
-    )
-  )
+  expect_snapshot(vapply(result$critical_errors, \(e) e$message, character(1)))
 })
 
 test_that(".validateDataCombined treats an empty string as missing", {
