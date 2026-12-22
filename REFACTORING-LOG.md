@@ -802,3 +802,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 17:41: Removed the test helper local_projectPath(), which no test used.
 - 2026-12-22 17:50: Removed the unused helper .parseExcelMultiValueField() with its three message entries and its test.
 - 2026-12-22 17:50: Removed a reference to message entries that do not exist from the header comment of R/messages.R.
+- 2026-12-22 17:53: Removed a PI test that checked only the unchanged project files, so it could not fail.

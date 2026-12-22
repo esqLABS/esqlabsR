@@ -2064,43 +2064,6 @@ test_that("addPIOutputMapping() aborts cleanly on a NULL / non-scalar outputPath
 
 # PI sub-mutator write-through (on-disk) ----
 
-test_that("removePIParameter / removePIOutputMapping update the task file on disk", {
-  project <- testProject()
-  # Grow the on-disk fixture task with a second parameter and mapping, then
-  # remove one of each.
-  addPIParameter(
-    project,
-    task = "aciclovirsimple",
-    id = "extra",
-    scenarios = "testscenario",
-    path = "x|y",
-    minValue = 0,
-    maxValue = 1,
-    startValue = 0.5
-  )
-  addPIOutputMapping(
-    project,
-    task = "aciclovirsimple",
-    id = "extramap",
-    scenarios = "testscenario",
-    outputPath = "aciclovir_fat_cell",
-    observedData = "L"
-  )
-
-  removePIParameter(project, task = "aciclovirsimple", id = "extra")
-  removePIOutputMapping(project, task = "aciclovirsimple", id = "extramap")
-
-  # The task file persists the nested-record edits; a fresh load matches.
-  reloaded <- loadProject(project$info$projectFilePath)
-  task <- reloaded$definitions$parameterIdentification$aciclovirsimple
-  paramIds <- vapply(task$parameters, `[[`, character(1), "id")
-  mapIds <- vapply(task$outputMappings, `[[`, character(1), "id")
-  expect_false("extra" %in% paramIds)
-  expect_false("extramap" %in% mapIds)
-  expect_setequal(paramIds, "ehc")
-  expect_setequal(mapIds, "pvb")
-})
-
 test_that("removing the last PI parameter and mapping deletes the task file on save", {
   project <- testProject()
   saveProject(project)
