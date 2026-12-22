@@ -178,6 +178,17 @@ test_that("validateProject() returns sections in canonical order", {
   )
 })
 
+test_that("no section validator reports a critical error on an empty project", {
+  # Every section is optional, so each validator, and the cross-reference
+  # phase, must accept a project that defines nothing.
+  results <- validateProject(.fakeProject())
+  sections <- c(names(.validationAdapters), "crossReferences")
+  expect_equal(
+    vapply(results, function(r) r$hasCriticalErrors(), logical(1)),
+    setNames(rep(FALSE, length(sections)), sections)
+  )
+})
+
 test_that("validateProject() flips the validation flag when clean", {
   project <- testProject()
   expect_false(.isValidated(project))
