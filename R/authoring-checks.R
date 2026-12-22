@@ -5,9 +5,7 @@
 # `.assertSingleValueFields()` stops a field that is not one value, except the
 # fields the caller names as holding several (a reference list such as
 # `parameterSets`, `proteinOntogenies`, `solverSettings`). The `remove*()`
-# functions take a vector of ids, checked by `.assertIdVector()`, except
-# `removePIParameter()` / `removePIOutputMapping()`, which take one id and also
-# call `.assertSingleId()`.
+# functions take a vector of ids, checked by `.assertIdVector()`.
 # `addParameterEntry()` / `addInitialConditionEntry()` and their removals take
 # several entries of one set, and `createScenariosFromPKML()` keeps its vector
 # arguments; both check their own vectors.
@@ -25,9 +23,7 @@
 #' Each `add*()` and `set*()` function adds or changes one definition per call.
 #' To add several scenarios, call [addScenario()] once for each; several ids in
 #' one call stop with an error that names the function. The `remove*()`
-#' functions take a vector of ids and remove all of them in one call, except
-#' [removePIParameter()] and [removePIOutputMapping()], which remove one
-#' parameter or output mapping per call.
+#' functions take a vector of ids and remove all of them in one call.
 #' [addParameterEntry()], [addInitialConditionEntry()] and their `remove*()`
 #' counterparts add or remove several entries of one set in one call, and
 #' [createScenariosFromPKML()] creates several scenarios in one call.
@@ -273,9 +269,8 @@ NULL
   coerced != round(coerced) || abs(coerced) > .Machine$integer.max
 }
 
-# Abort when a function that takes one definition per call (every `add*()` /
-# `set*()`, and `removePIParameter()` / `removePIOutputMapping()`) is given
-# several ids. Checks the count only: the caller's own id check
+# Abort when an `add*()` / `set*()` function that takes one definition per call
+# is given several ids. Checks the count only: the caller's own id check
 # (`.assertIdVector()`) runs after it and keeps its own messages for an empty,
 # missing or non-character id. A list of several ids, or of several scenario
 # records, counts the same as a vector. Any other object is left to that check
@@ -285,8 +280,8 @@ NULL
 #
 # `fn` is the public function's name as a string, because `rlang::call_name()`
 # gives `NULL` for a method call such as `project$addScenario()`. `definition`
-# is the singular label of what the function adds, changes or removes (e.g.
-# "scenario", "output path"). Returns `id` unchanged.
+# is the singular label of what the function adds or changes (e.g. "scenario",
+# "output path"). Returns `id` unchanged.
 #
 # @keywords internal
 # @noRd

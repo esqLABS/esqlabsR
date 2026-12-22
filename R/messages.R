@@ -1296,19 +1296,12 @@ messages$unnamedAuthoringFields <- function(positions) {
   )
 }
 
-# Raised by `.assertSingleId()` when a function that takes one definition per
-# call (every `add*()` / `set*()`, and `removePIParameter()` /
-# `removePIOutputMapping()`) is given several ids. `fn` is the function's name
-# as a string, `definition` the singular label of what it adds, changes or
-# removes, and `n` the number of ids given (always more than one).
+# Raised by `.assertSingleId()` when an `add*()` / `set*()` function that takes
+# one definition per call is given several ids. `fn` is the function's name as
+# a string, `definition` the singular label of what it adds or changes, and `n`
+# the number of ids given (always more than one).
 messages$singleDefinitionPerCall <- function(fn, definition, n) {
-  verb <- if (startsWith(fn, "add")) {
-    "adds"
-  } else if (startsWith(fn, "remove")) {
-    "removes"
-  } else {
-    "changes"
-  }
+  verb <- if (startsWith(fn, "add")) "adds" else "changes"
   cliBullets(
     "{.arg id} must be a single id, but {n} were given.",
     "i" = "{.fn {fn}} {verb} one {definition} per call. Call it once for each {definition}."
@@ -2172,12 +2165,13 @@ messages$removedIdsNotFound <- function(definition, ids) {
   )
 }
 
-# Warned by `removePIParameter()` / `removePIOutputMapping()` for a member id
-# the task does not have; nothing changes. `label` is "parameter" or "output
-# mapping". `cliBullets()`: an id may hold `{` or `}`.
-messages$PIMemberNotFound <- function(label, id, task) {
+# Warned by `removePIParameter()` / `removePIOutputMapping()` for the member
+# ids the task does not have; those ids are skipped. `label` is "parameter" or
+# "output mapping". `cliBullets()`: an id may hold `{` or `}`.
+messages$PIMemberNotFound <- function(label, ids, task) {
   cliBullets(
-    "Skipped {.val {id}}: no {label} with this id in PI task {.val {task}}."
+    "Skipped {.val {ids}}: no {label} with \\
+    {cli::qty(length(ids))}{?this id/these ids} in PI task {.val {task}}."
   )
 }
 

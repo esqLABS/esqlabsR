@@ -1880,16 +1880,17 @@ addPIParameter <- function(
   invisible(self)
 }
 
-#' Remove a parameter from a PI task
+#' Remove parameters from a PI task
 #'
-#' Warns, and changes nothing, when the task has no parameter with this id.
-#' When the parameter is removed and the task has neither parameters nor output
-#' mappings left, the task is removed as well, with a warning.
+#' Removes the parameters with these ids from the task. An id that the task
+#' does not have is skipped with a warning. When the task has neither
+#' parameters nor output mappings left, the task is removed as well, with a
+#' warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character scalar. Parameter id to remove, matched exactly as the
-#'   task stores it.
+#' @param id Character vector. Ids of the parameters to remove, matched
+#'   exactly as the task stores them.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -1904,7 +1905,7 @@ removePIParameter <- function(project, task, id) {
 # @noRd
 .removePIParameter_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
-  .assertSingleId(id, "removePIParameter", "parameter")
+  .assertIdVector(id)
   .removePIMember(
     self,
     private,
@@ -1915,10 +1916,11 @@ removePIParameter <- function(project, task, id) {
   )
 }
 
-# Remove one member of a PI task: `field` is the task field holding them
-# (`parameters` or `outputMappings`) and `label` names the kind in the warning
-# for an id the task does not have. A task left with neither parameters nor
-# output mappings carries no work, so it is dropped rather than stored empty.
+# Remove members of a PI task: `id` is a vector of member ids, `field` the task
+# field holding them (`parameters` or `outputMappings`) and `label` names the
+# kind in the one warning for the ids the task does not have. A task left with
+# neither parameters nor output mappings carries no work, so it is dropped
+# rather than stored empty, and this is checked once, after all removals.
 # `task` must already be canonical and known (see `.requirePITask()`).
 #
 # @keywords internal
@@ -1926,11 +1928,15 @@ removePIParameter <- function(project, task, id) {
 .removePIMember <- function(self, private, task, id, field, label) {
   piTask <- self$definitions$parameterIdentification[[task]]
   ids <- vapply(piTask[[field]], `[[`, character(1), "id")
-  if (!(id %in% ids)) {
-    cli::cli_warn(messages$PIMemberNotFound(label, id, task))
+  missingIds <- setdiff(id, ids)
+  if (length(missingIds) > 0L) {
+    cli::cli_warn(messages$PIMemberNotFound(label, missingIds, task))
+  }
+  toRemove <- ids %in% id
+  if (!any(toRemove)) {
     return(invisible(self))
   }
-  piTask[[field]] <- piTask[[field]][ids != id]
+  piTask[[field]] <- piTask[[field]][!toRemove]
   tasks <- private$.getSection("parameterIdentification")
   if (length(piTask$parameters) == 0L && length(piTask$outputMappings) == 0L) {
     cli::cli_warn(messages$PITaskNowEmpty(task))
@@ -2062,16 +2068,17 @@ addPIOutputMapping <- function(
   invisible(self)
 }
 
-#' Remove an output mapping from a PI task
+#' Remove output mappings from a PI task
 #'
-#' Warns, and changes nothing, when the task has no output mapping with this id.
-#' When the output mapping is removed and the task has neither parameters nor
-#' output mappings left, the task is removed as well, with a warning.
+#' Removes the output mappings with these ids from the task. An id that the
+#' task does not have is skipped with a warning. When the task has neither
+#' parameters nor output mappings left, the task is removed as well, with a
+#' warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character scalar. Output mapping id to remove, matched exactly as
-#'   the task stores it.
+#' @param id Character vector. Ids of the output mappings to remove, matched
+#'   exactly as the task stores them.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -2087,7 +2094,7 @@ removePIOutputMapping <- function(project, task, id) {
 # @noRd
 .removePIOutputMapping_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
-  .assertSingleId(id, "removePIOutputMapping", "output mapping")
+  .assertIdVector(id)
   .removePIMember(
     self,
     private,

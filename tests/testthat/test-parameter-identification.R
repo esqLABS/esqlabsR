@@ -1902,7 +1902,7 @@ test_that("removePIParameter() warns and no-ops on missing id", {
   })
 })
 
-test_that("removePIParameter() and removePIOutputMapping() stop when several ids are given", {
+test_that("removePIParameter() and removePIOutputMapping() remove several ids in one call", {
   project <- testProject()
   addPITask(
     project,
@@ -1941,24 +1941,28 @@ test_that("removePIParameter() and removePIOutputMapping() stop when several ids
       )
     )
   )
-  before <- project$definitions$parameterIdentification
-  expect_snapshot(
-    error = TRUE,
-    removePIParameter(
-      project,
-      task = "aciclovir_fit",
-      id = c("lipophilicity", "clearance")
-    )
+  before <- project$definitions$parameterIdentification[["aciclovir_fit"]]
+
+  removePIParameter(
+    project,
+    task = "aciclovir_fit",
+    id = c("lipophilicity", "clearance")
   )
   expect_snapshot(
-    error = TRUE,
     removePIOutputMapping(
       project,
       task = "aciclovir_fit",
-      id = c("plasma", "plasma_late")
+      id = c("plasma_late", "plasma_early", "plasma{2}")
     )
   )
-  expect_identical(project$definitions$parameterIdentification, before)
+
+  expected <- before
+  expected$parameters <- list()
+  expected$outputMappings <- before$outputMappings[1]
+  expect_identical(
+    project$definitions$parameterIdentification[["aciclovir_fit"]],
+    expected
+  )
 })
 
 test_that("addPIOutputMapping() / removePIOutputMapping() round-trip", {

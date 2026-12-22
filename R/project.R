@@ -594,7 +594,8 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove a parameter from a PI task. See [removePIParameter()].
+    #' @description Remove parameters from a PI task. See
+    #'   [removePIParameter()].
     removePIParameter = function(task, id) {
       private$.impl(.removePIParameter_impl, task, id)
     },
@@ -632,7 +633,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an output mapping from a PI task. See
+    #' @description Remove output mappings from a PI task. See
     #'   [removePIOutputMapping()].
     removePIOutputMapping = function(task, id) {
       private$.impl(.removePIOutputMapping_impl, task, id)
