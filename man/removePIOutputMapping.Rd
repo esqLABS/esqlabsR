@@ -11,8 +11,7 @@ removePIOutputMapping(project, task, id)
 
 \item{task}{Character scalar. Existing PI task id.}
 
-\item{id}{Character vector. Ids of the output mappings to remove, matched
-exactly as the task stores them.}
+\item{id}{Character vector. Ids of the output mappings to remove.}
 }
 \value{
 The \code{project} object, invisibly.
