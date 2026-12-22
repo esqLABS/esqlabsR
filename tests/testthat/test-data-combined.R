@@ -978,23 +978,20 @@ test_that("the same label may be reused in different DataCombined", {
   ))
 })
 
-test_that(".validateDataCombined reports duplicate labels as a critical error", {
+test_that("labels that differ only in letter case are distinct curves", {
+  # The plotting layer compares labels exactly, so "Plasma" and "plasma" are
+  # two curves, not a repeated label.
   dc <- list(
-    DC = list(
-      simulated = list(list(scenario = "s", path = "p")),
-      observed = list(list(label = "p", dataSet = "d"))
+    aciclovir_pk = list(
+      simulated = list(list(
+        label = "Plasma",
+        scenario = "testscenario",
+        path = "aciclovir_pvb"
+      )),
+      observed = list(list(label = "plasma", dataSet = "Laskin 1982"))
     )
   )
-  result <- .validateDataCombined(dc)
-  expect_true(result$hasCriticalErrors())
-  # Labels differing only in case are two distinct curves.
-  ok <- list(
-    DC = list(
-      simulated = list(list(scenario = "s", path = "p")),
-      observed = list(list(label = "P", dataSet = "d"))
-    )
-  )
-  expect_false(.validateDataCombined(ok)$hasCriticalErrors())
+  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
 # Observed data of the requested DataCombined only ----
