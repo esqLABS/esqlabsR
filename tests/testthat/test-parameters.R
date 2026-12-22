@@ -661,15 +661,26 @@ test_that("removeInitialConditionEntry rejects an empty or NA id", {
   )
 })
 
-test_that("removeParameterEntry auto-removes an emptied parameter set", {
+test_that("removeParameterEntry keeps a parameter set without entries", {
   project <- testProject()
-  suppressMessages(
-    addParameterEntry(project, "tempset", "Organism|A", "K", 1.5, "1/h")
-  )
-  expect_true("tempset" %in% names(project$definitions$parameterSets))
+  # `indiv1` uses the set, which has one entry.
+  expect_no_warning(removeParameterEntry(
+    project,
+    "indiv1_default",
+    containerPath = "Organism|Kidney",
+    parameterName = "GFR"
+  ))
 
-  removeParameterEntry(project, "tempset", "Organism|A", "K")
-  expect_false("tempset" %in% names(project$definitions$parameterSets))
+  expected <- structure(list(), class = c("ParameterSet", "list"))
+  expect_identical(project$definitions$parameterSets$indiv1_default, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$parameterSets$indiv1_default, expected)
+  expect_identical(
+    reloaded$definitions$individuals$indiv1$parameterSets,
+    "indiv1_default"
+  )
 })
 
 # On-disk delete / nested-record-update write-through ----
@@ -988,13 +999,31 @@ test_that("addInitialConditionEntry writes the set to disk once on save", {
   )
 })
 
-test_that("removeInitialConditionEntry auto-removes an emptied set", {
+test_that("removeInitialConditionEntry keeps an initial-condition set without entries", {
   project <- testProject()
-  suppressMessages(
-    addInitialConditionEntry(project, "tempset", "Organism|A", 1.5, "mg/l")
+  # `testscenario` uses the set, which has one entry.
+  expect_no_warning(removeInitialConditionEntry(
+    project,
+    "testinitialset",
+    "Organism|VenousBlood|Plasma|Aciclovir"
+  ))
+
+  expected <- structure(list(), class = c("InitialConditionSet", "list"))
+  expect_identical(
+    project$definitions$initialConditions$testinitialset,
+    expected
   )
-  removeInitialConditionEntry(project, "tempset", "Organism|A")
-  expect_false("tempset" %in% names(project$definitions$initialConditions))
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$initialConditions$testinitialset,
+    expected
+  )
+  expect_identical(
+    reloaded$definitions$scenarios$testscenario$initialConditions,
+    "testinitialset"
+  )
 })
 
 test_that("removeInitialConditionEntry updates the on-disk set when entries remain", {
