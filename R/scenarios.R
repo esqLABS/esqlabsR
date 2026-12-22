@@ -1700,6 +1700,7 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
+  errors <- c(errors, .steadyStateValueProblems(fields))
   # A steady-state scenario keeps a unit: one with steady state on, already or
   # in this call, cannot be given an empty one.
   if ("steadyStateTimeUnit" %in% supplied) {
