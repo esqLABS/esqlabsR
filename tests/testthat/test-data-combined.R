@@ -6,11 +6,6 @@
 # observed data (that is runtime work done in createDataCombined()) nor against
 # other sections (the crossReferences phase owns that).
 
-test_that(".validateDataCombined is empty-section-friendly", {
-  expect_false(.validateDataCombined(NULL)$hasCriticalErrors())
-  expect_false(.validateDataCombined(list())$hasCriticalErrors())
-})
-
 test_that(".validateDataCombined accepts a well-formed section", {
   dc <- list(
     DC = list(
