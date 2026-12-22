@@ -1447,10 +1447,6 @@ addPlotGrid <- function(project, id, plots, ...) {
     "plot grid",
     parsed$overwrite
   )
-  existingPlotIDs <- names(self$definitions$plots)
-  if (is.null(existingPlotIDs)) {
-    cli::cli_abort(messages$plotGridWithoutProjectPlots())
-  }
   # A definition file's JSON array of plot ids is read as a list; it holds the
   # grid's plot ids like a character vector does.
   if (is.list(plots)) {
@@ -1460,7 +1456,7 @@ addPlotGrid <- function(project, id, plots, ...) {
     cli::cli_abort(messages$plotGridPlotsInvalid())
   }
   plots <- unname(.canonicalizeIdRef(plots))
-  unknown <- setdiff(unique(plots), existingPlotIDs)
+  unknown <- setdiff(unique(plots), names(self$definitions$plots))
   if (length(unknown) > 0L) {
     cli::cli_abort(messages$plotGridUnknownPlots(unknown))
   }

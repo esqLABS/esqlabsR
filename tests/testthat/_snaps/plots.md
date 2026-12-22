@@ -1,14 +1,16 @@
-# addPlotGrid aborts when no plots are defined
+# addPlotGrid aborts on a plot id when the project has no plots
 
     Code
       addPlotGrid(project, "G1", plots = "MissingPlot")
     Condition
       Warning:
-      Canonicalized 1 id to a safe form:
+      Canonicalized 2 ids to a safe form:
       * "G1" -> "g1"
+      * "MissingPlot" -> "missingplot"
       Error in `addPlotGrid()`:
-      ! The project has no plots yet; add them before creating a plot grid.
-      i Use `addPlot()` to add the plots listed in `plots`.
+      ! `plots` lists a plot that is not in the project:
+      x "missingplot"
+      i Add it first with `addPlot()`.
 
 # addDataCombined aborts on an existing id, replaces it with overwrite
 

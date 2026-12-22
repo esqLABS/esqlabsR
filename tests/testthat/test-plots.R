@@ -44,7 +44,7 @@ test_that(".parsePlotEntries returns an empty list for NULL or empty", {
   )
 })
 
-test_that("addPlotGrid aborts when no plots are defined", {
+test_that("addPlotGrid aborts on a plot id when the project has no plots", {
   project <- testProject()
   .setSection(project, "plots", list())
   expect_snapshot(

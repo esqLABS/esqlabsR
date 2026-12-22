@@ -2855,14 +2855,6 @@ messages$invalidPlotType <- function(plotType, validTypes) {
   )
 }
 
-# Raised by `addPlotGrid()` when the project has no plot at all.
-messages$plotGridWithoutProjectPlots <- function() {
-  cliBullets(
-    "The project has no plots yet; add them before creating a plot grid.",
-    "i" = "Use {.fn addPlot} to add the plots listed in {.arg plots}."
-  )
-}
-
 # Raised by `addPlotGrid()` for plot ids in `plots` that are not in the
 # project.
 messages$plotGridUnknownPlots <- function(plotIds) {
