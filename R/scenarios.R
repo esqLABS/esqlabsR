@@ -77,8 +77,9 @@
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
 #' @param steadyStateTime Numeric. Steady-state time **in base unit
 #'   (minutes)**.
-#' @param steadyStateTimeUnit Character. Original unit for
-#'   `steadyStateTime`, preserved for round-trip serialization.
+#' @param steadyStateTimeUnit Character or `NULL`. The unit the steady-state
+#'   time is written in to the definition file; `steadyStateTime` itself is
+#'   held in minutes. A steady-state scenario in a project always has one.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters
 #'   during steady-state.
 #' @param parameterSets Character vector. Parameter-set ids
@@ -307,6 +308,17 @@ print.Scenario <- function(x, ...) {
       )
       steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
     }
+    # A steady-state file that names no time has the default 1000 min. A unit
+    # it names only labels that time, as a unit-only `setScenario()` change
+    # does; with no unit, the time is labelled in minutes. A file with steady
+    # state off and no time keeps no unit, so nothing new is written to it.
+    if (isTRUE(entry[["steadyState"]]) && is.null(entry[["steadyStateTime"]])) {
+      steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
+    }
+    steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+      entry[["steadyState"]],
+      steadyStateTimeUnit
+    )
 
     # Collapse a repeated id to a single entry (first-seen order) so the same
     # output path is never resolved, run, or plotted twice; `unique()` keeps
@@ -1002,7 +1014,11 @@ buildSimulations <- function(
 #' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
-#'   Default `"min"`.
+#'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit,
+#'   so `NULL` is then an error. A steady-state scenario read from a definition
+#'   file that gives neither a steady-state time nor a unit, or switched to
+#'   steady state with [setScenario()] or [duplicateScenario()] while it has
+#'   none, gets `"min"`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.
@@ -1153,6 +1169,29 @@ addScenario <- function(
   invisible(self)
 }
 
+# The unit of a scenario's steady-state time. A steady-state scenario always
+# has one: with none declared it is `"min"`, the base unit of time and the unit
+# `steadyStateTime` is stored in. A scenario without steady state keeps an
+# empty unit.
+#
+# @keywords internal
+# @noRd
+.steadyStateTimeUnitOrBase <- function(steadyState, unit) {
+  if (isTRUE(steadyState) && is.null(unit)) "min" else unit
+}
+
+# The problem line for a steady-state scenario whose unit was given as `NULL`,
+# or none when the scenario has a unit or no steady state.
+#
+# @keywords internal
+# @noRd
+.steadyStateUnitProblem <- function(steadyState, unit) {
+  if (isTRUE(steadyState) && is.null(unit)) {
+    return(messages$scenarioSteadyStateUnitRequired())
+  }
+  character()
+}
+
 # Build one `Scenario` record from its id and field list, running the
 # foreign-key and structural checks of `addScenario()`. Aborts naming the
 # scenario on a problem. `call` attributes the abort to the public caller.
@@ -1193,7 +1232,9 @@ addScenario <- function(
       parameterSets = parameterSets,
       initialConditions = initialConditions,
       outputPaths = outputPaths,
-      solverSettings = fields$solverSettings
+      solverSettings = fields$solverSettings,
+      steadyState = fields$steadyState,
+      steadyStateTimeUnit = fields$steadyStateTimeUnit
     )
   )
 
@@ -1240,9 +1281,9 @@ addScenario <- function(
 
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, and unsound solver settings. The references in
-# `fields` must already be canonical. Fields are read with `[[`, which never
-# partially matches.
+# no definition in `project`, unsound solver settings, and a steady-state
+# scenario without a steady-state unit. The references in `fields` must already
+# be canonical. Fields are read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1293,7 +1334,11 @@ addScenario <- function(
       project$definitions$outputPaths,
       "outputPaths"
     ),
-    .checkSolverSettings(fields[["solverSettings"]])
+    .checkSolverSettings(fields[["solverSettings"]]),
+    .steadyStateUnitProblem(
+      fields[["steadyState"]],
+      fields[["steadyStateTimeUnit"]]
+    )
   )
 }
 
@@ -1348,7 +1393,11 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
+#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as
+#'   `NULL` is cleared. `steadyStateTimeUnit` cannot be cleared while the
+#'   scenario has `steadyState = TRUE`; a scenario that gets
+#'   `steadyState = TRUE` and has no unit gets `"min"`. Any other field is an
+#'   error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1602,6 +1651,19 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
+  # A steady-state scenario keeps a unit: one with steady state on, already or
+  # in this call, cannot be given an empty one.
+  if ("steadyStateTimeUnit" %in% supplied) {
+    steadyState <- if ("steadyState" %in% supplied) {
+      fields[["steadyState"]]
+    } else {
+      sc[["steadyState"]]
+    }
+    errors <- c(
+      errors,
+      .steadyStateUnitProblem(steadyState, fields[["steadyStateTimeUnit"]])
+    )
+  }
 
   if (length(errors) > 0L) {
     cli::cli_abort(
@@ -1665,19 +1727,27 @@ setScenario <- function(project, id, ...) {
   if ("steadyState" %in% supplied) {
     sc$steadyState <- fields$steadyState
   }
-  if ("steadyStateTime" %in% supplied || "steadyStateTimeUnit" %in% supplied) {
-    # steadyStateTime is stored in the base unit (minutes). When a value is
-    # supplied it is interpreted under the effective unit (the newly supplied
-    # unit if given, else the record's current unit) and converted to the base
-    # value. A unit-only change is a pure relabel: it updates the declared unit
-    # while leaving the stored base value untouched (converting there would
-    # rescale the physical duration).
+  steadyStateFields <- c(
+    "steadyState",
+    "steadyStateTime",
+    "steadyStateTimeUnit"
+  )
+  if (any(steadyStateFields %in% supplied)) {
+    # steadyStateTime is stored in the base unit (minutes). The effective unit
+    # is the supplied one if given, else the record's; a steady-state scenario
+    # left without one gets minutes, the unit its time is already stored in.
+    # A supplied value is read in the effective unit and converted to the base
+    # value. A unit-only change relabels: the stored base value stays, since
+    # converting it would rescale the physical duration. `sc$steadyState`
+    # already holds this call's value.
     newUnit <- if ("steadyStateTimeUnit" %in% supplied) {
-      fields$steadyStateTimeUnit
+      fields[["steadyStateTimeUnit"]]
     } else {
-      sc$steadyStateTimeUnit
+      sc[["steadyStateTimeUnit"]]
     }
-    sc$steadyStateTimeUnit <- newUnit
+    newUnit <- .steadyStateTimeUnitOrBase(sc[["steadyState"]], newUnit)
+    # The `[` form keeps the slot when the unit is empty.
+    sc["steadyStateTimeUnit"] <- list(newUnit)
     if ("steadyStateTime" %in% supplied) {
       sc$steadyStateTime <- if (is.null(newUnit)) {
         fields$steadyStateTime

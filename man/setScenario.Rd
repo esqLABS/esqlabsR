@@ -15,7 +15,11 @@ setScenario(project, id, ...)
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other field is an error.}
+\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. A field passed as
+\code{NULL} is cleared. \code{steadyStateTimeUnit} cannot be cleared while the
+scenario has \code{steadyState = TRUE}; a scenario that gets
+\code{steadyState = TRUE} and has no unit gets \code{"min"}. Any other field is an
+error.}
 }
 \value{
 The \code{project} object, invisibly.

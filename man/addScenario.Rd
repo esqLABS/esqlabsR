@@ -71,7 +71,11 @@ Default \code{FALSE}.}
 \code{steadyStateTimeUnit}. Default \code{1000}.}
 
 \item{steadyStateTimeUnit}{Character scalar. Unit for \code{steadyStateTime}.
-Default \code{"min"}.}
+Default \code{"min"}. A scenario with \code{steadyState = TRUE} always has a unit,
+so \code{NULL} is then an error. A steady-state scenario read from a definition
+file that gives neither a steady-state time nor a unit, or switched to
+steady state with \code{\link[=setScenario]{setScenario()}} or \code{\link[=duplicateScenario]{duplicateScenario()}} while it has
+none, gets \code{"min"}.}
 
 \item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during
 steady state. Default \code{FALSE}.}

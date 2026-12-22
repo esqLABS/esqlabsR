@@ -281,6 +281,142 @@ test_that(".parseScenarios errors when steadyStateTime set without unit", {
   )
 })
 
+test_that(".parseScenarios gives a steady-state scenario without a unit minutes", {
+  # The file turns steady state on but names neither the steady-state time nor
+  # its unit: the time is the default 1000 min, so its unit is minutes.
+  raw <- list(
+    list(
+      id = "aciclovir_iv_steadystate",
+      individual = "indiv1",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE
+    )
+  )
+  sc <- .parseScenarios(raw)[["aciclovir_iv_steadystate"]]
+
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+})
+
+test_that("a loaded steady-state scenario with a unit and no time keeps its unit", {
+  # The file names an hour unit but no time, so the time is the default
+  # 1000 min, labelled in hours.
+  raw <- list(
+    list(
+      id = "aciclovir_iv_steadystate",
+      individual = "indiv1",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTimeUnit = "h"
+    )
+  )
+  expect_identical(
+    .parseScenarios(raw)[["aciclovir_iv_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 1000, steadyStateTimeUnit = "h")
+  )
+
+  projectDir <- .copyTestProjectDir()
+  steadyFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(steadyFile)
+  entry$steadyStateTime <- NULL
+  entry$steadyStateTimeUnit <- "h"
+  jsonlite::write_json(
+    entry,
+    steadyFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  # 1000 min is 50 / 3 h; the save writes the same duration in hours.
+  saved <- jsonlite::read_json(steadyFile)
+  expect_equal(
+    saved[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 50 / 3,
+      steadyStateTimeUnit = "h"
+    ),
+    tolerance = 1e-6
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios, project$definitions$scenarios)
+})
+
+test_that("a loaded steady-state scenario without a unit saves with minutes", {
+  projectDir <- .copyTestProjectDir()
+  scenarioDir <- file.path(projectDir, "definitions", "scenarios")
+  steadyFile <- file.path(scenarioDir, "testscenario_steadystate.json")
+  entry <- jsonlite::read_json(steadyFile)
+  entry$steadyStateTime <- NULL
+  entry$steadyStateTimeUnit <- NULL
+  jsonlite::write_json(
+    entry,
+    steadyFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  # A scenario with steady state off, which must keep its file as it is.
+  noSteadyFile <- file.path(scenarioDir, "testscenario.json")
+  noSteadyBefore <- readLines(noSteadyFile)
+
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  # The unit is what the file means, not an edit: the project has nothing to
+  # save.
+  expect_false(project$isModified())
+  expect_true(project$status$tree_in_sync)
+
+  # Any later save writes the unit into the file.
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  saved <- jsonlite::read_json(steadyFile)
+  expect_identical(
+    saved[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000L,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios, project$definitions$scenarios)
+
+  # The file of the scenario with steady state off gains no unit.
+  expect_identical(readLines(noSteadyFile), noSteadyBefore)
+})
+
 test_that(".parseScenarios parses simulationTime to a list of length-3 numerics", {
   project <- exampleProject()
   sc <- project$definitions$scenarios[["aciclovir_iv"]]
@@ -843,6 +979,55 @@ test_that("addScenario stores steadyStateTime in base units and round-trips the 
   expect_equal(reloaded$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
 })
 
+test_that("addScenario stops on a steady-state scenario given no unit and adds nothing", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by the
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
+test_that("addScenario takes no unit for a scenario without steady state", {
+  project <- testProject()
+  addScenario(
+    project,
+    "aciclovir_no_steady",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyState = FALSE,
+    steadyStateTimeUnit = NULL
+  )
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_no_steady"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      steadyState = FALSE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = NULL
+    )
+  )
+})
+
 test_that("setScenario rejects `overwrite` instead of quietly setting a different field", {
   # `overwrite` is a unique prefix of `overwriteFormulasInSS`, so R's partial
   # matching turned the habit picked up from `addScenario()` into a silent change
@@ -1364,6 +1549,128 @@ test_that("setScenario with steadyStateTime still converts under the effective u
   expect_equal(project$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
 })
 
+test_that("setScenario gives a scenario without a unit minutes when it turns steady state on", {
+  # `aciclovir_iv` names no steady-state time or unit in its definition file.
+  project <- exampleProject()
+
+  setScenario(project, "aciclovir_iv", steadyState = TRUE)
+
+  sc <- project$definitions$scenarios[["aciclovir_iv"]]
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$scenarios[["aciclovir_iv"]], sc)
+})
+
+test_that("setScenario reads a steady-state time given without a unit as minutes", {
+  project <- testProject()
+
+  setScenario(project, "testscenario", steadyState = TRUE, steadyStateTime = 5)
+
+  expect_identical(
+    project$definitions$scenarios[["testscenario"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 5, steadyStateTimeUnit = "min")
+  )
+})
+
+test_that("setScenario keeps the steadyStateTimeUnit field when it sets steadyStateTime", {
+  # `testscenario` has steady state off and no steady-state unit.
+  project <- testProject()
+
+  setScenario(project, "testscenario", steadyStateTime = 5)
+
+  stored <- .getSection(project, "scenarios")[["testscenario"]]
+  expect_named(stored, .scenarioFieldNames)
+  expect_identical(
+    stored[c("steadyStateTime", "steadyStateTimeUnit")],
+    list(steadyStateTime = 5, steadyStateTimeUnit = NULL)
+  )
+})
+
+test_that("setScenario clears the unit of a scenario it turns steady state off for", {
+  project <- testProject()
+
+  setScenario(
+    project,
+    "testscenario_steadystate",
+    steadyState = FALSE,
+    steadyStateTimeUnit = NULL
+  )
+
+  # The stored time keeps its value in minutes.
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = FALSE, steadyStateTime = 500, steadyStateTimeUnit = NULL)
+  )
+})
+
+test_that("setScenario and duplicateScenario refuse a steady-state scenario without a unit", {
+  project <- testProject()
+  # Saved, so the project starts with no unsaved changes and a write by a
+  # failed call would show in its status.
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  # Steady state already on.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario_steadystate",
+      steadyStateTimeUnit = NULL
+    )
+  )
+  # Steady state turned on in the same call.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario_steadystate",
+      "testscenario_copy",
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(
+      project,
+      "testscenario",
+      "testscenario_copy",
+      steadyState = TRUE,
+      steadyStateTimeUnit = NULL
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
 test_that("setScenario() stops when given several ids and changes nothing", {
   project <- testProject()
   before <- project$definitions$scenarios
@@ -1870,6 +2177,34 @@ test_that("duplicateScenario stops on a reference copied from a scenario whose d
   expect_named(
     project$definitions$scenarios[["testscenario_v2"]]$outputPaths,
     "aciclovir_fat_cell"
+  )
+})
+
+test_that("duplicateScenario gives a copy without a unit minutes when it turns steady state on", {
+  # `aciclovir_iv` names no steady-state time or unit in its definition file.
+  project <- exampleProject()
+  parent <- project$definitions$scenarios[["aciclovir_iv"]]
+
+  duplicateScenario(
+    project,
+    "aciclovir_iv",
+    "aciclovir_iv_steadystate_copy",
+    steadyState = TRUE
+  )
+
+  expected <- parent
+  expected$id <- "aciclovir_iv_steadystate_copy"
+  expected$steadyState <- TRUE
+  expected$steadyStateTimeUnit <- "min"
+  copy <- project$definitions$scenarios[["aciclovir_iv_steadystate_copy"]]
+  expect_identical(copy, expected)
+  expect_identical(project$definitions$scenarios[["aciclovir_iv"]], parent)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$scenarios[["aciclovir_iv_steadystate_copy"]],
+    copy
   )
 })
 

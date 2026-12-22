@@ -126,6 +126,16 @@
       ! scenario "populationscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
+# addScenario stops on a steady-state scenario given no unit and adds nothing
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyState = TRUE, steadyStateTimeUnit = NULL)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
 # setScenario rejects `overwrite` instead of quietly setting a different field
 
     Code
@@ -322,6 +332,44 @@
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
       x individual 'ghost' not found in individuals
+
+# setScenario and duplicateScenario refuse a steady-state scenario without a unit
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = NULL)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot modify scenario "testscenario_steadystate":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      setScenario(project, "testscenario", steadyState = TRUE, steadyStateTimeUnit = NULL)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot modify scenario "testscenario":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario_steadystate", "testscenario_copy",
+        steadyStateTimeUnit = NULL)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario_steadystate" as "testscenario_copy":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
+
+---
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_copy", steadyState = TRUE,
+        steadyStateTimeUnit = NULL)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
 
 # setScenario() stops when given several ids and changes nothing
 
