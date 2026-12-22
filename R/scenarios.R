@@ -2079,12 +2079,7 @@ duplicateScenario <- function(project, id, newId) {
   if (is.null(value)) {
     return(character())
   }
-  if (
-    !is.character(value) ||
-      length(value) == 0L ||
-      any(is.na(value)) ||
-      any(nchar(value) == 0)
-  ) {
+  if (!.isIdVector(value)) {
     return(messages$scenarioReferenceListInvalid(argName))
   }
   bad <- setdiff(value, names(lookup))

@@ -57,12 +57,7 @@ PIParameter <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIParameter", id))
   }
   if (!.isNonEmptyString(path)) {
@@ -210,12 +205,7 @@ PIOutputMapping <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIOutputMapping", id))
   }
   if (!.isNonEmptyString(outputPath)) {
@@ -453,11 +443,7 @@ PITask <- function(
   if (is.null(scenarios)) {
     return(character(0))
   }
-  if (
-    !is.character(scenarios) ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios, allowEmpty = TRUE)) {
     cli::cli_abort(messages$PITaskScenariosInvalid(id), call = call)
   }
   scenarios

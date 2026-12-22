@@ -817,3 +817,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 17:40: Wrapped one long line in the skipped-id message, no text changed. (#1476)
 - 2026-12-22 17:41: The id-vector message is built from one template instead of two, same text. (#1476)
 - 2026-12-22 17:41: Removed a type check of simulationTime in createScenariosFromPKML() that no input could reach. (#1476)
+- 2026-12-22 17:44: Four spelled-out id-list conditions (scenario reference lists, PIParameter(), PIOutputMapping(), PI task scenarios) call .isIdVector() instead, same messages. (#1476)
