@@ -150,6 +150,26 @@
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
 
+---
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyStateTimeUnit = "")
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not ""
+
+---
+
+    Code
+      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
+        individual = "indiv1", steadyStateTimeUnit = NA_character_)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_steady":
+      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
+
 # setScenario rejects `overwrite` instead of quietly setting a different field
 
     Code

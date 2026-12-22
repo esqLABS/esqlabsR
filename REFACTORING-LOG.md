@@ -821,3 +821,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:56: The help of addScenario(), setScenario() and Scenario() and the scenario articles say which steady-state values are accepted and when a scenario gets minutes. (#1524)
 - 2026-12-22 19:01: A test covers the structural check that refuses a scenario whose simulation type is neither Individual nor Population. (#1516)
 - 2026-12-22 19:09: Addressed internal review: one helper reads the steady-state time in minutes, the default time is named once, tests are merged and widened, and the help says when NULL gives minutes. (#1524)
+- 2026-12-22 19:12: The addScenario() test checks the printed empty and NA unit again, and the setScenario() help says NULL gives minutes only when the steady-state time is not 1000 min. (#1524)

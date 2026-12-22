@@ -1070,6 +1070,26 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
       overwriteFormulasInSS = NA
     )
   )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = ""
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "aciclovir_steady",
+      modelFile = "Aciclovir.pkml",
+      individual = "indiv1",
+      steadyStateTimeUnit = NA_character_
+    )
+  )
   for (value in invalidSteadyStateValues) {
     expect_error(
       do.call(
@@ -1817,7 +1837,7 @@ test_that("addScenario and setScenario keep a time unit as it is typed", {
   )
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_equal(reloaded$definitions$scenarios[["testscenario"]], sc)
+  expect_identical(reloaded$definitions$scenarios[["testscenario"]], sc)
 })
 
 test_that("setScenario stops on steady-state values a project cannot hold and changes nothing", {

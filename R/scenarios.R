@@ -1490,10 +1490,10 @@ removeScenario <- function(project, id) {
 #'   and `overwriteFormulasInSS` always need a value, and `steadyStateTimeUnit`
 #'   cannot be cleared while the scenario has `steadyState = TRUE`. A scenario
 #'   that would be left without a steady-state time unit gets `"min"` when it
-#'   has `steadyState = TRUE` or a steady-state time other than 1000 min, also
-#'   when you pass `steadyStateTimeUnit = NULL`; its time is then kept in
-#'   minutes. Each value must be one [addScenario()] accepts. Any other field
-#'   is an error.
+#'   has `steadyState = TRUE`, or when its steady-state time is not 1000 min,
+#'   also if you pass `steadyStateTimeUnit = NULL` in that second case; its
+#'   time is then kept in minutes. Each value must be one [addScenario()]
+#'   accepts. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
