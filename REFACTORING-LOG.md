@@ -829,3 +829,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:03: Removed a removePIOutputMapping() call with an unknown id from the removePIParameter() test; two other tests cover it. (#1476)
 - 2026-12-22 18:03: Merged the tests of an empty path in setOutputPath() and addOutputPath() into the one that checks both functions. (#1476)
 - 2026-12-22 18:03: Removed the test that the unnamed-field hint names no set function; the full message has a snapshot for the same call. (#1476)
+- 2026-12-22 18:03: Removed the tests of a one-interval list as simulationTime in addScenario() and setScenario(); a list of any length now takes the same path. (#1476)
