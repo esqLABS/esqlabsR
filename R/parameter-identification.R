@@ -1598,7 +1598,12 @@ setPITask <- function(project, id, scenarios, configuration) {
   # it aborts naming what can be set here.
   unknown <- setdiff(names(dots), c("scenarios", "configuration"))
   if (length(unknown) > 0L) {
-    cli::cli_abort(messages$piTaskUnknownFields(id, unknown))
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "PI task",
+      id,
+      unknown,
+      c("scenarios", "configuration")
+    ))
   }
   if (length(dots) == 0L) {
     return(invisible(self))

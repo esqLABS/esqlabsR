@@ -1356,7 +1356,7 @@ setScenario <- function(project, id, ...) {
   ospsuite.utils::validateIsOfType(project, "Project")
   dots <- list(...)
   # `overwrite` reaches the impl as an unknown field, which would name it in the
-  # generic "cannot set" message. Say what it is instead: `addScenario()` is the
+  # generic "unknown field" message. Say what it is instead: `addScenario()` is the
   # one with an `overwrite`, and this scenario also has an argument whose name
   # starts the same way.
   if ("overwrite" %in% names(dots)) {
@@ -1433,7 +1433,9 @@ setScenario <- function(project, id, ...) {
   # since nothing applies it.
   unknownFields <- setdiff(names(fields), .settableScenarioFields)
   if (length(unknownFields) > 0L) {
-    cli::cli_abort(messages$setScenarioUnknownFields(
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "scenario",
+      id,
       unknownFields,
       .settableScenarioFields
     ))

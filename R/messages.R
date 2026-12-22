@@ -1352,16 +1352,6 @@ messages$scenarioLabelNotString <- function() {
   )
 }
 
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be dropped in silence, since nothing
-# applies it.
-messages$setScenarioUnknownFields <- function(fields, settable) {
-  cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
-    "i" = "The settable fields are {.field {settable}}."
-  )
-}
-
 # Raised when `simulationRunOptions` is not an `ospsuite::SimulationRunOptions`.
 # The hint names `solverSettings` because reaching for this argument to set a
 # tolerance is the likely mistake: the two used to travel in one list.
@@ -2187,19 +2177,6 @@ messages$entriesNotFoundInSet <- function(entry, paths, set, setId) {
   )
 }
 
-# Raised by `setPITask()` for a field it does not change. The hint names the
-# functions that change a task's parameters and output mappings.
-messages$piTaskUnknownFields <- function(id, unknown) {
-  messages$unknownFieldsToChange(
-    "PI task",
-    id,
-    unknown,
-    c("scenarios", "configuration"),
-    hint = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
-    task's parameters and output mappings."
-  )
-}
-
 messages$PITaskNowEmpty <- function(task) {
   ospsuite.utils::cliFormat(
     "PI task {.val {task}} is now empty and has been removed."
@@ -2778,21 +2755,23 @@ messages$definitionToChangeNotFound <- function(definition, id, addFn) {
   )
 }
 
-# Raised by `setIndividual()`, `setPopulation()` and `setPITask()` for a field
-# name that the definition does not have. `hint`, if given, adds one more line,
-# e.g. which function changes what this one does not.
-messages$unknownFieldsToChange <- function(
-  definition,
-  id,
-  unknown,
-  allowed,
-  hint = NULL
-) {
+# Raised by `setScenario()`, `setIndividual()`, `setPopulation()` and
+# `setPITask()` for a field name that the definition does not have. Without the
+# check the value would be dropped in silence, since nothing applies it. A PI
+# task gets one more line, naming the functions that change what `setPITask()`
+# does not.
+messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+  hint <- if (definition == "PI task") {
+    c(
+      "i" = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+      task's parameters and output mappings."
+    )
+  }
   cliBullets(
     "Cannot change {definition} {.val {id}}:",
     "x" = "{cli::qty(length(unknown))}Unknown field{?s}: {.val {unknown}}.",
     "i" = "Allowed fields: {.val {allowed}}.",
-    if (!is.null(hint)) c("i" = hint)
+    hint
   )
 }
 

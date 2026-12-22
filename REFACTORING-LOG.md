@@ -806,3 +806,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 15:17: The single-id check of the add and set functions also checks that the id is one, so the functions no longer repeat that check. (#1476)
 - 2026-12-22 15:19: The single-value field check runs over the fields once. (#1476)
 - 2026-12-22 15:19: Regenerated the help pages without the shared rules section. (#1476)
+- 2026-12-22 15:26: setScenario() and setPITask() report an unknown field with the message setIndividual() and setPopulation() use. (#1476)
