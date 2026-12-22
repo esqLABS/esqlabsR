@@ -815,3 +815,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 20:18: Addressed CodeRabbit review: the addScenario() help and the scenarios article say exactly when a steady-state scenario gets minutes and when its unit cannot be cleared. (#1516)
 - 2026-12-21 20:58: Addressed CodeRabbit review: the scenarios article says a scenario turned to steady state without a unit gets minutes. (#1516)
 - 2026-12-22 18:39: duplicateScenario() no longer runs the save-time structure check on the copy; the field and reference checks stay. (#1505)
+- 2026-12-22 19:01: A test covers the structural check that refuses a scenario whose simulation type is neither Individual nor Population. (#1516)
