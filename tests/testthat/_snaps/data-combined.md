@@ -64,7 +64,7 @@
     Code
       createDataCombined(project, dataCombined = "dc1")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createDataCombined()`:
       ! Cannot createDataCombined: project has 1 critical validation error.
       x [dataCombined] DataCombined 'dc1' has a simulated entry missing required field: scenario
       i Run `validateProject(project)` for a full report.
@@ -140,7 +140,7 @@
     Code
       createDataCombined(project, dataCombined = "aciclovir_pk")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createDataCombined()`:
       ! Cannot createDataCombined: project has 1 critical validation error.
       x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
       i Run `validateProject(project)` for a full report.
