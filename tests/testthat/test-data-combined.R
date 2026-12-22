@@ -484,7 +484,7 @@ test_that("createDataCombined applies declared offsets and scale factors", {
   expect_equal(offset$yValues, plain$yValues * 2)
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) skips the offsets of a curve whose path was not simulated", {
   project <- testProject()
   addDataCombined(
     project,
