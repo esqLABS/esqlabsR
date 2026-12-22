@@ -2171,7 +2171,11 @@ messages$removedIdsNotFound <- function(
   }
   # `cliBullets()`: an id or a path may hold `{` or `}`.
   cliBullets(
-    paste0("Skipped {.val {ids}}: no {definition} with {thisKey} in ", where, ".")
+    paste0(
+      "Skipped {.val {ids}}: no {definition} with {thisKey} in ",
+      where,
+      "."
+    )
   )
 }
 
