@@ -123,20 +123,26 @@ test_that("createDataCombined errors when requested id not in project", {
 
 test_that("createDataCombined errors when a requested plotGrids name is unknown", {
   project <- exampleProject()
+  reads <- .localObservedDataReads()
   # An unknown plot grid name must abort rather than being silently dropped
   # (the intersection would otherwise yield an incomplete or empty result).
   expect_snapshot(
     error = TRUE,
     createDataCombined(project, plotGrids = "DoesNotExist")
   )
+  # The typo is reported before any observed data is read.
+  expect_identical(reads(), character(0))
 })
 
 test_that("createDataCombined errors when a requested plots id is unknown", {
   project <- exampleProject()
+  reads <- .localObservedDataReads()
   expect_snapshot(
     error = TRUE,
     createDataCombined(project, plots = "ghost")
   )
+  # The typo is reported before any observed data is read.
+  expect_identical(reads(), character(0))
 })
 
 test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
@@ -151,20 +157,6 @@ test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the pr
     )
   )
   expect_named(result, "dc_empty")
-})
-
-test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
-  project <- exampleProject()
-  reads <- .localObservedDataReads()
-  expect_error(
-    createDataCombined(project, plotGrids = "DoesNotExist"),
-    "plot grids are not defined"
-  )
-  expect_error(
-    createDataCombined(project, plots = "ghost"),
-    "plots are not defined"
-  )
-  expect_identical(reads(), character(0))
 })
 
 # A project whose plot grids and plots lead to DataCombined the project does
