@@ -881,16 +881,18 @@ test_that("an entry naming its output by id names both id and path when not simu
 # Unique labels within one DataCombined ----
 
 test_that("createDataCombined aborts on a repeated label in a hand-written definition", {
-  project <- .fakeProject()
+  # The scenario, output path and data set all exist, so the repeated label
+  # is the only error.
+  project <- testProject()
   addDataCombined(
     project,
     id = "aciclovir_pk",
     simulated = list(list(
       label = "Aciclovir plasma",
-      scenario = "aciclovir_iv",
-      path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma"
+      scenario = "testscenario",
+      path = "aciclovir_pvb"
     )),
-    observed = list(list(label = "Laskin 1982", dataSet = "laskin_1982"))
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
   )
   # Give the observed curve the simulated curve's label in the stored entry,
   # as a hand-edited definition file can: `addDataCombined()` refuses it.

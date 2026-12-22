@@ -141,10 +141,8 @@
       createDataCombined(project, dataCombined = "aciclovir_pk")
     Condition
       Error in `.abortValidationErrors()`:
-      ! Cannot createDataCombined: project has 3 critical validation errors.
+      ! Cannot createDataCombined: project has 1 critical validation error.
       x [dataCombined] DataCombined 'aciclovir_pk' has several curves with the same label: Aciclovir plasma
-      x [crossReferences] dataCombined references undefined scenarios: aciclovir_iv
-      x [crossReferences] DataCombined 'aciclovir_pk' references undefined data set 'laskin_1982'
       i Run `validateProject(project)` for a full report.
 
 # addDataCombined counts an observed entry without a label by its data set name
