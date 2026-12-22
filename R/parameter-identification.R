@@ -1598,9 +1598,11 @@ setPITask <- function(project, id, scenarios, configuration) {
     scenarios <- .canonicalizeVectorIdRef(dots$scenarios)
     unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
     if (length(unknownScenarios) > 0L) {
-      cli::cli_abort(
-        messages$piTaskScenariosToChangeNotFound(id, unknownScenarios)
-      )
+      cli::cli_abort(messages$definitionsNotInProject(
+        "scenario",
+        unknownScenarios,
+        "addScenario"
+      ))
     }
     task$scenarios <- .asPITaskScenarios(scenarios, id)
   }

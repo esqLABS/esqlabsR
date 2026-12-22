@@ -208,8 +208,8 @@
       setPITask(project, "cfg", scenarios = "ghost")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "cfg":
-      x scenarios not found in `project$definitions$scenarios`: "ghost"
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 ---
 

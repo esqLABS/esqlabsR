@@ -1320,7 +1320,11 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
     parsed$overwrite
   )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
-    cli::cli_abort(messages$plotDataCombinedNotFound(dataCombined))
+    cli::cli_abort(messages$definitionsNotInProject(
+      "DataCombined",
+      dataCombined,
+      "addDataCombined"
+    ))
   }
   if (!plotType %in% .validPlotTypes) {
     cli::cli_abort(messages$invalidPlotType(plotType, .validPlotTypes))
@@ -1451,7 +1455,7 @@ addPlotGrid <- function(project, id, plots, ...) {
   plots <- unname(.canonicalizeIdRef(plots))
   unknown <- setdiff(unique(plots), names(self$definitions$plots))
   if (length(unknown) > 0L) {
-    cli::cli_abort(messages$plotGridUnknownPlots(unknown))
+    cli::cli_abort(messages$definitionsNotInProject("plot", unknown, "addPlot"))
   }
 
   entry <- c(list(id = id, plots = plots), parsed$fields)

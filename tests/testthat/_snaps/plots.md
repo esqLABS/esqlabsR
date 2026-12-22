@@ -8,8 +8,7 @@
       * "G1" -> "g1"
       * "MissingPlot" -> "missingplot"
       Error in `addPlotGrid()`:
-      ! `plots` lists a plot that is not in the project:
-      x "missingplot"
+      ! Plot "missingplot" is not in the project.
       i Add it first with `addPlot()`.
 
 # addDataCombined aborts on an existing id, replaces it with overwrite
@@ -210,8 +209,7 @@
       addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
     Condition
       Error in `addPlotGrid()`:
-      ! `plots` lists a plot that is not in the project:
-      x "p_oral"
+      ! Plot "p_oral" is not in the project.
       i Add it first with `addPlot()`.
 
 # addPlotGrid names every unknown plot id and adds nothing
@@ -220,8 +218,7 @@
       addPlotGrid(project, "aciclovir_overview", plots = c("p_oral", "p_renal"))
     Condition
       Error in `addPlotGrid()`:
-      ! `plots` lists plots that are not in the project:
-      x "p_oral" and "p_renal"
+      ! Plots "p_oral" and "p_renal" are not in the project.
       i Add them first with `addPlot()`.
 
 # addPlotGrid stops on an empty list of plot ids and adds nothing

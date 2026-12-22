@@ -2737,14 +2737,35 @@ messages$definitionAlreadyExists <- function(
   } else {
     "Choose {cli::qty(n)}{?a name/names} that the project does not use yet."
   }
-  # Pluralized here: interpolating `definition` would reset the quantity cli
-  # pluralizes on.
-  label <- if (n == 1L) definition else paste0(definition, "s")
-  # The label starts the sentence.
-  label <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+  label <- .definitionLabel(definition, n)
   cliBullets(
     "{label} {.val {ids}} already exist{?s/}.",
     "i" = hint
+  )
+}
+
+# The label of `n` definitions at the start of a sentence: plural for several,
+# with the first letter in upper case. Built here because interpolating
+# `definition` into a template would reset the quantity cli pluralizes on.
+#
+# @keywords internal
+# @noRd
+.definitionLabel <- function(definition, n) {
+  label <- if (n == 1L) definition else paste0(definition, "s")
+  paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+}
+
+# Raised when a function is given ids of definitions that are not in the
+# project: `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`
+# and `setPITask()` for its `scenarios`. `definition` is the singular label of
+# the kind (e.g. "plot"), `ids` the ids the project does not have, and `addFn`
+# the function that adds such a definition.
+messages$definitionsNotInProject <- function(definition, ids, addFn) {
+  n <- length(ids)
+  label <- .definitionLabel(definition, n)
+  cliBullets(
+    "{label} {.val {ids}} {?is/are} not in the project.",
+    "i" = "Add {cli::qty(n)}{?it/them} first with {.fn {addFn}}."
   )
 }
 
@@ -2782,15 +2803,6 @@ messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
 # hold `{` or `}`.
 messages$scenarioChangeProblems <- function(id) {
   cliBullets("Cannot change scenario {.val {id}}:")
-}
-
-# Raised by `setPITask()` for scenario ids that are not in the project.
-messages$piTaskScenariosToChangeNotFound <- function(id, scenarioIds) {
-  cliBullets(
-    "Cannot change PI task {.val {id}}:",
-    "x" = "scenarios not found in {.code project$definitions$scenarios}: \\
-    {.val {scenarioIds}}"
-  )
 }
 
 # Raised by `addOutputPath()` / `setOutputPath()` for a `path` that is not one
@@ -2839,30 +2851,11 @@ messages$dataCombinedWithoutEntries <- function() {
   )
 }
 
-# Raised by `addPlot()` for a `dataCombined` id that is not in the project.
-messages$plotDataCombinedNotFound <- function(dataCombined) {
-  cliBullets(
-    "DataCombined {.val {dataCombined}} is not in the project.",
-    "i" = "Add it first with {.fn addDataCombined}."
-  )
-}
-
 # Raised by `addPlot()` for a `plotType` it does not support.
 messages$invalidPlotType <- function(plotType, validTypes) {
   cliBullets(
     "{.arg plotType} must be one of {.or {.val {validTypes}}}.",
     "x" = "It is {.val {plotType}}."
-  )
-}
-
-# Raised by `addPlotGrid()` for plot ids in `plots` that are not in the
-# project.
-messages$plotGridUnknownPlots <- function(plotIds) {
-  cliBullets(
-    "{.arg plots} lists {cli::qty(length(plotIds))}{?a plot/plots} that \\
-    {?is/are} not in the project:",
-    "x" = "{.val {plotIds}}",
-    "i" = "Add {cli::qty(length(plotIds))}{?it/them} first with {.fn addPlot}."
   )
 }
 
