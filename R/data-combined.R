@@ -390,7 +390,7 @@ createDataCombined <- function(
 }
 
 # The labels that occur more than once across one DataCombined's entries.
-#Entries with no label at all are ignored:
+# Entries with no label at all are ignored:
 # they are reported by the required-field checks.
 #
 # @keywords internal
