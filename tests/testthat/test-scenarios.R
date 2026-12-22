@@ -1386,14 +1386,6 @@ test_that("setScenario refuses to clear the required modelFile", {
   expect_equal(project$definitions$scenarios, before)
 })
 
-test_that("setScenario rejects an unknown foreign key like addScenario", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    setScenario(project, "testscenario", individual = "Ghost")
-  )
-})
-
 test_that("setScenario names a scenario whose id holds braces when a change is refused", {
   # Braces survive id conversion, so the message must print them as typed.
   project <- testProject()

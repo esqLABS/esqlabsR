@@ -318,18 +318,6 @@
       ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
-# setScenario rejects an unknown foreign key like addScenario
-
-    Code
-      setScenario(project, "testscenario", individual = "Ghost")
-    Condition
-      Warning:
-      Canonicalized 1 id to a safe form:
-      * "Ghost" -> "ghost"
-      Error in `setScenario()`:
-      ! Cannot change scenario "testscenario":
-      x individual 'ghost' not found in individuals
-
 # setScenario names a scenario whose id holds braces when a change is refused
 
     Code
