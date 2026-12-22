@@ -146,29 +146,9 @@
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_steady":
       x steadyState must be a single `TRUE` or `FALSE`
-      x steadyStateTime must be a single number
+      x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
-
----
-
-    Code
-      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
-        individual = "indiv1", steadyStateTimeUnit = "")
-    Condition
-      Error in `addScenario()`:
-      ! Cannot add scenario "aciclovir_steady":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not ""
-
----
-
-    Code
-      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
-        individual = "indiv1", steadyStateTimeUnit = NA_character_)
-    Condition
-      Error in `addScenario()`:
-      ! Cannot add scenario "aciclovir_steady":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
 
 # setScenario rejects `overwrite` instead of quietly setting a different field
 
@@ -376,27 +356,9 @@
       Error in `setScenario()`:
       ! Cannot modify scenario "testscenario":
       x steadyState must be a single `TRUE` or `FALSE`
-      x steadyStateTime must be a single number
+      x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
-
----
-
-    Code
-      setScenario(project, "testscenario", steadyStateTimeUnit = "")
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not ""
-
----
-
-    Code
-      setScenario(project, "testscenario", steadyStateTimeUnit = NA_character_)
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
 
 # setScenario and duplicateScenario refuse a steady-state scenario without a unit
 
@@ -629,29 +591,9 @@
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
       x steadyState must be a single `TRUE` or `FALSE`
-      x steadyStateTime must be a single number
+      x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
-
----
-
-    Code
-      duplicateScenario(project, "testscenario", "testscenario_copy",
-        steadyStateTimeUnit = "")
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not ""
-
----
-
-    Code
-      duplicateScenario(project, "testscenario", "testscenario_copy",
-        steadyStateTimeUnit = NA_character_)
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
-      x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
 
 # duplicateScenario stops on a steady-state value copied from the original
 

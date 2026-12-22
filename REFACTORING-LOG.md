@@ -820,3 +820,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:56: A scenario whose steady-state time is not the default 1000 min gets minutes when it has no unit, so saveProject() keeps its time. (#1524)
 - 2026-12-22 18:56: The help of addScenario(), setScenario() and Scenario() and the scenario articles say which steady-state values are accepted and when a scenario gets minutes. (#1524)
 - 2026-12-22 19:01: A test covers the structural check that refuses a scenario whose simulation type is neither Individual nor Population. (#1516)
+- 2026-12-22 19:09: Addressed internal review: one helper reads the steady-state time in minutes, the default time is named once, tests are merged and widened, and the help says when NULL gives minutes. (#1524)

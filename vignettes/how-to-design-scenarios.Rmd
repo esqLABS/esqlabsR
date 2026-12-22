@@ -300,7 +300,7 @@ To change how the solver behaves for this scenario only, pass `solverSettings` a
 You can update an existing scenario using the function `setScenario()`. It takes the same arguments as `addScenario()` except `overwrite`, and differs in two ways:
 
 - **Only the fields you pass change.** Every argument you omit keeps its current value (a partial update).
-- **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value, and `steadyStateTimeUnit` cannot be cleared while the scenario has steady state on.) Turning steady state on, or setting a steady-state time other than 1000 min, for a scenario without a steady-state time unit gives it `"min"`.
+- **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value, and `steadyStateTimeUnit` cannot be cleared while the scenario has steady state on.) Turning steady state on, or setting a steady-state time other than 1000 min, for a scenario without a steady-state time unit gives it `"min"`; so does passing `steadyStateTimeUnit = NULL` for a scenario whose steady-state time is not 1000 min.
 
 In the next example, we change the administration protocol and widen the time grid, leaving everything else as it was. Keep in mind that the administration protocol `aciclovir_iv_500mg` already exists in the project.
 
@@ -356,7 +356,7 @@ duplicateScenario(
 project$definitions$scenarios[["aciclovir_iv_highdose"]]
 ```
 
-A field you leave out is copied from the original, and a field passed as `NULL` is left empty, with the same exceptions as in `setScenario()`. Turning steady state on in the copy, or giving it a steady-state time other than 1000 min, also gives it `"min"` when the original has no steady-state time unit. The copy is checked like a scenario added with `addScenario()`: if it refers to a definition that does not exist, `duplicateScenario()` stops with an error and the project stays as it was.
+A field you leave out is copied from the original, and a field passed as `NULL` is left empty, with the same exceptions as in `setScenario()`. Turning steady state on in the copy, or giving it a steady-state time other than 1000 min, also gives it `"min"` when the original has no steady-state time unit or you pass `steadyStateTimeUnit = NULL`. The copy is checked like a scenario added with `addScenario()`: if it refers to a definition that does not exist, `duplicateScenario()` stops with an error and the project stays as it was.
 
 `renameScenario()` gives a scenario a new id:
 

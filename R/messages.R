@@ -1361,9 +1361,12 @@ messages$scenarioFieldNotFlag <- function(field) {
 }
 
 # One problem line of the `addScenario()` / `setScenario()` /
-# `duplicateScenario()` abort, for a `steadyStateTime` that is not one number.
+# `duplicateScenario()` abort, for a `steadyStateTime` that is not one finite
+# number.
 messages$scenarioSteadyStateTimeNotNumber <- function() {
-  ospsuite.utils::cliFormat("{.field steadyStateTime} must be a single number")
+  ospsuite.utils::cliFormat(
+    "{.field steadyStateTime} must be a single finite number"
+  )
 }
 
 # One problem line of the `addScenario()` / `setScenario()` /
