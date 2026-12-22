@@ -24,16 +24,17 @@ named list including \code{scenario} and \code{path} (optional \code{label}, \co
 \code{simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))}.
 \code{path} may be either a model quantity path or an output-path id (a key of
 the project's \code{outputPaths} definitions); an id is resolved to its model
-path when the DataCombined is built by \code{\link[=createDataCombined]{createDataCombined()}}. When \code{label} is left
-out, the curve is named by whatever is written in \code{path}. The labels of the data sets (observed and simulated) in one
-DataCombined must be distinct.}
+path when the DataCombined is built by \code{\link[=createDataCombined]{createDataCombined()}}. When
+\code{label} is not specified, it is set to whatever is written in \code{path}.}
 
 \item{observed}{A list of the DataCombined's observed entries, each a named
-list including \code{label} and \code{dataSet} (optional, \code{group},
+list including \code{dataSet}, the name of the observed data set as
+\code{\link[=getObservedDataNames]{getObservedDataNames()}} lists it (optional \code{label}, \code{group},
 \code{xOffsets}, \code{xOffsetsUnits}, \code{yOffsets}, \code{yOffsetsUnits},
 \code{xScaleFactors}, \code{yScaleFactors}). Wrap even a single entry
 in \code{list()}:
-\code{observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))}.}
+\code{observed = list(list(dataSet = "Laskin 1982"))}. When \code{label} is not specified,
+it is set to the \code{dataSet} name.}
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id of a DataCombined definition that already
 exists stops with an error. \code{TRUE}: the existing DataCombined is replaced.}
@@ -42,8 +43,8 @@ exists stops with an error. \code{TRUE}: the existing DataCombined is replaced.}
 The \code{project} object, invisibly.
 }
 \description{
-Adds one DataCombined definition, with one or more simulated and/or observed entries,
-to the project.#'
+Adds one DataCombined definition, with one or more simulated and/or observed
+entries, to the project.
 }
 \seealso{
 Other dataCombined:

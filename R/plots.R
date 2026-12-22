@@ -215,12 +215,6 @@ print.DataCombined <- function(x, ...) {
   dataCombinedKeys <- names(dataCombined %||% list())
   links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedKeys)
 
-  # The shape of each `dataCombined` entry (required `scenario`/`path` on
-  # simulated, `dataSet` on observed) is validated by the
-  # `dataCombined` adapter (`.validateDataCombined()`, `R/data-combined.R`).
-  # Here `dataCombined` is used only as the set of known ids the plot list may
-  # reference (see the `dataCombined` check below).
-
   if (length(plotConfig) == 0) {
     result$addWarning("Data", "plotConfiguration is empty")
   } else {
@@ -1192,17 +1186,13 @@ print.DataCombined <- function(x, ...) {
     (length(val) == 1L && (is.na(val) || identical(as.character(val), "")))
 }
 
-# The required fields of a DataCombined entry, by data type. One definition
+# The required fields of a DataCombined entry, by data type (simulated or observed). One definition
 # shared by the write-time gate (`.checkDataCombinedEntry()`) and the load-time
-# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`) so the
-# two can never disagree on what a well-formed entry must carry.
+# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`).
 #
 # @keywords internal
 # @noRd
 .requiredDataCombinedFields <- function(dataType) {
-  # `label` is optional on every entry: a simulated entry defaults to its
-  # `path` value exactly as written (see `.effectiveSimulatedLabel()`), an
-  # observed entry to its `dataSet` name (see `.effectiveObservedLabel()`).
   if (dataType == "simulated") {
     c("scenario", "path")
   } else {
@@ -1578,9 +1568,7 @@ removePlotGrid <- function(project, id) {
 #' Add a DataCombined definition to a Project
 #'
 #' Adds one DataCombined definition, with one or more simulated and/or observed
-#' entries, to the project. The curve labels in one DataCombined must be
-#' distinct, counting the labels taken from `path` or `dataSet`, and counting
-#' simulated and observed curves together.
+#' entries, to the project.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new DataCombined.
@@ -1592,15 +1580,15 @@ removePlotGrid <- function(project, id) {
 #'   `path` may be either a model quantity path or an output-path id (a key of
 #'   the project's `outputPaths` definitions); an id is resolved to its model
 #'   path when the DataCombined is built by [createDataCombined()]. When
-#'   `label` is left out, the curve is named by whatever is written in `path`.
+#'   `label` is not specified, it is set to whatever is written in `path`.
 #' @param observed A list of the DataCombined's observed entries, each a named
 #'   list including `dataSet`, the name of the observed data set as
 #'   [getObservedDataNames()] lists it (optional `label`, `group`,
 #'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
 #'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
 #'   in `list()`:
-#'   `observed = list(list(dataSet = "Laskin 1982"))`. When `label` is left
-#'   out, the curve is named by its `dataSet`.
+#'   `observed = list(list(dataSet = "Laskin 1982"))`. When `label` is not specified,
+#'   it is set to the `dataSet` name.
 #' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
 #'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.

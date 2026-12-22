@@ -372,7 +372,7 @@ createDataCombined <- function(
 }
 
 # The label an entry is known by: its own `label` when it carries one,
-# otherwise the value of its `fallback` field exactly as written (`"path"` on
+# otherwise the value of its `fallback` field (`"path"` on
 # a simulated entry, `"dataSet"` on an observed one, the name of the
 # DataSet). `NULL` when it has neither, which the required-field check
 # reports.
@@ -389,11 +389,8 @@ createDataCombined <- function(
   as.character(entry[[fallback]])
 }
 
-# The labels that occur more than once across one DataCombined's simulated and
-# observed entries, counting written and defaulted labels alike.
-#
-# Labels are compared exactly, letter for letter, because that is what the
-# plotting layer underneath does. Entries with no label at all are ignored:
+# The labels that occur more than once across one DataCombined's entries.
+#Entries with no label at all are ignored:
 # they are reported by the required-field checks.
 #
 # @keywords internal
@@ -495,10 +492,8 @@ createDataCombined <- function(
 #' Validate the `dataCombined` section of a Project
 #'
 #' Static, spec-only checks on the JSON `dataCombined` section: every simulated
-#' entry must declare `scenario` and `path` (`label` is optional there and
-#' defaults to the `path` value as written); every observed entry must declare
-#' `dataSet` (`label` is optional there and defaults to the `dataSet` name); and
-#' the curve labels within one DataCombined must be distinct. An empty section
+#' entry must declare `scenario` and `path`; every observed entry must declare
+#' `dataSet`; and the curve labels within one DataCombined must be distinct. An empty section
 #' is valid. Cross-section reference resolution (a simulated entry's `scenario`
 #' against defined scenarios, an observed entry's `dataSet` against the
 #' project's observed data set names) is handled by the `crossReferences`

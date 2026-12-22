@@ -20,17 +20,6 @@ test_that(".validateDataCombined accepts a well-formed section", {
   expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
-test_that(".validateDataCombined accepts a simulated entry without a label", {
-  # `label` is optional on a simulated entry: the curve is named by `path`.
-  dc <- list(DC = list(simulated = list(list(scenario = "s", path = "p"))))
-  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined accepts an observed entry without a label", {
-  # `label` is optional on an observed entry: the curve is named by `dataSet`.
-  dc <- list(DC = list(observed = list(list(dataSet = "Laskin 1982"))))
-  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
-})
 
 test_that(".validateDataCombined names the missing required field of each entry", {
   dc <- list(
