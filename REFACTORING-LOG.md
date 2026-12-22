@@ -801,3 +801,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
 - 2026-12-22 17:41: Removed the test helper local_projectPath(), which no test used.
 - 2026-12-22 17:50: Removed the unused helper .parseExcelMultiValueField() with its three message entries and its test.
+- 2026-12-22 17:50: Removed a reference to message entries that do not exist from the header comment of R/messages.R.

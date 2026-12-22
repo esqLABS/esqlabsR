@@ -47,9 +47,9 @@ messages <- ospsuite.utils::messages
 # `R/populations.R`, `R/output-paths.R`, `R/plots.R`,
 # `R/parameter-identification.R`) builds most of its `validationResult`
 # messages inline with `paste0()` rather than through this catalog. The
-# observed-data validator (`R/observed-data.R`) is routed through the catalog
-# (the `validationObservedData*` entries below); the remaining validators are
-# not yet migrated, so not all validation wording lives here.
+# observed-data validator (`R/observed-data.R`) is routed through the catalog;
+# the remaining validators are not yet migrated, so not all validation wording
+# lives here.
 
 #' Format a catalog message that has bullets
 #'
