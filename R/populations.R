@@ -492,13 +492,13 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   optional `...` fields). PK-Sim draws the individuals from these
 #'   demographics when the scenario runs (unless the scenario reads the
 #'   population from a CSV file).
-#' - An [ospsuite::Population] object in the
-#'   `species` position. The object is stored in the R session and the
-#'   scenario runs against it directly (a changed or programmatically built
-#'   population). `numberOfIndividuals` and `...` fields are not accepted for
-#'   this form. It survives to disk only after [saveProject()], which freezes
-#'   the sampled population to a `<id>.csv` file under the populations folder;
-#'   rerun the code that built it to reproduce it in a new session.
+#' - An [ospsuite::Population] object in the `species` position. The object is
+#'   stored in the R session and the scenario runs against it directly (a
+#'   changed or programmatically built population). `numberOfIndividuals` and
+#'   `...` fields are not accepted for this form. It survives to disk only after
+#'   [saveProject()], which freezes the sampled population to a `<id>.csv` file
+#'   under the populations folder; rerun the code that built it to reproduce it
+#'   in a new session.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.

@@ -749,8 +749,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' Add a parameter set definition to a Project
 #'
 #' Adds one empty parameter set definition to the project's `parameterSets`
-#' section. Fill the new set with
-#' [addParameterEntry()].
+#' section. Fill the new set with [addParameterEntry()].
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
@@ -834,11 +833,12 @@ removeParameterSet <- function(project, id) {
 #' Add one or many parameter entries to a named parameter set
 #'
 #' Adds parameter entries to the named set in `parameterSets` definitions.
-#' `containerPath`, `parameterName`, `value`, and `units` accept
-#' vectors of equal length N to add all N entries in a single call.
-#' If the specified parameter set does not exist yet, it is created on demand. A duplicate `(containerPath, parameterName)` pair (already in
-#' the set, or repeated within one call) aborts unless `overwrite = TRUE`, in
-#' which case the last value wins.
+#' `containerPath`, `parameterName`, `value`, and `units` accept vectors of
+#' equal length N to add all N entries in a single call. If the specified
+#' parameter set does not exist yet, it is created on demand. A duplicate
+#' `(containerPath, parameterName)` pair (already in the set, or repeated within
+#' one call) aborts unless `overwrite = TRUE`, in which case the last value
+#' wins.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Created if not present.
@@ -932,10 +932,10 @@ addParameterEntry <- function(
 
 #' Remove parameter entries from a named parameter set
 #'
-#' `containerPath` and `parameterName` accept vectors of equal length N to remove all N
-#' entries in a single call. If every entry of the set is removed, the set itself is auto-removed
-#' from `parameterSets` definitions. Warns if the set or any named entry
-#' doesn't exist.
+#' `containerPath` and `parameterName` accept vectors of equal length N to
+#' remove all N entries in a single call. If every entry of the set is removed,
+#' the set itself is auto-removed from `parameterSets` definitions. Warns if the
+#' set or any named entry doesn't exist.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
