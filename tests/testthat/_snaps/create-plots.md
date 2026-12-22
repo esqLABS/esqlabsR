@@ -11,7 +11,7 @@
     Code
       createPlots(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createPlots()`:
       ! Cannot createPlots: project has 1 critical validation error.
       x [plots] Plot grid 'individual_diagnostics' names no plots: set its 'plots' field to the ids of the plots it shows
       i Run `validateProject(project)` for a full report.
@@ -40,7 +40,7 @@
     Code
       createPlots(project, plots = "p_oral")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createPlots()`:
       ! Cannot createPlots: project has 1 critical validation error.
       x [crossReferences] dataCombined references undefined scenarios: aciclovir_po (did you mean 'aciclovir_iv'?)
       i Run `validateProject(project)` for a full report.

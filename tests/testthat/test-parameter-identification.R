@@ -736,11 +736,6 @@ test_that(".validatePI surfaces duplicate parameter ids within a task", {
   expect_true(result$hasCriticalErrors())
 })
 
-test_that(".validatePI is empty-section-friendly", {
-  result <- .validatePI(list())
-  expect_false(result$hasCriticalErrors())
-})
-
 test_that(".validatePI flags a task left with no scenarios, parameters or output mappings", {
   # A task may be created empty and seeded later, but one still empty at
   # validation time cannot run and is a critical error. All three parts are

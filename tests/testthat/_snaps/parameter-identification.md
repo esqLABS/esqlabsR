@@ -154,7 +154,7 @@
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runPI()`:
       ! Cannot runPI: project has 4 critical validation errors.
       x [crossReferences] PI task 't' references undefined scenarios: DoesNotExist
       x [crossReferences] PI task 't', parameter 'p' references undefined scenarios: DoesNotExist
@@ -448,7 +448,7 @@
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runPI()`:
       ! Cannot runPI: project has 1 critical validation error.
       x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
       i Run `validateProject(project)` for a full report.
