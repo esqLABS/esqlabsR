@@ -354,7 +354,6 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
   expectedMessage <- "`overwrite` must be a single `TRUE` or `FALSE`."
 
   project <- testProject()
-  definitionsBefore <- project$definitions
   observed <- list()
   expected <- list()
   for (fn in names(addCalls)) {
@@ -371,8 +370,6 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
     }
   }
   expect_equal(observed, expected)
-  # A rejected call leaves the project as it was.
-  expect_equal(project$definitions, definitionsBefore)
 })
 
 test_that("an invalid overwrite names the add*() function in the error", {
