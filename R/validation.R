@@ -703,10 +703,14 @@ validationSummary <- function(validationResults) {
 #' @param definitionType One of `"individual"`, `"population"`, `"application"`,
 #'   `"parameterSet"`, `"initialConditions"`, `"outputPath"`, `"scenario"`.
 #' @param id Character scalar of the id being removed.
+#' @param replaced Logical scalar. `TRUE` when `addParameterSet()` /
+#'   `addInitialConditions()` replace the set with an empty one (`overwrite =
+#'   TRUE`) rather than remove it; only `"parameterSet"` and
+#'   `"initialConditions"` take it.
 #' @return `invisible(NULL)`.
 #' @keywords internal
 #' @noRd
-.warnIfReferenced <- function(project, definitionType, id) {
+.warnIfReferenced <- function(project, definitionType, id, replaced = FALSE) {
   if (definitionType == "parameterSet") {
     # A single parameter set can be referenced from three sides: a scenario's
     # `parameterSets`, an individual's `parameterSets`, an application's
@@ -733,7 +737,14 @@ validationSummary <- function(validationResults) {
         holders <- c(holders, paste0("application '", appId, "'"))
       }
     }
-    if (length(holders) > 0) {
+    if (length(holders) > 0 && replaced) {
+      cli::cli_warn(messages$setReplacedStillUsed(
+        "parameter set",
+        id,
+        holders,
+        "addParameterEntry"
+      ))
+    } else if (length(holders) > 0) {
       cli::cli_warn(messages$parameterSetRemovedStillReferenced(id, holders))
     }
     return(invisible(NULL))
@@ -752,7 +763,14 @@ validationSummary <- function(validationResults) {
         holders <- c(holders, paste0("scenario '", scName, "'"))
       }
     }
-    if (length(holders) > 0) {
+    if (length(holders) > 0 && replaced) {
+      cli::cli_warn(messages$setReplacedStillUsed(
+        "initial-condition set",
+        id,
+        holders,
+        "addInitialConditionEntry"
+      ))
+    } else if (length(holders) > 0) {
       cli::cli_warn(messages$removedStillReferencedByScenarios(
         "initialConditions",
         id,

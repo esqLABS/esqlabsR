@@ -369,8 +369,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setPopulation()`:
-      ! Cannot modify population "ghost": it does not exist.
-      i Use `addPopulation()` to create it first.
+      ! Population "ghost" is not in the project.
+      i Add it first with `addPopulation()`.
 
 # setPopulation rejects a non-positive numberOfIndividuals
 
@@ -442,8 +442,9 @@
       setPopulation(project, "testpopulation", numberOfIndividual = c(10, 20))
     Condition
       Error in `setPopulation()`:
-      ! Cannot modify population "testpopulation":
-      x unknown fields: "numberOfIndividual". Allowed: "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "species", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+      ! Cannot change population "testpopulation":
+      x Unknown field: "numberOfIndividual".
+      i Allowed fields: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species
 
@@ -548,7 +549,7 @@
       addPopulation(project, "pop", species = "Human", numberOfIndividuals = 9)
     Condition
       Error in `addPopulation()`:
-      ! population "pop" already exists.
+      ! Population "pop" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # removePopulation warns when still referenced by a scenario, removes anyway

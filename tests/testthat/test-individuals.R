@@ -151,15 +151,18 @@ test_that("addIndividual stops on a field passed without a name", {
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("addIndividual stores a named value without its names", {
-  # A definition file holds no names, so the value in memory has to equal the
-  # one a reloaded project reads back.
+test_that("addIndividual stores a named value or a one-cell table value as a plain value", {
+  # A definition file holds no names and no table shape, so the value in memory
+  # has to equal the one a reloaded project reads back.
   project <- testProject()
   addIndividual(
     project,
     "adult_male",
     species = c(sp = "Human"),
-    population = c(pop = "European_ICRP_2002"),
+    population = matrix(
+      "European_ICRP_2002",
+      dimnames = list("adult", "population")
+    ),
     gender = c(g = "MALE"),
     proteinOntogenies = c(liver = "CYP3A4:CYP3A4"),
     parameterSets = c(adult = "global")
@@ -527,6 +530,11 @@ test_that("setIndividual names a misspelled field and the allowed fields", {
     error = TRUE,
     setIndividual(project, "indiv1", wieght = c(70, 80))
   )
+  # Two misspelled fields are both named.
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", wieght = 70, hieght = 175)
+  )
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 
@@ -567,7 +575,7 @@ test_that("setIndividual stores named values as plain values", {
   expect_identical(reloaded$definitions$individuals[["indiv1"]], stored)
 })
 
-# Vectorized authoring ----
+# Ontogenies and single-value fields ----
 
 test_that("addIndividual stores an ontogeny vector as a vector", {
   # One entry per ontogeny: the vector belongs to the individual as a whole, and

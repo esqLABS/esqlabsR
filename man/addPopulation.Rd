@@ -46,20 +46,18 @@ The \code{project} object, invisibly.
 }
 \description{
 Accepts two forms:
-}
-\details{
 \itemize{
 \item A \strong{demographics spec}: pass \code{species} and \code{numberOfIndividuals} (plus
 optional \code{...} fields). PK-Sim draws the individuals from these
 demographics when the scenario runs (unless the scenario reads the
 population from a CSV file).
-\item An \link[ospsuite:Population]{ospsuite::Population} object in the
-\code{species} position. The object is stored in the R session and the
-scenario runs against it directly (a changed or programmatically built
-population). \code{numberOfIndividuals} and \code{...} fields are not accepted for
-this form. It survives to disk only after \code{\link[=saveProject]{saveProject()}}, which freezes
-the sampled population to a \verb{<id>.csv} file under the populations folder;
-rerun the code that built it to reproduce it in a new session.
+\item An \link[ospsuite:Population]{ospsuite::Population} object in the \code{species} position. The object is
+stored in the R session and the scenario runs against it directly (a
+changed or programmatically built population). \code{numberOfIndividuals} and
+\code{...} fields are not accepted for this form. It survives to disk only after
+\code{\link[=saveProject]{saveProject()}}, which freezes the sampled population to a \verb{<id>.csv} file
+under the populations folder; rerun the code that built it to reproduce it
+in a new session.
 }
 }
 \seealso{

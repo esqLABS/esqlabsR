@@ -57,12 +57,7 @@ PIParameter <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIParameter", id))
   }
   if (!.isNonEmptyString(path)) {
@@ -210,12 +205,7 @@ PIOutputMapping <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIOutputMapping", id))
   }
   if (!.isNonEmptyString(outputPath)) {
@@ -453,11 +443,7 @@ PITask <- function(
   if (is.null(scenarios)) {
     return(character(0))
   }
-  if (
-    !is.character(scenarios) ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios, allowEmpty = TRUE)) {
     cli::cli_abort(messages$PITaskScenariosInvalid(id), call = call)
   }
   scenarios
@@ -1583,27 +1569,19 @@ setPITask <- function(project, id, scenarios, configuration) {
 # @noRd
 .setPITask_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a single non-empty string.")
-  }
-  id <- .canonicalizeId(id)
-  if (!(id %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(c(
-      "Cannot modify PI task {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addPITask} to create it first."
-    ))
-  }
+  .assertSingleId(id, "setPITask", "PI task")
+  id <- .requirePITask(self, id)
 
   dots <- list(...)
   # A name that is not a task-level field would otherwise be a silent no-op, so
   # it aborts naming what can be set here.
   unknown <- setdiff(names(dots), c("scenarios", "configuration"))
   if (length(unknown) > 0L) {
-    cli::cli_abort(c(
-      "{.fn setPITask} cannot set {.field {unknown}}.",
-      "i" = "It sets {.field scenarios} and {.field configuration}; use \\
-      {.fn addPIParameter} / {.fn addPIOutputMapping} for a task's parameters \\
-      and output mappings."
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "PI task",
+      id,
+      unknown,
+      c("scenarios", "configuration")
     ))
   }
   if (length(dots) == 0L) {
@@ -1615,10 +1593,10 @@ setPITask <- function(project, id, scenarios, configuration) {
     scenarios <- .canonicalizeVectorIdRef(dots$scenarios)
     unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
     if (length(unknownScenarios) > 0L) {
-      cli::cli_abort(c(
-        "Cannot modify PI task {.val {id}}:",
-        "x" = "scenarios not found in {.code project$definitions$scenarios}: \\
-        {.val {unknownScenarios}}"
+      cli::cli_abort(messages$definitionsNotInProject(
+        "scenario",
+        unknownScenarios,
+        "addScenario"
       ))
     }
     task$scenarios <- .asPITaskScenarios(scenarios, id)
@@ -1642,18 +1620,11 @@ setPITask <- function(project, id, scenarios, configuration) {
 
 #' Remove one or more Parameter Identification tasks from a Project
 #'
-#' Drop the tasks with matching ids in one in-memory edit. Warns (and skips)
-#' any id not present.
-#'
-#' `addPITask()` is not vectorized over ids: each task is composed of its own
-#' distinct lists of `PIParameter` / `PIOutputMapping` records, so several
-#' tasks are added with several calls. The per-task sub-definition helpers
-#' (`addPIParameter()` / `addPIOutputMapping()` and their removals) act on one
-#' parent task identified by `task`, so they likewise stay single-definition.
+#' Removes the parameter identification tasks with these ids. An id that is not
+#' in the project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of task ids. Each is canonicalized the same way
-#'   [addPITask()] canonicalizes it.
+#' @param id Character vector of task ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -1668,13 +1639,11 @@ removePITask <- function(project, id) {
 # @noRd
 .removePITask_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterIdentification))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("PI task {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterIdentification))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterIdentification),
+    "PI task"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1826,7 +1795,10 @@ addPIParameter <- function(
 .requirePITask <- function(self, task, call = rlang::caller_env()) {
   task <- .canonicalizeId(task)
   if (!(task %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(messages$PITaskNotFound(task), call = call)
+    cli::cli_abort(
+      messages$definitionsNotInProject("PI task", task, "addPITask"),
+      call = call
+    )
   }
   task
 }
@@ -1891,17 +1863,16 @@ addPIParameter <- function(
   invisible(self)
 }
 
-#' Remove a parameter from a PI task
+#' Remove parameters from a PI task
 #'
-#' Warns and is a no-op when the parameter id does not exist. If removing
-#' the parameter leaves the task with no parameters AND no output mappings,
-#' the task is auto-removed from `parameterIdentification` definitions and a
-#' warning is emitted.
+#' Removes the parameters with these ids from the task. An id that the task
+#' does not have is skipped with a warning. When the task has neither
+#' parameters nor output mappings left, the task is removed as well, with a
+#' warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character scalar. Parameter id to remove, matched exactly as the
-#'   task stores it.
+#' @param id Character vector. Ids of the parameters to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -1916,32 +1887,43 @@ removePIParameter <- function(project, task, id) {
 # @noRd
 .removePIParameter_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
+  .assertIdVector(id)
   .removePIMember(
     self,
     private,
     .requirePITask(self, task),
     id,
     field = "parameters",
-    label = "Parameter"
+    label = "parameter"
   )
 }
 
-# Remove one member of a PI task: `field` is the task field holding them
-# (`parameters` or `outputMappings`) and `label` names the kind in the no-op
-# warning. A task left with neither parameters nor output mappings carries no
-# work, so it is dropped rather than stored empty. `task` must already be
-# canonical and known (see `.requirePITask()`).
+# Remove members of a PI task: `id` is a vector of member ids, `field` the task
+# field holding them (`parameters` or `outputMappings`) and `label` names the
+# kind in the one warning for the ids the task does not have. A task left with
+# neither parameters nor output mappings carries no work, so it is dropped
+# rather than stored empty, and this is checked once, after all removals.
+# `task` must already be canonical and known (see `.requirePITask()`).
 #
 # @keywords internal
 # @noRd
 .removePIMember <- function(self, private, task, id, field, label) {
   piTask <- self$definitions$parameterIdentification[[task]]
   ids <- vapply(piTask[[field]], `[[`, character(1), "id")
-  if (!(id %in% ids)) {
-    cli::cli_warn(messages$PIMemberNotFound(label, id, task))
+  missingIds <- setdiff(id, ids)
+  if (length(missingIds) > 0L) {
+    cli::cli_warn(messages$removedIdsNotFound(
+      label,
+      missingIds,
+      container = "PI task",
+      containerId = task
+    ))
+  }
+  toRemove <- ids %in% id
+  if (!any(toRemove)) {
     return(invisible(self))
   }
-  piTask[[field]] <- piTask[[field]][ids != id]
+  piTask[[field]] <- piTask[[field]][!toRemove]
   tasks <- private$.getSection("parameterIdentification")
   if (length(piTask$parameters) == 0L && length(piTask$outputMappings) == 0L) {
     cli::cli_warn(messages$PITaskNowEmpty(task))
@@ -2073,17 +2055,16 @@ addPIOutputMapping <- function(
   invisible(self)
 }
 
-#' Remove an output mapping from a PI task
+#' Remove output mappings from a PI task
 #'
-#' Warns and is a no-op when the mapping id does not exist. If removing
-#' the output mapping leaves the task with no parameters AND no output
-#' mappings, the task is auto-removed from
-#' `parameterIdentification` definitions and a warning is emitted.
+#' Removes the output mappings with these ids from the task. An id that the
+#' task does not have is skipped with a warning. When the task has neither
+#' parameters nor output mappings left, the task is removed as well, with a
+#' warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
-#' @param id Character scalar. Output mapping id to remove, matched exactly as
-#'   the task stores it.
+#' @param id Character vector. Ids of the output mappings to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameterIdentification
@@ -2099,12 +2080,13 @@ removePIOutputMapping <- function(project, task, id) {
 # @noRd
 .removePIOutputMapping_impl <- function(self, private, task, id, .call) {
   rlang::local_error_call(.call)
+  .assertIdVector(id)
   .removePIMember(
     self,
     private,
     .requirePITask(self, task),
     id,
     field = "outputMappings",
-    label = "Output mapping"
+    label = "output mapping"
   )
 }

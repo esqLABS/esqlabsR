@@ -296,7 +296,7 @@ Project <- R6::R6Class(
     # that free function, and pulled in here with `@inheritParams` so no
     # `@param` block is ever duplicated between a method and its free function.
 
-    #' @description Add scenarios. See [addScenario()], the primary entry point,
+    #' @description Add a scenario. See [addScenario()], the primary entry point,
     #'   for the fields a scenario carries and their defaults.
     addScenario = function(...) {
       private$.impl(.addScenario_impl, ...)
@@ -307,7 +307,7 @@ Project <- R6::R6Class(
       private$.impl(.removeScenario_impl, id)
     },
 
-    #' @description Modify fields of existing scenarios. See [setScenario()].
+    #' @description Change fields of a scenario. See [setScenario()].
     #'   The `...` carries only the fields to change (partial update); a field
     #'   passed as `NULL` is cleared, an omitted field is left untouched.
     setScenario = function(id, ...) {
@@ -340,7 +340,7 @@ Project <- R6::R6Class(
       private$.impl(.removeIndividual_impl, id)
     },
 
-    #' @description Modify an existing individual. See [setIndividual()].
+    #' @description Change an individual. See [setIndividual()].
     setIndividual = function(...) {
       private$.impl(.setIndividual_impl, ...)
     },
@@ -355,7 +355,7 @@ Project <- R6::R6Class(
       private$.impl(.removePopulation_impl, id)
     },
 
-    #' @description Modify an existing population. See [setPopulation()].
+    #' @description Change a population. See [setPopulation()].
     setPopulation = function(...) {
       private$.impl(.setPopulation_impl, ...)
     },
@@ -379,7 +379,7 @@ Project <- R6::R6Class(
       private$.impl(.removeApplication_impl, id)
     },
 
-    #' @description Set an application's parameter sets. See
+    #' @description Change the parameter sets of an application. See
     #'   [setApplicationParameterSets()].
     setApplicationParameterSets = function(id, parameterSets) {
       private$.impl(.setApplicationParameterSets_impl, id, parameterSets)
@@ -395,7 +395,7 @@ Project <- R6::R6Class(
       private$.impl(.removeOutputPath_impl, id)
     },
 
-    #' @description Modify an existing output path. See [setOutputPath()].
+    #' @description Change an output path. See [setOutputPath()].
     setOutputPath = function(id, path) {
       private$.impl(.setOutputPath_impl, id, path)
     },
@@ -410,7 +410,7 @@ Project <- R6::R6Class(
       private$.impl(.removeParameterSet_impl, id)
     },
 
-    #' @description Add an entry to a parameter set. See [addParameterEntry()].
+    #' @description Add entries to a parameter set. See [addParameterEntry()].
     addParameterEntry = function(
       id,
       containerPath,
@@ -430,7 +430,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from a parameter set. See
+    #' @description Remove entries from a parameter set. See
     #'   [removeParameterEntry()].
     removeParameterEntry = function(id, containerPath, parameterName) {
       private$.impl(
@@ -441,18 +441,18 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Add an initial-conditions set. See [addInitialConditions()].
+    #' @description Add an initial-condition set. See [addInitialConditions()].
     addInitialConditions = function(id, overwrite = FALSE) {
       private$.impl(.addInitialConditions_impl, id, overwrite)
     },
 
-    #' @description Remove initial-conditions sets. See
+    #' @description Remove initial-condition sets. See
     #'   [removeInitialConditions()].
     removeInitialConditions = function(id) {
       private$.impl(.removeInitialConditions_impl, id)
     },
 
-    #' @description Add an entry to an initial-conditions set. See
+    #' @description Add entries to an initial-condition set. See
     #'   [addInitialConditionEntry()].
     addInitialConditionEntry = function(
       id,
@@ -471,7 +471,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from an initial-conditions set. See
+    #' @description Remove entries from an initial-condition set. See
     #'   [removeInitialConditionEntry()].
     removeInitialConditionEntry = function(id, path) {
       private$.impl(.removeInitialConditionEntry_impl, id, path)
@@ -556,7 +556,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Modify a parameter-identification task's task-level fields.
+    #' @description Change the task-level fields of a parameter-identification task.
     #'   See [setPITask()], the primary entry point.
     #' @param ... The supplied task-level fields, forwarded by [setPITask()].
     setPITask = function(id, ...) {
@@ -594,7 +594,8 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove a parameter from a PI task. See [removePIParameter()].
+    #' @description Remove parameters from a PI task. See
+    #'   [removePIParameter()].
     removePIParameter = function(task, id) {
       private$.impl(.removePIParameter_impl, task, id)
     },
@@ -632,7 +633,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an output mapping from a PI task. See
+    #' @description Remove output mappings from a PI task. See
     #'   [removePIOutputMapping()].
     removePIOutputMapping = function(task, id) {
       private$.impl(.removePIOutputMapping_impl, task, id)
