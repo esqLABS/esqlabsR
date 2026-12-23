@@ -1068,35 +1068,25 @@ test_that("setPopulation stops on a population read from a CSV file and keeps it
     "adults",
     list(type = "csv", file = "adults.csv")
   )
+  before <- project$definitions$populations
 
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "adults", numberOfIndividuals = 10)
   )
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(type = "csv", file = "adults.csv"),
-      class = c("PopulationSource", "Population", "list")
-    )
-  )
+  expect_identical(project$definitions$populations, before)
 })
 
 test_that("setPopulation stops on a population of an unknown type", {
   project <- testProject()
   .setPopulationEntry(project, "adults", list(type = "pksim"))
+  before <- project$definitions$populations
 
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "adults", numberOfIndividuals = 10)
   )
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(type = "pksim"),
-      class = c("PopulationSource", "Population", "list")
-    )
-  )
+  expect_identical(project$definitions$populations, before)
 })
 
 test_that("removePopulation deletes the copy of an unsaved population object", {
