@@ -2577,7 +2577,7 @@ messages$populationNotDemographics <- function(
   file = NULL,
   isObject = FALSE
 ) {
-  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population added with {.fn addPopulation}."
+  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population defined by its demographics."
   if (isObject) {
     return(cliBullets(
       header,
@@ -2589,7 +2589,7 @@ messages$populationNotDemographics <- function(
     return(cliBullets(
       header,
       "x" = "This population is read from the file {.file {file}}.",
-      "i" = "To use another population, change the file, or add the population again with {.code overwrite = TRUE}."
+      "i" = "To use another population, change the file, or replace the population with {.fn addPopulationObject} or {.fn addPopulation} and {.code overwrite = TRUE}."
     ))
   }
   cliBullets(

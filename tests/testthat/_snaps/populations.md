@@ -649,7 +649,7 @@
       setPopulation(project, "asian_adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "asian_adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "asian_adults": `setPopulation()` only changes a population defined by its demographics.
       x This population was added as a <Population> object.
       i To replace it, change the object in R and add it again with `addPopulationObject(project, id, population, overwrite = TRUE)`.
 
@@ -659,9 +659,9 @@
       setPopulation(project, "adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x This population is read from the file 'adults.csv'.
-      i To use another population, change the file, or add the population again with `overwrite = TRUE`.
+      i To use another population, change the file, or replace the population with `addPopulationObject()` or `addPopulation()` and `overwrite = TRUE`.
 
 # setPopulation stops on a population of an unknown type
 
@@ -669,7 +669,7 @@
       setPopulation(project, "adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x Its type is "pksim".
 
 # print(project) counts the unsaved population objects

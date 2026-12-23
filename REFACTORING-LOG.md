@@ -865,3 +865,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 14:35: Reworded the addIndividual() help. (#1507)
 - 2026-12-23 16:24: addPopulationObject() keeps its own copy of the population in a temporary CSV file until saveProject() moves it to the populations folder, as observed data added as a DataSet does. (#1507)
 - 2026-12-23 16:32: When saveProject() finds an existing CSV file for an unsaved population, the error now says to move or delete the file or to remove the population and add it under another id; the add keeps its text. (#1507)
+- 2026-12-23 16:33: The setPopulation() error for a population that is not defined by its demographics says so in its first line, and its hint for a CSV population names addPopulationObject() and addPopulation() with overwrite = TRUE. (#1507)
