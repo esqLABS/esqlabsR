@@ -876,3 +876,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 13:03: Merged the lower branch with the final state of PR #1511 (one definition per call). The addPopulationFromCSV() help no longer carries the shared rules section, which that PR removed. (#1508)
 - 2026-12-23 13:01: Merged v6 into the branch, which brings in the removal of unused code and of test assertions that cannot fail (PR #1527). (#1507)
 - 2026-12-23 13:06: Merged the lower branch again, which brings in v6 with the removal of unused code and of test assertions that cannot fail (PR #1527). (#1508)
+- 2026-12-23 13:07: addPopulationFromCSV() no longer checks its id a second time; the shared one-id check does it since the merge. (#1508)
