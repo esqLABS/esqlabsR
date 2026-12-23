@@ -868,3 +868,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 16:33: The setPopulation() error for a population that is not defined by its demographics says so in its first line, and its hint for a CSV population names addPopulationObject() and addPopulation() with overwrite = TRUE. (#1507)
 - 2026-12-23 16:34: addPopulationObject() stops on a list of populations or an empty list, which it accepted before and saved as an empty CSV file, and one message now says which object it takes. (#1507)
 - 2026-12-23 16:35: Removed a constant and a helper of the populations validator that each stood for one value; the note on unsaved populations is now the header of R/populations.R. (#1507)
+- 2026-12-23 16:36: Removed a check for a missing populations folder that an earlier check already covers, and two unused default values of a message. (#1507)

@@ -711,7 +711,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 # @keywords internal
 # @noRd
 .populationFilesRead <- function(entry, populationsFolder) {
-  if (is.null(populationsFolder) || !.isNonEmptyString(entry$file)) {
+  if (!.isNonEmptyString(entry$file)) {
     return(character(0))
   }
   path <- .absoluteAgainstRoot(

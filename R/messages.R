@@ -2578,12 +2578,7 @@ messages$populationObjectFileExists <- function(id, file, existing, atSave) {
 # Raised by `setPopulation()` on a population that is not a demographics
 # definition. `type` is the entry's `type`; `file` is the file a `csv` entry
 # reads; `isObject` is `TRUE` for a population object that is not saved yet.
-messages$populationNotDemographics <- function(
-  id,
-  type,
-  file = NULL,
-  isObject = FALSE
-) {
+messages$populationNotDemographics <- function(id, type, file, isObject) {
   header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population defined by its demographics."
   if (isObject) {
     return(cliBullets(
