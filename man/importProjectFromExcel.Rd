@@ -76,6 +76,12 @@ checks \code{Project.json}: an unknown setting, a value of the wrong type, a
 setting named in two rows, or a value with no setting beside it stops the
 import and names the sheet. A workbook without the sheet gives a project
 without \code{defaultSolverSettings}.
+
+\code{Populations.xlsx} lists the populations defined by their demographics in the
+\code{Demographics} sheet, and those read from a CSV file in the optional
+\code{CSVPopulations} sheet: the name of the population in \code{PopulationName} and the
+name of its file in the populations folder in \code{file}. The import stops when a
+scenario still has \code{TRUE} in the \code{ReadPopulationFromCSV} column of esqlabsR 5.
 }
 \seealso{
 Other projectPersistence:

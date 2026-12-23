@@ -49,7 +49,7 @@ The \code{project} object, invisibly.
 Adds a population defined by its demographics: a species, a
 number of individuals and optional ranges of age, weight, height and BMI.
 PK-Sim draws the individuals from these demographics when the scenario
-runs (unless the scenario reads the population from a CSV file).
+runs.
 
 To add a population you built or changed in R, use
 \code{\link[=addPopulationObject]{addPopulationObject()}}; to add one read from a CSV file, use

@@ -17,7 +17,8 @@ section below.}
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other field is an error.}
+\code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other
+field is an error.}
 }
 \value{
 The \code{project} object, invisibly.

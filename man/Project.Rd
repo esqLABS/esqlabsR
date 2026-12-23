@@ -150,6 +150,8 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
     \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
+    \item \href{#method-Project-populationObjectFilesToExport}{\code{Project$populationObjectFilesToExport()}}
+    \item \href{#method-Project-exportPopulationObjects}{\code{Project$exportPopulationObjects()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
     \item \href{#method-Project-removeApplication}{\code{Project$removeApplication()}}
     \item \href{#method-Project-setApplicationParameterSets}{\code{Project$setApplicationParameterSets()}}
@@ -533,6 +535,50 @@ none. Used by the run path, which reads it instead of the file.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{id}}{Population id.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-populationObjectFilesToExport"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-populationObjectFilesToExport}{}}}
+\subsection{\code{Project$populationObjectFilesToExport()}}{
+  Internal: list the CSV files \code{\link[=exportProjectToExcel]{exportProjectToExcel()}} writes
+the population objects to that are not saved yet, and stop when one of
+them must not be written.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$populationObjectFilesToExport(outputDir, overwrite)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{outputDir}}{Folder the project is exported to.}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-exportPopulationObjects"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-exportPopulationObjects}{}}}
+\subsection{\code{Project$exportPopulationObjects()}}{
+  Internal: write these files. The population objects stay
+unsaved.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$exportPopulationObjects(files)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{files}}{Named character vector, as \code{populationObjectFilesToExport()}
+returns it.}
     }
     \if{html}{\out{</div>}}
   }

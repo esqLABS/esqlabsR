@@ -13,7 +13,6 @@ Scenario(
   population = NULL,
   outputPaths = NULL,
   simulationType = if (is.null(population)) "Individual" else "Population",
-  readPopulationFromCSV = FALSE,
   steadyState = FALSE,
   simulationTime = NULL,
   simulationTimeUnit = NULL,
@@ -56,10 +55,6 @@ not its paths.}
 \item{simulationType}{Character. \code{"Individual"} or \code{"Population"}.
 Defaults to \code{"Population"} when \code{population} is set,
 \code{"Individual"} otherwise.}
-
-\item{readPopulationFromCSV}{Logical. If \code{TRUE}, load population from
-CSV. To read a population table under its own id, add it with
-\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} instead.}
 
 \item{steadyState}{Logical. If \code{TRUE}, run steady-state before
 the main simulation.}

@@ -20,7 +20,6 @@ addScenario(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE
@@ -76,10 +75,6 @@ Default \code{"min"}.}
 
 \item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during
 steady state. Default \code{FALSE}.}
-
-\item{readPopulationFromCSV}{Logical scalar. Load population from CSV.
-Default \code{FALSE}. To read a population table under its own id, add it with
-\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} instead.}
 
 \item{solverSettings}{How the solver behaves, as a named list of
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}

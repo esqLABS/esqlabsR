@@ -19,7 +19,6 @@ createScenariosFromPKML(
   steadyStateTime = NULL,
   steadyStateTimeUnit = NULL,
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   paramSheets = lifecycle::deprecated()
 )
 }
@@ -117,11 +116,6 @@ corresponds to \code{ignoreIfFormula = FALSE} in \code{ospsuite::getSteadyState(
 (formulas are overwritten). Default is \code{FALSE} (formula-defined
 parameters are kept unchanged). Can be a single logical value (recycled
 for all scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
-
-\item{readPopulationFromCSV}{Logical vector. Whether to read population
-from CSV for each scenario. Default is \code{FALSE}. Can be a single logical
-value (recycled for all scenarios) or a vector with the same length as
-\code{pkmlFilePaths}.}
 
 \item{paramSheets}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
 \code{parameterSets} instead.}
