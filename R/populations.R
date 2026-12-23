@@ -1,3 +1,23 @@
+# Populations: the `populations` section of a Project.
+#
+# A population entry carries an optional `type`. Absent means a demographics
+# spec; `csv` references a population table file.
+#
+# A population added with `addPopulationObject()` is a pending `csv` entry: its
+# entry is `{type: "csv", file: "<id>.csv"}` from the add on, and a copy of the
+# object is staged in a temporary CSV file, held on the Project's private slot
+# `.pendingPopulations` (id -> staged path). Every read of a pending population
+# reads the staged file, so a later change to the object never reaches the
+# project. `saveProject()` copies the staged file to `<populationsFolder>/<id>.csv`
+# and drops it once the whole save has succeeded; the entry never changes.
+# Observed data added as a `DataSet` works the same way (R/observed-data.R).
+#
+# Saving a pending population never overwrites a CSV file that is already in the
+# populations folder, except the file of the population it replaced
+# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
+# `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add and
+# dropped with the staged copy.
+
 # Parse ----
 #
 # Parse the `populations` JSON array into a named list keyed by
@@ -83,41 +103,6 @@
   .validatePopulations(project$definitions$populations)
 }
 
-# The optional `type` a population entry may carry. Absent means a demographics
-# spec (the default, unchanged shape); `csv` references a population table file.
-#
-# A population added with `addPopulationObject()` is a pending `csv` entry: its
-# entry is `{type: "csv", file: "<id>.csv"}` from the add on, and a copy of the
-# object is staged in a temporary CSV file, held on the Project's private slot
-# `.pendingPopulations` (id -> staged path). Every read of a pending population
-# reads the staged file, so a later change to the object never reaches the
-# project. `saveProject()` copies the staged file to `<populationsFolder>/<id>.csv`
-# and drops it once the whole save has succeeded; the entry never changes.
-# Observed data added as a `DataSet` works the same way (R/observed-data.R).
-#
-# Saving a pending population never overwrites a CSV file that is already in the
-# populations folder, except the file of the population it replaced
-# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
-# `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add and
-# dropped with the staged copy.
-#
-# @keywords internal
-# @noRd
-.populationSourceTypes <- "csv"
-
-# Required fields for a population entry, keyed by its `type`. A demographics
-# spec (no `type`) needs `species`; a `csv` source needs `file`.
-#
-# @keywords internal
-# @noRd
-.populationEntryRequiredFields <- function(type) {
-  switch(
-    type %||% "spec",
-    "spec" = "species",
-    "csv" = "file"
-  )
-}
-
 # The CSV file a population is read from: the entry's own `file` when it names
 # one, otherwise the `<id>.csv` the legacy scenario-flag path derives. Shared by
 # the runtime and by the scenarios validator, so the file the validator checks is
@@ -175,7 +160,7 @@
   for (id in names(populations)) {
     pop <- populations[[id]]
 
-    if (!is.null(pop$type) && !pop$type %in% .populationSourceTypes) {
+    if (!is.null(pop$type) && !pop$type %in% "csv") {
       result$addCriticalError(
         "Data",
         paste0(
@@ -183,9 +168,7 @@
           id,
           "' has invalid type '",
           pop$type,
-          "'. Must be '",
-          .populationSourceTypes,
-          "' (or omitted for a demographics spec)."
+          "'. Must be 'csv' (or omitted for a demographics spec)."
         ),
         definitions = .definitionsOf("populations", id)
       )
@@ -194,7 +177,7 @@
 
     result <- .checkRequiredFields(
       pop,
-      .populationEntryRequiredFields(pop$type),
+      if (is.null(pop$type)) "species" else "file",
       paste0("population '", id, "'"),
       result,
       definitions = .definitionsOf("populations", id)

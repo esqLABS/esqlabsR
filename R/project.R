@@ -810,7 +810,7 @@ Project <- R6::R6Class(
     .observedDataNamesCache = list(),
     # Pending populations: the staged CSV copy of each `Population` object added
     # with `addPopulationObject()` and not saved yet, keyed by population id (see
-    # `.populationSourceTypes` in R/populations.R).
+    # the header of R/populations.R).
     .pendingPopulations = list(),
     # The files each pending population may overwrite on save, keyed by
     # population id.
