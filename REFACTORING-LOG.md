@@ -873,3 +873,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 16:39: One test instead of two covers a scenario run with a population object that is not saved yet. (#1507)
 - 2026-12-23 16:41: The scenario tests build their population object and their CSV population entry with the helpers of the population tests. (#1507)
 - 2026-12-23 16:42: The check of an invalid overwrite value in addPopulationObject() is tested in the table that covers every add function. (#1507)
+- 2026-12-23 16:43: One test instead of two checks that addPopulationObject() writes the entry and keeps its own copy of the object. (#1507)

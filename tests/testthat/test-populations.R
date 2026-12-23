@@ -894,7 +894,7 @@ test_that(".validatePopulations flags an unrecognized type", {
   expect_equal(.populationValues(kept), .populationValues(population))
 }
 
-test_that("addPopulationObject keeps a copy of the object and an entry that reads its CSV file", {
+test_that("addPopulationObject keeps an entry that reads its CSV file and its own copy of the object", {
   project <- testProject()
   pop <- .populationObject()
   expect_silent(addPopulationObject(project, "asian_adults", pop))
@@ -903,17 +903,12 @@ test_that("addPopulationObject keeps a copy of the object and an entry that read
     project$definitions$populations[["asian_adults"]],
     .objectPopulationEntry("asian_adults")
   )
-  .expectPendingPopulation(project, "asian_adults", pop)
-})
-
-test_that("changing a Population object after the add does not change the project", {
-  project <- testProject()
-  pop <- .populationObject()
-  addPopulationObject(project, "adults", pop)
+  # A change to the object after the add does not reach the project.
   added <- .populationValues(pop)
   pop$setParameterValues("Organism|Weight", c(1, 2))
-
-  kept <- ospsuite::loadPopulation(project$getPendingPopulationPath("adults"))
+  kept <- ospsuite::loadPopulation(
+    project$getPendingPopulationPath("asian_adults")
+  )
   expect_equal(.populationValues(kept), added)
 })
 
