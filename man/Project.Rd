@@ -556,8 +556,7 @@ them must not be written.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{outputDir}}{Folder the project is exported to.}
-      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
-the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+      \item{\code{overwrite}}{Whether the export may replace existing files.}
     }
     \if{html}{\out{</div>}}
   }

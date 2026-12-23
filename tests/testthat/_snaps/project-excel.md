@@ -281,7 +281,17 @@
     Condition
       Error:
       x Population "adultpop" is in both the "Demographics" sheet and the "CSVPopulations" sheet.
-      i Remove it from one of the two sheets, or change its PopulationName in one of them.
+      i Enter another PopulationName in the "CSVPopulations" sheet, and use it as PopulationId of the scenarios that read the CSV file.
+
+# importProjectFromExcel refuses a population listed twice in the CSVPopulations sheet
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children",
+        "adults"), file = c("Adults.csv", "Children.csv", "Adults_2.csv")))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet lists population "adults" more than once.
+      i Give each row its own PopulationName.
 
 # exportProjectToExcel names the CSV files it wrote
 
@@ -325,7 +335,7 @@
     Condition
       Error:
       x The "Scenarios" sheet sets ReadPopulationFromCSV to TRUE for scenario "CsvPopScenario". This column is not used any more.
-      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: a name in PopulationName and the file name in file.
+      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: in PopulationName a name that the "Demographics" sheet does not use, and the file name in file.
       i Then enter that name as PopulationId of the scenario and clear ReadPopulationFromCSV.
 
 # ReadPopulationFromCSV is refused in every spelling of TRUE and ignored otherwise
@@ -335,6 +345,6 @@
     Condition
       Error:
       x The "Scenarios" sheet sets ReadPopulationFromCSV to TRUE for scenarios "s1", "s3", and "s5". This column is not used any more.
-      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: a name in PopulationName and the file name in file.
+      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: in PopulationName a name that the "Demographics" sheet does not use, and the file name in file.
       i Then enter that name as PopulationId of the scenarios and clear ReadPopulationFromCSV.
 

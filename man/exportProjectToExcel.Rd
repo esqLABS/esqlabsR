@@ -23,8 +23,8 @@ project's own workbook or any \verb{Configurations/} workbook already exists in
 \code{outputDir}, because the export replaces each workbook wholesale and would
 discard any hand-edits it carries. It also aborts when the CSV file of an
 unsaved population already exists. Pass \code{overwrite = TRUE} to replace the
-existing files. In the project's own populations folder, a CSV file that is
-not the population's own is never replaced.}
+existing files. In the project's own populations folder, a CSV file that
+belongs to another population, or to none, is never replaced.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages.
 Defaults to \code{FALSE}.}

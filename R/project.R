@@ -386,6 +386,7 @@ Project <- R6::R6Class(
     #'   the population objects to that are not saved yet, and stop when one of
     #'   them must not be written.
     #' @param outputDir Folder the project is exported to.
+    #' @param overwrite Whether the export may replace existing files.
     #' @keywords internal
     populationObjectFilesToExport = function(outputDir, overwrite) {
       private$.impl(.populationObjectFilesToExport, outputDir, overwrite)

@@ -854,8 +854,9 @@ messages$excelReadPopulationFromCSV <- function(scenarios) {
     {.val {TRUE}} for {cli::qty(scenarios)}scenario{?s} {.val {scenarios}}. \\
     This column is not used any more.",
     "i" = "In {.file Populations.xlsx}, add each CSV file to the \\
-    {.val CSVPopulations} sheet: a name in {.field PopulationName} and the \\
-    file name in {.field file}.",
+    {.val CSVPopulations} sheet: in {.field PopulationName} a name that the \\
+    {.val Demographics} sheet does not use, and the file name in \\
+    {.field file}.",
     "i" = "Then enter that name as {.field PopulationId} of the \\
     {cli::qty(scenarios)}scenario{?s} and clear {.field ReadPopulationFromCSV}."
   )
@@ -884,8 +885,18 @@ messages$excelPopulationInBothSheets <- function(ids) {
   cliBullets(
     "x" = "{cli::qty(ids)}Population{?s} {.val {ids}} {?is/are} in both the \\
     {.val Demographics} sheet and the {.val CSVPopulations} sheet.",
-    "i" = "Remove it from one of the two sheets, or change its \\
-    {.field PopulationName} in one of them."
+    "i" = "Enter another {.field PopulationName} in the {.val CSVPopulations} \\
+    sheet, and use it as {.field PopulationId} of the scenarios that read the \\
+    CSV file."
+  )
+}
+
+# Raised from `.parseExcelPopulationsWorkbook()`.
+messages$excelCsvPopulationRepeated <- function(ids) {
+  cliBullets(
+    "x" = "The {.val CSVPopulations} sheet lists {cli::qty(ids)}population{?s} \\
+    {.val {ids}} more than once.",
+    "i" = "Give each row its own {.field PopulationName}."
   )
 }
 

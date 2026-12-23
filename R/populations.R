@@ -93,8 +93,8 @@
 # Saving a population object never overwrites a CSV file that is already in the
 # populations folder, except the file of the population it replaced
 # (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
-# `.programmaticPopulationsOwnedFiles` (id -> absolute paths), set by the add and
-# dropped with the object.
+# `.programmaticPopulationsOwnedFiles` (id -> absolute paths), set by the add,
+# extended by an Excel export, and dropped with the object.
 #
 # @keywords internal
 # @noRd

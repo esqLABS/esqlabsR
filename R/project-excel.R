@@ -828,8 +828,8 @@ importProjectFromExcel <- function(
 #'   `outputDir`, because the export replaces each workbook wholesale and would
 #'   discard any hand-edits it carries. It also aborts when the CSV file of an
 #'   unsaved population already exists. Pass `overwrite = TRUE` to replace the
-#'   existing files. In the project's own populations folder, a CSV file that is
-#'   not the population's own is never replaced.
+#'   existing files. In the project's own populations folder, a CSV file that
+#'   belongs to another population, or to none, is never replaced.
 #' @param silent Logical. If `TRUE`, suppresses informational messages.
 #'   Defaults to `FALSE`.
 #'
@@ -885,6 +885,10 @@ exportProjectToExcel <- function(
   if (!dir.exists(configDir)) {
     dir.create(configDir, recursive = TRUE, showWarnings = FALSE)
   }
+
+  # Written before the workbooks, so a CSV file that cannot be written (open in
+  # Excel, for instance) leaves them as they were.
+  project$exportPopulationObjects(populationObjectFiles)
 
   # --- Project.xlsx ---
   # Version metadata rows
@@ -976,7 +980,6 @@ exportProjectToExcel <- function(
     !is.null(project$definitions$populations) &&
       length(project$definitions$populations) > 0
   ) {
-    project$exportPopulationObjects(populationObjectFiles)
     .writeExcel(
       .populationsToExcelSheets(project$definitions$populations),
       file.path(configDir, "Populations.xlsx")
@@ -1134,13 +1137,13 @@ exportProjectToExcel <- function(
   }
   # Read through `paths` first, which refuses a folder outside the project.
   ownFolder <- self$paths$populationsFolder
-  if (is.null(ownFolder)) {
-    cli::cli_abort(messages$exportPopulationNoPopulationsFolder(ids))
-  }
   folder <- .workingFolderIn(
     private$.filePathsData$populationsFolder$value,
     outputDir
   )
+  if (is.null(folder)) {
+    cli::cli_abort(messages$exportPopulationNoPopulationsFolder(ids))
+  }
   # `normalizePath()` also sees that two spellings or a link name one folder.
   isOwnFolder <- identical(
     normalizePath(folder, winslash = "/", mustWork = FALSE),
@@ -2889,20 +2892,26 @@ projectStatus <- function(project, silent = FALSE) {
 #' Temporary: remove it with #1423, which makes the import refuse esqlabsR 5
 #' workbooks. Until then, a `TRUE` ignored here would simulate individuals drawn
 #' from the demographics in place of those in the CSV file, without a word. A
-#' `FALSE` or blank cell changes nothing and is ignored.
+#' `FALSE` or blank cell changes nothing and is ignored. The header is compared
+#' by its letters only, which also finds other capitals and the suffix `readxl`
+#' adds to a repeated header.
 #'
 #' @param scenarioDf Data frame from the Scenarios sheet.
 #' @returns Nothing, called for the abort.
 #' @keywords internal
 #' @noRd
 .refuseReadPopulationFromCSV <- function(scenarioDf) {
-  column <- "ReadPopulationFromCSV"
-  values <- scenarioDf[[column]]
-  readsCsv <- vapply(
-    seq_along(values),
-    \(i) isTRUE(.toLogical(values[[i]], column)),
-    logical(1)
-  )
+  headers <- gsub("[^a-z]", "", tolower(names(scenarioDf)))
+  readsCsv <- logical(nrow(scenarioDf))
+  for (column in which(headers == "readpopulationfromcsv")) {
+    values <- scenarioDf[[column]]
+    readsCsv <- readsCsv |
+      vapply(
+        seq_along(values),
+        \(i) isTRUE(.toLogical(values[[i]], "ReadPopulationFromCSV")),
+        logical(1)
+      )
+  }
   if (any(readsCsv)) {
     cli::cli_abort(
       messages$excelReadPopulationFromCSV(
@@ -3243,7 +3252,8 @@ projectStatus <- function(project, silent = FALSE) {
 #' Parse the populations workbook into JSON structure
 #'
 #' The Demographics sheet is the first sheet of the workbook, whatever its name;
-#' the `CSVPopulations` sheet is found by its name and is optional.
+#' the `CSVPopulations` sheet is found by its name, ignoring case as Excel does,
+#' and is optional.
 #'
 #' @param file Path to the populations workbook.
 #' @param populationsFolder Absolute path to the project's populations folder,
@@ -3253,12 +3263,13 @@ projectStatus <- function(project, silent = FALSE) {
 #' @noRd
 .parseExcelPopulationsWorkbook <- function(file, populationsFolder = NULL) {
   sheets <- readxl::excel_sheets(file)
-  if (!.csvPopulationsSheet %in% sheets) {
+  csvSheet <- sheets[tolower(sheets) == tolower(.csvPopulationsSheet)]
+  if (length(csvSheet) == 0L) {
     return(.parseExcelPopulations(readExcel(file, sheet = 1)))
   }
   # A project with only CSV populations has no Demographics sheet, or a blank one.
   demographics <- list()
-  demographicsSheets <- setdiff(sheets, .csvPopulationsSheet)
+  demographicsSheets <- setdiff(sheets, csvSheet)
   if (length(demographicsSheets) > 0L) {
     demographicsDf <- readExcel(file, sheet = demographicsSheets[[1]])
     if (ncol(demographicsDf) > 0L) {
@@ -3266,18 +3277,26 @@ projectStatus <- function(project, silent = FALSE) {
     }
   }
   csvPopulations <- .parseExcelCsvPopulations(
-    readExcel(file, sheet = .csvPopulationsSheet),
+    readExcel(file, sheet = csvSheet),
     populationsFolder
   )
 
   # The project keeps one population per id, so an id in both sheets would drop
-  # one of the two without a word.
+  # one of the two without a word. So would two rows of the CSV sheet.
   idsOf <- function(records) {
     vapply(records, \(record) record$id, character(1))
   }
   storedId <- function(id) .canonicalizeOneId(.stripWrappingQuotes(id))
   csvIds <- idsOf(csvPopulations)
-  inBoth <- vapply(csvIds, storedId, character(1)) %in%
+  storedCsvIds <- vapply(csvIds, storedId, character(1))
+  repeated <- duplicated(storedCsvIds) & !is.na(csvIds)
+  if (any(repeated)) {
+    cli::cli_abort(
+      messages$excelCsvPopulationRepeated(unique(csvIds[repeated])),
+      call = NULL
+    )
+  }
+  inBoth <- storedCsvIds %in%
     vapply(idsOf(demographics), storedId, character(1)) &
     !is.na(csvIds)
   if (any(inBoth)) {

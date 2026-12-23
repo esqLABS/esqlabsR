@@ -885,3 +885,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 14:59: The help and the articles describe CSV populations as populations of their own, in R and in Excel. (#1513)
 - 2026-12-23 14:59: NEWS describes the removal of readPopulationFromCSV and the new support for CSV populations in the Excel files. (#1513)
 - 2026-12-23 14:59: The help pages are regenerated. (#1513)
+- 2026-12-23 15:24: The import finds the old ReadPopulationFromCSV column and the CSVPopulations sheet whatever the case of their names, and refuses a population listed twice in that sheet; the export writes the population CSV files before the workbooks. (#1513)

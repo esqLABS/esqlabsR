@@ -1320,10 +1320,7 @@ test_that(".runScenariosFromProject errors on unknown scenarioNames", {
 test_that(".buildScenarioSimulations resolves NULL to every scenario and returns the prep shape", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  # Building every scenario includes the fixture's two population scenarios,
-  # which share one population id and resolve it two ways; that warning is
-  # asserted on its own below.
-  built <- suppressWarnings(.buildScenarioSimulations(project))
+  built <- .buildScenarioSimulations(project)
   expect_setequal(built$scenarioNames, names(project$definitions$scenarios))
   expect_named(built$prepared, built$scenarioNames)
   first <- built$prepared[[1]]

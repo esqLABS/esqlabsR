@@ -5433,6 +5433,33 @@ test_that("importProjectFromExcel refuses a population that is in both sheets", 
   )
 })
 
+test_that("importProjectFromExcel refuses a population listed twice in the CSVPopulations sheet", {
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = c("Adults", "Children", "adults"),
+      file = c("Adults.csv", "Children.csv", "Adults_2.csv")
+    ))
+  )
+})
+
+test_that("the CSVPopulations sheet is found whatever the case of its name", {
+  file <- withr::local_tempfile(fileext = ".xlsx")
+  .writeExcel(
+    list(
+      csvpopulations = data.frame(
+        PopulationName = "Adults",
+        file = "Adults.csv"
+      )
+    ),
+    file
+  )
+  expect_identical(
+    .parseExcelPopulationsWorkbook(file),
+    list(list(id = "Adults", type = "csv", file = "Adults.csv"))
+  )
+})
+
 test_that("exportProjectToExcel names the CSV files it wrote", {
   project <- .projectWithAllPopulationKinds()$project
   expect_snapshot(
@@ -5571,6 +5598,20 @@ test_that("exporting a population object asks for a populations folder", {
   expect_identical(list.files(excelDir), character())
 })
 
+test_that("exportProjectToExcel writes no workbook when a population CSV file cannot be written", {
+  project <- .projectWithAllPopulationKinds()$project
+  excelDir <- withr::local_tempdir()
+  # A file in place of the populations folder.
+  writeLines("not a folder", file.path(excelDir, "Populations"))
+  suppressWarnings(
+    expect_error(exportProjectToExcel(project, outputDir = excelDir))
+  )
+  expect_identical(
+    list.files(excelDir, recursive = TRUE),
+    "Populations"
+  )
+})
+
 test_that("the Excel comparison matches an exported population object to its CSV population", {
   populationsStatus <- function(project) {
     status <- suppressWarnings(
@@ -5631,6 +5672,20 @@ test_that("ReadPopulationFromCSV is refused in every spelling of TRUE and ignore
     .parseExcelScenarios(sheet(c("No", "0", "FALSE", NA))),
     .parseExcelScenarios(sheet(list(NULL, NULL, NULL, NULL)))
   )
+})
+
+test_that("ReadPopulationFromCSV is refused whatever the case of the header, and in a repeated column", {
+  for (header in c("readPopulationFromCSV", "ReadPopulationFromCsv")) {
+    sheet <- scenarioSheetRow()
+    sheet[[header]] <- "TRUE"
+    expect_error(.parseExcelScenarios(sheet), "not used any more")
+  }
+
+  # `readxl` tells the columns of a repeated header apart by a suffix.
+  sheet <- scenarioSheetRow()
+  sheet[["ReadPopulationFromCSV...4"]] <- "FALSE"
+  sheet[["ReadPopulationFromCSV...5"]] <- "TRUE"
+  expect_error(.parseExcelScenarios(sheet), "not used any more")
 })
 
 test_that("the exported Scenarios sheet has no ReadPopulationFromCSV column", {
