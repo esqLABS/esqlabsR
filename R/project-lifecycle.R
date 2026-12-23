@@ -331,14 +331,13 @@ saveProject <- function(project) {
   # tree write leaves the ids not moved yet pending, and the next save retries.
   writtenObservedData <- .writePendingObservedData(self, private)
   writtenPopulations <- NULL
-  committed <- FALSE
+  # After a save that succeeds the files are gone already: the move deletes each
+  # one (`.moveOverTarget()`).
   on.exit(
-    if (!committed) {
-      unlink(c(
-        writtenObservedData$temporaryFiles,
-        writtenPopulations$temporaryFiles
-      ))
-    },
+    unlink(c(
+      writtenObservedData$temporaryFiles,
+      writtenPopulations$temporaryFiles
+    )),
     add = TRUE
   )
   # Same for each population added with `addPopulationObject()` and not saved
@@ -364,7 +363,6 @@ saveProject <- function(project) {
   .commitPendingObservedData(private, writtenObservedData, call = .call)
   # Same for the populations.
   .commitPendingPopulations(private, writtenPopulations, call = .call)
-  committed <- TRUE
 
   # The container just written declares the format this version writes and the
   # version that wrote it, so the handle adopts both: after a save, what the
