@@ -879,3 +879,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 13:07: addPopulationFromCSV() no longer checks its id a second time; the shared one-id check does it since the merge. (#1508)
 - 2026-12-23 13:50: Merged the lower branch with its rework of population objects. addPopulationFromCSV() with overwrite = TRUE also forgets a population object that was not saved yet. (#1508)
 - 2026-12-23 14:54: The Excel files list CSV populations in a CSVPopulations sheet of Populations.xlsx, and the export writes a population object that is not saved yet to its CSV file. (#1513)
+- 2026-12-23 14:56: The Scenarios sheet has no ReadPopulationFromCSV column any more; the import stops when an older workbook still sets it to TRUE. (#1513)

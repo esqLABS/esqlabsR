@@ -1219,16 +1219,10 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
 # Copy the TestProjectExcel fixture and rewrite one Property in its
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
-  work <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcel"),
-      full.names = TRUE
-    ),
-    work,
-    recursive = TRUE
+  work <- .copyExcelFixture(
+    "TestProjectExcel",
+    withr::local_tempdir(.local_envir = envir)
   )
-  .addTestModel(work)
   xlsx <- file.path(work, "ProjectConfiguration.xlsx")
   df <- as.data.frame(readxl::read_excel(xlsx))
   if (property %in% df$Property) {
@@ -1332,11 +1326,11 @@ test_that("the Excel import carries the known fixture ids and values", {
     "Organism|Fat|Intracellular|Aciclovir|Concentration in container"
   )
 
-  # The single biometric individual and its two populations are present.
+  # The single biometric individual and its three populations are present.
   expect_identical(names(project$definitions$individuals), "indiv1")
   expect_setequal(
     names(project$definitions$populations),
-    c("testpopulation", "testpopulation_noonto")
+    c("testpopulation", "testpopulation_noonto", "testpopulation_csv")
   )
 
   # The known scenarios are all imported (canonical, lowercased ids).
@@ -1708,16 +1702,10 @@ test_that("an unpairable ontogeny declaration warns instead of dropping it in si
 # (which is why it never caught the drop), so the legacy layout is produced here
 # rather than checked in as a second binary workbook.
 .excelFixtureWithLegacyOntogenies <- function(envir = parent.frame()) {
-  work <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcel"),
-      full.names = TRUE
-    ),
-    work,
-    recursive = TRUE
+  work <- .copyExcelFixture(
+    "TestProjectExcel",
+    withr::local_tempdir(.local_envir = envir)
   )
-  .addTestModel(work)
   rewrite <- function(workbook, sheet, proteins, ontogenies) {
     path <- file.path(work, "Configurations", workbook)
     names <- readxl::excel_sheets(path)
@@ -3341,16 +3329,10 @@ test_that("projectStatus() reports the Excel axis as NA (and warns) when the sid
 # (not the source), so the project itself loads cleanly and only the comparison
 # re-import hits the collision.
 test_that("projectStatus() does not abort on a side-car canonicalization collision", {
-  work <- withr::local_tempdir()
-  file.copy(
-    list.files(
-      testthat::test_path("data", "TestProjectExcel"),
-      full.names = TRUE
-    ),
-    work,
-    recursive = TRUE
+  work <- .copyExcelFixture(
+    "TestProjectExcel",
+    withr::local_tempdir()
   )
-  .addTestModel(work)
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
@@ -3408,7 +3390,6 @@ test_that(".parseExcelScenarios interprets legacy boolean spellings", {
     Scenario_name = c("s_yes", "s_no", "s_num"),
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = c("Yes", "no", "1"),
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -3423,15 +3404,12 @@ test_that(".parseExcelScenarios interprets legacy boolean spellings", {
   )
   scenarios <- .parseExcelScenarios(scenarioDf)
 
-  expect_identical(scenarios[[1]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[1]]$steadyState, TRUE)
   expect_identical(scenarios[[1]]$overwriteFormulasInSS, TRUE)
 
-  expect_identical(scenarios[[2]]$readPopulationFromCSV, FALSE)
   expect_identical(scenarios[[2]]$steadyState, FALSE)
   expect_identical(scenarios[[2]]$overwriteFormulasInSS, FALSE)
 
-  expect_identical(scenarios[[3]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[3]]$steadyState, FALSE)
   expect_identical(scenarios[[3]]$overwriteFormulasInSS, TRUE)
 })
@@ -3441,7 +3419,6 @@ test_that(".parseExcelScenarios aborts on an unparseable boolean cell", {
     Scenario_name = "s1",
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = NA_character_,
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -3806,7 +3783,8 @@ test_that("blank rows in a populations sheet do not become definitions", {
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_length(project$definitions$populations, realRows)
+  # The CSV population of the fixture comes from the other sheet.
+  expect_length(project$definitions$populations, realRows + 1L)
 })
 
 # The reported case: a fit-bounds sheet authored by copying a real parameter
@@ -5230,6 +5208,11 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
   list(project = project, object = object)
 }
 
+# The checksum of every file under `dir`, to show that a call changed none.
+.fileChecksums <- function(dir) {
+  tools::md5sum(list.files(dir, recursive = TRUE, full.names = TRUE))
+}
+
 # Every sheet of the populations workbook under `dir`, by sheet name.
 .populationSheets <- function(dir) {
   path <- file.path(dir, "Configurations", "Populations.xlsx")
@@ -5240,12 +5223,15 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
   )
 }
 
-# Add a `CSVPopulations` sheet to a legacy fixture copy and import it.
+# Replace the `CSVPopulations` sheet of a legacy fixture copy and import it.
 .importCsvPopulationsSheet <- function(sheet, envir = parent.frame()) {
   projectDir <- localLegacyExcelProject(envir)
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Populations.xlsx"),
-    function(sheets) c(sheets, list(CSVPopulations = sheet))
+    function(sheets) {
+      sheets$CSVPopulations <- sheet
+      sheets
+    }
   )
   importLegacyExcelProject(projectDir, envir = envir)
 }
@@ -5416,11 +5402,7 @@ test_that("importProjectFromExcel refuses a CSVPopulations sheet it cannot read"
 
 test_that("an import that refuses the CSVPopulations sheet leaves an existing project as it was", {
   projectDir <- .copyTestProjectDir()
-  before <- tools::md5sum(list.files(
-    projectDir,
-    recursive = TRUE,
-    full.names = TRUE
-  ))
+  before <- .fileChecksums(projectDir)
   excelDir <- localLegacyExcelProject()
   editWorkbookSheets(
     file.path(excelDir, "Configurations", "Populations.xlsx"),
@@ -5437,10 +5419,7 @@ test_that("an import that refuses the CSVPopulations sheet leaves an existing pr
     ),
     "names no CSV file"
   )
-  expect_identical(
-    tools::md5sum(list.files(projectDir, recursive = TRUE, full.names = TRUE)),
-    before
-  )
+  expect_identical(.fileChecksums(projectDir), before)
 })
 
 test_that("importProjectFromExcel refuses a population that is in both sheets", {
@@ -5609,4 +5588,59 @@ test_that("the Excel comparison matches an exported population object to its CSV
 
   addPopulationFromCSV(project, "children", "Children.csv")
   expect_identical(populationsStatus(project), "out-of-sync")
+})
+
+# The esqlabsR 5 column `ReadPopulationFromCSV` ----
+
+test_that("importProjectFromExcel refuses ReadPopulationFromCSV = TRUE and leaves an existing project as it was", {
+  excelDir <- .copyExcelFixture(
+    "TestProjectExcelLegacy",
+    withr::local_tempdir(),
+    adjusted = FALSE
+  )
+  projectDir <- .copyTestProjectDir()
+  before <- .fileChecksums(projectDir)
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      legacyExcelProjectPath(excelDir),
+      outputDir = projectDir,
+      overwrite = TRUE
+    )
+  )
+  expect_identical(.fileChecksums(projectDir), before)
+})
+
+test_that("ReadPopulationFromCSV is refused in every spelling of TRUE and ignored otherwise", {
+  sheet <- function(values) {
+    do.call(
+      rbind,
+      lapply(seq_along(values), function(i) {
+        scenarioSheetRow(
+          Scenario_name = paste0("s", i),
+          ReadPopulationFromCSV = values[[i]]
+        )
+      })
+    )
+  }
+  expect_snapshot(
+    error = TRUE,
+    .parseExcelScenarios(sheet(c("Yes", "no", "1", NA, "true")))
+  )
+  expect_identical(
+    .parseExcelScenarios(sheet(c("No", "0", "FALSE", NA))),
+    .parseExcelScenarios(sheet(list(NULL, NULL, NULL, NULL)))
+  )
+})
+
+test_that("the exported Scenarios sheet has no ReadPopulationFromCSV column", {
+  sheet <- .scenarioConfigurationsToExcelDf(
+    testProject()$definitions$scenarios
+  )
+  expect_false("ReadPopulationFromCSV" %in% names(sheet))
+  # The import reads the sheet the export writes.
+  expect_identical(
+    setdiff(.scenarioSheetRequiredColumns, names(sheet)),
+    character()
+  )
 })

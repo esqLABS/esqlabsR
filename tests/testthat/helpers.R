@@ -266,7 +266,6 @@ scenarioSheetRow <- function(...) {
     Scenario_name = "s1",
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = NA,
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -286,6 +285,56 @@ scenarioSheetRow <- function(...) {
   data.frame(row, stringsAsFactors = FALSE)
 }
 
+#' Copy an Excel project fixture into `dir`, with the test model, and return
+#' `dir`.
+#'
+#' Both Excel fixtures are esqlabsR 5 projects with a scenario that sets
+#' `ReadPopulationFromCSV`, which the import refuses. The copy is therefore
+#' adjusted: such a scenario uses a population `<PopulationId>_CSV` of the
+#' `CSVPopulations` sheet that reads the same `<PopulationId>.csv`. The
+#' Demographics sheet stays as it is. Every test that imports a fixture gets it
+#' through here. `adjusted = FALSE` leaves the workbooks as the fixture has them.
+.copyExcelFixture <- function(name, dir, adjusted = TRUE) {
+  file.copy(
+    list.files(testthat::test_path("data", name), full.names = TRUE),
+    dir,
+    recursive = TRUE
+  )
+  .addTestModel(dir)
+  if (!adjusted) {
+    return(dir)
+  }
+
+  populations <- character()
+  editWorkbookSheets(
+    file.path(dir, "Configurations", "Scenarios.xlsx"),
+    function(sheets) {
+      scenarios <- sheets$Scenarios
+      readsCsv <- which(scenarios$ReadPopulationFromCSV)
+      populations <<- unique(scenarios$PopulationId[readsCsv])
+      scenarios$PopulationId[readsCsv] <- paste0(
+        scenarios$PopulationId[readsCsv],
+        "_CSV"
+      )
+      scenarios$ReadPopulationFromCSV[readsCsv] <- FALSE
+      sheets$Scenarios <- scenarios
+      sheets
+    }
+  )
+  stopifnot(length(populations) > 0L)
+  editWorkbookSheets(
+    file.path(dir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$CSVPopulations <- data.frame(
+        PopulationName = paste0(populations, "_CSV"),
+        file = paste0(populations, ".csv")
+      )
+      sheets
+    }
+  )
+  dir
+}
+
 #' A writable copy of the `TestProjectExcel` fixture, with the test model,
 #' returning its directory.
 #'
@@ -293,13 +342,12 @@ scenarioSheetRow <- function(...) {
 #' throwaway copy rather than the version-controlled fixture. The copy is
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
-  workDir <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    testthat::test_path("data", "TestProjectExcel"),
-    workDir,
-    recursive = TRUE
+  projectDir <- file.path(
+    withr::local_tempdir(.local_envir = envir),
+    "TestProjectExcel"
   )
-  .addTestModel(file.path(workDir, "TestProjectExcel"))
+  dir.create(projectDir)
+  .copyExcelFixture("TestProjectExcel", projectDir)
 }
 
 #' A writable copy of `TestProjectExcel` whose data folder is the project folder.
@@ -432,10 +480,10 @@ testProjectExcelPath <- function(envir = parent.frame()) {
 #' The copy is removed when the calling test finishes. Mutate one workbook of it
 #' with [editWorkbookSheets()] to derive a per-defect variant.
 localLegacyExcelProject <- function(envir = parent.frame()) {
-  src <- testthat::test_path("data", "TestProjectExcelLegacy")
-  dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
-  file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
-  .addTestModel(dest)
+  .copyExcelFixture(
+    "TestProjectExcelLegacy",
+    withr::local_tempdir("LegacyExcel_", .local_envir = envir)
+  )
 }
 
 #' Path to the legacy fixture's entry workbook inside a copied project.

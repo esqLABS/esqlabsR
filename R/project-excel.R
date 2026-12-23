@@ -2791,7 +2791,6 @@ projectStatus <- function(project, silent = FALSE) {
   "Scenario_name",
   "IndividualId",
   "PopulationId",
-  "ReadPopulationFromCSV",
   "ModelParameterSheets",
   "ApplicationProtocol",
   "SimulationTime",
@@ -2871,6 +2870,36 @@ projectStatus <- function(project, silent = FALSE) {
   })
 }
 
+#' Refuse a Scenarios sheet that reads populations through the 5.x column
+#'
+#' Temporary: remove it with #1423, which makes the import refuse esqlabsR 5
+#' workbooks. Until then, a `TRUE` ignored here would simulate individuals drawn
+#' from the demographics in place of those in the CSV file, without a word. A
+#' `FALSE` or blank cell changes nothing and is ignored.
+#'
+#' @param scenarioDf Data frame from the Scenarios sheet.
+#' @returns Nothing, called for the abort.
+#' @keywords internal
+#' @noRd
+.refuseReadPopulationFromCSV <- function(scenarioDf) {
+  column <- "ReadPopulationFromCSV"
+  values <- scenarioDf[[column]]
+  readsCsv <- vapply(
+    seq_along(values),
+    \(i) isTRUE(.toLogical(values[[i]], column)),
+    logical(1)
+  )
+  if (any(readsCsv)) {
+    cli::cli_abort(
+      messages$excelReadPopulationFromCSV(
+        as.character(scenarioDf[["Scenario_name"]])[readsCsv]
+      ),
+      call = NULL
+    )
+  }
+  invisible(NULL)
+}
+
 #' Parse Scenarios Excel sheet into JSON structure
 #' @param scenarioDf Data frame from the Scenarios sheet
 #' @returns List of scenario objects
@@ -2886,6 +2915,7 @@ projectStatus <- function(project, silent = FALSE) {
       "i" = "Expected column{?s}: {.val {requiredColumns}}."
     ))
   }
+  .refuseReadPopulationFromCSV(scenarioDf)
 
   scenarios <- list()
   for (i in seq_len(nrow(scenarioDf))) {
@@ -2899,9 +2929,6 @@ projectStatus <- function(project, silent = FALSE) {
       },
       individual = .naToNull(as.character(row[["IndividualId"]])),
       population = .naToNull(as.character(row[["PopulationId"]])),
-      readPopulationFromCSV = .naToNull(
-        .toLogical(row[["ReadPopulationFromCSV"]], "ReadPopulationFromCSV")
-      ),
       parameterSets = .parseCommaListToArray(row[["ModelParameterSheets"]]),
       # `InitialConditions` is a newer column; an older Scenarios sheet omits it,
       # so guard the lookup rather than abort on its absence.
@@ -4894,7 +4921,6 @@ projectStatus <- function(project, silent = FALSE) {
       } else {
         NA
       },
-      ReadPopulationFromCSV = sc$readPopulationFromCSV %||% FALSE,
       ModelParameterSheets = paramSetsStr,
       InitialConditions = initialConditionsStr,
       ApplicationProtocol = sc$application %||% NA,

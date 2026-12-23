@@ -229,7 +229,7 @@
     Condition
       Error in `.parseExcelScenarios()`:
       ! The Scenarios sheet is missing required column: "OutputPathsIds".
-      i Expected columns: "Scenario_name", "IndividualId", "PopulationId", "ReadPopulationFromCSV", "ModelParameterSheets", "ApplicationProtocol", "SimulationTime", "SimulationTimeUnit", "SteadyState", "SteadyStateTime", "SteadyStateTimeUnit", "ModelFile", and "OutputPathsIds".
+      i Expected columns: "Scenario_name", "IndividualId", "PopulationId", "ModelParameterSheets", "ApplicationProtocol", "SimulationTime", "SimulationTimeUnit", "SteadyState", "SteadyStateTime", "SteadyStateTimeUnit", "ModelFile", and "OutputPathsIds".
 
 # .warnIncompleteObservedCurves names the affected combinations
 
@@ -316,4 +316,25 @@
       Error in `exportProjectToExcel()`:
       x Cannot export population "extended_adults": the project names no populations folder to write its CSV file to.
       i Set the folder with `project$paths$populationsFolder <- "Populations"`, then export again.
+
+# importProjectFromExcel refuses ReadPopulationFromCSV = TRUE and leaves an existing project as it was
+
+    Code
+      importProjectFromExcel(legacyExcelProjectPath(excelDir), outputDir = projectDir,
+      overwrite = TRUE)
+    Condition
+      Error:
+      x The "Scenarios" sheet sets ReadPopulationFromCSV to TRUE for scenario "CsvPopScenario". This column is not used any more.
+      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: a name in PopulationName and the file name in file.
+      i Then enter that name as PopulationId of the scenario and clear ReadPopulationFromCSV.
+
+# ReadPopulationFromCSV is refused in every spelling of TRUE and ignored otherwise
+
+    Code
+      .parseExcelScenarios(sheet(c("Yes", "no", "1", NA, "true")))
+    Condition
+      Error:
+      x The "Scenarios" sheet sets ReadPopulationFromCSV to TRUE for scenarios "s1", "s3", and "s5". This column is not used any more.
+      i In 'Populations.xlsx', add each CSV file to the "CSVPopulations" sheet: a name in PopulationName and the file name in file.
+      i Then enter that name as PopulationId of the scenarios and clear ReadPopulationFromCSV.
 
