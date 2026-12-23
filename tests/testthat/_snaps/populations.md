@@ -599,34 +599,6 @@
       ! `id` must be a single id, but 2 were given.
       i `addPopulationObject()` adds one population per call. Call it once for each population.
 
-# addPopulationObject stops on a species name
-
-    Code
-      addPopulationObject(project, "adults", ospsuite::Species$Human)
-    Condition
-      Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object, not <character>.
-      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
-
-# addPopulationObject stops on a list of Population objects
-
-    Code
-      addPopulationObject(project, "adults", list(pop, pop))
-    Condition
-      Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object, not <list>.
-      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
-
-# addPopulationObject stops on a demographics population definition
-
-    Code
-      addPopulationObject(project, "adults", project$definitions$populations$
-        testpopulation)
-    Condition
-      Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object, not a population definition of the project.
-      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. To add a population from a species and a number of individuals, use `addPopulation()`.
-
 # addPopulationObject stops on an existing id and replaces it with overwrite
 
     Code
@@ -644,23 +616,13 @@
       Error in `addPopulationObject()`:
       ! `overwrite` must be a single `TRUE` or `FALSE`.
 
-# addPopulation stops on a Population object and points to addPopulationObject
+# addPopulation stops on a species that is an object, not a string
 
     Code
-      addPopulation(project, "asian_adults", pop)
+      addPopulation(project, "adults", pop, numberOfIndividuals = 5)
     Condition
       Error in `addPopulation()`:
-      ! Cannot add population "asian_adults": `species` is a <Population> object, not a species name.
-      i `addPopulation()` creates a population from a species and a number of individuals.
-      i To add a population object, use `addPopulationObject(project, id, population)`.
-
-# addPopulation does not treat a non-Population .NET object as a population object
-
-    Code
-      addPopulation(project, "wrong", sim, numberOfIndividuals = 5)
-    Condition
-      Error in `addPopulation()`:
-      ! Cannot add population "wrong":
+      ! Cannot add population "adults":
       x species must be a non-empty string
 
 # setPopulation stops on a population object and keeps it
@@ -681,7 +643,7 @@
       Error in `setPopulation()`:
       ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
       x This population is read from the file 'adults.csv'.
-      i To use other individuals, change the file, or add the population again with `overwrite = TRUE`.
+      i To use other population, change the file, or add the population again with `overwrite = TRUE`.
 
 # setPopulation stops on a population of an unknown type
 
@@ -692,26 +654,66 @@
       ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
       x Its type is "pksim".
 
+# print(project) counts the unsaved population objects
+
+    Code
+      print(project$definitions)
+    Output
+      
+      -- Definitions -----------------------------------------------------------------
+        * Scenarios: 4
+        * Individuals: 1
+        * Populations: 2 (1 unsaved)
+        * Parameter Sets: 4
+        * Initial Conditions: 1
+        * Applications: 1
+        * Output Paths: 2
+        * Observed Data Sources: 1
+        * Parameter Identification: 1
+
 # saveProject aborts freezing an injected Population without a populations folder
 
     Code
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Cannot save the programmatic population "injected": populationsFolder is not declared in `filePaths`.
-      i A programmatic population is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
+      x Cannot save population "injected": populationsFolder is not declared in `filePaths`.
+      i A population added with `addPopulationObject()` is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
 
-# saveProject aborts when a frozen population CSV would collide with an existing file
+# addPopulationObject stops when its CSV file already exists
+
+    Code
+      addPopulationObject(project, "asian_adults", pop)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+    Code
+      addPopulationObject(project, "european_adults", pop)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "european_adults" would be saved to 'european_adults.csv', but the populations folder already holds 'European_Adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+
+---
+
+    Code
+      addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "testpopulation" would be saved to 'testpopulation.csv', but the populations folder already holds 'testpopulation.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+
+# saveProject does not overwrite a population file that appeared after the add
 
     Code
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Saving a programmatic population would overwrite an existing population file: 'injected.csv'.
-      i A programmatic population is written to '<id>.csv'; this clashes with a file already filed under the same id.
-      i Rename the population (its id) so the file names differ.
+      x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
 
-# print.PopulationSource renders a csv and a programmatic source
+# print.PopulationSource renders a csv source
 
     Code
       print(csv)
@@ -719,12 +721,6 @@
       <PopulationSource>
         * Type: csv
         * File: p.csv
-    Code
-      print(prog)
-    Output
-      <PopulationSource>
-        * Type: programmatic
-        * File: resolved from the runtime store at run time
 
 # addPopulation aborts on a NaN numeric field
 

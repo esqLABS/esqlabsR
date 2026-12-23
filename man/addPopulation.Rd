@@ -11,18 +11,20 @@ addPopulation(project, id, species, numberOfIndividuals, ...)
 
 \item{id}{Character, the id of the new population.}
 
-\item{species}{Character, the species name, one of \code{ospsuite::Species}.}
+\item{species}{Character, the species name, one of \code{ospsuite::Species}. When "Human", the \code{population} field is required.}
 
 \item{numberOfIndividuals}{Positive whole number, the number of individuals
 to draw.}
 
 \item{...}{Optional named fields:
 \itemize{
-\item \code{population}: the PK-Sim population to draw from, one of \code{ospsuite::HumanPopulation}.
+\item \code{population}: the PK-Sim population to draw from, one of
+\code{ospsuite::HumanPopulation}. Required when \code{species} is \code{"Human"}.
 \item \code{proportionOfFemales}: the percentage of women, from 0 to 100.
 \item \code{ageMin}, \code{ageMax}, \code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax},
 \code{BMIMin}, \code{BMIMax}: the ranges the individuals are drawn from. A range
-you leave out is not restricted.
+you leave out is not restricted. For every species other than
+\code{"Human"}, both \code{weightMin} and \code{weightMax} are required.
 \item \code{ageUnit}, \code{weightUnit}, \code{heightUnit}, \code{BMIUnit}: the units of these
 ranges. Without them, the PK-Sim default units are used.
 \item \code{gender}, \code{diseaseState}: stored with the definition but not used yet:

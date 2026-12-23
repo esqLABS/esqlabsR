@@ -15,7 +15,8 @@ addIndividual(project, id, species, ...)
 
 \item{...}{Optional named fields:
 \itemize{
-\item \code{population}: the PK-Sim population the individual belongs to, one of \code{ospsuite::HumanPopulation}.
+\item \code{population}: the PK-Sim population the individual belongs to, one of
+\code{ospsuite::HumanPopulation}. Required when \code{species} is \code{"Human"}.
 \item \code{gender}: one of \link[ospsuite:Gender]{ospsuite::Gender}. Without it, the gender is
 \code{"UNKNOWN"}, the only valid gender for some animal species.
 \item \code{weight}, \code{height}, \code{age}: numbers, in kg, cm and years. Without them,

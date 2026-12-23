@@ -445,9 +445,7 @@ See \code{\link[=addPopulationObject]{addPopulationObject()}}.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
-      \item{\code{population}}{Character id (or \code{NULL}) of the population a scenario
-references (see \code{\link[=addScenario]{addScenario()}}), or the \code{ospsuite::Population} object to
-add (see \code{\link[=addPopulationObject]{addPopulationObject()}}).}
+      \item{\code{population}}{The \code{ospsuite::Population} object to add.}
       \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
 the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
     }
@@ -499,9 +497,9 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-getProgrammaticPopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-getProgrammaticPopulation}{}}}
 \subsection{\code{Project$getProgrammaticPopulation()}}{
-  Internal: fetch a session-added programmatic population by
-id, or \code{NULL} if none was injected under that id. Used by the run path
-to resolve a \code{{type: "programmatic"}} sentinel from the runtime store.
+  Internal: fetch a population object added with
+\code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, by id, or \code{NULL} if there is
+none. Used by the run path, which reads it instead of the file.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$getProgrammaticPopulation(id)}

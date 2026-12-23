@@ -390,9 +390,10 @@
 
 # Population resolution ----
 
-# Resolve the `ospsuite::Population` for a population scenario, dispatching on
-# the population *entry's* `type`, not the scenario flag. A `programmatic` entry
-# comes from the runtime store; a `csv` entry loads its `file`; an entry with no
+# Resolve the `ospsuite::Population` for a population scenario. A population
+# object not saved yet is used directly, since its file does not exist. Otherwise
+# dispatch on the population *entry's* `type`, not the scenario flag: a `csv`
+# entry loads its `file`; an entry with no
 # `type` is a demographics spec built via `createPopulationCharacteristics`,
 # unless the scenario's `readPopulationFromCSV` flag is set (back-compat: that
 # still loads `<population>.csv`). Resolved objects are cached per run, keyed
@@ -405,6 +406,11 @@
     cli::cli_abort(messages$noPopulationIdForPopulationScenario(
       scenario$id
     ))
+  }
+
+  populationObject <- project$getProgrammaticPopulation(scenario$population)
+  if (!is.null(populationObject)) {
+    return(populationObject)
   }
 
   popData <- project$definitions$populations[[scenario$population]]
@@ -444,16 +450,6 @@
 
   population <- switch(
     effectiveType,
-    # A `programmatic` sentinel with no backing object (a project reloaded
-    # without re-injecting) is fatal: a population scenario cannot run without
-    # one.
-    "programmatic" = project$getProgrammaticPopulation(
-      scenario$population
-    ) %||%
-      cli::cli_abort(messages$populationProgrammaticUnresolved(
-        id = scenario$population,
-        scenarioName = scenario$id
-      )),
     "csv" = .resolveCsvPopulation(scenario, project, popData),
     "spec" = .resolveSpecPopulation(scenario, popData)
   )

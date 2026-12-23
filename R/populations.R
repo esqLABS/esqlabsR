@@ -45,10 +45,10 @@
       }
       popData[[field]] <- val
     }
-    # A `type` field marks a non-demographics source (a `programmatic` runtime
-    # sentinel or a `csv` file reference); those carry no species/age/weight, so
-    # stamp them a source class that prints their source instead of empty
-    # demographics. An entry with no `type` is the demographics spec, unchanged.
+    # A `type` field marks a non-demographics source (a `csv` file reference);
+    # it carries no species/age/weight, so stamp it a source class that prints
+    # its source instead of empty demographics. An entry with no `type` is the
+    # demographics spec, unchanged.
     popData <- if (is.null(popData$type)) {
       class(popData) <- c("Population", "list")
       popData
@@ -60,8 +60,8 @@
   result
 }
 
-# Stamp a non-demographics population entry (a `programmatic` sentinel or a
-# `csv` file reference) with `c("PopulationSource", "Population", "list")`.
+# Stamp a non-demographics population entry (a `csv` file reference) with
+# `c("PopulationSource", "Population", "list")`.
 # `"Population"` stays in the chain so `inherits(x, "Population")` still holds,
 # while the leading `"PopulationSource"` selects the source-aware print method.
 #
@@ -70,17 +70,6 @@
 .asPopulationSource <- function(entry) {
   class(entry) <- c("PopulationSource", "Population", "list")
   entry
-}
-
-# Whether `x` is one `ospsuite::Population` object: an R6 object classed
-# "Population". A population definition is classed "Population" too, but it is
-# an S3 list, and `isOfType()` also accepts a list whose every element has the
-# type; requiring an R6 object rules out both.
-#
-# @keywords internal
-# @noRd
-.isOspsuitePopulation <- function(x) {
-  R6::is.R6(x) && ospsuite.utils::isOfType(x, "Population")
 }
 
 # Section validation adapter ----
@@ -95,16 +84,24 @@
 }
 
 # The optional `type` a population entry may carry. Absent means a demographics
-# spec (the default, unchanged shape). `programmatic` is a runtime sentinel for
-# an injected `ospsuite::Population`; `csv` references a population table file.
+# spec (the default, unchanged shape); `csv` references a population table file.
+# A population added with `addPopulationObject()` is a `csv` entry too, from the
+# add on: until `saveProject()` writes its file, the Project's private slot
+# `.programmaticPopulations` holds the object, and every read of the population
+# uses that object instead of the file.
+#
+# Saving a population object never overwrites a CSV file that is already in the
+# populations folder, except the file of the population it replaced
+# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
+# `.programmaticPopulationsOwnedFiles` (id -> absolute paths), set by the add and
+# dropped with the object.
 #
 # @keywords internal
 # @noRd
-.populationSourceTypes <- c("programmatic", "csv")
+.populationSourceTypes <- "csv"
 
 # Required fields for a population entry, keyed by its `type`. A demographics
-# spec (no `type`) needs `species`; a `csv` source needs `file`; a
-# `programmatic` sentinel needs nothing (its object lives in the runtime store).
+# spec (no `type`) needs `species`; a `csv` source needs `file`.
 #
 # @keywords internal
 # @noRd
@@ -112,8 +109,7 @@
   switch(
     type %||% "spec",
     "spec" = "species",
-    "csv" = "file",
-    character(0)
+    "csv" = "file"
   )
 }
 
@@ -154,8 +150,7 @@
 
 #' Validate the `populations` section of a Project
 #'
-#' Per-entry checks: an optional `type` (`programmatic` / `csv`) must be
-#' recognized; the type's required fields are present (`species` for a
+#' Per-entry checks: an optional `type` (`csv`) must be recognized; the type's required fields are present (`species` for a
 #' demographics spec, `file` for a `csv` source); warns on out-of-range
 #' `proportionOfFemales` or inverted Min/Max ranges (age, weight, height,
 #' BMI) for demographics specs.
@@ -183,9 +178,9 @@
           id,
           "' has invalid type '",
           pop$type,
-          "'. Must be one of: ",
-          paste(.populationSourceTypes, collapse = ", "),
-          " (or omitted for a demographics spec)."
+          "'. Must be '",
+          .populationSourceTypes,
+          "' (or omitted for a demographics spec)."
         ),
         definitions = .definitionsOf("populations", id)
       )
@@ -285,12 +280,7 @@ print.PopulationSource <- function(x, ...) {
   ospsuite.utils::ospPrintItems(
     list(
       "Type" = x$type %||% "",
-      "File" = x$file %||%
-        (if (identical(x$type, "programmatic")) {
-          "resolved from the runtime store at run time"
-        } else {
-          ""
-        })
+      "File" = x$file %||% ""
     ),
     print_empty = TRUE
   )
@@ -507,15 +497,17 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
-#' @param species Character, the species name, one of `ospsuite::Species`.
+#' @param species Character, the species name, one of `ospsuite::Species`. When "Human", the `population` field is required.
 #' @param numberOfIndividuals Positive whole number, the number of individuals
 #'   to draw.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population to draw from, one of `ospsuite::HumanPopulation`.
+#'   - `population`: the PK-Sim population to draw from, one of
+#'     `ospsuite::HumanPopulation`. Required when `species` is `"Human"`.
 #'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
 #'   - `ageMin`, `ageMax`, `weightMin`, `weightMax`, `heightMin`, `heightMax`,
 #'     `BMIMin`, `BMIMax`: the ranges the individuals are drawn from. A range
-#'     you leave out is not restricted.
+#'     you leave out is not restricted. For every species other than
+#'     `"Human"`, both `weightMin` and `weightMax` are required.
 #'   - `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit`: the units of these
 #'     ranges. Without them, the PK-Sim default units are used.
 #'   - `gender`, `diseaseState`: stored with the definition but not used yet:
@@ -570,11 +562,6 @@ addPopulation <- function(
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
 
-  # Checked before `numberOfIndividuals` is first used, so a population object
-  # given without one gets this message rather than R's missing-argument error.
-  if (.isOspsuitePopulation(species)) {
-    cli::cli_abort(messages$populationObjectGivenToAddPopulation(id))
-  }
   fields <- c(
     list(species = species, numberOfIndividuals = numberOfIndividuals),
     dots
@@ -603,6 +590,8 @@ addPopulation <- function(
   populations <- private$.getSection("populations") %||% list()
   populations[[id]] <- entry
   private$.setSection("populations", populations)
+  # A replaced population object must not stand in for the new demographics.
+  private$.dropPopulationObject(id)
   invisible(self)
 }
 
@@ -613,17 +602,11 @@ addPopulation <- function(
 #'   [extendPopulationByUserDefinedParams()]. A scenario that uses this
 #'   population runs with exactly these individuals; PK-Sim draws no new ones.
 #'
-#'   The object is kept in the R session. [saveProject()] writes it to the file
-#'   `<id>.csv` in the populations folder, and from then on the population is
-#'   read from that file, also when you load the project again. A population
-#'   you did not save is gone when the R session ends; run the code that built
-#'   it again to add it in a new session.
+#'  [saveProject()] writes it to the file
+#'   `<id>.csv` in the populations folder.
 #'
 #'   [setPopulation()] does not change a population added this way. To change
 #'   it, change the object in R and add it again with `overwrite = TRUE`.
-#'
-#'   To add a population that PK-Sim draws from demographics, use
-#'   [addPopulation()].
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
@@ -648,9 +631,9 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 }
 
 # Implementation behind `project$addPopulationObject()` /
-# `addPopulationObject()`. Writes a `{type: "programmatic"}` sentinel into the
-# `populations` section and keeps the object in the runtime store; the two are
-# updated together (in memory only).
+# `addPopulationObject()`. The entry is the `csv` source that `saveProject()`
+# writes the object to, `<id>.csv`; the object is kept in the runtime store until
+# then. The two are updated together (in memory only).
 #
 # @keywords internal
 # @noRd
@@ -666,9 +649,11 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertSingleId(id, "addPopulationObject", "population")
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isOspsuitePopulation(population)) {
-    cli::cli_abort(messages$populationObjectWrongType(population))
-  }
+  ospsuite.utils::validateIsOfType(population, "Population")
+  # A population definition of the project is classed "Population" too, but only
+  # an `ospsuite::Population` wraps a .NET object. Saving a definition would write
+  # an empty CSV file.
+  ospsuite.utils::validateIsOfType(population, "DotNetWrapper")
 
   .assertNoOverwriteClash(
     id,
@@ -677,12 +662,78 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
     overwrite
   )
 
-  sentinel <- .asPopulationSource(list(type = "programmatic"))
+  entry <- .asPopulationSource(list(type = "csv", file = paste0(id, ".csv")))
   populations <- private$.getSection("populations") %||% list()
-  populations[[id]] <- sentinel
+  populationsFolder <- self$paths$populationsFolder
+  # A replaced population object that is not saved yet passes on the files its
+  # own add was allowed to overwrite.
+  ownedFiles <- if (is.null(private$.programmaticPopulations[[id]])) {
+    .populationFilesRead(populations[[id]], populationsFolder)
+  } else {
+    private$.programmaticPopulationsOwnedFiles[[id]]
+  }
+  # Without a populations folder there is no file to protect yet;
+  # `saveProject()` asks for the folder and checks again.
+  if (!is.null(populationsFolder)) {
+    .assertPopulationFileFree(
+      id,
+      entry$file,
+      populationsFolder,
+      ownedFiles
+    )
+  }
+
+  populations[[id]] <- entry
   private$.setSection("populations", populations)
   private$.programmaticPopulations[[id]] <- population
+  private$.programmaticPopulationsOwnedFiles[[id]] <- ownedFiles
   invisible(self)
+}
+
+# The files on disk that the `csv` entry `entry` reads, as absolute paths; none
+# for a demographics entry or a missing file. The listed spelling is returned: on
+# a file system that ignores case, `adults.csv` reads a file listed as
+# `Adults.csv`.
+#
+# @keywords internal
+# @noRd
+.populationFilesRead <- function(entry, populationsFolder) {
+  if (is.null(populationsFolder) || !.isNonEmptyString(entry$file)) {
+    return(character(0))
+  }
+  path <- .absoluteAgainstRoot(
+    entry$file,
+    as.character(fs::path_abs(populationsFolder))
+  )
+  listed <- .existingDataFiles(path)
+  if (path %in% listed) {
+    return(path)
+  }
+  if (file.exists(path)) listed else character(0)
+}
+
+# Abort when the populations folder already holds a file named `file` (ignoring
+# case), other than `ownedFiles`, which saving population object `id` would
+# overwrite.
+#
+# @keywords internal
+# @noRd
+.assertPopulationFileFree <- function(
+  id,
+  file,
+  populationsFolder,
+  ownedFiles,
+  call = rlang::caller_env()
+) {
+  path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
+  existing <- setdiff(.existingDataFiles(path), ownedFiles)
+  if (length(existing) > 0L) {
+    cli::cli_abort(
+      messages$populationObjectFileExists(id, file, basename(existing)),
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 .populationNumericFields <- c(
@@ -837,10 +888,10 @@ removePopulation <- function(project, id) {
   populations <- private$.getSection("populations")
   populations[toRemove] <- NULL
   private$.setSection("populations", populations)
-  # Drop any injected object under a removed id (a no-op for a non-programmatic
-  # id), so the runtime store never outlives its section sentinel.
+  # Drop the object of a removed population object (a no-op for any other id),
+  # so the runtime store never outlives its section entry.
   for (one in toRemove) {
-    private$.programmaticPopulations[[one]] <- NULL
+    private$.dropPopulationObject(one)
   }
   invisible(self)
 }
@@ -894,7 +945,12 @@ setPopulation <- function(project, id, ...) {
   entry <- self$definitions$populations[[id]]
   if (!is.null(entry$type)) {
     cli::cli_abort(
-      messages$populationNotDemographics(id, entry$type, entry$file)
+      messages$populationNotDemographics(
+        id,
+        entry$type,
+        entry$file,
+        isObject = !is.null(private$.programmaticPopulations[[id]])
+      )
     )
   }
 
@@ -990,12 +1046,9 @@ setPopulation <- function(project, id, ...) {
   entry
 }
 
-# Persist every session-injected `Population` to a CSV file next to the project,
-# so it survives a reload. Called from the save path before the tree is written:
-# for each `programmatic` entry whose object is in the runtime store, write
-# `<populationsFolder>/<id>.csv` and rewrite the section entry to a `csv` source
-# pointing at that file. A programmatic sentinel with no object in the store (an
-# orphan read from disk) is left untouched.
+# Write every population object in the runtime store to the file its `csv` entry
+# names, `<populationsFolder>/<id>.csv`, so it survives a reload. Called from the
+# save path before the tree is written. The entries do not change.
 #
 # Returns the character vector of persisted ids; the caller drops these from the
 # runtime store only after the whole save commits, so an abort partway through
@@ -1014,18 +1067,7 @@ setPopulation <- function(project, id, ...) {
 ) {
   rlang::local_error_call(call)
   populations <- private$.getSection("populations")
-  toPersist <- names(which(vapply(
-    populations,
-    function(e) {
-      identical(e$type, "programmatic")
-    },
-    logical(1)
-  )))
-  # Keep only sentinels that actually have a backing object in the runtime store.
-  toPersist <- Filter(
-    function(id) !is.null(private$.programmaticPopulations[[id]]),
-    toPersist
-  )
+  toPersist <- names(private$.programmaticPopulations)
   if (length(toPersist) == 0) {
     return(character(0))
   }
@@ -1037,43 +1079,39 @@ setPopulation <- function(project, id, ...) {
     ]]))
   }
 
-  # Rewrite the section in memory BEFORE writing any CSV, so a save that aborts
-  # (an unsafe id, or a file basename that collides with an existing population
-  # file) never overwrites a file: every write below lands on a known-safe path.
-  fileNames <- stats::setNames(paste0(toPersist, ".csv"), toPersist)
-  for (id in toPersist) {
-    populations[[id]] <- .asPopulationSource(list(
-      type = "csv",
-      file = fileNames[[id]]
-    ))
-  }
-  # Same checks the serializer runs, up front: each id a safe filename segment,
-  # and no `<id>.csv` colliding with an existing population file's basename.
+  # Check every write before the first one, so a save that aborts here overwrites
+  # no file. The add checks the files too, but the folder can change after it.
   lapply(names(populations), .validateDefinitionTreeKey, "population")
-  existingFiles <- vapply(
-    populations,
-    function(e) if (is.null(e$file)) NA_character_ else basename(e$file),
-    character(1)
-  )
-  collisions <- intersect(
-    fileNames,
-    existingFiles[setdiff(names(populations), toPersist)]
-  )
-  if (length(collisions) > 0) {
-    cli::cli_abort(messages$populationPersistIdCollision(collisions))
+  for (id in toPersist) {
+    .assertPopulationFileFree(
+      id,
+      populations[[id]]$file,
+      populationsFolder,
+      private$.programmaticPopulationsOwnedFiles[[id]],
+      call = call
+    )
   }
 
   if (!dir.exists(populationsFolder)) {
     dir.create(populationsFolder, recursive = TRUE, showWarnings = FALSE)
   }
   for (id in toPersist) {
-    filePath <- .resolveProjectPath(fileNames[[id]], populationsFolder, "file")
+    filePath <- .resolveProjectPath(
+      populations[[id]]$file,
+      populationsFolder,
+      "file"
+    )
     ospsuite::exportPopulationToCSV(
       population = private$.programmaticPopulations[[id]],
       filePath = filePath
     )
+    # If the save aborts later, the next one may overwrite the file this one
+    # wrote.
+    private$.programmaticPopulationsOwnedFiles[[id]] <- .populationFilesRead(
+      populations[[id]],
+      populationsFolder
+    )
   }
 
-  private$.setSection("populations", populations)
   toPersist
 }

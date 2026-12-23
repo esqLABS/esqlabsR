@@ -2525,44 +2525,34 @@ messages$observedDataPersistFileExists <- function(existing) {
   )
 }
 
-messages$populationProgrammaticUnresolved <- function(id, scenarioName) {
-  cliBullets(
-    "x" = "Population {.val {id}} referenced by scenario {.val {scenarioName}} was injected in a previous session and holds no data now.",
-    "i" = "A programmatic population holds its {.cls Population} only in the session that added it.",
-    "i" = "Re-add it with {.fn addPopulationObject} in this session, or run {.fn saveProject} once to freeze it to a CSV file that survives a reload."
-  )
-}
-
 messages$populationPersistNoPopulationsFolder <- function(id) {
   cliBullets(
-    "x" = "Cannot save the programmatic population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
-    "i" = "A programmatic population is written to a CSV file under {.field populationsFolder} on save. Declare {.field populationsFolder}, then save again."
+    "x" = "Cannot save population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
+    "i" = "A population added with {.fn addPopulationObject} is written to a CSV file under {.field populationsFolder} on save. Declare {.field populationsFolder}, then save again."
   )
 }
 
-messages$populationPersistIdCollision <- function(ids) {
+# Raised by `addPopulationObject()` and `saveProject()` when the populations
+# folder already holds `existing`, a file with the name the object would be saved
+# to (ignoring case).
+messages$populationObjectFileExists <- function(id, file, existing) {
   cliBullets(
-    "x" = "Saving a programmatic population would overwrite an existing population file: {.file {ids}}.",
-    "i" = "A programmatic population is written to {.file <id>.csv}; this clashes with a file already filed under the same id.",
-    "i" = "Rename the population (its {.field id}) so the file names differ."
-  )
-}
-
-# Raised by `addPopulation()` when `species` is an `ospsuite::Population`.
-messages$populationObjectGivenToAddPopulation <- function(id) {
-  cliBullets(
-    "Cannot add population {.val {id}}: {.arg species} is a {.cls Population} object, not a species name.",
-    "i" = "{.fn addPopulation} creates a population from a species and a number of individuals.",
-    "i" = "To add a population object, use {.code addPopulationObject(project, id, population)}."
+    "x" = "Population {.val {id}} would be saved to {.file {file}}, but the populations folder already holds {.file {existing}}.",
+    "i" = "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
   )
 }
 
 # Raised by `setPopulation()` on a population that is not a demographics
 # definition. `type` is the entry's `type`; `file` is the file a `csv` entry
-# reads.
-messages$populationNotDemographics <- function(id, type, file = NULL) {
+# reads; `isObject` is `TRUE` for a population object that is not saved yet.
+messages$populationNotDemographics <- function(
+  id,
+  type,
+  file = NULL,
+  isObject = FALSE
+) {
   header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population added with {.fn addPopulation}."
-  if (identical(type, "programmatic")) {
+  if (isObject) {
     return(cliBullets(
       header,
       "x" = "This population was added as a {.cls Population} object.",
@@ -2573,32 +2563,12 @@ messages$populationNotDemographics <- function(id, type, file = NULL) {
     return(cliBullets(
       header,
       "x" = "This population is read from the file {.file {file}}.",
-      "i" = "To use other individuals, change the file, or add the population again with {.code overwrite = TRUE}."
+      "i" = "To use another population, change the file, or add the population again with {.code overwrite = TRUE}."
     ))
   }
   cliBullets(
     header,
     "x" = "Its {.field type} is {.val {type}}."
-  )
-}
-
-# Raised by `addPopulationObject()` when `population` is not an
-# `ospsuite::Population`. A population definition read from
-# `project$definitions` is an S3 list whose first class is "Population" (or
-# "PopulationSource"), so naming its class would repeat the expected one.
-messages$populationObjectWrongType <- function(population) {
-  hint <- "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. To add a population from a species and a number of individuals, use {.fn addPopulation}."
-  isDefinition <- !R6::is.R6(population) &&
-    class(population)[[1]] %in% c("Population", "PopulationSource")
-  if (isDefinition) {
-    return(cliBullets(
-      "{.arg population} must be an {.cls ospsuite::Population} object, not a population definition of the project.",
-      "i" = hint
-    ))
-  }
-  cliBullets(
-    "{.arg population} must be an {.cls ospsuite::Population} object, not {.cls {class(population)[[1]]}}.",
-    "i" = hint
   )
 }
 

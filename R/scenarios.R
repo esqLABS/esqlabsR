@@ -448,7 +448,11 @@ print.Scenario <- function(x, ...) {
     project$definitions$scenarios,
     project$paths$simulationsFolder,
     project$paths$populationsFolder,
-    project$definitions$populations
+    project$definitions$populations,
+    unsavedPopulationIds = Filter(
+      function(id) !is.null(project$getProgrammaticPopulation(id)),
+      names(project$definitions$populations)
+    )
   )
 }
 
@@ -481,6 +485,8 @@ print.Scenario <- function(x, ...) {
 #'   entry names its own `file`; the scenario flag derives one), so the file
 #'   checked here is the file the run opens. Whether the referenced population
 #'   exists at all is `.validateCrossReferences()`'s check, not this one.
+#' @param unsavedPopulationIds Ids of the population objects `saveProject()` has
+#'   not written yet. A scenario runs with the object, so its file is not checked.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -488,7 +494,8 @@ print.Scenario <- function(x, ...) {
   scenarios,
   simulationsFolder = NULL,
   populationsFolder = NULL,
-  populations = NULL
+  populations = NULL,
+  unsavedPopulationIds = character()
 ) {
   result <- validationResult$new()
 
@@ -594,7 +601,7 @@ print.Scenario <- function(x, ...) {
     # (`.resolvePopulation()`): an entry's `type` wins, else the scenario flag
     # decides. Graded like a missing `modelFile`: a warning, since the project
     # still parses and one absent input file should not block every scenario.
-    if (hasPopulationId) {
+    if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
       readsCsv <- identical(
         popData$type %||%
