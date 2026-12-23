@@ -1545,10 +1545,8 @@ Project <- R6::R6Class(
 
     # Commit a `.loadProjectTree()` snapshot to `private` in one
     # unconditional pass: every field the parse produced is assigned, and the
-    # runtime-only state a tree carries no record of (session-added observed
-    # data and populations, the observed-data names cache, the dirty and
-    # validation flags) is reset to the just-loaded baseline. Shared by
-    # `initialize()` (constructing from a path).
+    # dirty and validation flags are set for a project that equals its tree.
+    # Called only by `initialize()`, so it always runs on a new object.
     .applyLoadedSections = function(sections) {
       private$.projectFilePath <- sections$projectFilePath
       private$.projectDirPath <- sections$projectDirPath
@@ -1568,17 +1566,6 @@ Project <- R6::R6Class(
       for (kind in .definitionKindNames()) {
         private[[private$.sectionField(kind)]] <- sections[[kind]]
       }
-
-      # Session-only observed-data state (the staged copies of DataSets added
-      # with `addObservedDataSource(project, <DataSet>)`, and the observed-data
-      # names cache) is not part of the on-disk tree, so a freshly loaded project
-      # starts without it.
-      private$.pendingObservedData <- list()
-      private$.pendingObservedDataOwnedFiles <- list()
-      private$.observedDataNamesCache <- list()
-      # Same for the pending populations.
-      private$.pendingPopulations <- list()
-      private$.pendingPopulationsOwnedFiles <- list()
 
       private$.validatedSinceMutation <- FALSE
       # A freshly loaded project has no unsaved changes: memory equals the tree.
