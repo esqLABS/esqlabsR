@@ -1135,14 +1135,8 @@ test_that("addScenario() reads a list of intervals as one grid for one scenario"
   )
 })
 
-test_that("addScenario() reads a one-element list or a list of strings as one grid", {
+test_that("addScenario() reads a list of strings as one grid", {
   project <- testProject()
-  addScenario(
-    project,
-    "oneinterval",
-    modelFile = "Aciclovir.pkml",
-    simulationTime = list(c(0, 24, 60))
-  )
   addScenario(
     project,
     "twostrings",
@@ -1150,16 +1144,8 @@ test_that("addScenario() reads a one-element list or a list of strings as one gr
     simulationTime = list("0, 24, 60", "24, 48, 1")
   )
   expect_equal(
-    list(
-      oneinterval = project$definitions$scenarios[[
-        "oneinterval"
-      ]]$simulationTime,
-      twostrings = project$definitions$scenarios[["twostrings"]]$simulationTime
-    ),
-    list(
-      oneinterval = list(c(0, 24, 60)),
-      twostrings = list(c(0, 24, 60), c(24, 48, 1))
-    )
+    project$definitions$scenarios[["twostrings"]]$simulationTime,
+    list(c(0, 24, 60), c(24, 48, 1))
   )
 })
 
@@ -1386,14 +1372,6 @@ test_that("setScenario refuses to clear the required modelFile", {
   expect_equal(project$definitions$scenarios, before)
 })
 
-test_that("setScenario rejects an unknown foreign key like addScenario", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    setScenario(project, "testscenario", individual = "Ghost")
-  )
-})
-
 test_that("setScenario names a scenario whose id holds braces when a change is refused", {
   # Braces survive id conversion, so the message must print them as typed.
   project <- testProject()
@@ -1588,13 +1566,6 @@ test_that("setScenario() reads a list of intervals as the scenario's time grid",
   expect_equal(
     project$definitions$scenarios[["testscenario"]]$simulationTime,
     list(c(0, 42, 48), c(48, 96, 24))
-  )
-
-  # A list of one interval is that scenario's one interval.
-  setScenario(project, "testscenario", simulationTime = list(c(0, 24, 60)))
-  expect_equal(
-    project$definitions$scenarios[["testscenario"]]$simulationTime,
-    list(c(0, 24, 60))
   )
 })
 

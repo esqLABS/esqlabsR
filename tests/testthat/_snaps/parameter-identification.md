@@ -154,7 +154,7 @@
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runPI()`:
       ! Cannot runPI: project has 4 critical validation errors.
       x [crossReferences] PI task 't' references undefined scenarios: DoesNotExist
       x [crossReferences] PI task 't', parameter 'p' references undefined scenarios: DoesNotExist
@@ -199,8 +199,8 @@
       setPITask(project, "ghost", scenarios = "x")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "ghost": it does not exist.
-      i Use `addPITask()` to create it first.
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 ---
 
@@ -208,8 +208,8 @@
       setPITask(project, "cfg", scenarios = "ghost")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "cfg":
-      x scenarios not found in `project$definitions$scenarios`: "ghost"
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 ---
 
@@ -283,7 +283,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `addPIParameter()`:
-      ! PI task "ghost" not found
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 # addPIParameter() errors on unknown scenario id
 
@@ -304,31 +305,15 @@
     Condition
       Warning:
       Skipped "ghost": no parameter with this id in PI task "t".
+
+# removePIParameter() and removePIOutputMapping() remove several ids in one call
+
     Code
-      removePIOutputMapping(project, task = "t", id = "m{2}")
+      removePIOutputMapping(project, task = "aciclovir_fit", id = c("plasma_late",
+        "plasma_early", "plasma{2}"))
     Condition
       Warning:
-      Skipped "m{2}": no output mapping with this id in PI task "t".
-
-# removePIParameter() and removePIOutputMapping() stop when several ids are given
-
-    Code
-      removePIParameter(project, task = "aciclovir_fit", id = c("lipophilicity",
-        "clearance"))
-    Condition
-      Error in `removePIParameter()`:
-      ! `id` must be a single id, but 2 were given.
-      i `removePIParameter()` removes one parameter per call. Call it once for each parameter.
-
----
-
-    Code
-      removePIOutputMapping(project, task = "aciclovir_fit", id = c("plasma",
-        "plasma_late"))
-    Condition
-      Error in `removePIOutputMapping()`:
-      ! `id` must be a single id, but 2 were given.
-      i `removePIOutputMapping()` removes one output mapping per call. Call it once for each output mapping.
+      Skipped "plasma_early" and "plasma{2}": no output mapping with these ids in PI task "aciclovir_fit".
 
 # addPIOutputMapping() errors on unknown outputPath
 
@@ -349,14 +334,6 @@
       Error in `addPIParameter()`:
       ! Parameter "dup" already exists in task "t".
       i Pass `overwrite = TRUE` to replace it.
-
-# removePITask() warns and no-ops on an unknown task
-
-    Code
-      removePITask(project, "ghost")
-    Condition
-      Warning:
-      Skipped "ghost": no PI task with this id in the project.
 
 # PIOutputMapping() validates scaling and the offset / factor / weight fields
 
@@ -448,7 +425,7 @@
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runPI()`:
       ! Cannot runPI: project has 1 critical validation error.
       x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
       i Run `validateProject(project)` for a full report.

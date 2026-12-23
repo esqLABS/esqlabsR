@@ -35,7 +35,7 @@
     Code
       runScenarios(project, scenarios = "populationscenario")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runScenarios()`:
       ! Cannot runScenarios: project has 1 critical validation error.
       x [crossReferences] Scenario 'populationscenario' references undefined individual 'indiv_1' (did you mean 'indiv1'?)
       i Run `validateProject(project)` for a full report.
@@ -153,7 +153,7 @@
     Code
       runScenarios(project, scenarios = "testscenario")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runScenarios()`:
       ! Cannot runScenarios: project has 1 critical validation error.
       x [scenarios] Scenario 'testscenario' references a modelFile outside the project folder: ../../../../etc/passwd
       i Run `validateProject(project)` for a full report.

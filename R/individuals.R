@@ -192,7 +192,6 @@ print.Individual <- function(x, ...) {
 
 #' Add an individual definition to a Project
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new individual.
 #' @param species Character, the species name. One of `ospsuite::Species`.
@@ -232,7 +231,6 @@ addIndividual <- function(project, id, species, ...) {
 .addIndividual_impl <- function(self, private, id, species, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -381,14 +379,11 @@ removeIndividual <- function(project, id) {
 # @noRd
 .removeIndividual_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$individuals))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("individual", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$individuals))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$individuals),
+    "individual"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -406,7 +401,6 @@ removeIndividual <- function(project, id) {
 #' @description Changes fields of an existing individual. Only the fields you
 #'   pass in `...` change; every other field keeps its value.
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the individual to change. The individual must already exist.
 #' @param ... Named fields to change: `species`, `population`, `gender`, `weight`, `height`, `age`,
@@ -428,11 +422,10 @@ setIndividual <- function(project, id, ...) {
 .setIndividual_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$individuals)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("individual", id, "addIndividual")
+      messages$definitionsNotInProject("individual", id, "addIndividual")
     )
   }
 

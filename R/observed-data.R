@@ -1093,19 +1093,12 @@ removeObservedDataSource <- function(project, id) {
 # @noRd
 .removeObservedDataSource_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
   observedData <- private$.getSection("observedDataSources")
-  sectionIds <- names(observedData) %||% character()
-
-  missingIds <- setdiff(id, sectionIds)
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound(
-      "observed-data source",
-      missingIds
-    ))
-  }
-  removedIds <- intersect(id, sectionIds)
+  removedIds <- .idsToRemove(
+    id,
+    names(observedData) %||% character(),
+    "observed-data source"
+  )
   if (length(removedIds) == 0L) {
     return(invisible(self))
   }

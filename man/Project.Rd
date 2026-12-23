@@ -1187,7 +1187,8 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-removePIParameter"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIParameter}{}}}
 \subsection{\code{Project$removePIParameter()}}{
-  Remove a parameter from a PI task. See \code{\link[=removePIParameter]{removePIParameter()}}.
+  Remove parameters from a PI task. See
+\code{\link[=removePIParameter]{removePIParameter()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$removePIParameter(task, id)}
@@ -1247,7 +1248,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removePIOutputMapping"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIOutputMapping}{}}}
 \subsection{\code{Project$removePIOutputMapping()}}{
-  Remove an output mapping from a PI task. See
+  Remove output mappings from a PI task. See
 \code{\link[=removePIOutputMapping]{removePIOutputMapping()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -1301,7 +1302,13 @@ when the project is already validated. Called by the run/plot/parameter-
 identification entry points; not intended for end users.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$ensureValid(sections, opName, used = NULL, stopOnError = TRUE)}
+    \preformatted{Project$ensureValid(
+  sections,
+  opName,
+  used = NULL,
+  stopOnError = TRUE,
+  call = rlang::caller_env()
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1319,6 +1326,8 @@ count. \code{NULL} (default) counts every critical error.}
 If \code{FALSE}, they are returned so the operation can leave out what uses
 them, except an error that belongs to no definition, which still
 aborts.}
+      \item{\code{call}}{The frame the abort is attributed to. The default, the
+caller, names the public function that set it as its error call.}
     }
     \if{html}{\out{</div>}}
   }

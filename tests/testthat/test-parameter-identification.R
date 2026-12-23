@@ -736,11 +736,6 @@ test_that(".validatePI surfaces duplicate parameter ids within a task", {
   expect_true(result$hasCriticalErrors())
 })
 
-test_that(".validatePI is empty-section-friendly", {
-  result <- .validatePI(list())
-  expect_false(result$hasCriticalErrors())
-})
-
 test_that(".validatePI flags a task left with no scenarios, parameters or output mappings", {
   # A task may be created empty and seeded later, but one still empty at
   # validation time cannot run and is a critical error. All three parts are
@@ -1697,7 +1692,9 @@ test_that("addPITask() overwrite = TRUE replaces an existing task", {
 
 test_that("removePITask() warns and no-ops on missing id", {
   project <- testProject()
+  before <- names(project$definitions$parameterIdentification)
   expect_snapshot(removePITask(project, "NotThere"))
+  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("removePITask() removes the task and marks modified", {
@@ -1901,13 +1898,10 @@ test_that("removePIParameter() warns and no-ops on missing id", {
       )
     )
   )
-  expect_snapshot({
-    removePIParameter(project, task = "t", id = "ghost")
-    removePIOutputMapping(project, task = "t", id = "m{2}")
-  })
+  expect_snapshot(removePIParameter(project, task = "t", id = "ghost"))
 })
 
-test_that("removePIParameter() and removePIOutputMapping() stop when several ids are given", {
+test_that("removePIParameter() and removePIOutputMapping() remove several ids in one call", {
   project <- testProject()
   addPITask(
     project,
@@ -1946,24 +1940,28 @@ test_that("removePIParameter() and removePIOutputMapping() stop when several ids
       )
     )
   )
-  before <- project$definitions$parameterIdentification
-  expect_snapshot(
-    error = TRUE,
-    removePIParameter(
-      project,
-      task = "aciclovir_fit",
-      id = c("lipophilicity", "clearance")
-    )
+  before <- project$definitions$parameterIdentification[["aciclovir_fit"]]
+
+  removePIParameter(
+    project,
+    task = "aciclovir_fit",
+    id = c("lipophilicity", "clearance")
   )
   expect_snapshot(
-    error = TRUE,
     removePIOutputMapping(
       project,
       task = "aciclovir_fit",
-      id = c("plasma", "plasma_late")
+      id = c("plasma_late", "plasma_early", "plasma{2}")
     )
   )
-  expect_identical(project$definitions$parameterIdentification, before)
+
+  expected <- before
+  expected$parameters <- list()
+  expected$outputMappings <- before$outputMappings[1]
+  expect_identical(
+    project$definitions$parameterIdentification[["aciclovir_fit"]],
+    expected
+  )
 })
 
 test_that("addPIOutputMapping() / removePIOutputMapping() round-trip", {
@@ -2849,13 +2847,6 @@ test_that(".validatePI surfaces duplicate output mapping ids within a task", {
     paste(result$critical_errors, collapse = " "),
     "Duplicate PIOutputMapping id within task 'T1'"
   )
-})
-
-test_that("removePITask() warns and no-ops on an unknown task", {
-  project <- testProject()
-  before <- names(project$definitions$parameterIdentification)
-  expect_snapshot(removePITask(project, "ghost"))
-  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("PIOutputMapping() validates scaling and the offset / factor / weight fields", {

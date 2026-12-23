@@ -151,15 +151,18 @@ test_that("addIndividual stops on a field passed without a name", {
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("addIndividual stores a named value without its names", {
-  # A definition file holds no names, so the value in memory has to equal the
-  # one a reloaded project reads back.
+test_that("addIndividual stores a named value or a one-cell table value as a plain value", {
+  # A definition file holds no names and no table shape, so the value in memory
+  # has to equal the one a reloaded project reads back.
   project <- testProject()
   addIndividual(
     project,
     "adult_male",
     species = c(sp = "Human"),
-    population = c(pop = "European_ICRP_2002"),
+    population = matrix(
+      "European_ICRP_2002",
+      dimnames = list("adult", "population")
+    ),
     gender = c(g = "MALE"),
     proteinOntogenies = c(liver = "CYP3A4:CYP3A4"),
     parameterSets = c(adult = "global")
@@ -182,30 +185,6 @@ test_that("addIndividual stores a named value without its names", {
     reloaded$definitions$individuals$adult_male[names(expected)],
     project$definitions$individuals$adult_male[names(expected)]
   )
-})
-
-test_that("addIndividual stores a value taken from a one-cell table as a plain value", {
-  demographics <- matrix(
-    c("Human", "European_ICRP_2002"),
-    nrow = 1,
-    dimnames = list("adult", c("species", "population"))
-  )
-  project <- testProject()
-  addIndividual(
-    project,
-    "adult_male",
-    species = demographics[, "species", drop = FALSE],
-    population = demographics[, "population", drop = FALSE]
-  )
-  expected <- structure(
-    list(
-      species = "Human",
-      gender = "UNKNOWN",
-      population = "European_ICRP_2002"
-    ),
-    class = c("Individual", "list")
-  )
-  expect_identical(project$definitions$individuals$adult_male, expected)
 })
 
 test_that("addIndividual refuses parameter sets it cannot resolve", {

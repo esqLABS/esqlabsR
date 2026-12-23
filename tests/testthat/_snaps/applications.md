@@ -25,8 +25,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setApplicationParameterSets()`:
-      ! `parameterSets` references undefined parameter sets:
-      x "ghost"
+      ! Parameter set "ghost" is not in the project.
+      i Add it first with `addParameterSet()`.
 
 # setApplicationParameterSets stops on several ids and changes nothing
 
@@ -65,8 +65,8 @@
       setApplicationParameterSets(project, "ghostapp", "global")
     Condition
       Error in `setApplicationParameterSets()`:
-      ! Cannot change application "ghostapp": it does not exist.
-      i Use `addApplication()` to create it first.
+      ! Application "ghostapp" is not in the project.
+      i Add it first with `addApplication()`.
 
 # addApplication and setApplicationParameterSets reject a non-character parameterSets with the same message
 
@@ -118,8 +118,8 @@
       addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
     Condition
       Error in `addApplication()`:
-      ! `parameterSets` references undefined parameter sets:
-      x "ghost"
+      ! Parameter set "ghost" is not in the project.
+      i Add it first with `addParameterSet()`.
 
 # addApplication names a converted id and its converted sets in one warning
 

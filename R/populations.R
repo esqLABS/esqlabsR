@@ -506,7 +506,6 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   [addPopulationObject()]; to add one read from a CSV file, use
 #'   [addPopulationFromCSV()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param species Character, the species name, one of `ospsuite::Species`.
@@ -565,7 +564,6 @@ addPopulation <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -629,7 +627,6 @@ addPopulation <- function(
 #'   To add a population that PK-Sim draws from demographics, use
 #'   [addPopulation()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param population An [ospsuite::Population] object, for example from
@@ -670,7 +667,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulationObject", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
   if (!.isOspsuitePopulation(population)) {
@@ -717,7 +713,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #'   [addPopulation()]; to add one you built or changed in R, use
 #'   [addPopulationObject()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param file Character, the name of the CSV file, relative to the
@@ -971,14 +966,11 @@ removePopulation <- function(project, id) {
 # @noRd
 .removePopulation_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("population", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$populations))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$populations),
+    "population"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1008,7 +1000,6 @@ removePopulation <- function(project, id) {
 #'   - a population read from a CSV file: change the file, or add the
 #'     population again with `addPopulationFromCSV(..., overwrite = TRUE)`.
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the population to change. The population must already
 #'   exist.
@@ -1034,11 +1025,10 @@ setPopulation <- function(project, id, ...) {
 .setPopulation_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$populations)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("population", id, "addPopulation")
+      messages$definitionsNotInProject("population", id, "addPopulation")
     )
   }
   # A `type` marks a population that is not defined by its demographics (an

@@ -18,11 +18,6 @@ The \code{project} object, invisibly.
 Removes the parameter identification tasks with these ids. An id that is not
 in the project is skipped with a warning.
 }
-\details{
-Like the other \verb{add*()} functions, \code{\link[=addPITask]{addPITask()}} adds one task per call,
-and \code{\link[=addPIParameter]{addPIParameter()}}, \code{\link[=addPIOutputMapping]{addPIOutputMapping()}} and their \verb{remove*()}
-counterparts change one task, the one named by \code{task}.
-}
 \seealso{
 Other parameterIdentification:
 \code{\link[=PIOutputMapping]{PIOutputMapping()}},

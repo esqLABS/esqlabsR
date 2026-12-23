@@ -50,6 +50,30 @@
       x No name on field 2.
       i Pass each field as `name = value`.
 
+# .assertSingleId says what an id must be for a value that is not one
+
+    Code
+      .assertSingleId(character(0), "addScenario", "scenario")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
+---
+
+    Code
+      .assertSingleId(notAnId, "addIndividual", "individual")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
+---
+
+    Code
+      .assertSingleId(record, "addScenario", "scenario")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
 # .assertSingleId names the function and the definition for several ids
 
     Code

@@ -9,7 +9,6 @@
 
 #' Add an output path definition to a Project
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new output path.
 #' @param path Character, the full model path of the output in OSPS
@@ -41,7 +40,6 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addOutputPath", "output path")
-  .assertIdVector(id)
   path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
@@ -80,14 +78,11 @@ removeOutputPath <- function(project, id) {
 # @noRd
 .removeOutputPath_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$outputPaths))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("output path", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$outputPaths))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$outputPaths),
+    "output path"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -106,7 +101,6 @@ removeOutputPath <- function(project, id) {
 #'   that use the output path use the new path at once; the change is written
 #'   to the output-path files when you call [saveProject()].
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the output path to change. The output path must already
 #'   exist.
@@ -128,12 +122,11 @@ setOutputPath <- function(project, id, path) {
 .setOutputPath_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setOutputPath", "output path")
-  .assertIdVector(id)
   path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$outputPaths)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("output path", id, "addOutputPath")
+      messages$definitionsNotInProject("output path", id, "addOutputPath")
     )
   }
 

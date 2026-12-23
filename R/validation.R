@@ -446,13 +446,17 @@ validationSummary <- function(validationResults) {
 
 #' Format and abort with the critical errors found in a validation run
 #'
+#' `call` is the frame the error is attributed to, so it reads
+#' `Error in \`runScenarios()\`:` rather than naming this helper.
+#'
 #' @keywords internal
 #' @noRd
 .abortValidationErrors <- function(
   results,
   opName,
   lines = .criticalErrorLines(results),
-  otherCount = 0L
+  otherCount = 0L,
+  call = rlang::caller_env()
 ) {
   # Validation messages embed user-controlled ids (scenario names, paths)
   # that may contain glue metacharacters. Double the braces so cli treats
@@ -462,13 +466,16 @@ validationSummary <- function(validationResults) {
   other <- if (otherCount > 0L) {
     c("i" = messages$otherValidationErrors(otherCount))
   }
-  cli::cli_abort(c(
-    "Cannot {opName}: project has {length(lines)} critical validation \\
-    error{?s}.",
-    bullets,
-    other,
-    "i" = "Run {.code validateProject(project)} for a full report."
-  ))
+  cli::cli_abort(
+    c(
+      "Cannot {opName}: project has {length(lines)} critical validation \\
+      error{?s}.",
+      bullets,
+      other,
+      "i" = "Run {.code validateProject(project)} for a full report."
+    ),
+    call = call
+  )
 }
 
 # The critical errors in `results`, in the order the sections were validated.
