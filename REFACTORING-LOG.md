@@ -882,3 +882,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 14:56: The Scenarios sheet has no ReadPopulationFromCSV column any more; the import stops when an older workbook still sets it to TRUE. (#1513)
 - 2026-12-23 14:58: Scenarios have no readPopulationFromCSV option any more; the population definition alone decides where the individuals come from. (#1513)
 - 2026-12-23 14:58: validateProject() no longer reports a population CSV file as missing when its path is absolute or written with backslashes. (#1513)
+- 2026-12-23 14:59: The help and the articles describe CSV populations as populations of their own, in R and in Excel. (#1513)

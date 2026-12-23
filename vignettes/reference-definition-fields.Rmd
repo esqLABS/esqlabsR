@@ -56,7 +56,6 @@ For why definitions are shaped this way, see `vignette("about-the-project-model"
 | `steadyStateTime` | no | numeric | `1000`. |
 | `steadyStateTimeUnit` | no | string | `"min"`. |
 | `overwriteFormulasInSS` | no | logical | `FALSE`. |
-| `readPopulationFromCSV` | no | logical | `FALSE`. |
 | `solverSettings` | no | named list | The project's `defaultSolverSettings` apply, and for a setting the project does not give, the value stored in the model file. |
 
 Three behaviors are not visible from the table:
@@ -177,9 +176,12 @@ Fields of a demographics population:
 | `proteinOntogenies` | no | character vector | No ontogenies applied. |
 | `seed` | no | whole number | Each run draws a new population, so results differ from run to run. With a seed, every run draws the same individuals. `set.seed()` has no effect, because PK-Sim draws the population, not R. |
 
-A `csv` population must name its `file`; omitting it is a validation error, not a fallback.
+Fields of a population read from a CSV file:
 
-The `<id>.csv` derivation belongs to a different mechanism: a scenario carrying `readPopulationFromCSV = TRUE`, which looks for `<id>.csv` in the populations folder. That lookup is case-insensitive against the folder listing, with an exact match winning, because an id is lowercase while a CSV keeps the case its author gave it. For new work, add the CSV file as a population of its own with `addPopulationFromCSV()`: the file can have any name, and every scenario that uses the population reads the same file.
+| Field | Required | Type | If omitted |
+| --- | --- | --- | --- |
+| `type` | **yes** | string | The definition is read as demographics. The value is `"csv"`. |
+| `file` | **yes** | string | `validateProject()` reports a critical error, and a scenario that uses the population does not run. |
 
 ## Application
 
