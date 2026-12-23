@@ -655,11 +655,16 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertSingleId(id, "addPopulationObject", "population")
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
-  ospsuite.utils::validateIsOfType(population, "Population")
-  # A population definition of the project is classed "Population" too, but only
-  # an `ospsuite::Population` wraps a .NET object. Saving a definition would write
-  # an empty CSV file.
-  ospsuite.utils::validateIsOfType(population, "DotNetWrapper")
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` also accepts a list of populations and an empty list. Only an
+  # `ospsuite::Population` is an R6 object; saving anything else would write an
+  # empty CSV file.
+  if (
+    !R6::is.R6(population) ||
+      !ospsuite.utils::isOfType(population, "Population")
+  ) {
+    cli::cli_abort(messages$populationObjectNotPopulation())
+  }
 
   .assertNoOverwriteClash(
     id,

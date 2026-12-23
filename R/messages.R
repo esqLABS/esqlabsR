@@ -2525,6 +2525,13 @@ messages$observedDataPersistFileExists <- function(existing) {
   )
 }
 
+messages$populationObjectNotPopulation <- function() {
+  cliBullets(
+    "{.arg population} must be an {.cls ospsuite::Population} object.",
+    "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. A population definition taken from {.code project$definitions}, or a list of objects, is not accepted."
+  )
+}
+
 messages$populationObjectNoPopulationsFolder <- function(id) {
   cliBullets(
     "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",

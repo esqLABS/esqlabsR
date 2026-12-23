@@ -977,9 +977,9 @@ test_that("addPopulationObject stops when several ids are given", {
 test_that("addPopulationObject stops on a species name", {
   project <- testProject()
   before <- project$definitions$populations
-  expect_error(
-    addPopulationObject(project, "adults", ospsuite::Species$Human),
-    'argument "population" is of type <character>, but expected <Population>'
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", ospsuite::Species$Human)
   )
   expect_identical(project$definitions$populations, before)
 })
@@ -987,9 +987,20 @@ test_that("addPopulationObject stops on a species name", {
 test_that("addPopulationObject stops on a population definition of the project", {
   project <- testProject()
   before <- project$definitions$populations
-  expect_error(
-    addPopulationObject(project, "adults", before$testpopulation),
-    'argument "population" is of type <Population>, but expected <DotNetWrapper>'
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", before$testpopulation)
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulationObject stops on a list of Population objects", {
+  project <- testProject()
+  pop <- .populationObject()
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", list(pop))
   )
   expect_identical(project$definitions$populations, before)
 })
