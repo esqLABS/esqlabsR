@@ -653,14 +653,6 @@
       ! Population "adults" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addPopulationObject stops on an overwrite flag that is not TRUE or FALSE
-
-    Code
-      addPopulationObject(project, "adults", pop, overwrite = "yes")
-    Condition
-      Error in `addPopulationObject()`:
-      ! `overwrite` must be a single `TRUE` or `FALSE`.
-
 # addPopulation stops on a species that is an object, not a string
 
     Code

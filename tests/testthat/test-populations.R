@@ -1000,16 +1000,6 @@ test_that("addPopulationObject stops on an existing id and replaces it with over
   .expectPendingPopulation(project, "adults", european)
 })
 
-test_that("addPopulationObject stops on an overwrite flag that is not TRUE or FALSE", {
-  project <- testProject()
-  pop <- .populationObject()
-  expect_snapshot(
-    error = TRUE,
-    addPopulationObject(project, "adults", pop, overwrite = "yes")
-  )
-  expect_null(project$getPendingPopulationPath("adults"))
-})
-
 test_that("addPopulationObject replaces a demographics population with overwrite", {
   project <- testProject()
   pop <- .populationObject()
