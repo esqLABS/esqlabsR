@@ -20,9 +20,7 @@ written to disk until you save, there is no need for a working copy: the
 loaded project itself is one. Reading a definition (for example
 \code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
 copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
-shared, so changes to that object are seen by the project too.
+it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -148,7 +146,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-addPopulationObject}{\code{Project$addPopulationObject()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
-    \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
+    \item \href{#method-Project-getPendingPopulationPath}{\code{Project$getPendingPopulationPath()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
     \item \href{#method-Project-removeApplication}{\code{Project$removeApplication()}}
     \item \href{#method-Project-setApplicationParameterSets}{\code{Project$setApplicationParameterSets()}}
@@ -494,15 +492,16 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-getProgrammaticPopulation"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-getProgrammaticPopulation}{}}}
-\subsection{\code{Project$getProgrammaticPopulation()}}{
-  Internal: fetch a population object added with
-\code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, by id, or \code{NULL} if there is
-none. Used by the run path, which reads it instead of the file.
+\if{html}{\out{<a id="method-Project-getPendingPopulationPath"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingPopulationPath}{}}}
+\subsection{\code{Project$getPendingPopulationPath()}}{
+  Internal: the temporary CSV file that holds a population
+added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, or \code{NULL} for any
+other population. A scenario run reads it instead of the file in the
+populations folder.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getProgrammaticPopulation(id)}
+    \preformatted{Project$getPendingPopulationPath(id)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

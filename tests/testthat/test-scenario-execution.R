@@ -1514,7 +1514,10 @@ test_that(".resolveScenarioPopulation uses a population object that is not saved
     project,
     scenarioNames = "populationscenario"
   )
-  expect_identical(out$populationscenario$population, pop)
+  expect_equal(
+    out$populationscenario$population$getParameterValues("Organism|Weight"),
+    pop$getParameterValues("Organism|Weight")
+  )
 })
 
 test_that(".resolveScenarioPopulation keeps a spec and a csv population apart under one id, in either order", {
@@ -1562,7 +1565,7 @@ test_that(".resolveScenarioPopulation warns when one id resolves two ways in a r
   )
 })
 
-test_that(".resolveScenarioPopulation gives an injected population to a readPopulationFromCSV scenario", {
+test_that(".resolveScenarioPopulation gives an unsaved population object to a readPopulationFromCSV scenario", {
   # The object is not saved yet, so there is no csv file for the flag to read.
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
@@ -1579,8 +1582,14 @@ test_that(".resolveScenarioPopulation gives an injected population to a readPopu
     project,
     scenarioNames = c("populationscenario", "populationscenariofromcsv")
   )
-  expect_identical(built$prepared$populationscenario$population, pop)
-  expect_identical(built$prepared$populationscenariofromcsv$population, pop)
+  weights <- lapply(built$prepared, function(prepared) {
+    prepared$population$getParameterValues("Organism|Weight")
+  })
+  expected <- pop$getParameterValues("Organism|Weight")
+  expect_equal(
+    weights,
+    list(populationscenario = expected, populationscenariofromcsv = expected)
+  )
 })
 
 test_that(".resolveScenarioPopulation loads a csv entry from its own file", {

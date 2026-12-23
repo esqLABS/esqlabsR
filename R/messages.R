@@ -2525,6 +2525,27 @@ messages$observedDataPersistFileExists <- function(existing) {
   )
 }
 
+messages$populationObjectNoPopulationsFolder <- function(id) {
+  cliBullets(
+    "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
+    "i" = "Saving the project writes the object to {.file {id}.csv} in the populations folder. Declare {.field populationsFolder}, then add the object again."
+  )
+}
+
+messages$populationPersistWriteFailed <- function(id, file) {
+  cliBullets(
+    "x" = "Cannot write population {.val {id}} to {.file {file}}.",
+    "i" = "Check that the populations folder can be written to, then save again. The population stays in the project until a save succeeds."
+  )
+}
+
+messages$populationStagedCopyMissing <- function(id) {
+  cliBullets(
+    "x" = "The unsaved data of population {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls Population} object again with {.fn addPopulationObject} and {.code overwrite = TRUE}, then save the project."
+  )
+}
+
 messages$populationPersistNoPopulationsFolder <- function(id) {
   cliBullets(
     "x" = "Cannot save population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",

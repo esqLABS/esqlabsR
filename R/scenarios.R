@@ -450,7 +450,7 @@ print.Scenario <- function(x, ...) {
     project$paths$populationsFolder,
     project$definitions$populations,
     unsavedPopulationIds = Filter(
-      function(id) !is.null(project$getProgrammaticPopulation(id)),
+      function(id) !is.null(project$getPendingPopulationPath(id)),
       names(project$definitions$populations)
     )
   )

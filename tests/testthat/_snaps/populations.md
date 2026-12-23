@@ -590,6 +590,24 @@
         * Height Range: <empty string>
         * Seed: <empty string>
 
+# addPopulationObject stops when the project has no populations folder
+
+    Code
+      addPopulationObject(project, "adults", .populationObject())
+    Condition
+      Error in `addPopulationObject()`:
+      x Cannot add the <Population> object as population "adults": populationsFolder is not declared in `filePaths`.
+      i Saving the project writes the object to 'adults.csv' in the populations folder. Declare populationsFolder, then add the object again.
+
+# saveProject stops when the temporary file of an unsaved population is gone
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x The unsaved data of population "adults" is gone.
+      i The project kept it in a temporary file, which was deleted. Add the <Population> object again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
+
 # addPopulationObject stops when several ids are given
 
     Code
@@ -643,7 +661,7 @@
       Error in `setPopulation()`:
       ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
       x This population is read from the file 'adults.csv'.
-      i To use other population, change the file, or add the population again with `overwrite = TRUE`.
+      i To use another population, change the file, or add the population again with `overwrite = TRUE`.
 
 # setPopulation stops on a population of an unknown type
 
@@ -671,7 +689,7 @@
         * Observed Data Sources: 1
         * Parameter Identification: 1
 
-# saveProject aborts freezing an injected Population without a populations folder
+# saveProject stops when the populations folder is gone from the project after the add
 
     Code
       saveProject(project)

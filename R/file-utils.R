@@ -366,3 +366,43 @@ readExcel <- function(path, sheet = NULL, ...) {
 .samePath <- function(a, b) {
   normalizePath(a, mustWork = FALSE) == normalizePath(b, mustWork = FALSE)
 }
+
+# Copy `stagedFile` to a temporary file in the folder of `targetFile`, so
+# `.moveOverTarget()` can later replace the target in one step. `id` is part of
+# the temporary file's name. Returns the temporary file, or `NULL` when it could
+# not be written.
+#
+# @keywords internal
+# @noRd
+.copyNextToTarget <- function(stagedFile, targetFile, id) {
+  # A folder with the name of the target cannot be replaced by the file.
+  if (dir.exists(targetFile)) {
+    return(NULL)
+  }
+  temporaryFile <- tempfile(
+    pattern = paste0(".", id, "-"),
+    tmpdir = dirname(targetFile),
+    fileext = paste0(".", tools::file_ext(targetFile), ".tmp")
+  )
+  if (!isTRUE(file.copy(stagedFile, temporaryFile))) {
+    unlink(temporaryFile)
+    return(NULL)
+  }
+  temporaryFile
+}
+
+# Move `temporaryFile` over `targetFile`. A move within one folder replaces the
+# target in one step; where it fails, the file is copied instead. The temporary
+# file is gone afterwards. Returns whether the target is written.
+#
+# @keywords internal
+# @noRd
+.moveOverTarget <- function(temporaryFile, targetFile) {
+  moved <- !dir.exists(targetFile) &&
+    isTRUE(suppressWarnings(file.rename(temporaryFile, targetFile)))
+  if (!moved && !dir.exists(targetFile)) {
+    moved <- isTRUE(file.copy(temporaryFile, targetFile, overwrite = TRUE))
+  }
+  unlink(temporaryFile)
+  moved && file.exists(targetFile) && !dir.exists(targetFile)
+}

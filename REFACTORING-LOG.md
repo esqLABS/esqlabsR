@@ -861,3 +861,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 12:54: Merged v6 into the branch. v6 holds PR #1511 as one squash commit with the content the branch already merged, so no file changes. (#1507)
 - 2026-12-23 12:55: addPopulationObject() no longer checks its id a second time; the shared one-id check does it since the merge. (#1507)
 - 2026-12-23 13:01: Merged v6 into the branch, which brings in the removal of unused code and of test assertions that cannot fail (PR #1527). (#1507)
+- 2026-12-23 14:31: A population added with addPopulationObject() is a csv definition from the start instead of a separate "programmatic" type, an existing CSV file in the populations folder is never overwritten by it, and the population help says which fields a species requires. (#1507)
+- 2026-12-23 14:35: Reworded the addIndividual() help. (#1507)
+- 2026-12-23 16:24: addPopulationObject() keeps its own copy of the population in a temporary CSV file until saveProject() moves it to the populations folder, as observed data added as a DataSet does. (#1507)

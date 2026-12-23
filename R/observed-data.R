@@ -1596,25 +1596,13 @@ removeObservedDataSource <- function(project, id) {
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]
     )
-    # A folder with the name of the data file cannot be replaced by the file.
-    if (dir.exists(targetFile)) {
-      unlink(written$temporaryFiles)
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
-        pendingIds[[i]],
-        targetFile
-      ))
-    }
-    temporaryFile <- tempfile(
-      pattern = paste0(".", pendingIds[[i]], "-"),
-      tmpdir = dirname(targetFile),
-      fileext = ".pkml.tmp"
-    )
-    copied <- file.copy(
+    temporaryFile <- .copyNextToTarget(
       private$.pendingObservedData[[pendingIds[[i]]]],
-      temporaryFile
+      targetFile,
+      pendingIds[[i]]
     )
-    if (!isTRUE(copied)) {
-      unlink(c(written$temporaryFiles, temporaryFile))
+    if (is.null(temporaryFile)) {
+      unlink(written$temporaryFiles)
       cli::cli_abort(messages$observedDataPersistWriteFailed(
         pendingIds[[i]],
         targetFile
@@ -1629,9 +1617,8 @@ removeObservedDataSource <- function(project, id) {
 
 # Second half: move each temporary file of `.writePendingObservedData()` over
 # its target and drop the staged copy, so the source reads its file from now
-# on. Called once the tree is written. A move within one folder replaces the
-# target in one step; where it fails, the file is copied instead. The staged
-# copy is dropped only when the target is a file. Saved data reads the same
+# on. Called once the tree is written. The staged copy is dropped only when the
+# target is written (`.moveOverTarget()`). Saved data reads the same
 # from the file as from the staged copy, so the names cache stays valid. Errors
 # are attributed to `call`.
 #
@@ -1644,19 +1631,9 @@ removeObservedDataSource <- function(project, id) {
 ) {
   rlang::local_error_call(call)
   for (i in seq_along(written$ids)) {
-    target <- written$targetFiles[[i]]
-    moved <- !dir.exists(target) &&
-      isTRUE(suppressWarnings(file.rename(written$temporaryFiles[[i]], target)))
-    if (!moved && !dir.exists(target)) {
-      moved <- isTRUE(file.copy(
-        written$temporaryFiles[[i]],
-        target,
-        overwrite = TRUE
-      ))
-    }
-    unlink(written$temporaryFiles[[i]])
-    moved <- moved && file.exists(target) && !dir.exists(target)
-    if (!moved) {
+    if (
+      !.moveOverTarget(written$temporaryFiles[[i]], written$targetFiles[[i]])
+    ) {
       cli::cli_abort(messages$observedDataPersistWriteFailed(
         written$ids[[i]],
         written$targetFiles[[i]]

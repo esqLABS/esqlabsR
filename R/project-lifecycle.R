@@ -330,17 +330,20 @@ saveProject <- function(project) {
   # data file changes and the DataSets stay pending; a move that fails after the
   # tree write leaves the ids not moved yet pending, and the next save retries.
   writtenObservedData <- .writePendingObservedData(self, private)
+  writtenPopulations <- NULL
   committed <- FALSE
   on.exit(
-    if (!committed) unlink(writtenObservedData$temporaryFiles),
+    if (!committed) {
+      unlink(c(
+        writtenObservedData$temporaryFiles,
+        writtenPopulations$temporaryFiles
+      ))
+    },
     add = TRUE
   )
-
-  # Write each population added with `addPopulationObject()` and not saved yet to
-  # `<id>.csv` under the populations folder. Its entry is a `csv` source already,
-  # so the section does not change. The objects stay in the runtime store until
-  # the whole save commits.
-  persistedPopulations <- .persistProgrammaticPopulations(self, private)
+  # Same for each population added with `addPopulationObject()` and not saved
+  # yet, whose entry is a `csv` source already.
+  writtenPopulations <- .writePendingPopulations(self, private)
 
   # Drive the full-tree reconciler: `.writeProjectTree()` writes every kind's
   # write-if-different, orphan-reconciled tree and the `containerOnly = TRUE`
@@ -359,11 +362,9 @@ saveProject <- function(project) {
   # The tree write succeeded: move the data files into place, so the written
   # DataSets are read from their files from now on.
   .commitPendingObservedData(private, writtenObservedData, call = .call)
+  # Same for the populations.
+  .commitPendingPopulations(private, writtenPopulations, call = .call)
   committed <- TRUE
-  # Same for the frozen populations, now file-backed.
-  for (id in persistedPopulations) {
-    private$.dropPopulationObject(id)
-  }
 
   # The container just written declares the format this version writes and the
   # version that wrote it, so the handle adopts both: after a save, what the
