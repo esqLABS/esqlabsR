@@ -1496,30 +1496,6 @@ test_that(".applyScenarioSteadyState overwrites formulas when the scenario says 
 
 # Population source resolution ----
 
-test_that(".resolveScenarioPopulation uses a population object that is not saved yet", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$Asian_Tanaka_1996,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  pop <- ospsuite::createPopulation(pc)$population
-
-  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
-  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
-
-  out <- .runScenariosFromProject(
-    project,
-    scenarioNames = "populationscenario"
-  )
-  expect_equal(
-    out$populationscenario$population$getParameterValues("Organism|Weight"),
-    pop$getParameterValues("Organism|Weight")
-  )
-})
-
 test_that(".resolveScenarioPopulation keeps a spec and a csv population apart under one id, in either order", {
   # `populationscenario` and `populationscenariofromcsv` share the population id
   # `testpopulation`, and only the second sets `readPopulationFromCSV`, so one id
@@ -1578,12 +1554,12 @@ test_that(".resolveScenarioPopulation gives an unsaved population object to a re
   file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
   addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
-  built <- .buildScenarioSimulations(
+  out <- .runScenariosFromProject(
     project,
     scenarioNames = c("populationscenario", "populationscenariofromcsv")
   )
-  weights <- lapply(built$prepared, function(prepared) {
-    prepared$population$getParameterValues("Organism|Weight")
+  weights <- lapply(out, function(scenarioResult) {
+    scenarioResult$population$getParameterValues("Organism|Weight")
   })
   expected <- pop$getParameterValues("Organism|Weight")
   expect_equal(
