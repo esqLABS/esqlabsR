@@ -664,7 +664,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulationObject", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
   if (!.isOspsuitePopulation(population)) {
