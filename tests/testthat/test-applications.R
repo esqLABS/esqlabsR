@@ -245,8 +245,6 @@ test_that("addApplication stops on an unknown parameter set and adds nothing", {
     addApplication(project, "aciclovir_iv_500mg", parameterSets = "ghost")
   )
   expect_identical(project$definitions$applications, before)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(reloaded$definitions$applications, before)
 })
 
 test_that("addApplication names a converted id and its converted sets in one warning", {
@@ -265,14 +263,12 @@ test_that("addApplication names a converted id and its converted sets in one war
   )
 })
 
-test_that("removeApplication removes a vector of ids in one write-through", {
+test_that("removeApplication removes a vector of ids", {
   project <- testProject()
   addApplication(project, "p1")
   addApplication(project, "p2")
   removeApplication(project, c("p1", "p2"))
   expect_false(any(c("p1", "p2") %in% names(project$definitions$applications)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("p1", "p2") %in% names(reloaded$definitions$applications)))
 })
 
 # Print method ----

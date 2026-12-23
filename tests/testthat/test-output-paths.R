@@ -310,14 +310,12 @@ test_that("removeOutputPath leaves a scenario that still records the id with no 
 
 # removeOutputPath and the path check ----
 
-test_that("removeOutputPath removes a vector of ids in one write-through", {
+test_that("removeOutputPath removes a vector of ids", {
   project <- testProject()
   addOutputPath(project, "a", "Organism|X")
   addOutputPath(project, "b", "Organism|X")
   removeOutputPath(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$outputPaths)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$outputPaths)))
 })
 
 test_that("addOutputPath rejects an NA path", {

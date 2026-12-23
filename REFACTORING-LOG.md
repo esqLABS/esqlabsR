@@ -799,6 +799,13 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
+- 2026-12-22 17:41: Removed the test helper local_projectPath(), which no test used.
+- 2026-12-22 17:50: Removed the unused helper .parseExcelMultiValueField() with its three message entries and its test.
+- 2026-12-22 17:50: Removed a reference to message entries that do not exist from the header comment of R/messages.R.
+- 2026-12-22 17:53: Removed a PI test that checked only the unchanged project files, so it could not fail.
+- 2026-12-22 18:00: Removed test assertions that read the project files without a saveProject() before them, so they could not fail, and retitled the tests they came from.
+- 2026-12-22 18:01: Regenerated the help pages, which removes the page of .parseExcelMultiValueField().
+- 2026-12-22 18:59: Retitled the setScenario() test of an unknown scenario, which checks the error and no file.
 - 2026-12-22 14:51: Merged v6 into the one-definition-per-call branch, keeping the shared rules section in the addDataCombined() help. (#1476)
 - 2026-12-22 14:53: removePIParameter() and removePIOutputMapping() take a vector of ids, like the other remove functions. (#1476)
 - 2026-12-22 14:54: Regenerated the help pages for the PI removers. (#1476)
@@ -843,3 +850,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:58: The header comment of R/authoring-checks.R says which remove functions use .idsToRemove() and that the two PI member removals check their ids themselves. (#1476)
 - 2026-12-23 13:30: Merged the final state of PR #1511 into the branch that keeps an emptied PI task or set; the shorter entry-removal loops now return the emptied list. (#1522)
 - 2026-12-23 13:30: Recorded the squash commit of PR #1511 as merged; no file changes. (#1522)
+- 2026-12-23 13:34: Merged v6 with PR #1527 into the branch that keeps an emptied PI task or set. (#1522)

@@ -279,7 +279,7 @@
       ! `id` must be a single id, but 2 were given.
       i `addScenario()` adds one scenario per call. Call it once for each scenario.
 
-# setScenario aborts on a non-existent scenario, no file written
+# setScenario aborts on a non-existent scenario
 
     Code
       setScenario(project, "Ghost", simulationTimeUnit = "min")
