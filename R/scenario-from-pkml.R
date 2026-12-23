@@ -280,13 +280,10 @@ createScenariosFromPKML <- function(
   if (!is.null(outputPaths)) {
     ospsuite.utils::validateIsCharacter(outputPaths)
   }
-  # Take the numeric time grid too, as `addScenario()` does. Converting before
-  # the count below matters: a length-3 numeric left as-is would be read there
-  # as three scenarios.
-  simulationTime <- .asSimulationTimeString(simulationTime)
-  if (!is.null(simulationTime)) {
-    ospsuite.utils::validateIsCharacter(simulationTime)
-  }
+  # Take the numeric time grid too, as `addScenario()` does, and a list as one
+  # grid per scenario. Converting before the count below matters: a length-3
+  # numeric left as-is would be read there as three scenarios.
+  simulationTime <- .asSimulationTimeString(simulationTime, perScenario = TRUE)
   if (!is.null(simulationTimeUnit)) {
     ospsuite.utils::validateIsCharacter(simulationTimeUnit)
   }
@@ -638,8 +635,9 @@ createScenariosFromPKML <- function(
       .assertNoOverwriteClash(
         newOutputPathIds,
         names(self$definitions$outputPaths),
-        "outputPath",
+        "output path",
         overwrite = FALSE,
+        canOverwrite = FALSE,
         call = reentrantCall
       )
       for (i in seq_along(pending)) {

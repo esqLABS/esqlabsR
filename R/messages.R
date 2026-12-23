@@ -217,9 +217,8 @@ messages$wrongOntogenyStructure <- function(entry) {
 }
 
 # Raised when an authoring call is handed something other than the accepted
-# `proteinOntogenies` shape. It names the shape, because the field is aligned
-# across ids like every other one, so a length-based error would report a
-# mismatch against the number of ids, describing neither the value nor the fix.
+# `proteinOntogenies` shape. It names the accepted shape and what was given
+# instead, so the message points to the fix.
 messages$invalidProteinOntogenies <- function(given) {
   cliBullets(
     "{.arg proteinOntogenies} must be a character vector of {.val Protein:Ontogeny} entries.",
@@ -1279,8 +1278,8 @@ messages$setScenarioNoOverwrite <- function() {
   )
 }
 
-# Raised when an authoring field reaches `.alignAuthoringArgs()` without a name.
-# Every field there is looked up by name, so an unnamed one would be dropped in
+# Raised by `.assertAuthoringFieldsNamed()` for an authoring field without a
+# name. Every field is looked up by name, so an unnamed one would be dropped in
 # silence; the usual way to produce one is passing a `set*()` field positionally.
 # The hint names no function and no field: `setScenario()`, `setIndividual()` and
 # `setPopulation()` all raise this, they share no field, and the abort header
@@ -1353,16 +1352,6 @@ messages$scenarioLabelNotString <- function() {
   )
 }
 
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be aligned as a per-definition field
-# and then dropped in silence.
-messages$setScenarioUnknownFields <- function(fields, settable) {
-  cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
-    "i" = "The settable fields are {.field {settable}}."
-  )
-}
-
 # Raised when `simulationRunOptions` is not an `ospsuite::SimulationRunOptions`.
 # The hint names `solverSettings` because reaching for this argument to set a
 # tolerance is the likely mistake: the two used to travel in one list.
@@ -1377,12 +1366,20 @@ messages$invalidSimulationRunOptions <- function(value) {
   )
 }
 
-messages$invalidSimulationTimeArgument <- function() {
+# Raised for a `simulationTime` value that is not a time grid.
+# `perScenario` is `TRUE` for `createScenariosFromPKML()`, which creates several
+# scenarios and reads a list as one grid per scenario; `addScenario()` and
+# `setScenario()` read a list as the intervals of their one scenario.
+messages$invalidSimulationTimeArgument <- function(perScenario = FALSE) {
+  listForm <- if (perScenario) {
+    "To give each scenario its own grid, pass a list with one grid per scenario."
+  } else {
+    "Several intervals can also be given as a list of length-3 numeric vectors."
+  }
   ospsuite.utils::cliFormat(
     "{.arg simulationTime} must be a length-3 numeric vector \\
     {.code c(start, end, resolution)}, or the same grid as a string \\
-    {.val 0, 42, 48} (several intervals separated by {.val ;}). To give a \\
-    different grid per id, pass a list with one element per id."
+    {.val 0, 42, 48} (several intervals separated by {.val ;}). {listForm}"
   )
 }
 
@@ -2095,13 +2092,38 @@ messages$PIScenarioNotFound <- function(scenarioName, availableScenarios) {
   )
 }
 
-messages$PITaskNotFound <- function(task) {
-  ospsuite.utils::cliFormat("PI task {.val {task}} not found")
-}
-
-messages$PIMemberNotFound <- function(label, id, task) {
-  ospsuite.utils::cliFormat(
-    "{label} {.val {id}} not found in task {.val {task}}; no-op."
+# Warned by a `remove*()` function for the ids it does not find; those ids are
+# skipped. `definition` is the singular label of what is removed (e.g. "output
+# path"). By default the ids name definitions of the project. For what lives
+# inside one definition, `container` and `containerId` name it:
+# `removePIParameter()` / `removePIOutputMapping()` pass "PI task" and the task
+# id, `removeParameterEntry()` / `removeInitialConditionEntry()` the set's label
+# and id. `key` is what identifies the removed item, "id" or, for the entries of
+# a set, "path".
+messages$removedIdsNotFound <- function(
+  definition,
+  ids,
+  container = NULL,
+  containerId = NULL,
+  key = "id"
+) {
+  thisKey <- if (length(ids) == 1L) {
+    paste("this", key)
+  } else {
+    paste0("these ", key, "s")
+  }
+  where <- if (is.null(container)) {
+    "the project"
+  } else {
+    "{container} {.val {containerId}}"
+  }
+  # `cliBullets()`: an id or a path may hold `{` or `}`.
+  cliBullets(
+    paste0(
+      "Skipped {.val {ids}}: no {definition} with {thisKey} in ",
+      where,
+      "."
+    )
   )
 }
 
@@ -2146,6 +2168,22 @@ messages$parameterSetRemovedStillReferenced <- function(id, holders) {
     {length(holders)} definition{?s}:",
     "*" = "{holders}",
     "i" = "Update {cli::qty(length(holders))}{?this/these} definition{?s}."
+  )
+}
+
+# Warned by `addParameterSet()` / `addInitialConditions()` when
+# `overwrite = TRUE` replaces a set that a definition still uses: the set is
+# replaced by an empty one, so those definitions lose its entries. `kind` is
+# "parameter set" or "initial-condition set", `holders` the definitions already
+# labeled by kind (`scenario 'a'`), and `entryFn` the function that fills the
+# set again.
+messages$setReplacedStillUsed <- function(kind, id, holders, entryFn) {
+  cliBullets(
+    "The {kind} {.val {id}} was replaced by an empty set, but \\
+    {length(holders)} definition{?s} still use{?s/} it:",
+    "*" = "{holders}",
+    "i" = "Add its entries again with {.fn {entryFn}}, or update \\
+    {cli::qty(length(holders))}{?this/these} definition{?s}."
   )
 }
 
@@ -2632,13 +2670,134 @@ messages$invalidOverwriteFlag <- function() {
 
 # Duplicate-collision abort shared by every `add*` authoring function: adding a
 # definition whose id already exists aborts with this two-line message unless
-# the caller passes `overwrite = TRUE`. `label` is the already-quoted subject
-# (e.g. `"scenario {.val {clash}}"`), so callers keep their own wording for what
-# collided while the overwrite hint stays identical everywhere.
-messages$definitionAlreadyExists <- function(label) {
-  c(
-    paste0(label, " already exists."),
-    "i" = "Pass {.code overwrite = TRUE} to replace it."
+# the caller passes `overwrite = TRUE`. `definition` is the singular label of
+# the kind (e.g. "scenario", "output path"), `ids` the ids that exist already.
+# `createScenariosFromPKML()` has no `overwrite`, so it passes
+# `canOverwrite = FALSE` and the hint says to choose other names instead.
+messages$definitionAlreadyExists <- function(
+  definition,
+  ids,
+  canOverwrite = TRUE
+) {
+  n <- length(ids)
+  hint <- if (canOverwrite) {
+    "Pass {.code overwrite = TRUE} to replace {cli::qty(n)}{?it/them}."
+  } else {
+    "Choose {cli::qty(n)}{?a name/names} that the project does not use yet."
+  }
+  label <- .definitionLabel(definition, n)
+  cliBullets(
+    "{label} {.val {ids}} already exist{?s/}.",
+    "i" = hint
+  )
+}
+
+# The label of `n` definitions at the start of a sentence: plural for several,
+# with the first letter in upper case. Built here because interpolating
+# `definition` into a template would reset the quantity cli pluralizes on.
+#
+# @keywords internal
+# @noRd
+.definitionLabel <- function(definition, n) {
+  label <- if (n == 1L) definition else paste0(definition, "s")
+  paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+}
+
+# Raised when a function is given ids of definitions that are not in the
+# project: a `set*()` function for the definition it is asked to change,
+# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`,
+# `setPITask()` for its `scenarios`, the application and individual functions
+# for their `parameterSets`, and the functions that add or remove the parameters
+# and output mappings of a PI task for that task. `definition` is the singular
+# label of the kind (e.g. "plot"), `ids` the ids the project does not have, and
+# `addFn` the function that adds such a definition.
+messages$definitionsNotInProject <- function(definition, ids, addFn) {
+  n <- length(ids)
+  label <- .definitionLabel(definition, n)
+  cliBullets(
+    "{label} {.val {ids}} {?is/are} not in the project.",
+    "i" = "Add {cli::qty(n)}{?it/them} first with {.fn {addFn}}."
+  )
+}
+
+# Raised by `setScenario()`, `setIndividual()`, `setPopulation()` and
+# `setPITask()` for a field name that the definition does not have. Without the
+# check the value would be dropped in silence, since nothing applies it. A PI
+# task gets one more line, naming the functions that change what `setPITask()`
+# does not.
+messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+  hint <- if (definition == "PI task") {
+    c(
+      "i" = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+      task's parameters and output mappings."
+    )
+  }
+  cliBullets(
+    "Cannot change {definition} {.val {id}}:",
+    "x" = "{cli::qty(length(unknown))}Unknown field{?s}: {.val {unknown}}.",
+    "i" = "Allowed fields: {.val {allowed}}.",
+    hint
+  )
+}
+
+# The header of the `setScenario()` abort that lists every problem of the
+# change, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioChangeProblems <- function(id) {
+  cliBullets("Cannot change scenario {.val {id}}:")
+}
+
+# Raised by `addOutputPath()` / `setOutputPath()` for a `path` that is not one
+# non-empty string.
+messages$outputPathNotString <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg path} must be a non-empty string, the full model path of the output."
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` abort, for a
+# reference list (`parameterSets`, `initialConditions`, `outputPaths`) that is
+# not a set of ids.
+messages$scenarioReferenceListInvalid <- function(field) {
+  ospsuite.utils::cliFormat(
+    "{.field {field}} must be a character vector or a list of ids, with no NA \\
+    or empty id"
+  )
+}
+
+# Raised by `.assertIdVector()` for an id argument that is not a character
+# vector of ids. `allowEmpty` is `TRUE` for an argument where selecting no id
+# is a valid choice.
+messages$idVectorInvalid <- function(arg, allowEmpty = FALSE) {
+  ospsuite.utils::cliFormat(paste0(
+    "{.arg {arg}} must be a ",
+    if (!allowEmpty) "non-empty ",
+    "character vector with no NA or empty element."
+  ))
+}
+
+# Raised by `addPlotGrid()` for `plots` that are not plot ids.
+messages$plotGridPlotsInvalid <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg plots} must list at least one plot id, as a character vector or a \\
+    list of ids."
+  )
+}
+
+# Raised by `addDataCombined()` when it gets neither a simulated nor an
+# observed entry.
+messages$dataCombinedWithoutEntries <- function() {
+  ospsuite.utils::cliFormat(
+    "A DataCombined needs at least one {.arg simulated} or {.arg observed} \\
+    entry."
+  )
+}
+
+# Raised by `addPlot()` for a `plotType` it does not support.
+messages$invalidPlotType <- function(plotType, validTypes) {
+  cliBullets(
+    "{.arg plotType} must be one of {.or {.val {validTypes}}}.",
+    "x" = "It is {.val {plotType}}."
   )
 }
 

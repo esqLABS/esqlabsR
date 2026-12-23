@@ -133,7 +133,7 @@
       addDataCombined(project, "dc_empty")
     Condition
       Error in `addDataCombined()`:
-      ! addDataCombined requires at least one simulated or observed entry
+      ! A DataCombined needs at least one `simulated` or `observed` entry.
 
 # createDataCombined aborts on a repeated label in a hand-written definition
 

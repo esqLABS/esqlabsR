@@ -219,6 +219,25 @@ test_that("new outputPaths names that convert to existing ids abort naming every
   expect_identical(names(project$definitions$scenarios), scenariosBefore)
 })
 
+test_that("one new outputPaths name that converts to an existing id aborts and leaves the project unchanged", {
+  project <- testProject()
+  outputPathsBefore <- project$definitions$outputPaths
+  scenariosBefore <- names(project$definitions$scenarios)
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "seeded",
+      outputPaths = c(
+        Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
+
 test_that("two new outputPaths names that differ only by letter case abort and leave the project unchanged", {
   project <- testProject()
   outputPathsBefore <- project$definitions$outputPaths
@@ -533,6 +552,56 @@ test_that("createScenariosFromPKML accepts the numeric simulation-time grid", {
   sc <- project$definitions$scenarios[["seeded"]]
   expect_identical(sc$simulationTime, list(c(0, 24, 60)))
   expect_identical(sc$simulationTimeUnit, "h")
+})
+
+test_that("createScenariosFromPKML reads a simulation-time list as one grid per scenario", {
+  project <- testProject()
+  pkml <- pkmlInProject(project)
+  suppressMessages(createScenariosFromPKML(
+    c(pkml, pkml),
+    project = project,
+    scenarios = c("aciclovir_24h", "aciclovir_48h"),
+    simulationTime = list(c(0, 24, 1), c(0, 48, 2)),
+    simulationTimeUnit = "h"
+  ))
+  expect_equal(
+    lapply(
+      project$definitions$scenarios[c("aciclovir_24h", "aciclovir_48h")],
+      `[[`,
+      "simulationTime"
+    ),
+    list(
+      aciclovir_24h = list(c(0, 24, 1)),
+      aciclovir_48h = list(c(0, 48, 2))
+    )
+  )
+})
+
+test_that("createScenariosFromPKML names the per-scenario form of an invalid simulation time", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  pkml <- pkmlInProject(project)
+  # A grid without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkml,
+      project = project,
+      scenarios = "aciclovir_24h",
+      simulationTime = c(0, 24)
+    )
+  )
+  # One grid per scenario, the second without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      c(pkml, pkml),
+      project = project,
+      scenarios = c("aciclovir_24h", "aciclovir_48h"),
+      simulationTime = list(c(0, 24, 1), c(0, 48))
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
 })
 
 test_that("a user simulationTimeUnit is recorded on the extracted scenario", {

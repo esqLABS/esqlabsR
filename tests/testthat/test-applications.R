@@ -35,7 +35,7 @@ test_that("addApplication takes the empty reference list a definition file write
 
 test_that("removeApplication warns on missing key and is a no-op", {
   project <- testProject()
-  expect_warning(removeApplication(project, "ghost"), "not found")
+  expect_snapshot(removeApplication(project, "ghost"))
 })
 
 test_that("removeApplication warns when still referenced by a scenario, removes anyway", {
@@ -173,7 +173,7 @@ test_that("addApplication and setApplicationParameterSets reject a non-character
   )
 })
 
-# Vectorized authoring ----
+# addApplication and removeApplication ----
 
 test_that("addApplication aborts on an existing id, replaces it with overwrite", {
   project <- testProject()

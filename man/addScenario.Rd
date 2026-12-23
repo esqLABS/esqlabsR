@@ -120,7 +120,8 @@ An optional field the record leaves empty (\code{label}, \code{individual},
 empty reference vector) is empty in the scenario too, so
 \verb{sc$individual <- NULL; setScenario(project, sc)} removes the individual. A
 unit the record leaves empty (\code{simulationTimeUnit}, \code{steadyStateTimeUnit})
-is left to \code{addScenario()}'s default.
+is left to \code{addScenario()}'s default; \code{setScenario()} keeps the scenario's
+current unit.
 }
 
 \seealso{

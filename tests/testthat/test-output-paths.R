@@ -8,10 +8,12 @@ test_that("addOutputPath() clears the validation flag", {
   expect_false(.isValidated(project))
 })
 
-test_that("removeOutputPath() warns on missing key and is a no-op", {
+test_that("removeOutputPath() names every skipped id, braces included", {
   project <- testProject()
   .markValidated(project)
-  expect_warning(removeOutputPath(project, "ghost"), "not found")
+  before <- project$definitions$outputPaths
+  expect_snapshot(removeOutputPath(project, c("aciclovir{liver}", "ghost")))
+  expect_identical(project$definitions$outputPaths, before)
   # A no-op must not invalidate the validation cache.
   expect_true(.isValidated(project))
 })
@@ -156,15 +158,14 @@ test_that("setOutputPath aborts on a non-existent id", {
   )
 })
 
-test_that("setOutputPath rejects an empty path", {
+test_that("setOutputPath checks the path before the id, as addOutputPath does", {
+  # Both functions report an empty path the same way, whether or not the id
+  # names an output path of the project.
   project <- testProject()
-  id <- names(project$definitions$outputPaths)[[1]]
-  before <- project$definitions$outputPaths[[id]]
-  expect_snapshot(
-    error = TRUE,
-    setOutputPath(project, id, "")
-  )
-  expect_equal(project$definitions$outputPaths[[id]], before)
+  before <- project$definitions$outputPaths
+  expect_snapshot(error = TRUE, setOutputPath(project, "Ghost", ""))
+  expect_snapshot(error = TRUE, addOutputPath(project, "Ghost", ""))
+  expect_identical(project$definitions$outputPaths, before)
 })
 
 test_that("setOutputPath() stores a named path as the plain path a reload gives back", {
@@ -307,7 +308,7 @@ test_that("removeOutputPath leaves a scenario that still records the id with no 
   )
 })
 
-# Vectorized authoring ----
+# removeOutputPath and the path check ----
 
 test_that("removeOutputPath removes a vector of ids", {
   project <- testProject()
@@ -317,10 +318,9 @@ test_that("removeOutputPath removes a vector of ids", {
   expect_false(any(c("a", "b") %in% names(project$definitions$outputPaths)))
 })
 
-test_that("addOutputPath rejects an empty or NA path", {
+test_that("addOutputPath rejects an NA path", {
   project <- testProject()
   before <- names(project$definitions$outputPaths)
-  expect_error(addOutputPath(project, "empty", ""), "non-empty")
   expect_error(addOutputPath(project, "missing", NA_character_), "non-empty")
   expect_identical(names(project$definitions$outputPaths), before)
 })

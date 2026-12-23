@@ -1072,14 +1072,13 @@ addObservedDataSource <- function(
 
 #' Remove one or more observed-data sources from a Project
 #'
-#' Removes by the source's id. Accepts a
-#' vector of ids and removes them all at once; [saveProject()] then deletes
-#' their definition files.
+#' Removes the observed-data sources with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' [createPlots()] or [runPI()] may fail if a referenced `DataSet` is removed.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of ids of data source definitions.
+#' @param id Character vector of observed-data source ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family observedData
@@ -1094,16 +1093,12 @@ removeObservedDataSource <- function(project, id) {
 # @noRd
 .removeObservedDataSource_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
   observedData <- private$.getSection("observedDataSources")
-  sectionIds <- names(observedData) %||% character()
-
-  missingIds <- setdiff(id, sectionIds)
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("Observed-data source {.val {missingIds}} not found; no-op.")
-  }
-  removedIds <- intersect(id, sectionIds)
+  removedIds <- .idsToRemove(
+    id,
+    names(observedData) %||% character(),
+    "observed-data source"
+  )
   if (length(removedIds) == 0L) {
     return(invisible(self))
   }

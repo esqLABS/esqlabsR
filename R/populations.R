@@ -486,19 +486,19 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 
 #' Add a population definition to a Project
 #'
-#' Accepts two forms:
+#' @description Accepts two forms:
 #'
 #' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
 #'   optional `...` fields). PK-Sim draws the individuals from these
 #'   demographics when the scenario runs (unless the scenario reads the
 #'   population from a CSV file).
-#' - An [ospsuite::Population] object in the
-#'   `species` position. The object is stored in the R session and the
-#'   scenario runs against it directly (a changed or programmatically built
-#'   population). `numberOfIndividuals` and `...` fields are not accepted for
-#'   this form. It survives to disk only after [saveProject()], which freezes
-#'   the sampled population to a `<id>.csv` file under the populations folder;
-#'   rerun the code that built it to reproduce it in a new session.
+#' - An [ospsuite::Population] object in the `species` position. The object is
+#'   stored in the R session and the scenario runs against it directly (a
+#'   changed or programmatically built population). `numberOfIndividuals` and
+#'   `...` fields are not accepted for this form. It survives to disk only after
+#'   [saveProject()], which freezes the sampled population to a `<id>.csv` file
+#'   under the populations folder; rerun the code that built it to reproduce it
+#'   in a new session.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
@@ -556,7 +556,6 @@ addPopulation <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -590,28 +589,18 @@ addPopulation <- function(
     list(species = species, numberOfIndividuals = numberOfIndividuals),
     dots
   )
-  # `proteinOntogenies` holds several values; every other known field holds
-  # one. An unknown field is left to the unknown-field error in
+  # An unknown field is left to the unknown-field error in
   # `.buildPopulationEntry()`, which lists the allowed fields, and an object
   # in the `species` position (a Simulation, a data frame) to its
   # "non-empty string" error, which names the actual problem.
-  known <- c(
-    "species",
-    "numberOfIndividuals",
-    .populationNumericFields,
-    .populationStringFields
-  )
-  .assertSingleValueFields(
+  fields <- .assertSingleValueFields(
     fields,
     except = c(
-      "proteinOntogenies",
-      setdiff(names(fields), known),
+      .populationSeveralValueFields,
+      setdiff(names(fields), .populationFields),
       if (is.object(species)) "species"
     )
   )
-  # A definition file stores no names, so a named value such as
-  # `species = c(sp = "Human")` is stored without its name and reloads equal.
-  fields[] <- lapply(fields, unname)
 
   .assertNoOverwriteClash(
     id,
@@ -705,6 +694,18 @@ addPopulation <- function(
   "proteinOntogenies"
 )
 
+# Every field a demographics-spec population may carry. The order is the order
+# the "Allowed: ..." part of an unknown-field error lists them in.
+.populationFields <- c(
+  "species",
+  "numberOfIndividuals",
+  .populationNumericFields,
+  .populationStringFields
+)
+
+# The population fields that hold several values; every other field holds one.
+.populationSeveralValueFields <- "proteinOntogenies"
+
 # Build one classed `Population` entry from its id and field list (`species`
 # non-empty, `numberOfIndividuals` a positive whole number). Aborts naming the
 # population on a problem.
@@ -729,13 +730,7 @@ addPopulation <- function(
     errors <- c(errors, "numberOfIndividuals must be a positive whole number")
   }
 
-  allowed <- c(
-    "species",
-    "numberOfIndividuals",
-    .populationNumericFields,
-    .populationStringFields
-  )
-  unknown <- setdiff(names(fields), allowed)
+  unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     errors <- c(
       errors,
@@ -744,7 +739,7 @@ addPopulation <- function(
         paste(unknown, collapse = ", "),
         ". Allowed: ",
         paste(
-          setdiff(allowed, c("species", "numberOfIndividuals")),
+          setdiff(.populationFields, c("species", "numberOfIndividuals")),
           collapse = ", "
         )
       )
@@ -791,13 +786,11 @@ addPopulation <- function(
 
 #' Remove one or more populations from a Project
 #'
-#' Drop the populations with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed population is still
-#' referenced.
+#' Removes the populations with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of population ids to remove. Each is
-#'   canonicalized the same way [addPopulation()] canonicalizes it.
+#' @param id Character vector of population ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population
@@ -812,14 +805,11 @@ removePopulation <- function(project, id) {
 # @noRd
 .removePopulation_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("population {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$populations))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$populations),
+    "population"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -867,32 +857,23 @@ setPopulation <- function(project, id, ...) {
 .setPopulation_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setPopulation", "population")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$populations)) {
-    cli::cli_abort(c(
-      "Cannot modify population {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addPopulation} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionsNotInProject("population", id, "addPopulation")
+    )
   }
 
   dots <- list(...)
-  # `proteinOntogenies` holds several values; every other known field holds
-  # one. An unknown field is left to the unknown-field error in
-  # `.setOnePopulation()`, which lists the allowed fields, and an object given
-  # as `species` (a Simulation, a data frame) to its "non-empty string" error,
-  # which names the actual problem.
-  known <- c(
-    "species",
-    "numberOfIndividuals",
-    .populationNumericFields,
-    .populationStringFields
-  )
-  .assertSingleValueFields(
+  # An unknown field is left to the unknown-field error in `.setOnePopulation()`,
+  # which lists the allowed fields, and an object given as `species` (a
+  # Simulation, a data frame) to its "non-empty string" error, which names the
+  # actual problem.
+  dots <- .assertSingleValueFields(
     dots,
     except = c(
-      "proteinOntogenies",
-      setdiff(names(dots), known),
+      .populationSeveralValueFields,
+      setdiff(names(dots), .populationFields),
       if (is.object(dots$species)) "species"
     )
   )
@@ -914,14 +895,14 @@ setPopulation <- function(project, id, ...) {
 # @noRd
 .setOnePopulation <- function(project, id, fields, call = rlang::caller_env()) {
   numericFields <- c("numberOfIndividuals", .populationNumericFields)
-  stringFields <- c("species", .populationStringFields)
-  allowed <- c(numericFields, stringFields)
-  unknown <- setdiff(names(fields), allowed)
+  unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     cli::cli_abort(
-      c(
-        "Cannot modify population {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+      messages$unknownFieldsToChange(
+        "population",
+        id,
+        unknown,
+        .populationFields
       ),
       call = call
     )
@@ -968,9 +949,7 @@ setPopulation <- function(project, id, ...) {
     if (field %in% numericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
-      # A value taken from a named vector (e.g. `populations["adult"]`) is
-      # stored plain, as the definition file gives it back on reload.
-      entry[[field]] <- unname(fields[[field]])
+      entry[[field]] <- fields[[field]]
     }
   }
   class(entry) <- c("Population", "list")

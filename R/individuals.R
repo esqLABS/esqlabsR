@@ -11,6 +11,9 @@
   "parameterSets"
 )
 
+# The individual fields that hold several values; every other field holds one.
+.individualSeveralValueFields <- c("proteinOntogenies", "parameterSets")
+
 # Parse ----
 #
 # Parse the `individuals` JSON array into a named list keyed by
@@ -228,7 +231,6 @@ addIndividual <- function(project, id, species, ...) {
 .addIndividual_impl <- function(self, private, id, species, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   dots <- list(...)
@@ -237,21 +239,15 @@ addIndividual <- function(project, id, species, ...) {
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
   fields <- c(list(species = species), dots)
-  # `parameterSets` and `proteinOntogenies` hold several values; every other
-  # known field holds one. An unknown field is left to the unknown-field error
-  # in `.buildIndividualEntry()`, which lists the allowed fields.
-  .assertSingleValueFields(
+  # An unknown field is left to the unknown-field error in
+  # `.buildIndividualEntry()`, which lists the allowed fields.
+  fields <- .assertSingleValueFields(
     fields,
     except = c(
-      "parameterSets",
-      "proteinOntogenies",
+      .individualSeveralValueFields,
       setdiff(names(fields), .individualFields)
     )
   )
-  # A value taken from a named vector (`species = c(sp = "Human")`,
-  # `parameterSets = c(adult = "global")`) is stored plain, as the definition
-  # file gives it back on reload.
-  fields[] <- lapply(fields, unname)
 
   .assertNoOverwriteClash(
     id,
@@ -364,13 +360,11 @@ addIndividual <- function(project, id, species, ...) {
 
 #' Remove one or more individuals from a Project
 #'
-#' Drop the individuals with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed individual is still
-#' referenced.
+#' Removes the individuals with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of individual ids to remove. Each is
-#'   canonicalized the same way [addIndividual()] canonicalizes it.
+#' @param id Character vector of individual ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
@@ -385,14 +379,11 @@ removeIndividual <- function(project, id) {
 # @noRd
 .removeIndividual_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$individuals))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("individual {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$individuals))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$individuals),
+    "individual"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -431,25 +422,21 @@ setIndividual <- function(project, id, ...) {
 .setIndividual_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setIndividual", "individual")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$individuals)) {
-    cli::cli_abort(c(
-      "Cannot modify individual {.val {id}}: it does not exist.",
-      "i" = "Use {.fn addIndividual} to create it first."
-    ))
+    cli::cli_abort(
+      messages$definitionsNotInProject("individual", id, "addIndividual")
+    )
   }
 
   dots <- list(...)
-  # `parameterSets` and `proteinOntogenies` hold several values; every other
-  # known field holds one. An unknown field is not checked here, whatever it
-  # holds, so a misspelled field always gets the unknown-field error of
-  # `.setOneIndividual()`, which lists the allowed fields.
-  .assertSingleValueFields(
+  # An unknown field is not checked here, whatever it holds, so a misspelled
+  # field always gets the unknown-field error of `.setOneIndividual()`, which
+  # lists the allowed fields.
+  dots <- .assertSingleValueFields(
     dots,
     except = c(
-      "parameterSets",
-      "proteinOntogenies",
+      .individualSeveralValueFields,
       setdiff(names(dots), .individualFields)
     )
   )
@@ -472,12 +459,12 @@ setIndividual <- function(project, id, ...) {
 .setOneIndividual <- function(project, id, fields, call = rlang::caller_env()) {
   unknown <- setdiff(names(fields), .individualFields)
   if (length(unknown) > 0L) {
-    # Bound to a local: cli reads `{.individualFields}` as a style tag.
-    allowed <- .individualFields
     cli::cli_abort(
-      c(
-        "Cannot modify individual {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+      messages$unknownFieldsToChange(
+        "individual",
+        id,
+        unknown,
+        .individualFields
       ),
       call = call
     )
@@ -532,9 +519,7 @@ setIndividual <- function(project, id, ...) {
     if (field %in% .individualNumericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
-      # A value taken from a named vector (e.g. `populations["adult"]`) is
-      # stored plain, as the definition file gives it back on reload.
-      entry[[field]] <- unname(fields[[field]])
+      entry[[field]] <- fields[[field]]
     }
   }
   class(entry) <- c("Individual", "list")
