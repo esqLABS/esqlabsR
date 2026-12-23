@@ -864,3 +864,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 14:31: A population added with addPopulationObject() is a csv definition from the start instead of a separate "programmatic" type, an existing CSV file in the populations folder is never overwritten by it, and the population help says which fields a species requires. (#1507)
 - 2026-12-23 14:35: Reworded the addIndividual() help. (#1507)
 - 2026-12-23 16:24: addPopulationObject() keeps its own copy of the population in a temporary CSV file until saveProject() moves it to the populations folder, as observed data added as a DataSet does. (#1507)
+- 2026-12-23 16:32: When saveProject() finds an existing CSV file for an unsaved population, the error now says to move or delete the file or to remove the population and add it under another id; the add keeps its text. (#1507)

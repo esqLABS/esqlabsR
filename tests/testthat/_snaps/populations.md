@@ -729,7 +729,7 @@
     Condition
       Error in `saveProject()`:
       x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
-      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
 
 # print.PopulationSource renders a csv source
 

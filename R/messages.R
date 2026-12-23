@@ -2555,11 +2555,16 @@ messages$populationPersistNoPopulationsFolder <- function(id) {
 
 # Raised by `addPopulationObject()` and `saveProject()` when the populations
 # folder already holds `existing`, a file with the name the object would be saved
-# to (ignoring case).
-messages$populationObjectFileExists <- function(id, file, existing) {
+# to (ignoring case). `atSave` is `TRUE` when the save raises it: the population
+# is in the project already, so another `id` needs a remove first.
+messages$populationObjectFileExists <- function(id, file, existing, atSave) {
   cliBullets(
     "x" = "Population {.val {id}} would be saved to {.file {file}}, but the populations folder already holds {.file {existing}}.",
-    "i" = "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
+    "i" = if (atSave) {
+      "Move or delete the existing file if no scenario needs it, or remove the population with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+    } else {
+      "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
+    }
   )
 }
 

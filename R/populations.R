@@ -681,7 +681,13 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   } else {
     private$.pendingPopulationsOwnedFiles[[id]]
   }
-  .assertPopulationFileFree(id, entry$file, populationsFolder, ownedFiles)
+  .assertPopulationFileFree(
+    id,
+    entry$file,
+    populationsFolder,
+    ownedFiles,
+    atSave = FALSE
+  )
 
   stagedPath <- tempfile(pattern = "population-", fileext = ".csv")
   ospsuite::exportPopulationToCSV(population, stagedPath)
@@ -733,7 +739,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 
 # Abort when the populations folder already holds a file named `file` (ignoring
 # case), other than `ownedFiles`, which saving the pending population `id` would
-# overwrite.
+# overwrite. `atSave` says whether the save or the add checks.
 #
 # @keywords internal
 # @noRd
@@ -742,13 +748,19 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   file,
   populationsFolder,
   ownedFiles,
+  atSave,
   call = rlang::caller_env()
 ) {
   path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
   existing <- setdiff(.existingDataFiles(path), ownedFiles)
   if (length(existing) > 0L) {
     cli::cli_abort(
-      messages$populationObjectFileExists(id, file, basename(existing)),
+      messages$populationObjectFileExists(
+        id,
+        file,
+        basename(existing),
+        atSave
+      ),
       call = call
     )
   }
@@ -1111,6 +1123,7 @@ setPopulation <- function(project, id, ...) {
       populations[[id]]$file,
       populationsFolder,
       private$.pendingPopulationsOwnedFiles[[id]],
+      atSave = TRUE,
       call = call
     )
     .assertStagedPopulationExists(
