@@ -7,9 +7,10 @@
 # so every section shares one existence guard rather than repeating it. The
 # closures keep each section's own (heterogeneous) sheet handling explicit.
 #
-# The parameter-identification closure records the observed-data sheets its
-# workbook names into `state`, an environment the caller owns, because the
-# check they feed runs after the whole loop, once the observed data is parsed.
+# `state` is an environment the caller owns. The parameter-identification closure
+# records the observed-data sheets its workbook names into it, because the check
+# they feed runs after the whole loop, once the observed data is parsed. The
+# populations closure reads the project's populations folder from it.
 #
 # @keywords internal
 # @noRd
@@ -149,8 +150,10 @@
     list(
       property = "populationsFile",
       parse = function(file, jsonData) {
-        popDf <- readExcel(file, sheet = 1)
-        jsonData$populations <- .parseExcelPopulations(popDf)
+        jsonData$populations <- .parseExcelPopulationsWorkbook(
+          file,
+          state$populationsFolder
+        )
         jsonData
       }
     ),
@@ -684,7 +687,13 @@ importProjectFromExcel <- function(
   # Checked against the observed data actually imported, which is parsed after
   # the loop below, so the section closure writes them here and they are read
   # back further down.
-  importState <- rlang::env(declaredObservedSheets = character())
+  importState <- rlang::env(
+    declaredObservedSheets = character(),
+    populationsFolder = .workingFolderIn(
+      filePathProps[["populationsFolder"]],
+      pcDir
+    )
+  )
   sections <- .excelImportSections(importState)
 
   # What the loop below read, and what it could not: a workbook the property sheet
@@ -850,6 +859,11 @@ exportProjectToExcel <- function(
     cli::cli_abort(messages$exportWouldOverwriteWorkbooks(outputDir))
   }
 
+  populationObjectFiles <- project$populationObjectFilesToExport(
+    outputDir,
+    overwrite
+  )
+
   if (!dir.exists(outputDir)) {
     dir.create(outputDir, recursive = TRUE)
   }
@@ -948,8 +962,11 @@ exportProjectToExcel <- function(
     !is.null(project$definitions$populations) &&
       length(project$definitions$populations) > 0
   ) {
-    popDf <- .populationsToExcelDf(project$definitions$populations)
-    .writeExcel(popDf, file.path(configDir, "Populations.xlsx"))
+    project$exportPopulationObjects(populationObjectFiles)
+    .writeExcel(
+      .populationsToExcelSheets(project$definitions$populations),
+      file.path(configDir, "Populations.xlsx")
+    )
   }
 
   # --- Scenarios.xlsx ---
@@ -1063,8 +1080,110 @@ exportProjectToExcel <- function(
     )
     cli::cli_inform("{msg}")
   }
+  # Not tied to an interactive session: these are data files beside the
+  # workbooks, which the caller has no other sign of.
+  if (!silent && length(populationObjectFiles) > 0L) {
+    cli::cli_inform(messages$exportedPopulationFiles(
+      basename(populationObjectFiles),
+      .readablePath(dirname(populationObjectFiles[[1]]))
+    ))
+  }
 
   invisible(projConfigPath)
+}
+
+#' List the CSV files an Excel export writes the unsaved population objects to
+#'
+#' The files go to the populations folder as the exported workbook names it,
+#' resolved against `outputDir`, so a project imported from there finds them.
+#'
+#' Every check is made here, before anything is written. In the populations
+#' folder of the project itself the rule of `saveProject()` holds: a file that is
+#' not the population's own is never replaced, whatever `overwrite` is.
+#'
+#' @param outputDir Directory the project is exported to.
+#' @param overwrite Whether the export may replace existing files.
+#' @returns Character vector of absolute paths, named by population id.
+#' @keywords internal
+#' @noRd
+.populationObjectFilesToExport <- function(
+  self,
+  private,
+  outputDir,
+  overwrite,
+  .call
+) {
+  rlang::local_error_call(.call)
+  ids <- names(private$.programmaticPopulations)
+  if (length(ids) == 0L) {
+    return(character())
+  }
+  # Read through `paths` first, which refuses a folder outside the project.
+  ownFolder <- self$paths$populationsFolder
+  if (is.null(ownFolder)) {
+    cli::cli_abort(messages$exportPopulationNoPopulationsFolder(ids))
+  }
+  folder <- .workingFolderIn(
+    private$.filePathsData$populationsFolder$value,
+    outputDir
+  )
+  # `normalizePath()` also sees that two spellings or a link name one folder.
+  isOwnFolder <- identical(
+    normalizePath(folder, winslash = "/", mustWork = FALSE),
+    normalizePath(ownFolder, winslash = "/", mustWork = FALSE)
+  )
+
+  populations <- private$.getSection("populations")
+  files <- vapply(
+    ids,
+    \(id) .resolveProjectPath(populations[[id]]$file, folder, "file"),
+    character(1)
+  )
+  if (isOwnFolder) {
+    for (id in ids) {
+      .assertPopulationFileFree(
+        id,
+        populations[[id]]$file,
+        ownFolder,
+        private$.programmaticPopulationsOwnedFiles[[id]]
+      )
+    }
+  }
+  existing <- unlist(lapply(files, .existingDataFiles), use.names = FALSE)
+  if (!overwrite && length(existing) > 0L) {
+    cli::cli_abort(messages$exportWouldOverwritePopulationFiles(
+      basename(existing),
+      folder
+    ))
+  }
+  files
+}
+
+#' Write the unsaved population objects to the CSV files of an Excel export
+#'
+#' The objects stay unsaved. Each file is recorded as the population's own, so a
+#' later `saveProject()` or a second export may replace it.
+#'
+#' @param files The value of `.populationObjectFilesToExport()`.
+#' @returns Nothing, called for the files.
+#' @keywords internal
+#' @noRd
+.exportPopulationObjects <- function(self, private, files, .call) {
+  rlang::local_error_call(.call)
+  populations <- private$.getSection("populations")
+  for (id in names(files)) {
+    folder <- dirname(files[[id]])
+    dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+    ospsuite::exportPopulationToCSV(
+      population = private$.programmaticPopulations[[id]],
+      filePath = files[[id]]
+    )
+    private$.programmaticPopulationsOwnedFiles[[id]] <- union(
+      private$.programmaticPopulationsOwnedFiles[[id]],
+      .populationFilesRead(populations[[id]], folder)
+    )
+  }
+  invisible(NULL)
 }
 
 #' Add the workbook-naming properties a project's containers leave unset
@@ -3076,6 +3195,100 @@ projectStatus <- function(project, silent = FALSE) {
   individuals
 }
 
+# The sheet of `Populations.xlsx` that lists the populations read from a CSV
+# file, one row each.
+.csvPopulationsSheet <- "CSVPopulations"
+
+#' Parse the populations workbook into JSON structure
+#'
+#' The Demographics sheet is the first sheet of the workbook, whatever its name;
+#' the `CSVPopulations` sheet is found by its name and is optional.
+#'
+#' @param file Path to the populations workbook.
+#' @param populationsFolder Absolute path to the project's populations folder,
+#'   or `NULL` when the project names none.
+#' @returns List of population objects, the demographics populations first.
+#' @keywords internal
+#' @noRd
+.parseExcelPopulationsWorkbook <- function(file, populationsFolder = NULL) {
+  sheets <- readxl::excel_sheets(file)
+  if (!.csvPopulationsSheet %in% sheets) {
+    return(.parseExcelPopulations(readExcel(file, sheet = 1)))
+  }
+  # A project with only CSV populations has no Demographics sheet, or a blank one.
+  demographics <- list()
+  demographicsSheets <- setdiff(sheets, .csvPopulationsSheet)
+  if (length(demographicsSheets) > 0L) {
+    demographicsDf <- readExcel(file, sheet = demographicsSheets[[1]])
+    if (ncol(demographicsDf) > 0L) {
+      demographics <- .parseExcelPopulations(demographicsDf)
+    }
+  }
+  csvPopulations <- .parseExcelCsvPopulations(
+    readExcel(file, sheet = .csvPopulationsSheet),
+    populationsFolder
+  )
+
+  # The project keeps one population per id, so an id in both sheets would drop
+  # one of the two without a word.
+  idsOf <- function(records) {
+    vapply(records, \(record) record$id, character(1))
+  }
+  storedId <- function(id) .canonicalizeOneId(.stripWrappingQuotes(id))
+  csvIds <- idsOf(csvPopulations)
+  inBoth <- vapply(csvIds, storedId, character(1)) %in%
+    vapply(idsOf(demographics), storedId, character(1)) &
+    !is.na(csvIds)
+  if (any(inBoth)) {
+    cli::cli_abort(
+      messages$excelPopulationInBothSheets(csvIds[inBoth]),
+      call = NULL
+    )
+  }
+  c(demographics, csvPopulations)
+}
+
+#' Parse the `CSVPopulations` sheet into JSON structure
+#'
+#' `file` is stored the way `addPopulationFromCSV()` stores it, and refused
+#' where that function refuses it.
+#'
+#' @param csvDf Data frame from the `CSVPopulations` sheet.
+#' @param populationsFolder Absolute path to the project's populations folder,
+#'   or `NULL` when the project names none.
+#' @returns List of population objects.
+#' @keywords internal
+#' @noRd
+.parseExcelCsvPopulations <- function(csvDf, populationsFolder = NULL) {
+  .requireExcelColumns(
+    csvDf,
+    c("PopulationName", "file"),
+    .csvPopulationsSheet
+  )
+  ids <- as.character(csvDf[["PopulationName"]])
+  files <- as.character(csvDf[["file"]])
+  withoutFile <- !is.na(ids) & is.na(files)
+  if (any(withoutFile)) {
+    cli::cli_abort(
+      messages$excelCsvPopulationWithoutFile(ids[withoutFile]),
+      call = NULL
+    )
+  }
+  lapply(seq_along(ids), function(i) {
+    file <- tryCatch(
+      .populationFileToStore(files[[i]], populationsFolder, call = NULL),
+      error = function(e) {
+        cli::cli_abort(
+          messages$excelCsvPopulationFileRefused(ids[[i]]),
+          parent = e,
+          call = NULL
+        )
+      }
+    )
+    list(id = ids[[i]], type = "csv", file = file)
+  })
+}
+
 #' Parse Populations Excel sheet into JSON structure
 #' @param popDf Data frame from the Demographics sheet
 #' @returns List of population objects
@@ -4527,8 +4740,41 @@ projectStatus <- function(project, silent = FALSE) {
   do.call(rbind, rows)
 }
 
-#' Convert populations data to an Excel data frame
-#' @param populations Named list of PopulationCharacteristics objects
+#' Convert the populations section to the sheets of the populations workbook
+#'
+#' Each sheet is written only when the project has a population of its kind. The
+#' Demographics sheet comes first, because the import takes the first sheet for
+#' it.
+#'
+#' @param populations Named list of population definitions.
+#' @returns Named list of data frames, one per sheet.
+#' @keywords internal
+#' @noRd
+.populationsToExcelSheets <- function(populations) {
+  populations <- .unwrapDefinitionList(populations)
+  isCsv <- vapply(populations, \(p) identical(p$type, "csv"), logical(1))
+  sheets <- list()
+  if (!all(isCsv)) {
+    sheets$Demographics <- .populationsToExcelDf(populations[!isCsv])
+  }
+  if (any(isCsv)) {
+    csvPopulations <- populations[isCsv]
+    sheets[[.csvPopulationsSheet]] <- data.frame(
+      PopulationName = names(csvPopulations),
+      file = vapply(
+        csvPopulations,
+        \(p) as.character(p$file %||% NA),
+        character(1),
+        USE.NAMES = FALSE
+      ),
+      stringsAsFactors = FALSE
+    )
+  }
+  sheets
+}
+
+#' Convert the demographics populations to the Demographics sheet
+#' @param populations Named list of demographics populations.
 #' @returns A data frame
 #' @keywords internal
 #' @noRd

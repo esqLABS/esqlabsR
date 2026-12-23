@@ -257,6 +257,23 @@ readExcel <- function(path, sheet = NULL, ...) {
   path
 }
 
+# The absolute folder that a raw working-folder value of a project (`filePaths`
+# in `Project.json`, a row of `Project.xlsx`) names when the project lies in
+# `projectDir`. `NULL` when the project names none. Unlike
+# `project$paths$...`, it answers for a project folder other than the loaded
+# project's own.
+# @keywords internal
+# @noRd
+.workingFolderIn <- function(value, projectDir) {
+  if (.isBlankCell(value)) {
+    return(NULL)
+  }
+  .absoluteAgainstRoot(
+    .replaceEnvVarPath(value),
+    as.character(fs::path_abs(projectDir))
+  )
+}
+
 #' Write data to excel
 #'
 #' @details Uses `writexl::write_xlsx` to write data to excel. If the folder

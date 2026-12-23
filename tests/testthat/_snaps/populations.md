@@ -730,7 +730,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 2 (1 unsaved)
+        * Populations: 3 (1 unsaved)
         * Parameter Sets: 4
         * Initial Conditions: 1
         * Applications: 1

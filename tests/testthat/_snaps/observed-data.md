@@ -338,7 +338,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 4
         * Initial Conditions: 1
         * Applications: 1

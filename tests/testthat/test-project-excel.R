@@ -5211,3 +5211,402 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
     "aciclovir_pvb"
   )
 })
+
+# CSV populations ----
+
+# The test project, which has a demographics and a CSV population, with a
+# population object that is not saved yet. The object has a weight no CSV file of the project holds, so
+# reading its individuals from another file cannot go unnoticed.
+.projectWithAllPopulationKinds <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  object <- ospsuite::loadPopulation(
+    system.file("extdata", "pop.csv", package = "ospsuite")
+  )
+  object$setParameterValues(
+    "Organism|Weight",
+    seq(50.5, by = 1.25, length.out = object$count)
+  )
+  addPopulationObject(project, "extended_adults", object)
+  list(project = project, object = object)
+}
+
+# Every sheet of the populations workbook under `dir`, by sheet name.
+.populationSheets <- function(dir) {
+  path <- file.path(dir, "Configurations", "Populations.xlsx")
+  sheets <- readxl::excel_sheets(path)
+  lapply(
+    stats::setNames(sheets, sheets),
+    \(sheet) as.data.frame(readxl::read_excel(path, sheet = sheet))
+  )
+}
+
+# Add a `CSVPopulations` sheet to a legacy fixture copy and import it.
+.importCsvPopulationsSheet <- function(sheet, envir = parent.frame()) {
+  projectDir <- localLegacyExcelProject(envir)
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) c(sheets, list(CSVPopulations = sheet))
+  )
+  importLegacyExcelProject(projectDir, envir = envir)
+}
+
+test_that("a project with all three kinds of populations survives an Excel export and import", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  before <- .unwrapDefinitionList(project$definitions$populations)
+  excelDir <- withr::local_tempdir()
+
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  sheets <- .populationSheets(excelDir)
+  expect_named(sheets, c("Demographics", "CSVPopulations"))
+  expect_identical(sheets$Demographics$PopulationName, "testpopulation")
+  expect_identical(
+    sheets$CSVPopulations,
+    data.frame(
+      PopulationName = c("testpopulation_csv", "extended_adults"),
+      file = c("testpopulation.csv", "extended_adults.csv")
+    )
+  )
+
+  # The population is still unsaved in the session.
+  expect_identical(
+    .unwrapDefinitionList(project$definitions$populations),
+    before
+  )
+  expect_identical(
+    project$getProgrammaticPopulation("extended_adults"),
+    kinds$object
+  )
+  expect_true(project$isModified())
+
+  reimported <- suppressWarnings(loadProject(
+    importProjectFromExcel(
+      file.path(excelDir, "Project.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    )
+  ))
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$populations)[
+      names(before)
+    ],
+    before
+  )
+})
+
+test_that("a re-imported project simulates the individuals of an exported population object", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  kinds <- .projectWithAllPopulationKinds()
+  setScenario(
+    kinds$project,
+    "populationscenario",
+    population = "extended_adults"
+  )
+
+  reimported <- suppressWarnings(excelRoundTrip(kinds$project))
+  # The export writes no model file.
+  dir.create(reimported$paths$simulationsFolder, recursive = TRUE)
+  .addTestModel(reimported$info$projectDirPath)
+  built <- .buildScenarioSimulations(
+    reimported,
+    scenarioNames = "populationscenario"
+  )
+
+  expect_equal(
+    ospsuite::populationToDataFrame(
+      built$prepared$populationscenario$population
+    ),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("a project with only CSV populations survives an Excel export and import", {
+  project <- testProject()
+  suppressWarnings(removePopulation(
+    project,
+    c("testpopulation", "testpopulation_csv")
+  ))
+  addPopulationFromCSV(project, "pksim_adults", "cohorts/Adults_PK-Sim.csv")
+  excelDir <- withr::local_tempdir()
+
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+  expect_named(.populationSheets(excelDir), "CSVPopulations")
+
+  reimported <- suppressWarnings(excelRoundTrip(project))
+  expect_identical(
+    .unwrapDefinitionList(reimported$definitions$populations),
+    list(
+      pksim_adults = .asPopulationSource(list(
+        type = "csv",
+        file = "cohorts/Adults_PK-Sim.csv"
+      ))
+    )
+  )
+})
+
+test_that("a project without CSV populations is exported without a CSVPopulations sheet", {
+  project <- testProject()
+  suppressWarnings(removePopulation(project, "testpopulation_csv"))
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+  expect_named(.populationSheets(excelDir), "Demographics")
+
+  suppressWarnings(removePopulation(project, "testpopulation"))
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+  expect_false(file.exists(
+    file.path(excelDir, "Configurations", "Populations.xlsx")
+  ))
+})
+
+test_that("the CSV populations import from a workbook without a filled Demographics sheet", {
+  file <- withr::local_tempfile(fileext = ".xlsx")
+  csvSheet <- data.frame(PopulationName = "PKSim_Adults", file = "Adults.csv")
+  expected <- list(
+    list(id = "PKSim_Adults", type = "csv", file = "Adults.csv")
+  )
+
+  .writeExcel(list(CSVPopulations = csvSheet), file)
+  expect_identical(.parseExcelPopulationsWorkbook(file), expected)
+
+  .writeExcel(
+    list(CSVPopulations = csvSheet, Demographics = data.frame()),
+    file
+  )
+  expect_identical(.parseExcelPopulationsWorkbook(file), expected)
+})
+
+test_that("the import stores the file of a CSV population as addPopulationFromCSV does", {
+  folder <- withr::local_tempdir()
+  csvDf <- data.frame(
+    PopulationName = c("absolute", "windows"),
+    file = c(file.path(folder, "Adults.csv"), "cohorts\\Children.csv")
+  )
+  expect_identical(
+    .parseExcelCsvPopulations(csvDf, folder),
+    list(
+      list(id = "absolute", type = "csv", file = "Adults.csv"),
+      list(id = "windows", type = "csv", file = "cohorts/Children.csv")
+    )
+  )
+})
+
+test_that("importProjectFromExcel refuses a CSVPopulations sheet it cannot read", {
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(PopulationName = "Adults"))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = c("Adults", "Children"),
+      file = c("Adults.csv", NA)
+    ))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = "Adults",
+      file = "../Adults.csv"
+    )),
+    transform = .redactTmpDir
+  )
+})
+
+test_that("an import that refuses the CSVPopulations sheet leaves an existing project as it was", {
+  projectDir <- .copyTestProjectDir()
+  before <- tools::md5sum(list.files(
+    projectDir,
+    recursive = TRUE,
+    full.names = TRUE
+  ))
+  excelDir <- localLegacyExcelProject()
+  editWorkbookSheets(
+    file.path(excelDir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$CSVPopulations <- data.frame(PopulationName = "Adults", file = NA)
+      sheets
+    }
+  )
+  expect_error(
+    importProjectFromExcel(
+      legacyExcelProjectPath(excelDir),
+      outputDir = projectDir,
+      overwrite = TRUE
+    ),
+    "names no CSV file"
+  )
+  expect_identical(
+    tools::md5sum(list.files(projectDir, recursive = TRUE, full.names = TRUE)),
+    before
+  )
+})
+
+test_that("importProjectFromExcel refuses a population that is in both sheets", {
+  # `AdultPop` is in the Demographics sheet, and both spellings are one id.
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = "adultpop",
+      file = "Adults.csv"
+    ))
+  )
+})
+
+test_that("exportProjectToExcel names the CSV files it wrote", {
+  project <- .projectWithAllPopulationKinds()$project
+  expect_snapshot(
+    invisible(exportProjectToExcel(
+      project,
+      outputDir = withr::local_tempdir()
+    )),
+    transform = .redactTmpDir
+  )
+  expect_silent(exportProjectToExcel(
+    project,
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+})
+
+test_that("exporting into another folder writes the population object there, not into the project", {
+  project <- .projectWithAllPopulationKinds()$project
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  expect_identical(
+    list.files(file.path(excelDir, "Populations")),
+    "extended_adults.csv"
+  )
+  expect_identical(
+    list.files(project$paths$populationsFolder),
+    "testpopulation.csv"
+  )
+})
+
+test_that("exporting into another folder replaces a population CSV file only with overwrite", {
+  kinds <- .projectWithAllPopulationKinds()
+  excelDir <- withr::local_tempdir()
+  csvPath <- file.path(excelDir, "Populations", "extended_adults.csv")
+  dir.create(dirname(csvPath))
+  writeLines("another population", csvPath)
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(kinds$project, outputDir = excelDir),
+    transform = .redactTmpDir
+  )
+  expect_identical(readLines(csvPath), "another population")
+  expect_identical(list.files(excelDir), "Populations")
+
+  exportProjectToExcel(
+    kinds$project,
+    outputDir = excelDir,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(csvPath)),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an export never replaces a file in the project that the population does not own", {
+  project <- .projectWithAllPopulationKinds()$project
+  folder <- project$paths$populationsFolder
+  # The file appeared after the population was added.
+  csvPath <- file.path(folder, "extended_adults.csv")
+  writeLines("another population", csvPath)
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, overwrite = TRUE)
+  )
+  expect_false(file.exists(
+    file.path(project$info$projectDirPath, "Project.xlsx")
+  ))
+
+  # A folder given by an environment variable is the project's own folder also
+  # for an export into another folder.
+  withr::local_envvar(POPULATIONS_DIR = folder)
+  project$paths$populationsFolder <- "${POPULATIONS_DIR}"
+  excelDir <- withr::local_tempdir()
+  expect_error(
+    exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE),
+    "already holds"
+  )
+  expect_identical(list.files(excelDir), character())
+  expect_identical(readLines(csvPath), "another population")
+})
+
+test_that("a population object can be exported into its project repeatedly and then saved", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  exportProjectToExcel(project, silent = TRUE)
+  # The CSV file is as protected as the workbooks, also without them.
+  unlink(
+    file.path(project$info$projectDirPath, c("Project.xlsx", "Configurations")),
+    recursive = TRUE
+  )
+  expect_error(exportProjectToExcel(project), "extended_adults\\.csv")
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  suppressMessages(saveProject(project))
+
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$populations$extended_adults,
+    .asPopulationSource(list(type = "csv", file = "extended_adults.csv"))
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      file.path(reloaded$paths$populationsFolder, "extended_adults.csv")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an export keeps the right to replace the file of a replaced population", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  # The file differs from the one the object is written to only in case.
+  ospsuite::exportPopulationToCSV(
+    kinds$object,
+    file.path(project$paths$populationsFolder, "Adults.csv")
+  )
+  addPopulationFromCSV(project, "adults", "Adults.csv")
+  addPopulationObject(project, "adults", kinds$object, overwrite = TRUE)
+
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  expect_no_error(suppressMessages(saveProject(project)))
+})
+
+test_that("exporting a population object asks for a populations folder", {
+  project <- .projectWithAllPopulationKinds()$project
+  project$paths$populationsFolder <- NULL
+  excelDir <- withr::local_tempdir()
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, outputDir = excelDir)
+  )
+  expect_identical(list.files(excelDir), character())
+})
+
+test_that("the Excel comparison matches an exported population object to its CSV population", {
+  populationsStatus <- function(project) {
+    status <- suppressWarnings(
+      .compareJsonToExcel(
+        project,
+        file.path(project$info$projectDirPath, "Project.xlsx"),
+        silent = TRUE
+      )
+    )
+    status$details$file_status$populations
+  }
+  project <- .projectWithAllPopulationKinds()$project
+  exportProjectToExcel(project, silent = TRUE)
+  expect_identical(populationsStatus(project), "in-sync")
+
+  addPopulationFromCSV(project, "children", "Children.csv")
+  expect_identical(populationsStatus(project), "out-of-sync")
+})

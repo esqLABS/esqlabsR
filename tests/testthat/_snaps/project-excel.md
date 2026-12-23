@@ -244,3 +244,76 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
+# importProjectFromExcel refuses a CSVPopulations sheet it cannot read
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults"))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet is missing a required column: file.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children"),
+      file = c("Adults.csv", NA)))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet names no CSV file for population "Children".
+      i Enter the name of the CSV file in the file column, relative to the populations folder, for example 'Adults.csv'.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults", file = "../Adults.csv"))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet names a CSV file that population "Adults" cannot be read from.
+      Caused by error:
+      x file "../Adults.csv" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+# importProjectFromExcel refuses a population that is in both sheets
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "adultpop", file = "Adults.csv"))
+    Condition
+      Error:
+      x Population "adultpop" is in both the "Demographics" sheet and the "CSVPopulations" sheet.
+      i Remove it from one of the two sheets, or change its PopulationName in one of them.
+
+# exportProjectToExcel names the CSV files it wrote
+
+    Code
+      invisible(exportProjectToExcel(project, outputDir = withr::local_tempdir()))
+    Message
+      i Wrote the population added with `addPopulationObject()` to 'extended_adults.csv' in '<tmp-path>'.
+
+# exporting into another folder replaces a population CSV file only with overwrite
+
+    Code
+      exportProjectToExcel(kinds$project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x The CSV file 'extended_adults.csv' already exists in '<tmp-path>'.
+      i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
+
+# an export never replaces a file in the project that the population does not own
+
+    Code
+      exportProjectToExcel(project, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but the populations folder already holds 'extended_adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+
+# exporting a population object asks for a populations folder
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Cannot export population "extended_adults": the project names no populations folder to write its CSV file to.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then export again.
+

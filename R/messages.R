@@ -847,6 +847,34 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
   )
 }
 
+# Raised from `.parseExcelCsvPopulations()`.
+messages$excelCsvPopulationWithoutFile <- function(ids) {
+  cliBullets(
+    "x" = "The {.val CSVPopulations} sheet names no CSV file for \\
+    {cli::qty(ids)}population{?s} {.val {ids}}.",
+    "i" = "Enter the name of the CSV file in the {.field file} column, relative \\
+    to the populations folder, for example {.file Adults.csv}."
+  )
+}
+
+# Raised from `.parseExcelCsvPopulations()` with the reason as its `parent`.
+messages$excelCsvPopulationFileRefused <- function(id) {
+  cliBullets(
+    "x" = "The {.val CSVPopulations} sheet names a CSV file that population \\
+    {.val {id}} cannot be read from."
+  )
+}
+
+# Raised from `.parseExcelPopulationsWorkbook()`.
+messages$excelPopulationInBothSheets <- function(ids) {
+  cliBullets(
+    "x" = "{cli::qty(ids)}Population{?s} {.val {ids}} {?is/are} in both the \\
+    {.val Demographics} sheet and the {.val CSVPopulations} sheet.",
+    "i" = "Remove it from one of the two sheets, or change its \\
+    {.field PopulationName} in one of them."
+  )
+}
+
 # Raised from `.excelToProjectJson()`. `.projectSyncStatus()` attaches this
 # error as the `parent` of its own warning.
 messages$excelProjectFileUnreadable <- function(projectConfigPath) {
@@ -864,6 +892,35 @@ messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
     {.file Configurations} workbooks, discarding any hand-edits they carry.",
     "i" = "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
     export into a different {.arg outputDir}."
+  )
+}
+
+# The two entries below are raised by `exportProjectToExcel()` before it writes
+# anything.
+messages$exportPopulationNoPopulationsFolder <- function(ids) {
+  cliBullets(
+    "x" = "Cannot export {cli::qty(ids)}population{?s} {.val {ids}}: the \\
+    project names no populations folder to write {?its/their} CSV file{?s} to.",
+    "i" = "Set the folder with \\
+    {.code project$paths$populationsFolder <- \"Populations\"}, then export \\
+    again."
+  )
+}
+
+messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
+  cliBullets(
+    "x" = "{cli::qty(fileNames)}The CSV file{?s} {.file {fileNames}} already \\
+    exist{?s/} in {.path {folder}}.",
+    "i" = "Pass {.code overwrite = TRUE} to replace \\
+    {cli::qty(fileNames)}{?it/them}, or export into a different \\
+    {.arg outputDir}."
+  )
+}
+
+messages$exportedPopulationFiles <- function(fileNames, folder) {
+  cliBullets(
+    "i" = "{cli::qty(fileNames)}Wrote the population{?s} added with \\
+    {.fn addPopulationObject} to {.file {fileNames}} in {.path {folder}}."
   )
 }
 
