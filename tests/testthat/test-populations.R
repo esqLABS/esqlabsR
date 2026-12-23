@@ -1262,14 +1262,7 @@ test_that("a save that aborts leaves the population files unchanged and can be r
   files <- list.files(folder, all.files = TRUE)
 
   addPopulationObject(project, "adults", european, overwrite = TRUE)
-  scenarios <- .getSection(project, "scenarios")
-  # A steady state without a time unit stops the save when it writes the
-  # scenarios.
-  broken <- scenarios
-  broken[[1]]$steadyState <- TRUE
-  broken[[1]]$steadyStateTimeUnit <- NULL
-  .setSection(project, "scenarios", broken)
-  expect_error(saveProject(project), "steadyStateTimeUnit")
+  scenarios <- .saveAbortingAfterPersist(project, folder)
   expect_identical(readLines(path), saved)
   expect_identical(list.files(folder, all.files = TRUE), files)
   .expectPendingPopulation(project, "adults", european)

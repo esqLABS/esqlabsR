@@ -1373,29 +1373,6 @@ test_that("a DataSet whose name is not a safe file name is saved under a safe id
   )
 })
 
-# Make one loaded scenario serializer-hostile and save: the save aborts in the
-# tree write, after it has copied each pending DataSet next to its data file.
-# Returns the scenario id and its valid record, so a test can repair it.
-.saveAbortingAfterPersist <- function(project, id) {
-  scenarios <- .getSection(project, "scenarios")
-  hostileId <- names(scenarios)[[1]]
-  hostile <- scenarios[[hostileId]]
-  original <- hostile
-  hostile$steadyState <- TRUE
-  hostile$steadyStateTimeUnit <- NULL
-  scenarios[[hostileId]] <- hostile
-  .setSection(project, "scenarios", scenarios)
-
-  before <- list.files(project$paths$dataFolder, all.files = TRUE)
-  expect_error(saveProject(project), "steadyStateTimeUnit")
-  # The abort leaves the data folder as it was.
-  expect_identical(
-    list.files(project$paths$dataFolder, all.files = TRUE),
-    before
-  )
-  list(id = hostileId, valid = original)
-}
-
 # A save that aborts partway through the tree write leaves the DataSet pending:
 # the project still loads it once, and a second save succeeds.
 test_that("a save that aborts mid-tree-write keeps the DataSet pending", {
@@ -1407,15 +1384,13 @@ test_that("a save that aborts mid-tree-write keeps the DataSet pending", {
   ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
   addObservedDataSource(project, entry = ds)
 
-  aborted <- .saveAbortingAfterPersist(project, "recoverableset")
+  scenarios <- .saveAbortingAfterPersist(project, project$paths$dataFolder)
   expect_named(state$.pendingObservedData, "recoverableset")
   expect_identical(
     getObservedDataNames(project),
     c(testObservedDataId, "RecoverableSet")
   )
 
-  scenarios <- .getSection(project, "scenarios")
-  scenarios[[aborted$id]] <- aborted$valid
   .setSection(project, "scenarios", scenarios)
   saveProject(project)
   expect_length(state$.pendingObservedData, 0L)
@@ -1492,7 +1467,7 @@ test_that("a failed save leaves the data file of a saved DataSet unchanged", {
   trial$setValues(xValues = c(0, 1), yValues = c(5, 6))
   addObservedDataSource(project, trial, id = "trial", overwrite = TRUE)
 
-  .saveAbortingAfterPersist(project, "trial")
+  .saveAbortingAfterPersist(project, project$paths$dataFolder)
 
   expect_equal(
     ospsuite::loadDataSetFromPKML(
@@ -1515,7 +1490,7 @@ test_that("removeObservedDataSource drops a DataSet still pending after a failed
   ds <- ospsuite::DataSet$new(name = "RecoverableSet")
   ds$setValues(xValues = c(1, 2), yValues = c(3, 4))
   addObservedDataSource(project, entry = ds)
-  .saveAbortingAfterPersist(project, "recoverableset")
+  .saveAbortingAfterPersist(project, project$paths$dataFolder)
 
   removeObservedDataSource(project, "recoverableset")
 

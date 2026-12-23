@@ -860,6 +860,26 @@ cohortBPlasmaDataSet <- function() {
   ds
 }
 
+# Make one scenario of `project` impossible to write and save: the save stops
+# while it writes the definitions, after it has copied each unsaved DataSet and
+# population next to its data file. Expects that the save leaves the listing of
+# `folder` as it was. Returns the scenarios as they were, so a test can restore
+# them with `.setSection()`.
+.saveAbortingAfterPersist <- function(project, folder) {
+  scenarios <- .getSection(project, "scenarios")
+  # A steady state without a time unit stops the save when it writes the
+  # scenarios.
+  broken <- scenarios
+  broken[[1]]$steadyState <- TRUE
+  broken[[1]]$steadyStateTimeUnit <- NULL
+  .setSection(project, "scenarios", broken)
+
+  before <- list.files(folder, all.files = TRUE)
+  expect_error(saveProject(project), "steadyStateTimeUnit")
+  expect_identical(list.files(folder, all.files = TRUE), before)
+  scenarios
+}
+
 # Population fixtures ----
 
 # A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
