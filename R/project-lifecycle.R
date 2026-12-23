@@ -336,9 +336,10 @@ saveProject <- function(project) {
     add = TRUE
   )
 
-  # Same for a session-injected `Population`: freeze it to `<id>.csv` under the
-  # populations folder and rewrite its sentinel to a `csv` source, so it survives
-  # a reload. The ids stay in the runtime store until the whole save commits.
+  # Write each population added with `addPopulationObject()` and not saved yet to
+  # `<id>.csv` under the populations folder. Its entry is a `csv` source already,
+  # so the section does not change. The objects stay in the runtime store until
+  # the whole save commits.
   persistedPopulations <- .persistProgrammaticPopulations(self, private)
 
   # Drive the full-tree reconciler: `.writeProjectTree()` writes every kind's
@@ -361,7 +362,7 @@ saveProject <- function(project) {
   committed <- TRUE
   # Same for the frozen populations, now file-backed.
   for (id in persistedPopulations) {
-    private$.programmaticPopulations[[id]] <- NULL
+    private$.dropPopulationObject(id)
   }
 
   # The container just written declares the format this version writes and the

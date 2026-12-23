@@ -1496,7 +1496,7 @@ test_that(".applyScenarioSteadyState overwrites formulas when the scenario says 
 
 # Population source resolution ----
 
-test_that(".resolveScenarioPopulation resolves a programmatic entry from the runtime store", {
+test_that(".resolveScenarioPopulation uses a population object that is not saved yet", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   pc <- ospsuite::createPopulationCharacteristics(
@@ -1507,33 +1507,14 @@ test_that(".resolveScenarioPopulation resolves a programmatic entry from the run
   )
   pop <- ospsuite::createPopulation(pc)$population
 
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulationObject(project, "testpopulation", pop)
+  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
+  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
   out <- .runScenariosFromProject(
     project,
     scenarioNames = "populationscenario"
   )
   expect_identical(out$populationscenario$population, pop)
-})
-
-test_that(".resolveScenarioPopulation aborts on an unresolved programmatic entry", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  # A programmatic sentinel with no backing object (as after a reload):
-  # replace the existing spec entry so the lookup hits the sentinel.
-  populations <- .getSection(project, "populations")
-  populations[["testpopulation"]] <- .asPopulationSource(list(
-    type = "programmatic"
-  ))
-  .setSection(project, "populations", populations)
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-  expect_snapshot(
-    error = TRUE,
-    .resolveScenarioPopulation(scenario, project, cache)
-  )
 })
 
 test_that(".resolveScenarioPopulation keeps a spec and a csv population apart under one id, in either order", {
@@ -1582,9 +1563,7 @@ test_that(".resolveScenarioPopulation warns when one id resolves two ways in a r
 })
 
 test_that(".resolveScenarioPopulation gives an injected population to a readPopulationFromCSV scenario", {
-  # A `programmatic` entry carries an explicit `type`, so the scenario flag
-  # cannot turn it into a csv read, and its cache key cannot collide with a spec
-  # or csv population of the same id.
+  # The object is not saved yet, so there is no csv file for the flag to read.
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   pop <- ospsuite::createPopulation(ospsuite::createPopulationCharacteristics(
@@ -1593,8 +1572,8 @@ test_that(".resolveScenarioPopulation gives an injected population to a readPopu
     numberOfIndividuals = 3L,
     proportionOfFemales = 50
   ))$population
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulationObject(project, "testpopulation", pop)
+  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
+  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
   built <- .buildScenarioSimulations(
     project,

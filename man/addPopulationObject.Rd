@@ -26,17 +26,11 @@ for example with \code{\link[ospsuite:createPopulation]{ospsuite::createPopulati
 \code{\link[=extendPopulationByUserDefinedParams]{extendPopulationByUserDefinedParams()}}. A scenario that uses this
 population runs with exactly these individuals; PK-Sim draws no new ones.
 
-The object is kept in the R session. \code{\link[=saveProject]{saveProject()}} writes it to the file
-\verb{<id>.csv} in the populations folder, and from then on the population is
-read from that file, also when you load the project again. A population
-you did not save is gone when the R session ends; run the code that built
-it again to add it in a new session.
+\code{\link[=saveProject]{saveProject()}} writes it to the file
+\verb{<id>.csv} in the populations folder.
 
 \code{\link[=setPopulation]{setPopulation()}} does not change a population added this way. To change
 it, change the object in R and add it again with \code{overwrite = TRUE}.
-
-To add a population that PK-Sim draws from demographics, use
-\code{\link[=addPopulation]{addPopulation()}}.
 }
 \examples{
 project <- loadProject(exampleProjectPath())

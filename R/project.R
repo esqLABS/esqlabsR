@@ -52,13 +52,9 @@
 #' @param id Character id (name) of the definition to add, modify, or remove.
 #' @param modelFile Character name of the `.pkml` model file. See
 #'   [addScenario()].
-#' @param individual,application Character id (or `NULL`) of the individual /
-#'   application a scenario references. See [addScenario()].
-#' @param population Character id (or `NULL`) of the population a scenario
-#'   references (see [addScenario()]), or the `ospsuite::Population` object to
-#'   add (see [addPopulationObject()]).
-#' @param file Character name of a population CSV file in the populations
-#'   folder. See [addPopulationFromCSV()].
+#' @param individual,population,application Character id (or `NULL`) of the
+#'   individual / population / application a scenario references. See
+#'   [addScenario()].
 #' @param parameterSets,initialConditions,outputPaths Character vectors (or
 #'   `NULL`) of definition ids a scenario references, or the target of an
 #'   `add*`/`set*`/`remove*` call. See [addScenario()].
@@ -356,12 +352,14 @@ Project <- R6::R6Class(
 
     #' @description Add a population from an `ospsuite::Population` object.
     #'   See [addPopulationObject()].
+    #' @param population The `ospsuite::Population` object to add.
     addPopulationObject = function(id, population, overwrite = FALSE) {
       private$.impl(.addPopulationObject_impl, id, population, overwrite)
     },
 
     #' @description Add a population read from a CSV file. See
     #'   [addPopulationFromCSV()].
+    #' @param file Character name of the CSV file in the populations folder.
     addPopulationFromCSV = function(id, file, overwrite = FALSE) {
       private$.impl(.addPopulationFromCSV_impl, id, file, overwrite)
     },
@@ -376,9 +374,9 @@ Project <- R6::R6Class(
       private$.impl(.setPopulation_impl, ...)
     },
 
-    #' @description Internal: fetch a session-added programmatic population by
-    #'   id, or `NULL` if none was injected under that id. Used by the run path
-    #'   to resolve a `{type: "programmatic"}` sentinel from the runtime store.
+    #' @description Internal: fetch a population object added with
+    #'   [addPopulationObject()] and not saved yet, by id, or `NULL` if there is
+    #'   none. Used by the run path, which reads it instead of the file.
     #' @param id Population id.
     #' @keywords internal
     getProgrammaticPopulation = function(id) {
@@ -819,10 +817,12 @@ Project <- R6::R6Class(
     # `.observedDataNamesRecord()` in R/observed-data.R).
     .observedDataNamesCache = list(),
     # Session-only store for `Population` objects added with
-    # `addPopulationObject()`. Keyed by population id; the
-    # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
-    # save.
+    # `addPopulationObject()` and not saved yet, keyed by population id. The
+    # section entry is the `csv` source `saveProject()` writes the object to.
     .programmaticPopulations = list(),
+    # The files each of these objects may overwrite on save, keyed by population
+    # id (see `.populationSourceTypes` in R/populations.R).
+    .programmaticPopulationsOwnedFiles = list(),
 
     # Backing stores for the container metadata + the section-data active
     # bindings. The parser writes these directly so loading does not invalidate
@@ -1217,14 +1217,18 @@ Project <- R6::R6Class(
         "Parameter Identification" = length(private$.parameterIdentification)
       )
       counts <- Filter(function(n) n > 0L, counts)
-      # A DataSet added with `addObservedDataSource()` and not saved yet is
-      # counted as unsaved, so the user sees that only the session has it.
-      unsaved <- length(private$.pendingObservedData)
-      if (unsaved > 0L) {
-        counts[["Observed Data Sources"]] <- paste0(
-          counts[["Observed Data Sources"]],
+      # A DataSet added with `addObservedDataSource()`, or a population added
+      # with `addPopulationObject()`, and not saved yet is counted as unsaved, so
+      # the user sees that only the session has it.
+      unsaved <- c(
+        "Populations" = length(private$.programmaticPopulations),
+        "Observed Data Sources" = length(private$.pendingObservedData)
+      )
+      for (section in names(unsaved)[unsaved > 0L]) {
+        counts[[section]] <- paste0(
+          counts[[section]],
           " (",
-          unsaved,
+          unsaved[[section]],
           " unsaved)"
         )
       }
@@ -1439,6 +1443,13 @@ Project <- R6::R6Class(
       names(private$.pendingObservedData) %||% character()
     },
 
+    # Forget the population object `id` and the files it may overwrite, once it
+    # is saved, replaced or removed. Does nothing for any other id.
+    .dropPopulationObject = function(id) {
+      private$.programmaticPopulations[[id]] <- NULL
+      private$.programmaticPopulationsOwnedFiles[[id]] <- NULL
+    },
+
     # Invoked by mutators after a successful programmatic change. Sets the
     # in-memory dirty bit and clears the validation-cache flag (via
     # `.invalidate()`) so the next `runScenarios()` / `createPlots()`
@@ -1573,6 +1584,7 @@ Project <- R6::R6Class(
       private$.observedDataNamesCache <- list()
       # Same for a session-injected `Population`.
       private$.programmaticPopulations <- list()
+      private$.programmaticPopulationsOwnedFiles <- list()
 
       private$.validatedSinceMutation <- FALSE
       # A freshly loaded project has no unsaved changes: memory equals the tree.
