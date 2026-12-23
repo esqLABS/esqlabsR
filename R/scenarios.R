@@ -19,7 +19,6 @@
   "population",
   "outputPaths",
   "simulationType",
-  "readPopulationFromCSV",
   "steadyState",
   "simulationTime",
   "simulationTimeUnit",
@@ -67,9 +66,6 @@
 #' @param simulationType Character. `"Individual"` or `"Population"`.
 #'   Defaults to `"Population"` when `population` is set,
 #'   `"Individual"` otherwise.
-#' @param readPopulationFromCSV Logical. If `TRUE`, load population from
-#'   CSV. To read a population table under its own id, add it with
-#'   [addPopulationFromCSV()] instead.
 #' @param steadyState Logical. If `TRUE`, run steady-state before
 #'   the main simulation.
 #' @param simulationTime The parsed time grid: a list of length-3 numeric
@@ -110,7 +106,6 @@ Scenario <- function(
   population = NULL,
   outputPaths = NULL,
   simulationType = if (is.null(population)) "Individual" else "Population",
-  readPopulationFromCSV = FALSE,
   steadyState = FALSE,
   simulationTime = NULL,
   simulationTimeUnit = NULL,
@@ -327,7 +322,6 @@ print.Scenario <- function(x, ...) {
       individual = entry[["individual"]],
       population = entry[["population"]],
       outputPaths = scenarioOutputPaths,
-      readPopulationFromCSV = entry[["readPopulationFromCSV"]] %||% FALSE,
       steadyState = isTRUE(entry[["steadyState"]]),
       simulationTime = simulationTime,
       simulationTimeUnit = simulationTimeUnit,
@@ -479,13 +473,11 @@ print.Scenario <- function(x, ...) {
 #'   simulations folder, used to resolve relative `modelFile` paths. May be
 #'   `NULL`.
 #' @param populationsFolder Character. Absolute path to the project's
-#'   populations folder, used to resolve the csv file a population-from-csv
-#'   scenario reads. May be `NULL`.
-#' @param populations Named list from `populations` definitions. Read only to
-#'   apply the runtime's own rule for *which* file a scenario reads (a `csv`
-#'   entry names its own `file`; the scenario flag derives one), so the file
-#'   checked here is the file the run opens. Whether the referenced population
-#'   exists at all is `.validateCrossReferences()`'s check, not this one.
+#'   populations folder, used to resolve the csv file of a csv population. May
+#'   be `NULL`.
+#' @param populations Named list from `populations` definitions. Read only for
+#'   the `file` of a csv population. Whether the referenced population exists at
+#'   all is `.validateCrossReferences()`'s check, not this one.
 #' @param unsavedPopulationIds Ids of the population objects `saveProject()` has
 #'   not written yet. A scenario runs with the object, so its file is not checked.
 #' @return validationResult.
@@ -595,26 +587,18 @@ print.Scenario <- function(x, ...) {
       )
     }
 
-    # A population read from a csv file is the one scenario input nothing else
-    # checks: the file is named by an id (or by the entry's `file`), not by a
-    # path in the scenario, so an absent one surfaced only as a backend
-    # exception at run time. The type resolution is the runtime's own
-    # (`.resolvePopulation()`): an entry's `type` wins, else the scenario flag
-    # decides. Graded like a missing `modelFile`: a warning, since the project
-    # still parses and one absent input file should not block every scenario.
+    # The csv file of a csv population is an input of the scenario that uses it.
+    # Graded like a missing `modelFile`: a warning, since the project still
+    # parses and one absent input file should not block every scenario. An entry
+    # with no usable `file` is reported by `.validatePopulations()`.
     if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
-      readsCsv <- identical(
-        popData$type %||%
-          (if (isTRUE(sc$readPopulationFromCSV)) "csv" else "spec"),
-        "csv"
-      )
-      if (readsCsv && !is.null(populationsFolder)) {
-        fileName <- .populationCsvFileName(
-          sc$population,
-          populationsFolder,
-          popData$file
-        )
+      fileName <- popData$file
+      if (
+        identical(popData$type, "csv") &&
+          .isNonEmptyString(fileName) &&
+          !is.null(populationsFolder)
+      ) {
         if (.pathEscapesRoot(fileName, populationsFolder)) {
           result$addCriticalError(
             "Path Containment",
@@ -1037,9 +1021,6 @@ buildSimulations <- function(
 #'   Default `"min"`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
-#' @param readPopulationFromCSV Logical scalar. Load population from CSV.
-#'   Default `FALSE`. To read a population table under its own id, add it with
-#'   [addPopulationFromCSV()] instead.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
@@ -1073,7 +1054,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE
@@ -1103,7 +1083,6 @@ addScenario <- function(
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV,
     solverSettings = solverSettings,
     label = label,
     overwrite = overwrite
@@ -1133,7 +1112,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE,
@@ -1157,7 +1135,6 @@ addScenario <- function(
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV,
     parameterSets = parameterSets,
     initialConditions = initialConditions,
     outputPaths = outputPaths,
@@ -1279,7 +1256,6 @@ addScenario <- function(
     individual = individual,
     population = population,
     outputPaths = outputPaths,
-    readPopulationFromCSV = fields$readPopulationFromCSV,
     steadyState = fields$steadyState,
     simulationTime = if (!is.null(fields$simulationTime)) {
       .parseSimulationTimeIntervals(fields$simulationTime)
@@ -1349,7 +1325,8 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
+#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other
+#'   field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1409,7 +1386,6 @@ setScenario <- function(project, id, ...) {
   "steadyStateTime",
   "steadyStateTimeUnit",
   "overwriteFormulasInSS",
-  "readPopulationFromCSV",
   "solverSettings"
 )
 
@@ -1680,9 +1656,6 @@ setScenario <- function(project, id, ...) {
   }
   if ("overwriteFormulasInSS" %in% supplied) {
     sc$overwriteFormulasInSS <- fields$overwriteFormulasInSS
-  }
-  if ("readPopulationFromCSV" %in% supplied) {
-    sc$readPopulationFromCSV <- fields$readPopulationFromCSV
   }
   if ("solverSettings" %in% supplied) {
     # The block is replaced, not merged into: a supplied NULL clears it, which

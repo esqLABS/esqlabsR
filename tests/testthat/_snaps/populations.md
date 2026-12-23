@@ -558,9 +558,9 @@
       removePopulation(project, "testpopulation")
     Condition
       Warning:
-      Removed population "testpopulation" is still referenced by 2 scenarios:
-      * populationscenario and populationscenariofromcsv
-      i Update these scenarios.
+      Removed population "testpopulation" is still referenced by 1 scenario:
+      * populationscenario
+      i Update this scenario.
 
 # print.Population renders the configured fields
 

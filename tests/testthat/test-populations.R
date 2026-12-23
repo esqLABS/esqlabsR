@@ -803,7 +803,7 @@ test_that("removePopulation removes a vector of ids", {
 test_that("removePopulation warns when still referenced by a scenario, removes anyway", {
   project <- testProject()
   withr::local_options(cli.unicode = FALSE)
-  # `testpopulation` is the `population` of two scenarios in the fixture.
+  # `testpopulation` is the `population` of a scenario in the fixture.
   expect_snapshot(removePopulation(project, "testpopulation"))
   expect_false("testpopulation" %in% names(project$definitions$populations))
 })
@@ -971,7 +971,7 @@ test_that("addPopulationObject stops on an overwrite flag that is not TRUE or FA
 test_that("addPopulationObject replaces a demographics population with overwrite", {
   project <- testProject()
   pop <- .populationObject()
-  # Without the csv file that a scenario with `readPopulationFromCSV` reads.
+  # `testpopulation.csv` is the file of another population, `testpopulation_csv`.
   file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
   addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
@@ -1389,27 +1389,6 @@ test_that("validateProject reports a missing file of a population from a CSV fil
   )
 })
 
-# An id is canonicalized to lowercase while the csv file keeps the case its
-# author gave it, so deriving a literal `<id>.csv` resolved only on a
-# case-insensitive filesystem and failed on Linux (#1213).
-test_that(".populationCsvFileName keeps the case of the file on disk", {
-  folder <- withr::local_tempdir()
-  file.create(file.path(folder, "TestPopulation.csv"))
-
-  expect_identical(
-    .populationCsvFileName("testpopulation", folder),
-    "TestPopulation.csv"
-  )
-  # An entry that names its own file is authoritative, matched or not.
-  expect_identical(
-    .populationCsvFileName("testpopulation", folder, "Frozen.csv"),
-    "Frozen.csv"
-  )
-  # Nothing on disk: the derived name is returned, so the caller reports the
-  # name the author would look for.
-  expect_identical(.populationCsvFileName("absent", folder), "absent.csv")
-})
-
 test_that("saveProject writes a population object to the CSV file its entry reads", {
   project <- testProject()
   pop <- .populationObject()
@@ -1482,8 +1461,7 @@ test_that("addPopulationObject stops when its CSV file already exists", {
     addPopulationObject(project, "asian_adults", pop)
     addPopulationObject(project, "european_adults", pop)
   })
-  # `testpopulation` is defined by demographics, and its file is read only by a
-  # scenario with `readPopulationFromCSV`.
+  # `testpopulation.csv` is the file of another population, `testpopulation_csv`.
   expect_snapshot(
     error = TRUE,
     addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)

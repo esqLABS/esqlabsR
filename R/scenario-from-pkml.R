@@ -92,10 +92,6 @@
 #'   (formulas are overwritten). Default is `FALSE` (formula-defined
 #'   parameters are kept unchanged). Can be a single logical value (recycled
 #'   for all scenarios) or a vector with the same length as `pkmlFilePaths`.
-#' @param readPopulationFromCSV Logical vector. Whether to read population
-#'   from CSV for each scenario. Default is `FALSE`. Can be a single logical
-#'   value (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`.
 #' @param paramSheets `r lifecycle::badge("deprecated")` Use
 #'   `parameterSets` instead.
 #'
@@ -188,7 +184,6 @@ createScenariosFromPKML <- function(
   steadyStateTime = NULL,
   steadyStateTimeUnit = NULL,
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   paramSheets = lifecycle::deprecated()
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
@@ -219,8 +214,7 @@ createScenariosFromPKML <- function(
     steadyState = steadyState,
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
-    overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV
+    overwriteFormulasInSS = overwriteFormulasInSS
   )
 }
 
@@ -247,7 +241,6 @@ createScenariosFromPKML <- function(
   steadyStateTime = NULL,
   steadyStateTimeUnit = NULL,
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   paramSheets = lifecycle::deprecated(),
   .call
 ) {
@@ -295,7 +288,6 @@ createScenariosFromPKML <- function(
     ospsuite.utils::validateIsCharacter(steadyStateTimeUnit)
   }
   ospsuite.utils::validateIsLogical(overwriteFormulasInSS)
-  ospsuite.utils::validateIsLogical(readPopulationFromCSV)
 
   # Get the number of scenarios to create based on vector arguments.
   # Note: project is excluded as it should always be a single object.
@@ -312,8 +304,7 @@ createScenariosFromPKML <- function(
     steadyState,
     steadyStateTime,
     steadyStateTimeUnit,
-    overwriteFormulasInSS,
-    readPopulationFromCSV
+    overwriteFormulasInSS
   )
 
   # Recycle or validate all vector arguments (including pkmlFilePaths)
@@ -412,11 +403,6 @@ createScenariosFromPKML <- function(
   overwriteFormulasInSS <- .recycleOrValidateVector(
     overwriteFormulasInSS,
     "overwriteFormulasInSS",
-    nScenarios
-  )
-  readPopulationFromCSV <- .recycleOrValidateVector(
-    readPopulationFromCSV,
-    "readPopulationFromCSV",
     nScenarios
   )
 
@@ -602,8 +588,7 @@ createScenariosFromPKML <- function(
       steadyState = steadyState[[i]],
       steadyStateTime = scenarioSteadyStateTime,
       steadyStateTimeUnit = scenarioSteadyStateTimeUnit,
-      overwriteFormulasInSS = overwriteFormulasInSS[[i]],
-      readPopulationFromCSV = readPopulationFromCSV[[i]]
+      overwriteFormulasInSS = overwriteFormulasInSS[[i]]
     )
   }
 
@@ -666,7 +651,6 @@ createScenariosFromPKML <- function(
           steadyStateTime = spec$steadyStateTime,
           steadyStateTimeUnit = spec$steadyStateTimeUnit,
           overwriteFormulasInSS = spec$overwriteFormulasInSS,
-          readPopulationFromCSV = spec$readPopulationFromCSV,
           .call = rlang::caller_env(2)
         )
       }

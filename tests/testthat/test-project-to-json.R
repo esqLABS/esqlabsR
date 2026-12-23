@@ -631,7 +631,6 @@ test_that(".scenariosToJson preserves both ids when two ids map to the same lite
       "id": "S",
       "individual": "I",
       "population": null,
-      "readPopulationFromCSV": false,
       "parameterSets": [],
       "application": null,
       "simulationTime": null,

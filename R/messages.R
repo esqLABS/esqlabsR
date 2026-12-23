@@ -1151,22 +1151,6 @@ messages$populationCsvFileIsFolder <- function() {
   )
 }
 
-messages$populationIdResolvedTwoWays <- function(
-  populationId,
-  scenarioName,
-  effectiveType
-) {
-  cliBullets(
-    "!" = "Population {.val {populationId}} resolves to more than one \\
-    population in this run.",
-    "i" = "Scenario {.val {scenarioName}} resolves it as {.val {effectiveType}}, \\
-    another scenario in the same run resolves it differently.",
-    "i" = "Each scenario gets the population it asks for. Check \\
-    {.field readPopulationFromCSV} on the scenarios sharing this population."
-  )
-}
-
-
 messages$importedProject <- function(inputFile, outputFile) {
   ospsuite.utils::cliFormat(
     "Imported {.file {inputFile}} into the JSON project {.file {outputFile}}."

@@ -62,8 +62,7 @@
 #'   its unit. See [addScenario()].
 #' @param steadyState,steadyStateTime,steadyStateTimeUnit Steady-state flag,
 #'   time, and unit. See [addScenario()].
-#' @param overwriteFormulasInSS,readPopulationFromCSV Logical scenario options.
-#'   See [addScenario()].
+#' @param overwriteFormulasInSS Logical scenario option. See [addScenario()].
 #' @param newId Character new id for [renameScenario()] / [duplicateScenario()].
 #' @param path Character path: an output-path string ([addOutputPath()]) or a
 #'   parameter/initial-condition path ([addParameterEntry()] /
