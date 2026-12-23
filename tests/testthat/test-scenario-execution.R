@@ -1545,12 +1545,7 @@ test_that(".resolveScenarioPopulation gives an unsaved population object to a re
   # The object is not saved yet, so there is no csv file for the flag to read.
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  pop <- ospsuite::createPopulation(ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$European_ICRP_2002,
-    numberOfIndividuals = 3L,
-    proportionOfFemales = 50
-  ))$population
+  pop <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
   file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
   addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
@@ -1572,15 +1567,11 @@ test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   loaded <- structure(list(), class = "Population")
-  entry <- .asPopulationSource(list(
-    type = "csv",
-    file = "custom.csv"
-  ))
   file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setSection(
+  .setPopulationEntry(
     project,
-    "populations",
-    list(testpopulation = entry)
+    "testpopulation",
+    list(type = "csv", file = "custom.csv")
   )
   scenario <- project$definitions$scenarios[["populationscenario"]]
   cache <- new.env(parent = emptyenv())

@@ -872,19 +872,6 @@ test_that(".validatePopulations flags an unrecognized type", {
 
 # Population objects ----
 
-# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
-.populationObject <- function(
-  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
-) {
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = population,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  ospsuite::createPopulation(pc)$population
-}
-
 # The entry an object population has in the populations section.
 .objectPopulationEntry <- function(id) {
   structure(
@@ -905,14 +892,6 @@ test_that(".validatePopulations flags an unrecognized type", {
 .expectPendingPopulation <- function(project, id, population) {
   kept <- ospsuite::loadPopulation(project$getPendingPopulationPath(id))
   expect_equal(.populationValues(kept), .populationValues(population))
-}
-
-# Writes `entry` (a list with a `type`) as population `id` of `project`, for
-# entries no authoring function writes: a CSV file reference or an unknown type.
-.setPopulationEntry <- function(project, id, entry) {
-  populations <- .getSection(project, "populations")
-  populations[[id]] <- .asPopulationSource(entry)
-  .setSection(project, "populations", populations)
 }
 
 test_that("addPopulationObject keeps a copy of the object and an entry that reads its CSV file", {

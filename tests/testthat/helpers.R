@@ -859,3 +859,26 @@ cohortBPlasmaDataSet <- function() {
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
 }
+
+# Population fixtures ----
+
+# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
+.populationObject <- function(
+  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
+) {
+  pc <- ospsuite::createPopulationCharacteristics(
+    species = ospsuite::Species$Human,
+    population = population,
+    numberOfIndividuals = 2L,
+    proportionOfFemales = 50
+  )
+  ospsuite::createPopulation(pc)$population
+}
+
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for
+# entries no authoring function writes: a CSV file reference or an unknown type.
+.setPopulationEntry <- function(project, id, entry) {
+  populations <- .getSection(project, "populations")
+  populations[[id]] <- .asPopulationSource(entry)
+  .setSection(project, "populations", populations)
+}
