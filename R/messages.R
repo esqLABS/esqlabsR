@@ -2343,10 +2343,13 @@ messages$observedDataStagedCopyMissing <- function(id) {
   )
 }
 
-messages$observedDataPersistWriteFailed <- function(id, file) {
+# Raised by `saveProject()` when the data file of an unsaved observed-data
+# source or population cannot be written. `kind` names the definition
+# ("observed-data source", "population").
+messages$unsavedDataWriteFailed <- function(kind, id, file) {
   cliBullets(
-    "x" = "Cannot write the data of observed-data source {.val {id}} to {.file {file}}.",
-    "i" = "Check that the data folder can be written to, then save again. The {.cls DataSet} stays in the project until a save succeeds."
+    "x" = "Cannot write the data of {kind} {.val {id}} to {.file {file}}.",
+    "i" = "Check that the folder can be written to, then save again. The data stays in the project until a save succeeds."
   )
 }
 
@@ -2536,13 +2539,6 @@ messages$populationObjectNoPopulationsFolder <- function(id) {
   cliBullets(
     "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
     "i" = "Saving the project writes the object to {.file {id}.csv} in the populations folder. Declare {.field populationsFolder}, then add the object again."
-  )
-}
-
-messages$populationPersistWriteFailed <- function(id, file) {
-  cliBullets(
-    "x" = "Cannot write population {.val {id}} to {.file {file}}.",
-    "i" = "Check that the populations folder can be written to, then save again. The population stays in the project until a save succeeds."
   )
 }
 

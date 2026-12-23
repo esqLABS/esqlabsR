@@ -935,7 +935,10 @@ test_that("saveProject stops when a population file cannot be written", {
   addPopulationObject(project, "adults", .populationObject())
   # A folder with the name of the file cannot be replaced by the file.
   dir.create(file.path(project$paths$populationsFolder, "adults.csv"))
-  expect_error(saveProject(project), "Cannot write population")
+  expect_error(
+    saveProject(project),
+    "Cannot write the data of population \"adults\""
+  )
   expect_false(is.null(project$getPendingPopulationPath("adults")))
 })
 

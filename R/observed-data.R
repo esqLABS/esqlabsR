@@ -1603,7 +1603,8 @@ removeObservedDataSource <- function(project, id) {
     )
     if (is.null(temporaryFile)) {
       unlink(written$temporaryFiles)
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "observed-data source",
         pendingIds[[i]],
         targetFile
       ))
@@ -1634,7 +1635,8 @@ removeObservedDataSource <- function(project, id) {
     if (
       !.moveOverTarget(written$temporaryFiles[[i]], written$targetFiles[[i]])
     ) {
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "observed-data source",
         written$ids[[i]],
         written$targetFiles[[i]]
       ))

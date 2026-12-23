@@ -1137,7 +1137,11 @@ setPopulation <- function(project, id, ...) {
     )
     if (is.null(temporaryFile)) {
       unlink(written$temporaryFiles)
-      cli::cli_abort(messages$populationPersistWriteFailed(id, targetFile))
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        targetFile
+      ))
     }
     written$ids <- c(written$ids, id)
     written$temporaryFiles <- c(written$temporaryFiles, temporaryFile)
@@ -1162,7 +1166,11 @@ setPopulation <- function(project, id, ...) {
     id <- written$ids[[i]]
     targetFile <- written$targetFiles[[i]]
     if (!.moveOverTarget(written$temporaryFiles[[i]], targetFile)) {
-      cli::cli_abort(messages$populationPersistWriteFailed(id, targetFile))
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        targetFile
+      ))
     }
     private$.dropPendingPopulation(id)
   }
