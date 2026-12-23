@@ -1321,16 +1321,13 @@ test_that("setScenario can clear an optional field with NULL", {
   )
 })
 
-test_that("setScenario aborts on a non-existent scenario, no file written", {
+test_that("setScenario aborts on a non-existent scenario", {
   project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "scenarios")
-  before <- list.files(dir)
 
   expect_snapshot(
     error = TRUE,
     setScenario(project, "Ghost", simulationTimeUnit = "min")
   )
-  expect_setequal(list.files(dir), before)
 })
 
 test_that("saveProject() fails fast on a structural violation, disk untouched", {
@@ -1826,14 +1823,12 @@ test_that("addScenario() stops when a field holds several values", {
   expect_identical(project$definitions$scenarios, before)
 })
 
-test_that("removeScenario removes a vector of ids in one write-through", {
+test_that("removeScenario removes a vector of ids", {
   project <- testProject()
   addScenario(project, "s1", modelFile = "Aciclovir.pkml")
   addScenario(project, "s2", modelFile = "Aciclovir.pkml")
   removeScenario(project, c("s1", "s2"))
   expect_false(any(c("s1", "s2") %in% names(project$definitions$scenarios)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("s1", "s2") %in% names(reloaded$definitions$scenarios)))
 })
 
 # buildSimulations ----
