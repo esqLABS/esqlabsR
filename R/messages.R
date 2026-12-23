@@ -2336,10 +2336,20 @@ messages$observedDataAddNoDataFolder <- function(id) {
   )
 }
 
-messages$observedDataStagedCopyMissing <- function(id) {
+# Raised when the temporary file of an unsaved observed-data source or
+# population was deleted. `kind` names the definition ("observed-data source",
+# "population") and decides the class and the function the hint names.
+messages$unsavedDataStagedCopyMissing <- function(kind, id) {
+  isPopulation <- identical(kind, "population")
+  objectClass <- if (isPopulation) "Population" else "DataSet"
+  addFunction <- if (isPopulation) {
+    "addPopulationObject"
+  } else {
+    "addObservedDataSource"
+  }
   cliBullets(
-    "x" = "The unsaved data of observed-data source {.val {id}} is gone.",
-    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls DataSet} again with {.fn addObservedDataSource} and {.code overwrite = TRUE}, then save the project."
+    "x" = "The unsaved data of {kind} {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls {objectClass}} again with {.fn {addFunction}} and {.code overwrite = TRUE}, then save the project."
   )
 }
 
@@ -2539,13 +2549,6 @@ messages$populationObjectNoPopulationsFolder <- function(id) {
   cliBullets(
     "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
     "i" = "Saving the project writes the object to {.file {id}.csv} in the populations folder. Declare {.field populationsFolder}, then add the object again."
-  )
-}
-
-messages$populationStagedCopyMissing <- function(id) {
-  cliBullets(
-    "x" = "The unsaved data of population {.val {id}} is gone.",
-    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls Population} object again with {.fn addPopulationObject} and {.code overwrite = TRUE}, then save the project."
   )
 }
 

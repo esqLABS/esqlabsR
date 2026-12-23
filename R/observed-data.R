@@ -99,23 +99,6 @@ print.ObservedDataSource <- function(x, ...) {
   path
 }
 
-# The staged copy of a pending source is a temporary file, which the operating
-# system can delete when the R session stays open for days. Say so, instead of
-# a file error from ospsuite.
-#
-# @keywords internal
-# @noRd
-.assertStagedCopyExists <- function(
-  id,
-  stagedPath,
-  call = rlang::caller_env()
-) {
-  if (!file.exists(stagedPath)) {
-    cli::cli_abort(messages$observedDataStagedCopyMissing(id), call = call)
-  }
-  invisible(TRUE)
-}
-
 # Load one source: a pending source from its staged file, any other from the
 # file its entry declares. Errors are attributed to `call`.
 #
@@ -128,7 +111,12 @@ print.ObservedDataSource <- function(x, ...) {
   call = rlang::caller_env()
 ) {
   if (!is.null(stagedPath)) {
-    .assertStagedCopyExists(entry$id, stagedPath, call = call)
+    .assertStagedCopyExists(
+      "observed-data source",
+      entry$id,
+      stagedPath,
+      call = call
+    )
     ds <- ospsuite::loadDataSetFromPKML(filePath = stagedPath)
     return(stats::setNames(list(ds), ds$name))
   }
@@ -1593,6 +1581,7 @@ removeObservedDataSource <- function(project, id) {
   for (i in seq_along(pendingIds)) {
     targetFile <- targetFiles[[i]]
     .assertStagedCopyExists(
+      "observed-data source",
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]
     )

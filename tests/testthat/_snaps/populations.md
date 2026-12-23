@@ -606,7 +606,7 @@
     Condition
       Error in `saveProject()`:
       x The unsaved data of population "adults" is gone.
-      i The project kept it in a temporary file, which was deleted. Add the <Population> object again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
+      i The project kept it in a temporary file, which was deleted. Add the <Population> again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
 
 # addPopulationObject stops when several ids are given
 

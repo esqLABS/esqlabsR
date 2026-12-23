@@ -688,21 +688,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   invisible(self)
 }
 
-# Abort when the staged CSV file of the pending population `id` was deleted.
-#
-# @keywords internal
-# @noRd
-.assertStagedPopulationExists <- function(
-  id,
-  stagedPath,
-  call = rlang::caller_env()
-) {
-  if (!file.exists(stagedPath)) {
-    cli::cli_abort(messages$populationStagedCopyMissing(id), call = call)
-  }
-  invisible(TRUE)
-}
-
 # The files on disk that the `csv` entry `entry` reads, as absolute paths; none
 # for a demographics entry or a missing file. The listed spelling is returned: on
 # a file system that ignores case, `adults.csv` reads a file listed as
@@ -1114,7 +1099,8 @@ setPopulation <- function(project, id, ...) {
       atSave = TRUE,
       call = call
     )
-    .assertStagedPopulationExists(
+    .assertStagedCopyExists(
+      "population",
       id,
       private$.pendingPopulations[[id]],
       call = call

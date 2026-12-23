@@ -367,6 +367,25 @@ readExcel <- function(path, sheet = NULL, ...) {
   normalizePath(a, mustWork = FALSE) == normalizePath(b, mustWork = FALSE)
 }
 
+# Abort when the staged copy of the unsaved `kind` ("observed-data source",
+# "population") `id` was deleted. The staged copy is a temporary file, which the
+# operating system can delete when the R session stays open for days. Say so,
+# instead of a file error from ospsuite.
+#
+# @keywords internal
+# @noRd
+.assertStagedCopyExists <- function(
+  kind,
+  id,
+  stagedPath,
+  call = rlang::caller_env()
+) {
+  if (!file.exists(stagedPath)) {
+    cli::cli_abort(messages$unsavedDataStagedCopyMissing(kind, id), call = call)
+  }
+  invisible(TRUE)
+}
+
 # Copy `stagedFile` to a temporary file in the folder of `targetFile`, so
 # `.moveOverTarget()` can later replace the target in one step. `id` is part of
 # the temporary file's name. Returns the temporary file, or `NULL` when it could
