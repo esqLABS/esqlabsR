@@ -177,21 +177,6 @@ pkmlInProject <- function(project) {
   file.path(project$paths$simulationsFolder, "Aciclovir.pkml")
 }
 
-#' A `Project.json` path inside a fresh throwaway directory.
-#'
-#' Use this when a test needs a throwaway project location: a project is a
-#' directory (the `Project.json` container plus a `definitions/` definition tree
-#' alongside it), so writing into the shared session tempdir would scatter a
-#' `definitions/` directory there and leak definitions into unrelated
-#' `loadProject()` calls. The directory is removed when the calling test
-#' finishes.
-local_projectPath <- function(envir = parent.frame()) {
-  file.path(
-    withr::local_tempdir("project_", .local_envir = envir),
-    "Project.json"
-  )
-}
-
 #' Copy the canonical TestProject fixture, with the test model, to a throwaway
 #' directory and return that directory. Cleaned up when the calling test
 #' finishes.
