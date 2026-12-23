@@ -30,19 +30,7 @@
   if (is.null(populationsData) || length(populationsData) == 0L) {
     return(list())
   }
-  numericFields <- c(
-    "numberOfIndividuals",
-    "proportionOfFemales",
-    "weightMin",
-    "weightMax",
-    "heightMin",
-    "heightMax",
-    "ageMin",
-    "ageMax",
-    "BMIMin",
-    "BMIMax",
-    "seed"
-  )
+  numericFields <- c("numberOfIndividuals", .populationNumericFields)
   result <- list()
   for (entry in populationsData) {
     id <- .keyedTreeRecordId(entry, "id", "population")
