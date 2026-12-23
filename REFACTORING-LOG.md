@@ -842,3 +842,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:28: Merged the two addPlotGrid() tests of unknown plot ids into one. (#1476)
 - 2026-12-22 18:58: The header comment of R/authoring-checks.R says which remove functions use .idsToRemove() and that the two PI member removals check their ids themselves. (#1476)
 - 2026-12-23 13:30: Merged the final state of PR #1511 into the branch that keeps an emptied PI task or set; the shorter entry-removal loops now return the emptied list. (#1522)
+- 2026-12-23 13:30: Recorded the squash commit of PR #1511 as merged; no file changes. (#1522)
