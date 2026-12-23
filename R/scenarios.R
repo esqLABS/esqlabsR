@@ -994,7 +994,6 @@ buildSimulations <- function(
 #'   is left to `addScenario()`'s default; `setScenario()` keeps the scenario's
 #'   current unit.
 #'
-#' @inherit authoringRules details
 #' @param project A `Project` object.
 #' @param id Character, the id of the new scenario. A
 #'   `Scenario` record is also accepted; see the section below.
@@ -1134,7 +1133,6 @@ addScenario <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addScenario", "scenario")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   simulationTime <- .asSimulationTimeString(simulationTime)
 
@@ -1315,14 +1313,7 @@ removeScenario <- function(project, id) {
 # @noRd
 .removeScenario_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("scenario", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$scenarios))
+  toRemove <- .idsToRemove(id, names(self$definitions$scenarios), "scenario")
   for (one in toRemove) {
     .warnIfReferenced(self, "scenario", one)
   }
@@ -1340,7 +1331,6 @@ removeScenario <- function(project, id) {
 #' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
 #'   value.
 #'
-#' @inherit authoringRules details
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
 #' @param id Character. The scenario must already exist. A
@@ -1359,7 +1349,7 @@ setScenario <- function(project, id, ...) {
   ospsuite.utils::validateIsOfType(project, "Project")
   dots <- list(...)
   # `overwrite` reaches the impl as an unknown field, which would name it in the
-  # generic "cannot set" message. Say what it is instead: `addScenario()` is the
+  # generic "unknown field" message. Say what it is instead: `addScenario()` is the
   # one with an `overwrite`, and this scenario also has an argument whose name
   # starts the same way.
   if ("overwrite" %in% names(dots)) {
@@ -1423,11 +1413,10 @@ setScenario <- function(project, id, ...) {
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setScenario", "scenario")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("scenario", id, "addScenario")
+      messages$definitionsNotInProject("scenario", id, "addScenario")
     )
   }
 
@@ -1437,7 +1426,9 @@ setScenario <- function(project, id, ...) {
   # since nothing applies it.
   unknownFields <- setdiff(names(fields), .settableScenarioFields)
   if (length(unknownFields) > 0L) {
-    cli::cli_abort(messages$setScenarioUnknownFields(
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "scenario",
+      id,
       unknownFields,
       .settableScenarioFields
     ))
@@ -2081,12 +2072,7 @@ duplicateScenario <- function(project, id, newId) {
   if (is.null(value)) {
     return(character())
   }
-  if (
-    !is.character(value) ||
-      length(value) == 0L ||
-      any(is.na(value)) ||
-      any(nchar(value) == 0)
-  ) {
+  if (!.isIdVector(value)) {
     return(messages$scenarioReferenceListInvalid(argName))
   }
   bad <- setdiff(value, names(lookup))

@@ -1,11 +1,3 @@
-# removeOutputPath() warns on missing key and is a no-op
-
-    Code
-      removeOutputPath(project, "ghost")
-    Condition
-      Warning:
-      Skipped "ghost": no output path with this id in the project.
-
 # removeOutputPath() names every skipped id, braces included
 
     Code
@@ -53,16 +45,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setOutputPath()`:
-      ! Cannot change output path "ghost": it does not exist.
-      i Use `addOutputPath()` to create it first.
-
-# setOutputPath rejects an empty path
-
-    Code
-      setOutputPath(project, id, "")
-    Condition
-      Error in `setOutputPath()`:
-      ! `path` must be a non-empty string, the full model path of the output.
+      ! Output path "ghost" is not in the project.
+      i Add it first with `addOutputPath()`.
 
 # setOutputPath checks the path before the id, as addOutputPath does
 

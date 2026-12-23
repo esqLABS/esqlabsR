@@ -369,8 +369,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setPopulation()`:
-      ! Cannot change population "ghost": it does not exist.
-      i Use `addPopulation()` to create it first.
+      ! Population "ghost" is not in the project.
+      i Add it first with `addPopulation()`.
 
 # setPopulation rejects a non-positive numberOfIndividuals
 

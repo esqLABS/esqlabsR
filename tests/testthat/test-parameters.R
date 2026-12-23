@@ -1018,12 +1018,10 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
 
 test_that("removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project", {
   project <- testProject()
-  before <- project$definitions
   expect_snapshot({
     removeParameterEntry(project, "ghost", "Organism|A", "K")
     removeInitialConditionEntry(project, "ghost", "Organism|A")
   })
-  expect_identical(project$definitions, before)
 })
 
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {

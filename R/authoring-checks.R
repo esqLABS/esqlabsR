@@ -5,9 +5,11 @@
 # `.assertSingleValueFields()` stops a field that is not one value, except the
 # fields the caller names as holding several (a reference list such as
 # `parameterSets`, `proteinOntogenies`, `solverSettings`). The `remove*()`
-# functions take a vector of ids, checked by `.assertIdVector()`, except
-# `removePIParameter()` / `removePIOutputMapping()`, which take one id and also
-# call `.assertSingleId()`.
+# functions take a vector of ids. Those that remove definitions hand it to
+# `.idsToRemove()`, which checks it with `.assertIdVector()` and leaves out the
+# ids the project does not have. `removePIParameter()` /
+# `removePIOutputMapping()` call `.assertIdVector()` themselves, because the id
+# of a PI parameter or output mapping is not canonicalized.
 # `addParameterEntry()` / `addInitialConditionEntry()` and their removals take
 # several entries of one set, and `createScenariosFromPKML()` keeps its vector
 # arguments; both check their own vectors.
@@ -16,54 +18,10 @@
 # `overwrite` flag, the existing-id clash, unnamed fields, protein ontogenies,
 # and the numeric fields of individuals and populations.
 
-#' Rules shared by the functions that add, change and remove definitions
-#'
-#' @description Rules shared by the `add*()`, `set*()` and `remove*()`
-#'   functions of a project.
-#'
-#' @details
-#' Each `add*()` and `set*()` function adds or changes one definition per call.
-#' To add several scenarios, call [addScenario()] once for each; several ids in
-#' one call stop with an error that names the function. The `remove*()`
-#' functions take a vector of ids and remove all of them in one call, except
-#' [removePIParameter()] and [removePIOutputMapping()], which remove one
-#' parameter or output mapping per call.
-#' [addParameterEntry()], [addInitialConditionEntry()] and their `remove*()`
-#' counterparts add or remove several entries of one set in one call, and
-#' [createScenariosFromPKML()] creates several scenarios in one call.
-#'
-#' A field that holds several ids of one definition (a scenario's
-#' `parameterSets`, `initialConditions` and `outputPaths`, an individual's or
-#' an application's `parameterSets`, a parameter identification task's
-#' `scenarios`, a plot grid's `plots`) takes them as a character vector or as a
-#' list of ids, the form a definition file's list of ids is read into, so a
-#' definition's own fields can be passed straight back. `NULL`, `character(0)`
-#' and an empty list all mean there are none; only a plot grid must list at
-#' least one plot.
-#'
-#' Every id that a scenario, individual, application, plot or plot grid refers
-#' to is checked when you make the call: an id with no matching definition
-#' stops with an error naming it, so a mistyped id shows up where you typed it
-#' rather than at the next run. The scenarios a DataCombined uses are checked
-#' later, by [validateProject()]. Add the definitions in the order they refer
-#' to each other, for example [addIndividual()] before the [addScenario()] that
-#' uses the individual. A scenario's errors also name the closest existing id,
-#' as [validateProject()] does.
-#'
-#' Reading a project does not stop on such an id: [loadProject()] and
-#' [importProjectFromExcel()] read a project whose references do not all
-#' match a definition, and [validateProject()] reports all of them at once.
-#'
-#' A call that stops with an error leaves the project as it was. Changes reach
-#' the definition files when you call [saveProject()].
-#'
-#' @name authoringRules
-#' @keywords internal
-NULL
-
 # Validate an `id` argument: a non-empty character vector with no NA / empty
-# element. A `remove*()` takes several ids; an `add*()` / `set*()` checks the
-# count first with `.assertSingleId()`. Returns the value unchanged. The caller
+# element. A `remove*()` takes several ids; an `add*()` / `set*()` calls
+# `.assertSingleId()`, which checks the count and then runs this check. Returns
+# the value unchanged. The caller
 # canonicalizes ids separately. `arg` names the argument
 # in the abort, `call` attributes it to the public caller. With
 # `allowEmpty = TRUE`, `id` may be `character(0)`: use this for an argument
@@ -94,6 +52,29 @@ NULL
     (allowEmpty || length(x) > 0L) &&
     !anyNA(x) &&
     all(nzchar(x))
+}
+
+# The ids a `remove*()` function removes: `id` checked by `.assertIdVector()`
+# and converted by `.canonicalizeId()`, without the ids that are not in
+# `existingIds`. Those are skipped, and one warning names them all.
+# `definition` is the singular label of what is removed (e.g. "output path").
+# The result is empty when none of the ids exists.
+#
+# @keywords internal
+# @noRd
+.idsToRemove <- function(
+  id,
+  existingIds,
+  definition,
+  call = rlang::caller_env()
+) {
+  .assertIdVector(id, call = call)
+  id <- .canonicalizeId(id)
+  missingIds <- setdiff(id, existingIds)
+  if (length(missingIds) > 0L) {
+    cli::cli_warn(messages$removedIdsNotFound(definition, missingIds))
+  }
+  intersect(id, existingIds)
 }
 
 # Validate the `proteinOntogenies` value of one individual or population: a
@@ -273,20 +254,19 @@ NULL
   coerced != round(coerced) || abs(coerced) > .Machine$integer.max
 }
 
-# Abort when a function that takes one definition per call (every `add*()` /
-# `set*()`, and `removePIParameter()` / `removePIOutputMapping()`) is given
-# several ids. Checks the count only: the caller's own id check
-# (`.assertIdVector()`) runs after it and keeps its own messages for an empty,
-# missing or non-character id. A list of several ids, or of several scenario
-# records, counts the same as a vector. Any other object is left to that check
-# too, which names its type: the length of an environment, R6 object or classed
-# list (one `Scenario` record, a data.frame) counts its bindings or fields, not
-# ids.
+# Validate the `id` of an `add*()` / `set*()` function, which takes one
+# definition per call. Several ids abort with a message that names the
+# function; then `.assertIdVector()` checks the one id, with its own messages
+# for an empty, missing or non-character id. A list of several ids, or of
+# several scenario records, counts as several ids. Any other object is left to
+# `.assertIdVector()`, which rejects it: the length of an environment, R6
+# object or classed list (one `Scenario` record, a data.frame) counts its
+# bindings or fields, not ids.
 #
 # `fn` is the public function's name as a string, because `rlang::call_name()`
 # gives `NULL` for a method call such as `project$addScenario()`. `definition`
-# is the singular label of what the function adds, changes or removes (e.g.
-# "scenario", "output path"). Returns `id` unchanged.
+# is the singular label of what the function adds or changes (e.g. "scenario",
+# "output path"). Returns `id` unchanged.
 #
 # @keywords internal
 # @noRd
@@ -297,7 +277,7 @@ NULL
       call = call
     )
   }
-  invisible(id)
+  .assertIdVector(id, call = call)
 }
 
 # Abort on the first field of `fields` (a named list of authoring fields) that
@@ -325,21 +305,17 @@ NULL
 ) {
   .assertAuthoringFieldsNamed(fields, call = call)
   for (i in seq_along(fields)) {
-    if (names(fields)[[i]] %in% except) {
-      next
-    }
+    name <- names(fields)[[i]]
     value <- fields[[i]]
-    if (is.null(value) || (is.atomic(value) && length(value) == 1L)) {
-      next
+    isSingle <- is.null(value) || (is.atomic(value) && length(value) == 1L)
+    if (!isSingle && !name %in% except) {
+      cli::cli_abort(
+        messages$authoringFieldNotSingleValue(name, value),
+        call = call
+      )
     }
-    cli::cli_abort(
-      messages$authoringFieldNotSingleValue(names(fields)[[i]], value),
-      call = call
-    )
-  }
-  for (i in seq_along(fields)) {
-    if (!names(fields)[[i]] %in% keepNames) {
-      fields[i] <- list(.plainFieldValue(fields[[i]]))
+    if (!name %in% keepNames) {
+      fields[i] <- list(.plainFieldValue(value))
     }
   }
   invisible(fields)

@@ -1296,19 +1296,12 @@ messages$unnamedAuthoringFields <- function(positions) {
   )
 }
 
-# Raised by `.assertSingleId()` when a function that takes one definition per
-# call (every `add*()` / `set*()`, and `removePIParameter()` /
-# `removePIOutputMapping()`) is given several ids. `fn` is the function's name
-# as a string, `definition` the singular label of what it adds, changes or
-# removes, and `n` the number of ids given (always more than one).
+# Raised by `.assertSingleId()` when an `add*()` / `set*()` function that takes
+# one definition per call is given several ids. `fn` is the function's name as
+# a string, `definition` the singular label of what it adds or changes, and `n`
+# the number of ids given (always more than one).
 messages$singleDefinitionPerCall <- function(fn, definition, n) {
-  verb <- if (startsWith(fn, "add")) {
-    "adds"
-  } else if (startsWith(fn, "remove")) {
-    "removes"
-  } else {
-    "changes"
-  }
+  verb <- if (startsWith(fn, "add")) "adds" else "changes"
   cliBullets(
     "{.arg id} must be a single id, but {n} were given.",
     "i" = "{.fn {fn}} {verb} one {definition} per call. Call it once for each {definition}."
@@ -1356,16 +1349,6 @@ messages$scenarioLabelNotString <- function() {
   ospsuite.utils::cliFormat(
     "{.field label} must be a single non-empty string or {.code NULL}; \\
     set it to {.code NULL} to remove it"
-  )
-}
-
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be dropped in silence, since nothing
-# applies it.
-messages$setScenarioUnknownFields <- function(fields, settable) {
-  cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
-    "i" = "The settable fields are {.field {settable}}."
   )
 }
 
@@ -2157,52 +2140,38 @@ messages$PIScenarioNotFound <- function(scenarioName, availableScenarios) {
   )
 }
 
-messages$PITaskNotFound <- function(task) {
-  ospsuite.utils::cliFormat("PI task {.val {task}} not found")
-}
-
-# Warned by a `remove*()` function for the ids that name no definition of the
-# project; those ids are skipped. `definition` is the singular label of the
-# kind (e.g. "output path").
-messages$removedIdsNotFound <- function(definition, ids) {
-  # `cliBullets()`: an id may hold `{` or `}`.
+# Warned by a `remove*()` function for the ids it does not find; those ids are
+# skipped. `definition` is the singular label of what is removed (e.g. "output
+# path"). By default the ids name definitions of the project. For what lives
+# inside one definition, `container` and `containerId` name it:
+# `removePIParameter()` / `removePIOutputMapping()` pass "PI task" and the task
+# id, `removeParameterEntry()` / `removeInitialConditionEntry()` the set's label
+# and id. `key` is what identifies the removed item, "id" or, for the entries of
+# a set, "path".
+messages$removedIdsNotFound <- function(
+  definition,
+  ids,
+  container = NULL,
+  containerId = NULL,
+  key = "id"
+) {
+  thisKey <- if (length(ids) == 1L) {
+    paste("this", key)
+  } else {
+    paste0("these ", key, "s")
+  }
+  where <- if (is.null(container)) {
+    "the project"
+  } else {
+    "{container} {.val {containerId}}"
+  }
+  # `cliBullets()`: an id or a path may hold `{` or `}`.
   cliBullets(
-    "Skipped {.val {ids}}: no {definition} with \\
-    {cli::qty(length(ids))}{?this id/these ids} in the project."
-  )
-}
-
-# Warned by `removePIParameter()` / `removePIOutputMapping()` for a member id
-# the task does not have; nothing changes. `label` is "parameter" or "output
-# mapping". `cliBullets()`: an id may hold `{` or `}`.
-messages$PIMemberNotFound <- function(label, id, task) {
-  cliBullets(
-    "Skipped {.val {id}}: no {label} with this id in PI task {.val {task}}."
-  )
-}
-
-# Warned by `removeParameterEntry()` / `removeInitialConditionEntry()` for an
-# entry path the set does not hold; that path is skipped. `entry` is
-# "parameter" or "initial condition", `set` "parameter set" or
-# "initial-condition set", `setId` the id of the set. `cliBullets()`: a path or
-# id may hold `{` or `}`.
-messages$entriesNotFoundInSet <- function(entry, paths, set, setId) {
-  cliBullets(
-    "Skipped {.val {paths}}: no {entry} with \\
-    {cli::qty(length(paths))}{?this path/these paths} in {set} {.val {setId}}."
-  )
-}
-
-# Raised by `setPITask()` for a field it does not change. The hint names the
-# functions that change a task's parameters and output mappings.
-messages$piTaskUnknownFields <- function(id, unknown) {
-  messages$unknownFieldsToChange(
-    "PI task",
-    id,
-    unknown,
-    c("scenarios", "configuration"),
-    hint = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
-    task's parameters and output mappings."
+    paste0(
+      "Skipped {.val {ids}}: no {definition} with {thisKey} in ",
+      where,
+      "."
+    )
   )
 }
 
@@ -2818,41 +2787,58 @@ messages$definitionAlreadyExists <- function(
   } else {
     "Choose {cli::qty(n)}{?a name/names} that the project does not use yet."
   }
-  # Pluralized here: interpolating `definition` would reset the quantity cli
-  # pluralizes on.
-  label <- if (n == 1L) definition else paste0(definition, "s")
-  # The label starts the sentence.
-  label <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+  label <- .definitionLabel(definition, n)
   cliBullets(
     "{label} {.val {ids}} already exist{?s/}.",
     "i" = hint
   )
 }
 
-# Raised by a `set*()` function when the definition it is asked to change is
-# not in the project. `addFn` is the function that creates one.
-messages$definitionToChangeNotFound <- function(definition, id, addFn) {
+# The label of `n` definitions at the start of a sentence: plural for several,
+# with the first letter in upper case. Built here because interpolating
+# `definition` into a template would reset the quantity cli pluralizes on.
+#
+# @keywords internal
+# @noRd
+.definitionLabel <- function(definition, n) {
+  label <- if (n == 1L) definition else paste0(definition, "s")
+  paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+}
+
+# Raised when a function is given ids of definitions that are not in the
+# project: a `set*()` function for the definition it is asked to change,
+# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`,
+# `setPITask()` for its `scenarios`, the application and individual functions
+# for their `parameterSets`, and the functions that add or remove the parameters
+# and output mappings of a PI task for that task. `definition` is the singular
+# label of the kind (e.g. "plot"), `ids` the ids the project does not have, and
+# `addFn` the function that adds such a definition.
+messages$definitionsNotInProject <- function(definition, ids, addFn) {
+  n <- length(ids)
+  label <- .definitionLabel(definition, n)
   cliBullets(
-    "Cannot change {definition} {.val {id}}: it does not exist.",
-    "i" = "Use {.fn {addFn}} to create it first."
+    "{label} {.val {ids}} {?is/are} not in the project.",
+    "i" = "Add {cli::qty(n)}{?it/them} first with {.fn {addFn}}."
   )
 }
 
-# Raised by `setIndividual()`, `setPopulation()` and `setPITask()` for a field
-# name that the definition does not have. `hint`, if given, adds one more line,
-# e.g. which function changes what this one does not.
-messages$unknownFieldsToChange <- function(
-  definition,
-  id,
-  unknown,
-  allowed,
-  hint = NULL
-) {
+# Raised by `setScenario()`, `setIndividual()`, `setPopulation()` and
+# `setPITask()` for a field name that the definition does not have. Without the
+# check the value would be dropped in silence, since nothing applies it. A PI
+# task gets one more line, naming the functions that change what `setPITask()`
+# does not.
+messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+  hint <- if (definition == "PI task") {
+    c(
+      "i" = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+      task's parameters and output mappings."
+    )
+  }
   cliBullets(
     "Cannot change {definition} {.val {id}}:",
     "x" = "{cli::qty(length(unknown))}Unknown field{?s}: {.val {unknown}}.",
     "i" = "Allowed fields: {.val {allowed}}.",
-    if (!is.null(hint)) c("i" = hint)
+    hint
   )
 }
 
@@ -2861,15 +2847,6 @@ messages$unknownFieldsToChange <- function(
 # hold `{` or `}`.
 messages$scenarioChangeProblems <- function(id) {
   cliBullets("Cannot change scenario {.val {id}}:")
-}
-
-# Raised by `setPITask()` for scenario ids that are not in the project.
-messages$piTaskScenariosToChangeNotFound <- function(id, scenarioIds) {
-  cliBullets(
-    "Cannot change PI task {.val {id}}:",
-    "x" = "scenarios not found in {.code project$definitions$scenarios}: \\
-    {.val {scenarioIds}}"
-  )
 }
 
 # Raised by `addOutputPath()` / `setOutputPath()` for a `path` that is not one
@@ -2894,15 +2871,11 @@ messages$scenarioReferenceListInvalid <- function(field) {
 # vector of ids. `allowEmpty` is `TRUE` for an argument where selecting no id
 # is a valid choice.
 messages$idVectorInvalid <- function(arg, allowEmpty = FALSE) {
-  if (allowEmpty) {
-    return(ospsuite.utils::cliFormat(
-      "{.arg {arg}} must be a character vector with no NA or empty element."
-    ))
-  }
-  ospsuite.utils::cliFormat(
-    "{.arg {arg}} must be a non-empty character vector with no NA or empty \\
-    element."
-  )
+  ospsuite.utils::cliFormat(paste0(
+    "{.arg {arg}} must be a ",
+    if (!allowEmpty) "non-empty ",
+    "character vector with no NA or empty element."
+  ))
 }
 
 # Raised by `addPlotGrid()` for `plots` that are not plot ids.
@@ -2922,38 +2895,11 @@ messages$dataCombinedWithoutEntries <- function() {
   )
 }
 
-# Raised by `addPlot()` for a `dataCombined` id that is not in the project.
-messages$plotDataCombinedNotFound <- function(dataCombined) {
-  cliBullets(
-    "DataCombined {.val {dataCombined}} is not in the project.",
-    "i" = "Add it first with {.fn addDataCombined}."
-  )
-}
-
 # Raised by `addPlot()` for a `plotType` it does not support.
 messages$invalidPlotType <- function(plotType, validTypes) {
   cliBullets(
     "{.arg plotType} must be one of {.or {.val {validTypes}}}.",
     "x" = "It is {.val {plotType}}."
-  )
-}
-
-# Raised by `addPlotGrid()` when the project has no plot at all.
-messages$plotGridWithoutProjectPlots <- function() {
-  cliBullets(
-    "The project has no plots yet; add them before creating a plot grid.",
-    "i" = "Use {.fn addPlot} to add the plots listed in {.arg plots}."
-  )
-}
-
-# Raised by `addPlotGrid()` for plot ids in `plots` that are not in the
-# project.
-messages$plotGridUnknownPlots <- function(plotIds) {
-  cliBullets(
-    "{.arg plots} lists {cli::qty(length(plotIds))}{?a plot/plots} that \\
-    {?is/are} not in the project:",
-    "x" = "{.val {plotIds}}",
-    "i" = "Add {cli::qty(length(plotIds))}{?it/them} first with {.fn addPlot}."
   )
 }
 

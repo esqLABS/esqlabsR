@@ -2,7 +2,7 @@
 % Please edit documentation in R/plots.R
 \name{removeDataCombined}
 \alias{removeDataCombined}
-\title{Remove one or more DataCombined from a Project}
+\title{Remove one or more DataCombined definitions from a Project}
 \usage{
 removeDataCombined(project, id)
 }

@@ -24,16 +24,17 @@ named list including \code{scenario} and \code{path} (optional \code{label}, \co
 \code{simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))}.
 \code{path} may be either a model quantity path or an output-path id (a key of
 the project's \code{outputPaths} definitions); an id is resolved to its model
-path when the DataCombined is built by \code{\link[=createDataCombined]{createDataCombined()}}. When \code{label} is left
-out, the curve is named by whatever is written in \code{path}. The labels of the data sets (observed and simulated) in one
-DataCombined must be distinct.}
+path when the DataCombined is built by \code{\link[=createDataCombined]{createDataCombined()}}. When
+\code{label} is not specified, it is set to whatever is written in \code{path}.}
 
 \item{observed}{A list of the DataCombined's observed entries, each a named
-list including \code{label} and \code{dataSet} (optional, \code{group},
+list including \code{dataSet}, the name of the observed data set as
+\code{\link[=getObservedDataNames]{getObservedDataNames()}} lists it (optional \code{label}, \code{group},
 \code{xOffsets}, \code{xOffsetsUnits}, \code{yOffsets}, \code{yOffsetsUnits},
 \code{xScaleFactors}, \code{yScaleFactors}). Wrap even a single entry
 in \code{list()}:
-\code{observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))}.}
+\code{observed = list(list(dataSet = "Laskin 1982"))}. When \code{label} is not specified,
+it is set to the \code{dataSet} name.}
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id of a DataCombined definition that already
 exists stops with an error. \code{TRUE}: the existing DataCombined is replaced.}
@@ -42,44 +43,8 @@ exists stops with an error. \code{TRUE}: the existing DataCombined is replaced.}
 The \code{project} object, invisibly.
 }
 \description{
-Adds one DataCombined definition, with one or more simulated and/or observed entries,
-to the project.
-}
-\details{
-Each \verb{add*()} and \verb{set*()} function adds or changes one definition per call.
-To add several scenarios, call \code{\link[=addScenario]{addScenario()}} once for each; several ids in
-one call stop with an error that names the function. The \verb{remove*()}
-functions take a vector of ids and remove all of them in one call, except
-\code{\link[=removePIParameter]{removePIParameter()}} and \code{\link[=removePIOutputMapping]{removePIOutputMapping()}}, which remove one
-parameter or output mapping per call.
-\code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}} and their \verb{remove*()}
-counterparts add or remove several entries of one set in one call, and
-\code{\link[=createScenariosFromPKML]{createScenariosFromPKML()}} creates several scenarios in one call.
-
-A field that holds several ids of one definition (a scenario's
-\code{parameterSets}, \code{initialConditions} and \code{outputPaths}, an individual's or
-an application's \code{parameterSets}, a parameter identification task's
-\code{scenarios}, a plot grid's \code{plots}) takes them as a character vector or as a
-list of ids, the form a definition file's list of ids is read into, so a
-definition's own fields can be passed straight back. \code{NULL}, \code{character(0)}
-and an empty list all mean there are none; only a plot grid must list at
-least one plot.
-
-Every id that a scenario, individual, application, plot or plot grid refers
-to is checked when you make the call: an id with no matching definition
-stops with an error naming it, so a mistyped id shows up where you typed it
-rather than at the next run. The scenarios a DataCombined uses are checked
-later, by \code{\link[=validateProject]{validateProject()}}. Add the definitions in the order they refer
-to each other, for example \code{\link[=addIndividual]{addIndividual()}} before the \code{\link[=addScenario]{addScenario()}} that
-uses the individual. A scenario's errors also name the closest existing id,
-as \code{\link[=validateProject]{validateProject()}} does.
-
-Reading a project does not stop on such an id: \code{\link[=loadProject]{loadProject()}} and
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} read a project whose references do not all
-match a definition, and \code{\link[=validateProject]{validateProject()}} reports all of them at once.
-
-A call that stops with an error leaves the project as it was. Changes reach
-the definition files when you call \code{\link[=saveProject]{saveProject()}}.
+Adds one DataCombined definition, with one or more simulated and/or observed
+entries, to the project.
 }
 \seealso{
 Other dataCombined:

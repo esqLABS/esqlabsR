@@ -150,8 +150,9 @@
       project$setScenario("testscenario", simulationType = "Population")
     Condition
       Error:
-      ! `setScenario()` cannot set simulationType.
-      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+      ! Cannot change scenario "testscenario":
+      x Unknown field: "simulationType".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", "readPopulationFromCSV", and "solverSettings".
 
 # setScenario requires its fields to be named
 
@@ -287,8 +288,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot change scenario "ghost": it does not exist.
-      i Use `addScenario()` to create it first.
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 # setScenario refuses to clear the required modelFile
 
@@ -316,18 +317,6 @@
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
-
-# setScenario rejects an unknown foreign key like addScenario
-
-    Code
-      setScenario(project, "testscenario", individual = "Ghost")
-    Condition
-      Warning:
-      Canonicalized 1 id to a safe form:
-      * "Ghost" -> "ghost"
-      Error in `setScenario()`:
-      ! Cannot change scenario "testscenario":
-      x individual 'ghost' not found in individuals
 
 # setScenario names a scenario whose id holds braces when a change is refused
 

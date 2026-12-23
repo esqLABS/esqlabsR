@@ -226,7 +226,7 @@ The one field is required, so nothing falls back to the model file. An empty pat
 
 ## Observed-data source
 
-`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Like the other `add*` functions, it adds one source per call.
+`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object.
 
 Required fields by `type`:
 
@@ -280,13 +280,13 @@ An `observed` entry:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
-| `label` | **yes** | string | Critical error. |
+| `label` | no | string | The curve is named by whatever is written in `dataSet`. |
 | `dataSet` | **yes** | DataSet name | Critical error. This is the DataSet name, not the observed-data source id. Read it from `getObservedDataNames(project)`. |
 | `group` | no | string | The curve is not grouped. |
 
-`label` is required on an observed entry: DataSet names are long, so a name taken from the data would read worse in the legend than the one you write.
+DataSet names are long, so write a `label` when the legend should show a shorter name.
 
-The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
+The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path` or `dataSet`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
 
 Optional per-curve transforms, applied before plotting. An offset requires its unit field:
 
@@ -451,17 +451,15 @@ for (dose in c("250mg", "500mg")) {
 }
 ```
 
-Every other argument is the value of that one definition:
-
-- A field that holds several ids, such as a scenario's `parameterSets`, `initialConditions` and `outputPaths`, an individual's or an application's `parameterSets`, or a plot grid's `plots`, takes them as a character vector or as a list of ids, the form a definition file's list of ids is read into. `NULL`, `character(0)` and `list()` all mean there are none; only a plot grid must list at least one plot.
-- In `addPlot()` and `addPlotGrid()`, a field of `...` given as several values, such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one comma-separated value.
+- An argument that holds several ids, such as a scenario's `parameterSets`, `initialConditions` and `outputPaths`, an individual's or an application's `parameterSets`, or a plot grid's `plots`, takes them as a character vector or as a list of ids. `NULL`, `character(0)` and `list()` all mean there are none; only a plot grid must list at least one plot.
+- In `addPlot()` and `addPlotGrid()`, an argument within `...` given as several values, such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one comma-separated value.
 - Every id a scenario, individual, application, plot or plot grid refers to must already be in the project, so add definitions in the order they refer to each other: `addIndividual()` before the `addScenario()` that uses the individual.
 
 A call that stops with an error leaves the project as it was.
 
 Three kinds of functions take several values in one call:
 
-- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`. `removePIParameter()` and `removePIOutputMapping()` are the exception: they remove one parameter or output mapping of a parameter identification task per call.
+- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`.
 - `addParameterEntry()`, `addInitialConditionEntry()` and their `remove*` counterparts add or remove several entries of one set, given as vectors of the same length.
 - `createScenariosFromPKML()` creates several scenarios from model files, with vector arguments for the fields that differ between the scenarios.
 

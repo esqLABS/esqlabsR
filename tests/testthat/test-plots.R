@@ -44,7 +44,7 @@ test_that(".parsePlotEntries returns an empty list for NULL or empty", {
   )
 })
 
-test_that("addPlotGrid aborts when no plots are defined", {
+test_that("addPlotGrid aborts on a plot id when the project has no plots", {
   project <- testProject()
   .setSection(project, "plots", list())
   expect_snapshot(
@@ -890,17 +890,7 @@ test_that("addPlotGrid keeps the first value of a field given twice", {
   )
 })
 
-test_that("addPlotGrid stops on an unknown plot id given in a list and adds nothing", {
-  project <- exampleProject()
-  before <- project$definitions$plotGrids
-  expect_snapshot(
-    error = TRUE,
-    addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
-  )
-  expect_identical(project$definitions$plotGrids, before)
-})
-
-test_that("addPlotGrid names every unknown plot id and adds nothing", {
+test_that("addPlotGrid names every unknown plot id given in a list and adds nothing", {
   project <- exampleProject()
   before <- project$definitions$plotGrids
   expect_snapshot(
@@ -908,7 +898,7 @@ test_that("addPlotGrid names every unknown plot id and adds nothing", {
     addPlotGrid(
       project,
       "aciclovir_overview",
-      plots = c("p_oral", "p_renal")
+      plots = list("p1", "p_oral", "p_renal")
     )
   )
   expect_identical(project$definitions$plotGrids, before)
