@@ -866,7 +866,7 @@ test_that(".validatePopulations flags an unrecognized type", {
   result <- .validatePopulations(populations)
   expect_identical(
     vapply(result$critical_errors, \(e) e$message, character(1)),
-    "population 'bad' has invalid type 'excel'. Must be 'csv' (or omitted for a demographics spec)."
+    "population 'bad' has invalid type 'excel'. Must be 'csv', or left out for a population defined by its demographics."
   )
 })
 

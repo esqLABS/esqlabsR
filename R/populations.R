@@ -168,7 +168,7 @@
           id,
           "' has invalid type '",
           pop$type,
-          "'. Must be 'csv' (or omitted for a demographics spec)."
+          "'. Must be 'csv', or left out for a population defined by its demographics."
         ),
         definitions = .definitionsOf("populations", id)
       )
