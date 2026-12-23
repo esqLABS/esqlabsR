@@ -387,6 +387,31 @@ test_that(".validateScenarios passes when the population csv is on disk", {
   )
 })
 
+# The run reads all of these spellings of a file in the populations folder, so
+# the report must not call the file missing.
+test_that(".validateScenarios finds a population csv however its path is written", {
+  dir <- withr::local_tempdir()
+  file.create(file.path(dir, "model.pkml"))
+  populations <- withr::local_tempdir()
+  dir.create(file.path(populations, "cohorts"))
+  file.create(file.path(populations, "cohorts", "Adults.csv"))
+  sc <- Scenario(id = "s1", modelFile = "model.pkml", population = "adults")
+
+  for (file in c(
+    "cohorts\\Adults.csv",
+    file.path(populations, "cohorts", "Adults.csv")
+  )) {
+    result <- .validateScenarios(
+      list(s1 = sc),
+      simulationsFolder = dir,
+      populationsFolder = populations,
+      populations = list(adults = list(type = "csv", file = file))
+    )
+    expect_identical(result$warnings, list(), info = file)
+    expect_identical(result$critical_errors, list(), info = file)
+  }
+})
+
 test_that(".validateIndividuals warns on empty section", {
   result <- .validateIndividuals(list())
   expect_length(result$warnings, 1)

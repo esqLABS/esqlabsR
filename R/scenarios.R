@@ -610,7 +610,13 @@ print.Scenario <- function(x, ...) {
             ),
             definitions = .definitionsOf("scenarios", name)
           )
-        } else if (!file.exists(file.path(populationsFolder, fileName))) {
+        } else if (
+          !file.exists(.resolveProjectPath(
+            fileName,
+            populationsFolder,
+            "population"
+          ))
+        ) {
           result$addWarning(
             "File Not Found",
             paste0(
