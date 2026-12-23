@@ -792,14 +792,12 @@ test_that("addPopulation aborts on an existing id, replaces it with overwrite", 
   expect_identical(project$definitions$populations$pop$numberOfIndividuals, 9)
 })
 
-test_that("removePopulation removes a vector of ids in one write-through", {
+test_that("removePopulation removes a vector of ids", {
   project <- testProject()
   addPopulation(project, "a", species = "Human", numberOfIndividuals = 5)
   addPopulation(project, "b", species = "Human", numberOfIndividuals = 5)
   removePopulation(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$populations)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$populations)))
 })
 
 test_that("removePopulation warns when still referenced by a scenario, removes anyway", {

@@ -825,6 +825,13 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-21 19:21: The addPopulationFromCSV() help and the scenario-design article word the missing-file warning and the id more precisely. (#1508)
 - 2026-12-21 19:35: addPopulationFromCSV() stops when the file names the populations folder itself instead of a file in it. (#1508)
 - 2026-12-21 19:36: Regenerated the help pages for addPopulationFromCSV() and the functions that point to it. (#1508)
+- 2026-12-22 17:41: Removed the test helper local_projectPath(), which no test used.
+- 2026-12-22 17:50: Removed the unused helper .parseExcelMultiValueField() with its three message entries and its test.
+- 2026-12-22 17:50: Removed a reference to message entries that do not exist from the header comment of R/messages.R.
+- 2026-12-22 17:53: Removed a PI test that checked only the unchanged project files, so it could not fail.
+- 2026-12-22 18:00: Removed test assertions that read the project files without a saveProject() before them, so they could not fail, and retitled the tests they came from.
+- 2026-12-22 18:01: Regenerated the help pages, which removes the page of .parseExcelMultiValueField().
+- 2026-12-22 18:59: Retitled the setScenario() test of an unknown scenario, which checks the error and no file.
 - 2026-12-22 14:51: Merged v6 into the one-definition-per-call branch, keeping the shared rules section in the addDataCombined() help. (#1476)
 - 2026-12-22 14:53: removePIParameter() and removePIOutputMapping() take a vector of ids, like the other remove functions. (#1476)
 - 2026-12-22 14:54: Regenerated the help pages for the PI removers. (#1476)
@@ -867,3 +874,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 12:54: Merged v6 into the branch. v6 holds PR #1511 as one squash commit with the content the branch already merged, so no file changes. (#1507)
 - 2026-12-23 12:55: addPopulationObject() no longer checks its id a second time; the shared one-id check does it since the merge. (#1507)
 - 2026-12-23 13:03: Merged the lower branch with the final state of PR #1511 (one definition per call). The addPopulationFromCSV() help no longer carries the shared rules section, which that PR removed. (#1508)
+- 2026-12-23 13:01: Merged v6 into the branch, which brings in the removal of unused code and of test assertions that cannot fail (PR #1527). (#1507)
+- 2026-12-23 13:06: Merged the lower branch again, which brings in v6 with the removal of unused code and of test assertions that cannot fail (PR #1527). (#1508)

@@ -47,9 +47,9 @@ messages <- ospsuite.utils::messages
 # `R/populations.R`, `R/output-paths.R`, `R/plots.R`,
 # `R/parameter-identification.R`) builds most of its `validationResult`
 # messages inline with `paste0()` rather than through this catalog. The
-# observed-data validator (`R/observed-data.R`) is routed through the catalog
-# (the `validationObservedData*` entries below); the remaining validators are
-# not yet migrated, so not all validation wording lives here.
+# observed-data validator (`R/observed-data.R`) is routed through the catalog;
+# the remaining validators are not yet migrated, so not all validation wording
+# lives here.
 
 #' Format a catalog message that has bullets
 #'
@@ -1913,54 +1913,6 @@ messages$corruptSensitivityCalculation <- function(path) {
 messages$promptDeleteOutputDir <- function(outputDir) {
   ospsuite.utils::cliFormat(
     "Directory {.file {outputDir}} already exists. Do you want to delete it?"
-  )
-}
-
-# Excel field validation error messages ####
-messages$excelFieldFormatError <- function(
-  fieldName,
-  value,
-  plotID,
-  expectedFormat
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Invalid format for {.field {fieldName}}.
-    Provided: {.val {value}}
-    Expected: Values separated by commas (not spaces)
-    Example: '72, 80' or '72,80' (not '72 80')"
-  )
-}
-
-messages$excelFieldLengthError <- function(
-  fieldName,
-  value,
-  plotID,
-  expected,
-  actual
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  valuePlural <- if (actual != 1) "s" else ""
-  expectedPlural <- if (expected != 1) "s" else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Wrong number of values for {.field {fieldName}}.
-    Provided: {.val {value}} ({actual} value{valuePlural})
-    Expected: {expected} comma-separated value{expectedPlural}
-    Example: '72, 80'"
-  )
-}
-
-messages$excelFieldTypeError <- function(
-  fieldName,
-  value,
-  plotID,
-  expectedType
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Invalid {.field {fieldName}} value.
-    Provided: {.val {value}}
-    Expected: {expectedType} values"
   )
 }
 
