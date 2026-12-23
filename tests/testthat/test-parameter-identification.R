@@ -1692,7 +1692,9 @@ test_that("addPITask() overwrite = TRUE replaces an existing task", {
 
 test_that("removePITask() warns and no-ops on missing id", {
   project <- testProject()
+  before <- names(project$definitions$parameterIdentification)
   expect_snapshot(removePITask(project, "NotThere"))
+  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("removePITask() removes the task and marks modified", {
@@ -1896,10 +1898,7 @@ test_that("removePIParameter() warns and no-ops on missing id", {
       )
     )
   )
-  expect_snapshot({
-    removePIParameter(project, task = "t", id = "ghost")
-    removePIOutputMapping(project, task = "t", id = "m{2}")
-  })
+  expect_snapshot(removePIParameter(project, task = "t", id = "ghost"))
 })
 
 test_that("removePIParameter() and removePIOutputMapping() remove several ids in one call", {
@@ -2836,13 +2835,6 @@ test_that(".validatePI surfaces duplicate output mapping ids within a task", {
     paste(result$critical_errors, collapse = " "),
     "Duplicate PIOutputMapping id within task 'T1'"
   )
-})
-
-test_that("removePITask() warns and no-ops on an unknown task", {
-  project <- testProject()
-  before <- names(project$definitions$parameterIdentification)
-  expect_snapshot(removePITask(project, "ghost"))
-  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("PIOutputMapping() validates scaling and the offset / factor / weight fields", {

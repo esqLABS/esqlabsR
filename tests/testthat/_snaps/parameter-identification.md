@@ -199,8 +199,8 @@
       setPITask(project, "ghost", scenarios = "x")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "ghost": it does not exist.
-      i Use `addPITask()` to create it first.
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 ---
 
@@ -208,8 +208,8 @@
       setPITask(project, "cfg", scenarios = "ghost")
     Condition
       Error in `setPITask()`:
-      ! Cannot change PI task "cfg":
-      x scenarios not found in `project$definitions$scenarios`: "ghost"
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 ---
 
@@ -283,7 +283,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `addPIParameter()`:
-      ! PI task "ghost" not found
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 # addPIParameter() errors on unknown scenario id
 
@@ -304,11 +305,6 @@
     Condition
       Warning:
       Skipped "ghost": no parameter with this id in PI task "t".
-    Code
-      removePIOutputMapping(project, task = "t", id = "m{2}")
-    Condition
-      Warning:
-      Skipped "m{2}": no output mapping with this id in PI task "t".
 
 # removePIParameter() and removePIOutputMapping() remove several ids in one call
 
@@ -338,14 +334,6 @@
       Error in `addPIParameter()`:
       ! Parameter "dup" already exists in task "t".
       i Pass `overwrite = TRUE` to replace it.
-
-# removePITask() warns and no-ops on an unknown task
-
-    Code
-      removePITask(project, "ghost")
-    Condition
-      Warning:
-      Skipped "ghost": no PI task with this id in the project.
 
 # PIOutputMapping() validates scaling and the offset / factor / weight fields
 

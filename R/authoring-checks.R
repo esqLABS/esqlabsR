@@ -5,7 +5,11 @@
 # `.assertSingleValueFields()` stops a field that is not one value, except the
 # fields the caller names as holding several (a reference list such as
 # `parameterSets`, `proteinOntogenies`, `solverSettings`). The `remove*()`
-# functions take a vector of ids, checked by `.assertIdVector()`.
+# functions take a vector of ids. Those that remove definitions hand it to
+# `.idsToRemove()`, which checks it with `.assertIdVector()` and leaves out the
+# ids the project does not have. `removePIParameter()` /
+# `removePIOutputMapping()` call `.assertIdVector()` themselves, because the id
+# of a PI parameter or output mapping is not canonicalized.
 # `addParameterEntry()` / `addInitialConditionEntry()` and their removals take
 # several entries of one set, and `createScenariosFromPKML()` keeps its vector
 # arguments; both check their own vectors.
@@ -48,6 +52,29 @@
     (allowEmpty || length(x) > 0L) &&
     !anyNA(x) &&
     all(nzchar(x))
+}
+
+# The ids a `remove*()` function removes: `id` checked by `.assertIdVector()`
+# and converted by `.canonicalizeId()`, without the ids that are not in
+# `existingIds`. Those are skipped, and one warning names them all.
+# `definition` is the singular label of what is removed (e.g. "output path").
+# The result is empty when none of the ids exists.
+#
+# @keywords internal
+# @noRd
+.idsToRemove <- function(
+  id,
+  existingIds,
+  definition,
+  call = rlang::caller_env()
+) {
+  .assertIdVector(id, call = call)
+  id <- .canonicalizeId(id)
+  missingIds <- setdiff(id, existingIds)
+  if (length(missingIds) > 0L) {
+    cli::cli_warn(messages$removedIdsNotFound(definition, missingIds))
+  }
+  intersect(id, existingIds)
 }
 
 # Validate the `proteinOntogenies` value of one individual or population: a

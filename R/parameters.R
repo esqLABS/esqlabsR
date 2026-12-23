@@ -811,13 +811,11 @@ removeParameterSet <- function(project, id) {
 # @noRd
 .removeParameterSet_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterSets))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("parameter set", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterSets))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterSets),
+    "parameter set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -892,9 +890,7 @@ addParameterEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   units <- .normalizeParameterUnits(units, length(containerPath))
   # Validate the batch shape up front so a mismatched call fails fast, before
@@ -968,9 +964,7 @@ removeParameterEntry <- function(
   .call
 ) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterSets))) {
     cli::cli_warn(messages$removedIdsNotFound("parameter set", id))
@@ -1202,39 +1196,22 @@ removeParameterEntry <- function(
   anyRemoved <- FALSE
   missing <- character()
   for (i in seq_along(containerPath)) {
-    result <- .removeParameterEntry(
+    idx <- .findParameterEntryIndex(
       parameters,
       containerPath[[i]],
       parameterName[[i]]
     )
-    anyRemoved <- anyRemoved || result$removed
-    if (!result$removed) {
+    if (length(idx) == 0L) {
       missing <- c(
         missing,
         paste(containerPath[[i]], parameterName[[i]], sep = "|")
       )
+    } else {
+      anyRemoved <- TRUE
+      parameters <- parameters[-idx]
     }
-    parameters <- result$parameters
   }
   list(parameters = parameters, removed = anyRemoved, missing = missing)
-}
-
-# Drop one parameter entry from a JSON-faithful array-of-records
-# parameter set. Returns a list with:
-#   - `parameters`: the updated set.
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
-#     entry was not found. Callers gate the section update on this so a
-#     not-found entry doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
-#
-# @keywords internal
-# @noRd
-.removeParameterEntry <- function(parameters, containerPath, parameterName) {
-  idx <- .findParameterEntryIndex(parameters, containerPath, parameterName)
-  if (length(idx) == 0L) {
-    return(list(parameters = parameters, removed = FALSE))
-  }
-  list(parameters = parameters[-idx], removed = TRUE)
 }
 
 # Locate a `(containerPath, parameterName)` entry in a parameter-set
@@ -1337,16 +1314,11 @@ removeInitialConditions <- function(project, id) {
 # @noRd
 .removeInitialConditions_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$initialConditions))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound(
-      "initial-condition set",
-      missingIds
-    ))
-  }
-  toRemove <- intersect(id, names(self$definitions$initialConditions))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$initialConditions),
+    "initial-condition set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1412,9 +1384,7 @@ addInitialConditionEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   # Validate the batch shape up front so a mismatched call fails fast, before
   # any on-demand set creation is reported.
@@ -1469,9 +1439,7 @@ removeInitialConditionEntry <- function(project, id, path) {
 # @noRd
 .removeInitialConditionEntry_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$initialConditions))) {
     cli::cli_warn(messages$removedIdsNotFound("initial-condition set", id))
@@ -1646,32 +1614,15 @@ removeInitialConditionEntry <- function(project, id, path) {
   anyRemoved <- FALSE
   missing <- character()
   for (i in seq_along(path)) {
-    result <- .removeInitialConditionEntry(entries, path[[i]])
-    anyRemoved <- anyRemoved || result$removed
-    if (!result$removed) {
+    idx <- .findInitialConditionEntryIndex(entries, path[[i]])
+    if (length(idx) == 0L) {
       missing <- c(missing, path[[i]])
+    } else {
+      anyRemoved <- TRUE
+      entries <- entries[-idx]
     }
-    entries <- result$entries
   }
   list(entries = entries, removed = anyRemoved, missing = missing)
-}
-
-# Drop one initial-condition entry from a JSON-faithful array-of-records set.
-# Returns a list with:
-#   - `entries`: the updated set.
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` when the
-#     entry was not found. Callers gate the section update on this so a
-#     not-found entry doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
-#
-# @keywords internal
-# @noRd
-.removeInitialConditionEntry <- function(entries, path) {
-  idx <- .findInitialConditionEntryIndex(entries, path)
-  if (length(idx) == 0L) {
-    return(list(entries = entries, removed = FALSE))
-  }
-  list(entries = entries[-idx], removed = TRUE)
 }
 
 # Locate a `path` entry in an initial-condition array-of-records. Returns an

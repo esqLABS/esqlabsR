@@ -1320,7 +1320,11 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
     parsed$overwrite
   )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
-    cli::cli_abort(messages$plotDataCombinedNotFound(dataCombined))
+    cli::cli_abort(messages$definitionsNotInProject(
+      "DataCombined",
+      dataCombined,
+      "addDataCombined"
+    ))
   }
   if (!plotType %in% .validPlotTypes) {
     cli::cli_abort(messages$invalidPlotType(plotType, .validPlotTypes))
@@ -1373,15 +1377,8 @@ removePlot <- function(project, id) {
 # @noRd
 .removePlot_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
-  missingIds <- setdiff(id, names(plotConfig))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("plot", missingIds))
-  }
-  toRemove <- intersect(id, names(plotConfig))
+  toRemove <- .idsToRemove(id, names(plotConfig), "plot")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1458,7 +1455,7 @@ addPlotGrid <- function(project, id, plots, ...) {
   plots <- unname(.canonicalizeIdRef(plots))
   unknown <- setdiff(unique(plots), names(self$definitions$plots))
   if (length(unknown) > 0L) {
-    cli::cli_abort(messages$plotGridUnknownPlots(unknown))
+    cli::cli_abort(messages$definitionsNotInProject("plot", unknown, "addPlot"))
   }
 
   entry <- c(list(id = id, plots = plots), parsed$fields)
@@ -1491,16 +1488,9 @@ removePlotGrid <- function(project, id) {
 # @noRd
 .removePlotGrid_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
-  missingIds <- setdiff(id, names(plotGrids))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("plot grid", missingIds))
-  }
-  toRemove <- intersect(id, names(plotGrids))
+  toRemove <- .idsToRemove(id, names(plotGrids), "plot grid")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1629,18 +1619,11 @@ removeDataCombined <- function(project, id) {
 # @noRd
 .removeDataCombined_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
   dataCombined <- .unwrapDefinitionList(private$.getSection(
     "dataCombined"
   )) %||%
     list()
-  missingIds <- setdiff(id, names(dataCombined))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("DataCombined", missingIds))
-  }
-  toRemove <- intersect(id, names(dataCombined))
+  toRemove <- .idsToRemove(id, names(dataCombined), "DataCombined")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }

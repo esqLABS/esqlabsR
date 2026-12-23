@@ -78,14 +78,11 @@ removeOutputPath <- function(project, id) {
 # @noRd
 .removeOutputPath_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$outputPaths))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("output path", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$outputPaths))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$outputPaths),
+    "output path"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -129,7 +126,7 @@ setOutputPath <- function(project, id, path) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$outputPaths)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("output path", id, "addOutputPath")
+      messages$definitionsNotInProject("output path", id, "addOutputPath")
     )
   }
 

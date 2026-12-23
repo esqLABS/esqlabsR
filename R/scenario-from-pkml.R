@@ -284,9 +284,6 @@ createScenariosFromPKML <- function(
   # grid per scenario. Converting before the count below matters: a length-3
   # numeric left as-is would be read there as three scenarios.
   simulationTime <- .asSimulationTimeString(simulationTime, perScenario = TRUE)
-  if (!is.null(simulationTime)) {
-    ospsuite.utils::validateIsCharacter(simulationTime)
-  }
   if (!is.null(simulationTimeUnit)) {
     ospsuite.utils::validateIsCharacter(simulationTimeUnit)
   }

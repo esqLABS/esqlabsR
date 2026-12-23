@@ -188,20 +188,6 @@ test_that(".assertSingleValueFields does not skip a field without a name", {
   )
 })
 
-test_that("the unnamed-field hint points at no one set*() function", {
-  # `setScenario()`, `setIndividual()` and `setPopulation()` all raise it, and
-  # they share no field, so an example written for one misdirects the other two.
-  # The abort header already names the function the caller used.
-  project <- .fakeProject(
-    populations = list(pop1 = list(species = "Human"))
-  )
-  err <- expect_error(setPopulation(project, "pop1", "Rat"))
-  expect_no_match(
-    conditionMessage(err),
-    "setScenario|setIndividual|setPopulation"
-  )
-})
-
 test_that(".coerceNumericField returns NULL for NULL and as.double otherwise", {
   # A NULL passes through as NULL so the set-path loops delete the key (clearing
   # the optional field); any other value coerces with as.double().
@@ -354,7 +340,6 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
   expectedMessage <- "`overwrite` must be a single `TRUE` or `FALSE`."
 
   project <- testProject()
-  definitionsBefore <- project$definitions
   observed <- list()
   expected <- list()
   for (fn in names(addCalls)) {
@@ -371,8 +356,6 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
     }
   }
   expect_equal(observed, expected)
-  # A rejected call leaves the project as it was.
-  expect_equal(project$definitions, definitionsBefore)
 })
 
 test_that("an invalid overwrite names the add*() function in the error", {

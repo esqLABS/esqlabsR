@@ -57,12 +57,7 @@ PIParameter <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIParameter", id))
   }
   if (!.isNonEmptyString(path)) {
@@ -210,12 +205,7 @@ PIOutputMapping <- function(
       "<unset>"
     ))
   }
-  if (
-    !is.character(scenarios) ||
-      length(scenarios) == 0L ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios)) {
     cli::cli_abort(messages$PIScenariosEmpty("PIOutputMapping", id))
   }
   if (!.isNonEmptyString(outputPath)) {
@@ -453,11 +443,7 @@ PITask <- function(
   if (is.null(scenarios)) {
     return(character(0))
   }
-  if (
-    !is.character(scenarios) ||
-      any(is.na(scenarios)) ||
-      any(nchar(scenarios) == 0)
-  ) {
+  if (!.isIdVector(scenarios, allowEmpty = TRUE)) {
     cli::cli_abort(messages$PITaskScenariosInvalid(id), call = call)
   }
   scenarios
@@ -1594,15 +1580,8 @@ setPITask <- function(project, id, scenarios, configuration) {
 # @noRd
 .setPITask_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a single non-empty string.")
-  }
-  id <- .canonicalizeId(id)
-  if (!(id %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(
-      messages$definitionToChangeNotFound("PI task", id, "addPITask")
-    )
-  }
+  .assertSingleId(id, "setPITask", "PI task")
+  id <- .requirePITask(self, id)
 
   dots <- list(...)
   # A name that is not a task-level field would otherwise be a silent no-op, so
@@ -1625,9 +1604,11 @@ setPITask <- function(project, id, scenarios, configuration) {
     scenarios <- .canonicalizeVectorIdRef(dots$scenarios)
     unknownScenarios <- setdiff(scenarios, names(self$definitions$scenarios))
     if (length(unknownScenarios) > 0L) {
-      cli::cli_abort(
-        messages$piTaskScenariosToChangeNotFound(id, unknownScenarios)
-      )
+      cli::cli_abort(messages$definitionsNotInProject(
+        "scenario",
+        unknownScenarios,
+        "addScenario"
+      ))
     }
     task$scenarios <- .asPITaskScenarios(scenarios, id)
   }
@@ -1669,13 +1650,11 @@ removePITask <- function(project, id) {
 # @noRd
 .removePITask_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterIdentification))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("PI task", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterIdentification))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterIdentification),
+    "PI task"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1827,7 +1806,10 @@ addPIParameter <- function(
 .requirePITask <- function(self, task, call = rlang::caller_env()) {
   task <- .canonicalizeId(task)
   if (!(task %in% names(self$definitions$parameterIdentification))) {
-    cli::cli_abort(messages$PITaskNotFound(task), call = call)
+    cli::cli_abort(
+      messages$definitionsNotInProject("PI task", task, "addPITask"),
+      call = call
+    )
   }
   task
 }

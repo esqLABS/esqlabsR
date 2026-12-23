@@ -1313,14 +1313,7 @@ removeScenario <- function(project, id) {
 # @noRd
 .removeScenario_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn(messages$removedIdsNotFound("scenario", missingIds))
-  }
-  toRemove <- intersect(id, names(self$definitions$scenarios))
+  toRemove <- .idsToRemove(id, names(self$definitions$scenarios), "scenario")
   for (one in toRemove) {
     .warnIfReferenced(self, "scenario", one)
   }
@@ -1423,7 +1416,7 @@ setScenario <- function(project, id, ...) {
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
     cli::cli_abort(
-      messages$definitionToChangeNotFound("scenario", id, "addScenario")
+      messages$definitionsNotInProject("scenario", id, "addScenario")
     )
   }
 
@@ -2079,12 +2072,7 @@ duplicateScenario <- function(project, id, newId) {
   if (is.null(value)) {
     return(character())
   }
-  if (
-    !is.character(value) ||
-      length(value) == 0L ||
-      any(is.na(value)) ||
-      any(nchar(value) == 0)
-  ) {
+  if (!.isIdVector(value)) {
     return(messages$scenarioReferenceListInvalid(argName))
   }
   bad <- setdiff(value, names(lookup))
