@@ -843,12 +843,7 @@ addObservedDataSource <- function(
   }
   private$.setSection("observedDataSources", observedData)
   # A config entry replacing a pending source drops its staged copy.
-  stagedPath <- .pendingObservedDataPath(id, pending)
-  if (!is.null(stagedPath)) {
-    private$.pendingObservedData[[id]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[id]] <- NULL
-    unlink(stagedPath)
-  }
+  private$.dropPendingObservedData(id)
   invisible(self)
 }
 
@@ -1125,9 +1120,7 @@ removeObservedDataSource <- function(project, id) {
   observedData[removedIds] <- NULL
   private$.setSection("observedDataSources", observedData)
   for (pendingId in pendingIds) {
-    unlink(private$.pendingObservedData[[pendingId]])
-    private$.pendingObservedData[[pendingId]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[pendingId]] <- NULL
+    private$.dropPendingObservedData(pendingId)
   }
   invisible(self)
 }
@@ -1492,7 +1485,7 @@ removeObservedDataSource <- function(project, id) {
 # PKML file to a temporary file next to the file its entry names,
 # `<dataFolder>/<id>.pkml`. Called from the save path before the tree is
 # written. No data file changes here: a source saved earlier still reads its
-# old data if the save aborts later. `.commitPendingObservedData()` moves the
+# old data if the save aborts later. `.commitPendingData()` moves the
 # temporary files into place once the tree is written. The section does not
 # change: a pending source is a `pkml` source from the add on.
 #
@@ -1603,36 +1596,4 @@ removeObservedDataSource <- function(project, id) {
     written$targetFiles <- c(written$targetFiles, targetFile)
   }
   written
-}
-
-# Second half: move each temporary file of `.writePendingObservedData()` over
-# its target and drop the staged copy, so the source reads its file from now
-# on. Called once the tree is written. The staged copy is dropped only when the
-# target is written (`.moveOverTarget()`). Saved data reads the same
-# from the file as from the staged copy, so the names cache stays valid. Errors
-# are attributed to `call`.
-#
-# @keywords internal
-# @noRd
-.commitPendingObservedData <- function(
-  private,
-  written,
-  call = rlang::caller_env()
-) {
-  rlang::local_error_call(call)
-  for (i in seq_along(written$ids)) {
-    if (
-      !.moveOverTarget(written$temporaryFiles[[i]], written$targetFiles[[i]])
-    ) {
-      cli::cli_abort(messages$unsavedDataWriteFailed(
-        "observed-data source",
-        written$ids[[i]],
-        written$targetFiles[[i]]
-      ))
-    }
-    unlink(private$.pendingObservedData[[written$ids[[i]]]])
-    private$.pendingObservedData[[written$ids[[i]]]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[written$ids[[i]]]] <- NULL
-  }
-  invisible(NULL)
 }

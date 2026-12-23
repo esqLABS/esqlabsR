@@ -359,10 +359,21 @@ saveProject <- function(project) {
   )
 
   # The tree write succeeded: move the data files into place, so the written
-  # DataSets are read from their files from now on.
-  .commitPendingObservedData(private, writtenObservedData, call = .call)
+  # DataSets are read from their files from now on. Saved data reads the same
+  # from the file as from the staged copy, so the names cache stays valid.
+  .commitPendingData(
+    writtenObservedData,
+    "observed-data source",
+    private$.dropPendingObservedData,
+    call = .call
+  )
   # Same for the populations.
-  .commitPendingPopulations(private, writtenPopulations, call = .call)
+  .commitPendingData(
+    writtenPopulations,
+    "population",
+    private$.dropPendingPopulation,
+    call = .call
+  )
 
   # The container just written declares the format this version writes and the
   # version that wrote it, so the handle adopts both: after a save, what the

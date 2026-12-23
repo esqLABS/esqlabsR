@@ -877,3 +877,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 16:43: Two setPopulation() tests compare the populations with their state before the call instead of an entry written out by hand. (#1507)
 - 2026-12-23 16:44: saveProject() reports a data file it cannot write with one message for observed data and populations: 'Cannot write the data of <kind> "<id>" to <file>'. (#1507)
 - 2026-12-23 16:48: One message and one check report a deleted temporary copy of unsaved observed data or of an unsaved population; the population text now reads 'Add the <Population> again'. (#1507)
+- 2026-12-23 16:50: saveProject() moves the data files of unsaved observed data and of unsaved populations into place with one shared helper, and the observed-data code drops a temporary copy through one private method. (#1507)

@@ -1054,7 +1054,7 @@ setPopulation <- function(project, id, ...) {
 # file to a temporary file next to the file its entry names,
 # `<populationsFolder>/<id>.csv`. Called from the save path before the tree is
 # written. No population file changes here, so a save that aborts later leaves
-# them as they were. `.commitPendingPopulations()` moves the temporary files into
+# them as they were. `.commitPendingData()` moves the temporary files into
 # place once the tree is written.
 #
 # Returns a list of the pending `ids`, their `temporaryFiles` and their
@@ -1134,31 +1134,4 @@ setPopulation <- function(project, id, ...) {
     written$targetFiles <- c(written$targetFiles, targetFile)
   }
   written
-}
-
-# Second half: move each temporary file of `.writePendingPopulations()` over its
-# target and drop the staged copy, so the population is read from its file from
-# now on. Called once the tree is written. Errors are attributed to `call`.
-#
-# @keywords internal
-# @noRd
-.commitPendingPopulations <- function(
-  private,
-  written,
-  call = rlang::caller_env()
-) {
-  rlang::local_error_call(call)
-  for (i in seq_along(written$ids)) {
-    id <- written$ids[[i]]
-    targetFile <- written$targetFiles[[i]]
-    if (!.moveOverTarget(written$temporaryFiles[[i]], targetFile)) {
-      cli::cli_abort(messages$unsavedDataWriteFailed(
-        "population",
-        id,
-        targetFile
-      ))
-    }
-    private$.dropPendingPopulation(id)
-  }
-  invisible(NULL)
 }

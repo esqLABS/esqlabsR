@@ -1435,6 +1435,15 @@ Project <- R6::R6Class(
       names(private$.pendingObservedData) %||% character()
     },
 
+    # Delete the staged copy of the pending observed-data source `id` and forget
+    # the file it may overwrite, once it is saved, replaced or removed. Does
+    # nothing for any other id.
+    .dropPendingObservedData = function(id) {
+      unlink(private$.pendingObservedData[[id]])
+      private$.pendingObservedData[[id]] <- NULL
+      private$.pendingObservedDataOwnedFiles[[id]] <- NULL
+    },
+
     # Delete the staged copy of the pending population `id` and forget the files
     # it may overwrite, once it is saved, replaced or removed. Does nothing for
     # any other id.

@@ -425,3 +425,31 @@ readExcel <- function(path, sheet = NULL, ...) {
   unlink(temporaryFile)
   moved && file.exists(targetFile) && !dir.exists(targetFile)
 }
+
+# Second half of writing the data files of the unsaved definitions of one
+# `kind` ("observed-data source", "population"): move each temporary file in
+# `written` (the result of `.writePendingObservedData()` or
+# `.writePendingPopulations()`) over its target, then call `drop(id)`, which
+# drops the staged copy, so the definition reads its file from now on. Called
+# once the tree is written. The staged copy is dropped only when the target is
+# written (`.moveOverTarget()`). Errors are attributed to `call`.
+#
+# @keywords internal
+# @noRd
+.commitPendingData <- function(
+  written,
+  kind,
+  drop,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
+  for (i in seq_along(written$ids)) {
+    id <- written$ids[[i]]
+    targetFile <- written$targetFiles[[i]]
+    if (!.moveOverTarget(written$temporaryFiles[[i]], targetFile)) {
+      cli::cli_abort(messages$unsavedDataWriteFailed(kind, id, targetFile))
+    }
+    drop(id)
+  }
+  invisible(NULL)
+}
