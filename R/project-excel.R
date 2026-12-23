@@ -3048,11 +3048,15 @@ projectStatus <- function(project, silent = FALSE) {
     indiv <- list(
       id = as.character(row[["IndividualId"]]),
       species = as.character(row[["Species"]]),
-      population = as.character(row[["Population"]]),
-      # A blank Gender cell defaults to UNKNOWN (the only valid PK-Sim gender
-      # for some animal species). A whitespace-only or empty-string cell counts
-      # as blank too, not just an NA.
-      gender = .blankToDefault(as.character(row[["Gender"]]), "UNKNOWN"),
+      # A blank Population cell leaves the population out, so validation can
+      # name a human individual that has none.
+      population = .naToNull(
+        .blankToDefault(as.character(row[["Population"]]), NA)
+      ),
+      # A blank Gender cell leaves the gender out, so PK-Sim uses its default
+      # gender for the species and population. A whitespace-only or
+      # empty-string cell counts as blank too, not just an NA.
+      gender = .naToNull(.blankToDefault(as.character(row[["Gender"]]), NA)),
       weight = .naToNull(as.numeric(row[["Weight [kg]"]])),
       height = .naToNull(as.numeric(row[["Height [cm]"]])),
       age = .naToNull(as.numeric(row[["Age [year(s)]"]])),
@@ -4493,7 +4497,7 @@ projectStatus <- function(project, silent = FALSE) {
       IndividualId = indivId,
       Species = as.character(ic$species),
       Population = as.character(ic$population %||% NA),
-      Gender = as.character(ic$gender),
+      Gender = as.character(ic$gender %||% NA),
       `Weight [kg]` = as.double(ic$weight %||% NA),
       `Height [cm]` = as.double(ic$height %||% NA),
       `Age [year(s)]` = as.double(ic$age %||% NA),

@@ -384,7 +384,13 @@ addParameterEntry(
 )
 
 # Add an individual
-addIndividual(project, id = "adult_male", species = "Human", gender = "MALE")
+addIndividual(
+  project,
+  id = "adult_male",
+  species = "Human",
+  population = "European_ICRP_2002",
+  gender = "MALE"
+)
 
 # Commit the edits to disk
 saveProject(project)

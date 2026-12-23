@@ -40,7 +40,13 @@ test_that("addIndividual + removeIndividual round-trip leaves the section unchan
   project <- testProject()
   before <- project$definitions$individuals
 
-  addIndividual(project, "newi", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "newi",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   expect_true("newi" %in% names(project$definitions$individuals))
 
   removeIndividual(project, "newi")
@@ -51,7 +57,13 @@ test_that("addIndividual aborts when the id already exists", {
   project <- testProject()
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "indiv1", species = "Human", gender = "MALE")
+    addIndividual(
+      project,
+      "indiv1",
+      species = "Human",
+      population = "European_ICRP_2002",
+      gender = "MALE"
+    )
   )
 })
 
@@ -62,6 +74,7 @@ test_that("addIndividual overwrite = TRUE replaces an existing individual", {
     project,
     "indiv1",
     species = "Human",
+    population = "European_ICRP_2002",
     gender = "FEMALE",
     overwrite = TRUE
   )
@@ -73,40 +86,96 @@ test_that("addIndividual rejects a non-logical overwrite passed through ...", {
   project <- testProject()
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "newi", species = "Human", overwrite = "TRUE")
+    addIndividual(
+      project,
+      "newi",
+      species = "Human",
+      population = "European_ICRP_2002",
+      overwrite = "TRUE"
+    )
   )
 })
 
-test_that("addIndividual defaults an absent gender to UNKNOWN", {
+test_that("addIndividual stores no gender when none is given", {
+  # A stored "UNKNOWN" fails for a human individual at run time, because the
+  # human populations only have MALE and FEMALE. Without a gender, PK-Sim uses
+  # its default gender for the species and population.
   project <- testProject()
-  addIndividual(project, "newi", species = "Dog")
-  expect_identical(project$definitions$individuals$newi$gender, "UNKNOWN")
+  addIndividual(
+    project,
+    "adult",
+    species = "Human",
+    population = "European_ICRP_2002"
+  )
+  expect_false("gender" %in% names(project$definitions$individuals$adult))
 })
 
-test_that(".parseIndividuals defaults an absent gender to UNKNOWN", {
-  # JSON is the primary authoring path: an individual hand-authored in
-  # definitions/individuals/*.json without a gender key must get the same
-  # UNKNOWN default the authoring API and the Excel importer apply.
+test_that(".parseIndividuals stores no gender when the file has none", {
   parsed <- .parseIndividuals(list(
     list(id = "beagle", species = "Dog", weight = 10),
     list(id = "adult", species = "Human", gender = "FEMALE")
   ))
-  expect_identical(parsed$beagle$gender, "UNKNOWN")
+  expect_false("gender" %in% names(parsed$beagle))
   expect_identical(parsed$adult$gender, "FEMALE")
+})
+
+test_that("addIndividual and setIndividual refuse a human individual without a population", {
+  # PK-Sim cannot create a human individual without a population, so the
+  # scenario would stop when it runs. An animal species needs none.
+  project <- testProject()
+  expect_snapshot(error = TRUE, {
+    addIndividual(project, "adult", species = "Human", gender = "MALE")
+  })
+  expect_null(project$definitions$individuals[["adult"]])
+
+  addIndividual(project, "beagle", species = "Beagle", weight = 10)
+  before <- project$definitions$individuals
+  expect_snapshot(error = TRUE, {
+    setIndividual(project, "indiv1", population = NULL)
+  })
+  expect_snapshot(error = TRUE, {
+    setIndividual(project, "beagle", species = "Human")
+  })
+  expect_equal(project$definitions$individuals, before)
+})
+
+test_that("setIndividual removes the gender when it is set to NULL", {
+  project <- testProject()
+  addIndividual(
+    project,
+    "adult",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "FEMALE"
+  )
+  setIndividual(project, "adult", gender = NULL)
+  expect_false("gender" %in% names(project$definitions$individuals$adult))
 })
 
 test_that("addIndividual aborts when gender is not a valid GenderInt token", {
   project <- testProject()
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "newi", species = "Human", gender = "banana")
+    addIndividual(
+      project,
+      "newi",
+      species = "Human",
+      population = "European_ICRP_2002",
+      gender = "banana"
+    )
   )
   expect_false("newi" %in% names(project$definitions$individuals))
 })
 
 test_that("addIndividual accepts a valid GenderInt token", {
   project <- testProject()
-  addIndividual(project, "newi", species = "Human", gender = "FEMALE")
+  addIndividual(
+    project,
+    "newi",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "FEMALE"
+  )
   expect_identical(project$definitions$individuals$newi$gender, "FEMALE")
 })
 
@@ -118,6 +187,7 @@ test_that("addIndividual rejects a non-numeric weight/height/age", {
       project,
       "bad",
       species = "Human",
+      population = "European_ICRP_2002",
       gender = "MALE",
       weight = "80kg"
     ),
@@ -135,6 +205,7 @@ test_that("addIndividual stops when several ids are given", {
       project,
       c("adult_female", "adult_male"),
       species = "Human",
+      population = "European_ICRP_2002",
       gender = "FEMALE"
     )
   )
@@ -146,7 +217,13 @@ test_that("addIndividual stops on a field passed without a name", {
   before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "adult_male", "Human", "MALE")
+    addIndividual(
+      project,
+      "adult_male",
+      "Human",
+      "MALE",
+      population = "European_ICRP_2002"
+    )
   )
   expect_identical(project$definitions$individuals, before)
 })
@@ -191,7 +268,13 @@ test_that("addIndividual refuses parameter sets it cannot resolve", {
   before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "adult_male", "Human", parameterSets = "ckd")
+    addIndividual(
+      project,
+      "adult_male",
+      "Human",
+      population = "European_ICRP_2002",
+      parameterSets = "ckd"
+    )
   )
   expect_snapshot(
     error = TRUE,
@@ -199,6 +282,7 @@ test_that("addIndividual refuses parameter sets it cannot resolve", {
       project,
       "adult_male",
       "Human",
+      population = "European_ICRP_2002",
       parameterSets = list(c("global", "aciclovir"))
     )
   )
@@ -213,6 +297,7 @@ test_that("addIndividual stores a list of parameter-set ids as the individual's 
     project,
     "adult_male_ckd",
     species = "Human",
+    population = "European_ICRP_2002",
     gender = "MALE",
     parameterSets = list("global", "aciclovir")
   )
@@ -226,10 +311,22 @@ test_that("addIndividual stores no parameterSets field for an empty one", {
   # `character(0)` and the empty list a definition file's `[]` reads as mean
   # the same as leaving the field out: the individual uses no parameter sets.
   project <- testProject()
-  addIndividual(project, "no_sets_list", "Human", parameterSets = list())
-  addIndividual(project, "no_sets_chr", "Human", parameterSets = character(0))
+  addIndividual(
+    project,
+    "no_sets_list",
+    "Human",
+    population = "European_ICRP_2002",
+    parameterSets = list()
+  )
+  addIndividual(
+    project,
+    "no_sets_chr",
+    "Human",
+    population = "European_ICRP_2002",
+    parameterSets = character(0)
+  )
   expected <- structure(
-    list(species = "Human", gender = "UNKNOWN"),
+    list(species = "Human", population = "European_ICRP_2002"),
     class = c("Individual", "list")
   )
   expect_identical(
@@ -248,6 +345,7 @@ test_that("addIndividual refuses a list of protein ontogenies", {
       project,
       "adult_male_ontogeny",
       species = "Human",
+      population = "European_ICRP_2002",
       proteinOntogenies = list("CYP3A4:CYP3A4")
     )
   )
@@ -447,7 +545,13 @@ test_that("setIndividual removes all parameter sets given NULL or an empty value
 
 test_that("setIndividual stops when several ids are given", {
   project <- testProject()
-  addIndividual(project, "renal_impaired", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "renal_impaired",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
@@ -579,6 +683,7 @@ test_that("addIndividual stores an ontogeny vector as a vector", {
     project,
     "adult_male_ontogenies",
     species = "Human",
+    population = "European_ICRP_2002",
     proteinOntogenies = ontogenies
   )
   expect_identical(
@@ -631,6 +736,7 @@ test_that("addIndividual stops when a field holds several values", {
       project,
       "adult",
       species = "Human",
+      population = "European_ICRP_2002",
       gender = c("MALE", "FEMALE")
     )
   )
@@ -644,15 +750,33 @@ test_that("addIndividual names an unknown field even when it holds several value
   before <- project$definitions$individuals
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "adult", species = "Human", wieght = c(70, 80))
+    addIndividual(
+      project,
+      "adult",
+      species = "Human",
+      population = "European_ICRP_2002",
+      wieght = c(70, 80)
+    )
   )
   expect_identical(project$definitions$individuals, before)
 })
 
 test_that("removeIndividual removes a vector of ids in one write-through", {
   project <- testProject()
-  addIndividual(project, "a", species = "Human", gender = "MALE")
-  addIndividual(project, "b", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "a",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
+  addIndividual(
+    project,
+    "b",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   removeIndividual(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$individuals)))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -670,7 +794,13 @@ test_that("print.Individual renders the configured fields", {
 
 test_that("print.Individual renders a minimal individual", {
   project <- testProject()
-  addIndividual(project, "minimal", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "minimal",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()
   expect_snapshot(print(project$definitions$individuals[["minimal"]]))
@@ -689,13 +819,25 @@ test_that("addIndividual aborts on a NaN numeric field", {
 
   expect_snapshot(
     error = TRUE,
-    addIndividual(project, "nanweight", "Human", weight = NaN)
+    addIndividual(
+      project,
+      "nanweight",
+      "Human",
+      population = "European_ICRP_2002",
+      weight = NaN
+    )
   )
 })
 
 test_that("setIndividual aborts on a NaN numeric field and keeps the old value", {
   project <- testProject()
-  addIndividual(project, "keepweight", "Human", weight = 70)
+  addIndividual(
+    project,
+    "keepweight",
+    "Human",
+    population = "European_ICRP_2002",
+    weight = 70
+  )
 
   expect_snapshot(
     error = TRUE,
@@ -707,7 +849,13 @@ test_that("setIndividual aborts on a NaN numeric field and keeps the old value",
 
 test_that("setIndividual still clears a numeric field given NA", {
   project <- testProject()
-  addIndividual(project, "clearweight", "Human", weight = 70)
+  addIndividual(
+    project,
+    "clearweight",
+    "Human",
+    population = "European_ICRP_2002",
+    weight = 70
+  )
 
   setIndividual(project, "clearweight", weight = NA)
 
@@ -720,11 +868,12 @@ test_that("an individual's record and file use the addIndividual() argument name
     project,
     "adult_female",
     species = "Human",
+    population = "European_ICRP_2002",
     gender = "FEMALE",
     weight = 60,
     parameterSets = "global"
   )
-  fields <- c("species", "gender", "weight", "parameterSets")
+  fields <- c("species", "gender", "population", "weight", "parameterSets")
 
   expect_setequal(
     names(project$definitions$individuals[["adult_female"]]),
@@ -775,6 +924,7 @@ test_that("addIndividual and setIndividual refuse a seed that is not a whole num
       project,
       "seeded_adult",
       species = "Human",
+      population = "European_ICRP_2002",
       gender = "MALE",
       seed = 1.5
     )
@@ -786,7 +936,13 @@ test_that("addIndividual and setIndividual refuse a seed that is not a whole num
 
 test_that(".validateIndividuals flags a seed that is not a whole number", {
   individuals <- .parseIndividuals(list(
-    list(id = "adult", species = "Human", gender = "MALE", seed = 0.5)
+    list(
+      id = "adult",
+      species = "Human",
+      population = "European_ICRP_2002",
+      gender = "MALE",
+      seed = 0.5
+    )
   ))
   result <- .validateIndividuals(individuals)
   expect_identical(
@@ -797,7 +953,13 @@ test_that(".validateIndividuals flags a seed that is not a whole number", {
 
 test_that(".validateIndividuals flags a seed the file stores as text", {
   individuals <- suppressWarnings(.parseIndividuals(list(
-    list(id = "adult", species = "Human", gender = "MALE", seed = "2024a")
+    list(
+      id = "adult",
+      species = "Human",
+      population = "European_ICRP_2002",
+      gender = "MALE",
+      seed = "2024a"
+    )
   )))
   result <- .validateIndividuals(individuals)
   expect_identical(

@@ -146,7 +146,13 @@ test_that(".canonicalizeId still errors when distinct ids collide via characters
 # nothing.
 test_that("a public authoring call aborts on a case-differing id collision", {
   project <- testProject()
-  addIndividual(project, "foo", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "foo",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   before <- names(project$definitions$individuals)
   expect_snapshot(
     error = TRUE,

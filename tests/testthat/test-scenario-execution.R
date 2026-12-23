@@ -17,7 +17,7 @@
     "indiv1",
     species = "Rat",
     population = NULL,
-    gender = "UNKNOWN",
+    gender = NULL,
     weight = 0.25,
     height = NULL,
     age = NULL

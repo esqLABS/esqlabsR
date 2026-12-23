@@ -1330,7 +1330,13 @@ test_that("the stored section stays a plain list (no DefinitionList class)", {
   stored <- .unwrapDefinitionList(project$definitions$individuals)
   expect_false(inherits(stored, "DefinitionList"))
 
-  addIndividual(project, "extra", species = "Human", gender = "MALE")
+  addIndividual(
+    project,
+    "extra",
+    species = "Human",
+    population = "European_ICRP_2002",
+    gender = "MALE"
+  )
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   expect_true("extra" %in% names(reloaded$definitions$individuals))

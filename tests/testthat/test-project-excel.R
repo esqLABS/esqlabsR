@@ -1489,10 +1489,9 @@ test_that("the individuals import skips a blank IndividualId row rather than inj
   expect_null(linked[[2]]$parameterSets)
 })
 
-test_that("the individuals import defaults a blank Gender cell to UNKNOWN", {
-  # An animal individual whose only valid PK-Sim gender is UNKNOWN carries no
-  # Gender in the sheet; the importer must default it rather than write NA,
-  # which the validator would flag as a critical error.
+test_that("the individuals import leaves the gender out for a blank Gender cell", {
+  # A blank cell must not import as NA, which the validator flags as a critical
+  # error, nor as UNKNOWN, which fails for a human individual at run time.
   indivDf <- data.frame(
     IndividualId = c("Human1", "Dog1"),
     Species = c("Human", "Dog"),
@@ -1506,12 +1505,12 @@ test_that("the individuals import defaults a blank Gender cell to UNKNOWN", {
   )
   individuals <- .parseExcelIndividuals(indivDf)
   expect_identical(individuals[[1]]$gender, "MALE")
-  expect_identical(individuals[[2]]$gender, "UNKNOWN")
+  expect_null(individuals[[2]]$gender)
 })
 
 test_that("the individuals import treats a blank-string Gender cell as absent", {
-  # A cell holding "" or only whitespace is blank, not a gender; it must
-  # default to UNKNOWN rather than import as an invalid empty gender.
+  # A cell holding "" or only whitespace is blank, not a gender; it must not
+  # import as an invalid empty gender.
   indivDf <- data.frame(
     IndividualId = c("Empty1", "Spaces1"),
     Species = c("Dog", "Dog"),
@@ -1524,8 +1523,22 @@ test_that("the individuals import treats a blank-string Gender cell as absent", 
     stringsAsFactors = FALSE
   )
   individuals <- .parseExcelIndividuals(indivDf)
-  expect_identical(individuals[[1]]$gender, "UNKNOWN")
-  expect_identical(individuals[[2]]$gender, "UNKNOWN")
+  expect_null(individuals[[1]]$gender)
+  expect_null(individuals[[2]]$gender)
+})
+
+test_that("exportProjectToExcel writes an empty Gender cell for an individual without a gender", {
+  project <- testProject()
+  addIndividual(project, "beagle", species = "Beagle", weight = 10)
+
+  excel_out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excel_out, silent = TRUE)
+
+  biometrics <- readxl::read_excel(
+    file.path(excel_out, "Configurations", "Individuals.xlsx"),
+    sheet = "IndividualBiometrics"
+  )
+  expect_true(is.na(biometrics$Gender[biometrics$IndividualId == "beagle"]))
 })
 
 test_that("the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column", {
