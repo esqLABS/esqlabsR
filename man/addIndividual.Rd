@@ -11,7 +11,7 @@ addIndividual(project, id, species, ...)
 
 \item{id}{Character, the id of the new individual.}
 
-\item{species}{Character, the species name. One of \code{ospsuite::Species}.}
+\item{species}{Character, the species name. One of \code{ospsuite::Species}. When "Human", the \code{population} field is required.}
 
 \item{...}{Optional named fields:
 \itemize{
