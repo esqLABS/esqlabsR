@@ -736,6 +736,16 @@ Project <- R6::R6Class(
       private$.impl(.loadObservedDataSets_impl, dataSetNames)
     },
 
+    #' @description Internal: the ids of the observed-data sources added as a
+    #'   `DataSet` with [addObservedDataSource()] and not saved yet. Checking the
+    #'   project reads them, so that such a source is not reported as one with a
+    #'   missing file.
+    #' @returns A character vector of source ids.
+    #' @keywords internal
+    getPendingObservedDataIds = function() {
+      names(private$.pendingObservedData) %||% character()
+    },
+
     #' @description Package-internal reader of the observed data set names known
     #'   without reading a file: those of the sources read so far, and those of
     #'   the `DataSet`s added in this session. Used for the hint of an error
@@ -1382,11 +1392,7 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(
-        self,
-        sections = sections,
-        pendingIds = private$.getPendingObservedDataIds()
-      )
+      results <- .runProjectValidation(self, sections = sections)
       errors <- .criticalErrorEntries(results)
       counted <- vapply(
         errors,
@@ -1425,14 +1431,6 @@ Project <- R6::R6Class(
         lines = lines,
         otherCount = otherCount
       ))
-    },
-
-    # The ids of the pending observed-data sources: `DataSet`s added with
-    # `addObservedDataSource()` whose files are not saved yet. Validation
-    # receives them from here, because the staged copies are not part of the
-    # project's definitions.
-    .getPendingObservedDataIds = function() {
-      names(private$.pendingObservedData) %||% character()
     },
 
     # Delete the staged copy of the pending observed-data source `id` and forget

@@ -58,18 +58,13 @@ print.ObservedDataSource <- function(x, ...) {
 
 # Section validation adapter ----
 
-#' @param pendingIds Ids of the pending sources: `DataSet`s added in this
-#'   session whose files `saveProject()` has not written yet.
 #' @keywords internal
 #' @noRd
-.observedDataSourcesValidatorAdapter <- function(
-  project,
-  pendingIds = character()
-) {
+.observedDataSourcesValidatorAdapter <- function(project) {
   .validateObservedData(
     project$definitions$observedDataSources,
     project$paths$dataFolder,
-    pendingIds = pendingIds
+    pendingIds = project$getPendingObservedDataIds()
   )
 }
 

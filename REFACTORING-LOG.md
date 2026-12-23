@@ -882,3 +882,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 17:01: Reading a population from its file takes the list of numeric fields from the shared list instead of a copy. (#1507)
 - 2026-12-23 17:01: A comment in the scenarios validator names the function that resolves a scenario's population by its actual name. (#1507)
 - 2026-12-23 17:02: The population test of a save that stops partway uses the helper of the observed-data tests, which now takes the folder to compare. (#1507)
+- 2026-12-23 17:07: Checking a project reads the ids of unsaved observed data from the project, as it does for unsaved populations, instead of passing them through four functions. (#1507)
