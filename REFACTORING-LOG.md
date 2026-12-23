@@ -851,3 +851,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-22 18:28: Merged the two addPlotGrid() tests of unknown plot ids into one. (#1476)
 - 2026-12-22 18:58: The header comment of R/authoring-checks.R says which remove functions use .idsToRemove() and that the two PI member removals check their ids themselves. (#1476)
 - 2026-12-23 12:54: Merged the final state of PR #1511 (one definition per call) into the branch. The addPopulationObject() and setPopulation() help no longer carry the shared rules section, which that PR removed. (#1507)
+- 2026-12-23 12:54: Merged v6 into the branch. v6 holds PR #1511 as one squash commit with the content the branch already merged, so no file changes. (#1507)
