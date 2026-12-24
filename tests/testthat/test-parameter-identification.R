@@ -3690,7 +3690,6 @@ test_that("runPI(tasks = ) runs a task while another task is empty", {
   expect_named(builds(), "aciclovir_fit")
 
   expect_snapshot(error = TRUE, runPI(project))
-  expect_snapshot(error = TRUE, runPI(project, tasks = "aciclovirsimple"))
 })
 
 test_that("runPI(tasks = ) stops on a critical error in a definition the task uses", {

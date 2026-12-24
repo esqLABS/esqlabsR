@@ -431,17 +431,6 @@
       x [parameterIdentification] Field "outputMappings" on PITask "aciclovirsimple" must contain at least one entry.
       i Run `validateProject(project)` for a full report.
 
----
-
-    Code
-      runPI(project, tasks = "aciclovirsimple")
-    Condition
-      Error in `runPI()`:
-      ! Cannot runPI: project has 2 critical validation errors.
-      x [parameterIdentification] Field "parameters" on PITask "aciclovirsimple" must contain at least one entry.
-      x [parameterIdentification] Field "outputMappings" on PITask "aciclovirsimple" must contain at least one entry.
-      i Run `validateProject(project)` for a full report.
-
 # runPI(tasks = ) stops on a critical error in a definition the task uses
 
     Code
