@@ -4784,13 +4784,12 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .populationsToExcelSheets <- function(populations) {
-  populations <- .unwrapDefinitionList(populations)
   isCsv <- vapply(populations, \(p) identical(p$type, "csv"), logical(1))
   sheets <- list()
   sheets[[.demographicsSheet]] <- .populationsToExcelDf(populations[!isCsv])
   csvPopulations <- populations[isCsv]
   sheets[[.csvPopulationsSheet]] <- data.frame(
-    PopulationName = as.character(names(csvPopulations)),
+    PopulationName = names(csvPopulations),
     file = vapply(
       csvPopulations,
       \(p) as.character(p$file %||% NA),
