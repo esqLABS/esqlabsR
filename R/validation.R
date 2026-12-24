@@ -643,15 +643,13 @@ validationSummary <- function(validationResults) {
 
 # What a PI task uses: itself, what its scenarios use, the output paths its
 # output mappings name, and every observed-data source (see
-# `.dataCombinedUses()` for why every source). A scenario name that resolves to
-# no scenario is an error of the task itself.
+# `.dataCombinedUses()` for why every source).
 # @keywords internal
 # @noRd
 .piTaskUses <- function(project, taskId) {
   task <- .unwrapDefinitionList(
     project$definitions$parameterIdentification
   )[[taskId]]
-  scenarioKeys <- names(project$definitions$scenarios %||% list())
   .mergeDefinitions(c(
     list(list(
       parameterIdentification = taskId,
@@ -660,10 +658,7 @@ validationSummary <- function(validationResults) {
         project$definitions$observedDataSources %||% list()
       )
     )),
-    lapply(task$scenarios, function(ref) {
-      id <- .resolveDefinitionKey(ref, scenarioKeys)
-      if (!is.null(id)) .scenarioUses(project, id)
-    })
+    lapply(task$scenarios, function(id) .scenarioUses(project, id))
   ))
 }
 

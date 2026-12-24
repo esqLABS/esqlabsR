@@ -3765,30 +3765,6 @@ test_that("runPI(tasks = ) stops on a reference of the task or its scenario to a
   expect_snapshot(error = TRUE, runPI(project, tasks = "aciclovir_fit"))
 })
 
-test_that("runPI() checks what a scenario uses that the task names in another letter case", {
-  project <- testProject()
-  .setSection(
-    project,
-    "parameterIdentification",
-    list(
-      aciclovir_fit = PITask(
-        id = "aciclovir_fit",
-        scenarios = "TestScenario",
-        parameters = list(testPIParameter(scenarios = "TestScenario")),
-        outputMappings = list(testPIOutputMapping(scenarios = "TestScenario"))
-      )
-    )
-  )
-  individuals <- .unwrapDefinitionList(project$definitions$individuals)
-  individuals$indiv1$seed <- 1.5
-  .setSection(project, "individuals", individuals)
-
-  expect_error(
-    suppressMessages(runPI(project)),
-    "Field 'seed' in individual 'indiv1' must be a whole number"
-  )
-})
-
 test_that("runPI() with its own observedData runs although an observed-data source is broken", {
   project <- testProject()
   observedData <- loadObservedData(project)
