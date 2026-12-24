@@ -809,3 +809,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-19 20:25: The glossary in CLAUDE.md names the application parameter-set section. (#1316)
 - 2026-12-22 18:30: Merged v6; `addApplicationParameterSet()` takes one id per call, like `addParameterSet()`. (#1316, #1476)
 - 2026-12-24 23:47: Two import tests look for a skipped sheet of `Applications.xlsx` in every parameter-set section. (#1316)
+- 2026-12-24 23:47: Five parameter-set tests that other tests cover are gone. (#1316)

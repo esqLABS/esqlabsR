@@ -641,30 +641,6 @@ test_that("a PI task whose $id differs from its map key aborts", {
 # `definitions/parameter-sets/`. Both folders hold the same file format and
 # share one set of ids, so a reference resolves whichever folder holds the set.
 
-test_that("loadProject reads application parameter sets from their own folder", {
-  project <- testProject()
-  setsDir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "application-parameter-sets"
-  )
-  expect_identical(
-    list.files(setsDir, pattern = "\\.json$"),
-    "aciclovir_iv_250mg_default.json"
-  )
-  expect_identical(
-    project$definitions$applicationParameterSets[[
-      "aciclovir_iv_250mg_default"
-    ]],
-    .asParameterSet(list(list(
-      containerPath = "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-      parameterName = "Dose",
-      value = 250L,
-      units = "mg"
-    )))
-  )
-})
-
 test_that("moving a set file between the two folders keeps every scenario's parameters", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")

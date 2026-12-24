@@ -137,15 +137,6 @@
       Error in `removeInitialConditionEntry()`:
       ! `id` must be a non-empty string
 
-# addApplicationParameterSet canonicalizes its id
-
-    Code
-      addApplicationParameterSet(project, "Oral 500mg Fed")
-    Condition
-      Warning:
-      Canonicalized 1 id to a safe form:
-      * "Oral 500mg Fed" -> "oral_500mg_fed"
-
 # addApplicationParameterSet aborts on an id of its own section
 
     Code

@@ -734,40 +734,7 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   expect_true(.isValidated(project))
 })
 
-test_that("the TestProject keeps its application set in its own section", {
-  project <- testProject()
-  # The TestProject fixture has model sets (global, aciclovir) and one
-  # individual set (indiv1_default) in `parameter-sets/`, and its one
-  # application set (aciclovir_iv_250mg_default) in
-  # `application-parameter-sets/`.
-  expect_identical(
-    list(
-      parameterSets = sort(names(project$definitions$parameterSets)),
-      applicationParameterSets = names(
-        project$definitions$applicationParameterSets
-      )
-    ),
-    list(
-      parameterSets = c("aciclovir", "global", "indiv1_default"),
-      applicationParameterSets = "aciclovir_iv_250mg_default"
-    )
-  )
-})
-
 # Application parameter sets ----
-
-test_that("addApplicationParameterSet adds an empty set to the application section", {
-  project <- testProject()
-  generalBefore <- names(project$definitions$parameterSets)
-
-  addApplicationParameterSet(project, "oral_500mg_fed")
-
-  expect_identical(
-    project$definitions$applicationParameterSets[["oral_500mg_fed"]],
-    .asParameterSet(list())
-  )
-  expect_identical(names(project$definitions$parameterSets), generalBefore)
-})
 
 test_that("addApplicationParameterSet writes the set to application-parameter-sets/ on save", {
   project <- testProject()
@@ -804,14 +771,6 @@ test_that("addApplicationParameterSet writes the set to application-parameter-se
   expect_equal(
     reloaded$definitions$applicationParameterSets[["oral_500mg_fed"]],
     project$definitions$applicationParameterSets[["oral_500mg_fed"]]
-  )
-})
-
-test_that("addApplicationParameterSet canonicalizes its id", {
-  project <- testProject()
-  expect_snapshot(addApplicationParameterSet(project, "Oral 500mg Fed"))
-  expect_true(
-    "oral_500mg_fed" %in% names(project$definitions$applicationParameterSets)
   )
 })
 
@@ -1011,21 +970,6 @@ test_that("removeParameterSet removes sets from every section in one call", {
       parameterSets = c("aciclovir", "global", "indiv1_default"),
       applicationParameterSets = "aciclovir_iv_250mg_default"
     )
-  )
-})
-
-test_that("addParameterEntry creates an unknown set in the general section", {
-  project <- testProject()
-  suppressMessages(
-    addParameterEntry(project, "fed_state", "Organism|Stomach", "pH", 5, "")
-  )
-  expect_identical(
-    list(
-      inGeneral = "fed_state" %in% names(project$definitions$parameterSets),
-      inApplication = "fed_state" %in%
-        names(project$definitions$applicationParameterSets)
-    ),
-    list(inGeneral = TRUE, inApplication = FALSE)
   )
 })
 
