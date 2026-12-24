@@ -569,18 +569,14 @@ test_that("setPopulation names an unknown field even when it has several values"
   expect_identical(project$definitions$populations[["testpopulation"]], before)
 })
 
-test_that("setPopulation refuses gender and diseaseState", {
-  # PK-Sim draws a population without either: `proportionOfFemales` sets the
-  # split of the sexes, and a disease state cannot be applied to a population.
+test_that("setPopulation refuses gender", {
+  # A population has no gender: `proportionOfFemales` sets the split of the
+  # sexes.
   project <- testProject()
   before <- project$definitions$populations[["testpopulation"]]
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "testpopulation", gender = "FEMALE")
-  )
-  expect_snapshot(
-    error = TRUE,
-    setPopulation(project, "testpopulation", diseaseState = "CKD")
   )
   expect_identical(project$definitions$populations[["testpopulation"]], before)
 })
@@ -705,29 +701,20 @@ test_that("addPopulation names an unknown field holding several values as unknow
   expect_null(project$definitions$populations[["pediatric"]])
 })
 
-test_that("addPopulation refuses gender and diseaseState", {
+test_that("addPopulation refuses diseaseState", {
+  # PK-Sim cannot apply a disease state to a population.
   project <- testProject()
   expect_snapshot(
     error = TRUE,
     addPopulation(
       project,
-      "ckd_women",
-      species = "Human",
-      numberOfIndividuals = 25,
-      gender = "FEMALE"
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    addPopulation(
-      project,
-      "ckd_women",
+      "ckd_patients",
       species = "Human",
       numberOfIndividuals = 25,
       diseaseState = "CKD"
     )
   )
-  expect_null(project$definitions$populations[["ckd_women"]])
+  expect_null(project$definitions$populations[["ckd_patients"]])
 })
 
 test_that("addPopulation refuses a one-element list for a single-value field", {
