@@ -1162,6 +1162,7 @@ exportProjectToExcel <- function(
       .assertPopulationFileFree(
         id,
         populations[[id]]$file,
+        populations,
         ownFolder,
         private$.pendingPopulationsOwnedFiles[[id]],
         atSave = TRUE

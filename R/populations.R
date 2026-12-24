@@ -14,7 +14,8 @@
 #
 # Saving a pending population never overwrites a CSV file that is already in the
 # populations folder, except the file of the population it replaced
-# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
+# (`overwrite = TRUE`), and that one only when no other population reads it. The
+# files a save may overwrite are held on the private slot
 # `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add,
 # extended by an Excel export, and dropped with the staged copy.
 
@@ -626,6 +627,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertPopulationFileFree(
     id,
     entry$file,
+    populations,
     populationsFolder,
     ownedFiles,
     atSave = FALSE
@@ -664,21 +666,38 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   if (file.exists(path)) listed else character(0)
 }
 
-# Abort when the populations folder already holds a file named `file` (ignoring
-# case), other than `ownedFiles`, which saving the pending population `id` would
-# overwrite. `atSave` says whether the save or the add checks.
+# Abort when saving the pending population `id` to `file` would change data it does
+# not own: when another population of `populations` reads that file, whether it is
+# on disk yet or not, or when the populations folder already holds a file of that
+# name other than `ownedFiles`. Names are compared ignoring case. `atSave` says
+# whether the save or the add checks.
 #
 # @keywords internal
 # @noRd
 .assertPopulationFileFree <- function(
   id,
   file,
+  populations,
   populationsFolder,
   ownedFiles,
   atSave,
   call = rlang::caller_env()
 ) {
   path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
+  otherIds <- setdiff(names(populations), id)
+  readers <- otherIds[
+    .observedDataResolvedFiles(
+      .observedDataSourceFiles(populations[otherIds]),
+      populationsFolder
+    ) %in%
+      .observedDataResolvedFiles(file, populationsFolder)
+  ]
+  if (length(readers) > 0L) {
+    cli::cli_abort(
+      messages$populationObjectFileShared(id, file, readers, atSave),
+      call = call
+    )
+  }
   existing <- setdiff(.existingDataFiles(path), ownedFiles)
   if (length(existing) > 0L) {
     cli::cli_abort(
@@ -1173,6 +1192,7 @@ setPopulation <- function(project, id, ...) {
     .assertPopulationFileFree(
       id,
       populations[[id]]$file,
+      populations,
       populationsFolder,
       private$.pendingPopulationsOwnedFiles[[id]],
       atSave = TRUE,

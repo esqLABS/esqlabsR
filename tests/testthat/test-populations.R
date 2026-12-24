@@ -995,15 +995,14 @@ test_that("addPopulationObject stops on an existing id and replaces it with over
 test_that("addPopulationObject replaces a demographics population with overwrite", {
   project <- testProject()
   pop <- .populationObject()
-  # `testpopulation.csv` is the file of another population, `testpopulation_csv`.
-  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
-  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+  addPopulation(project, "adults", "Human", numberOfIndividuals = 10)
+  addPopulationObject(project, "adults", pop, overwrite = TRUE)
 
   expect_identical(
-    project$definitions$populations$testpopulation,
-    .objectPopulationEntry("testpopulation")
+    project$definitions$populations$adults,
+    .objectPopulationEntry("adults")
   )
-  .expectPendingPopulation(project, "testpopulation", pop)
+  .expectPendingPopulation(project, "adults", pop)
 })
 
 test_that("addPopulation replaces a population object with overwrite, and saving writes no CSV file for it", {
@@ -1419,16 +1418,18 @@ test_that("addPopulationObject stops when its CSV file already exists", {
   pop <- .populationObject()
   .writeUnreadPopulationFile(project, "asian_adults.csv")
   .writeUnreadPopulationFile(project, "European_Adults.csv")
+  addPopulation(project, "adults", "Human", numberOfIndividuals = 10)
+  .writeUnreadPopulationFile(project, "adults.csv")
   before <- project$definitions$populations
 
   expect_snapshot(error = TRUE, {
     addPopulationObject(project, "asian_adults", pop)
     addPopulationObject(project, "european_adults", pop)
   })
-  # `testpopulation.csv` is the file of another population, `testpopulation_csv`.
+  # `adults` is defined by its demographics, so it does not read the file.
   expect_snapshot(
     error = TRUE,
-    addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+    addPopulationObject(project, "adults", pop, overwrite = TRUE)
   )
   expect_identical(project$definitions$populations, before)
   expect_null(project$getPendingPopulationPath("asian_adults"))
@@ -1441,6 +1442,58 @@ test_that("saveProject does not overwrite a population file that appeared after 
 
   expect_snapshot(error = TRUE, saveProject(project))
   expect_identical(readLines(path), "data of another project")
+})
+
+# Saves a population object as `adults` and makes the CSV populations `readers`
+# read its file. Returns the project.
+.projectWithSharedPopulationFile <- function(readers, envir = parent.frame()) {
+  project <- testProject(envir)
+  addPopulationObject(project, "adults", .populationObject())
+  suppressMessages(saveProject(project))
+  for (id in readers) {
+    addPopulationFromCSV(project, id, "adults.csv")
+  }
+  project
+}
+
+test_that("addPopulationObject does not replace a population whose CSV file another population reads", {
+  project <- .projectWithSharedPopulationFile("study_a")
+  european <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
+
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", european, overwrite = TRUE)
+  )
+  expect_null(project$getPendingPopulationPath("adults"))
+})
+
+test_that("addPopulationObject stops when another population reads its CSV file, which is not there yet", {
+  project <- testProject()
+  addPopulationFromCSV(project, "study_a", "adults.csv")
+
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", .populationObject())
+  )
+  expect_null(project$definitions$populations$adults)
+})
+
+test_that("saveProject does not change the individuals of populations that started to read the file after the add", {
+  project <- .projectWithSharedPopulationFile(character())
+  path <- file.path(project$paths$populationsFolder, "adults.csv")
+  saved <- readLines(path)
+  addPopulationObject(
+    project,
+    "adults",
+    .populationObject(ospsuite::HumanPopulation$European_ICRP_2002),
+    overwrite = TRUE
+  )
+  for (id in c("study_a", "study_b")) {
+    addPopulationFromCSV(project, id, "./adults.csv")
+  }
+
+  expect_snapshot(error = TRUE, saveProject(project))
+  expect_identical(readLines(path), saved)
 })
 
 test_that("a saved population object can be replaced, also twice before the next save", {

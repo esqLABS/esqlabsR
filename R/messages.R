@@ -2651,6 +2651,20 @@ messages$populationObjectFileExists <- function(id, file, existing, atSave) {
   )
 }
 
+# Raised by `addPopulationObject()` and `saveProject()` when the file the object
+# would be saved to is read by the populations `readers`, whose individuals would
+# change with it. `atSave` as for `populationObjectFileExists()`.
+messages$populationObjectFileShared <- function(id, file, readers, atSave) {
+  cliBullets(
+    "x" = "Population {.val {id}} would be saved to {.file {file}}, but {cli::qty(readers)}population{?s} {.val {readers}} read{?s/} that file, so {?its/their} individuals would change.",
+    "i" = if (atSave) {
+      "Remove population {.val {id}} with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+    } else {
+      "Add the {.cls Population} object under another {.arg id}."
+    }
+  )
+}
+
 # Raised by `setPopulation()` on a population that is not a demographics
 # definition. `type` is the entry's `type`; `file` is the file a `csv` entry
 # reads; `isObject` is `TRUE` for a population object that is not saved yet.

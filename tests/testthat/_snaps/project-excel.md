@@ -271,8 +271,8 @@
       Error:
       x The "CSVPopulations" sheet names a CSV file that population "Adults" cannot be read from.
       Caused by error:
-      x file "../Adults.csv" resolves outside the project folder.
-      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../Adults.csv' is not a file in '<tmp-path>'.
 
 # importProjectFromExcel refuses a population that is in both sheets
 

@@ -778,10 +778,10 @@
 ---
 
     Code
-      addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+      addPopulationObject(project, "adults", pop, overwrite = TRUE)
     Condition
       Error in `addPopulationObject()`:
-      x Population "testpopulation" would be saved to 'testpopulation.csv', but the populations folder already holds 'testpopulation.csv'.
+      x Population "adults" would be saved to 'adults.csv', but the populations folder already holds 'adults.csv'.
       i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
 
 # saveProject does not overwrite a population file that appeared after the add
@@ -792,6 +792,33 @@
       Error in `saveProject()`:
       x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
       i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
+
+# addPopulationObject does not replace a population whose CSV file another population reads
+
+    Code
+      addPopulationObject(project, "adults", european, overwrite = TRUE)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Add the <Population> object under another `id`.
+
+# addPopulationObject stops when another population reads its CSV file, which is not there yet
+
+    Code
+      addPopulationObject(project, "adults", .populationObject())
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Add the <Population> object under another `id`.
+
+# saveProject does not change the individuals of populations that started to read the file after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Population "adults" would be saved to 'adults.csv', but populations "study_a" and "study_b" read that file, so their individuals would change.
+      i Remove population "adults" with `removePopulation()` and add the <Population> object again under another `id`.
 
 # print.PopulationSource renders a csv source
 

@@ -1497,8 +1497,8 @@ test_that("scenarios run with a population object that is not saved yet", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   pop <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
-  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
-  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+  addPopulationObject(project, "european_adults", pop)
+  setScenario(project, "populationscenario", population = "european_adults")
 
   out <- .runScenariosFromProject(project, scenarioNames = "populationscenario")
   expect_equal(
