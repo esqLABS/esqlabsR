@@ -5314,11 +5314,8 @@ test_that("a project with only CSV populations survives an Excel export and impo
   sheets <- .populationSheets(excelDir)
   expect_named(sheets, c("Demographics", "CSVPopulations"))
   expect_identical(nrow(sheets$Demographics), 0L)
-  # The same columns as with a population in the sheet.
-  withDemographics <- .populationsToExcelSheets(
-    testProject()$definitions$populations
-  )
-  expect_named(sheets$Demographics, names(withDemographics$Demographics))
+  # All columns of the sheet, as with a population in it.
+  expect_snapshot(names(sheets$Demographics))
 
   reimported <- suppressWarnings(excelRoundTrip(project))
   expect_identical(

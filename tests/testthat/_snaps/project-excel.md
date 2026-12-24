@@ -244,6 +244,18 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
+# a project with only CSV populations survives an Excel export and import
+
+    Code
+      names(sheets$Demographics)
+    Output
+       [1] "PopulationName"      "species"             "population"         
+       [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
+       [7] "weightMax"           "weightUnit"          "heightMin"          
+      [10] "heightMax"           "heightUnit"          "ageMin"             
+      [13] "ageMax"              "BMIMin"              "BMIMax"             
+      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
+
 # importProjectFromExcel stops when Populations.xlsx lacks one of its sheets
 
     Code
