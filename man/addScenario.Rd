@@ -2,7 +2,7 @@
 % Please edit documentation in R/scenarios.R
 \name{addScenario}
 \alias{addScenario}
-\title{Add one or more scenarios programmatically to a Project}
+\title{Add a scenario to a Project}
 \usage{
 addScenario(
   project,
@@ -29,33 +29,30 @@ addScenario(
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of ids (names) for the new scenarios (the number
-of scenarios to add). Each is canonicalized to a safe, lowercase,
-single-path-segment id (a warning names the result if it changed); each
-canonical id must not already exist in \code{scenarios} definitions. A
+\item{id}{Character, the id of the new scenario. A
 \code{Scenario} record is also accepted; see the section below.}
 
-\item{modelFile}{Character. Name of the \code{.pkml} model file (relative
-to model folder).}
+\item{modelFile}{Character, name of the \code{.pkml} model file
+(relative to model folder).}
 
-\item{individual}{Character or \code{NULL}. Id referencing
-\code{individuals} definitions.}
+\item{individual}{Character scalar or \code{NULL} (default). Id of an individual from the
+project's \code{individuals} definitions.}
 
-\item{population}{Character or \code{NULL}. Id referencing
-\code{populations} definitions.}
+\item{population}{Character scalar or \code{NULL} (default). Id of a population from the
+project's \code{populations} definitions.}
 
-\item{application}{Character or \code{NULL}. Id of the application protocol
-referencing \code{applications} definitions.}
+\item{application}{Character scalar or \code{NULL} (default). Id of an application
+protocol from the project's \code{applications} definitions.}
 
-\item{parameterSets}{Character vector or \code{NULL}. Parameter-set ids
-referencing \code{parameterSets} definitions. Applied whole to every scenario.}
+\item{parameterSets}{The ids of the scenario's parameter sets, from the
+project's \code{parameterSets} definitions, as a character vector.
+\code{NULL} (default), \code{character(0)} and an empty list all mean none.}
 
-\item{initialConditions}{Character vector or \code{NULL}. Initial-condition set
-ids referencing \code{initialConditions} definitions. Applied whole to every
-scenario.}
+\item{initialConditions}{The ids of the scenario's initial-condition sets,
+from the project's \code{initialConditions} definitions.}
 
-\item{outputPaths}{Character vector or \code{NULL}. Output-path ids referencing
-\code{outputPaths} definitions. Applied whole to every scenario.}
+\item{outputPaths}{The ids of the scenario's output paths, from the
+project's \code{outputPaths} definitions.}
 
 \item{simulationTime}{The simulation time grid, or \code{NULL} (default) to keep
 the one the model file carries. One interval is a length-3 numeric vector
@@ -63,24 +60,24 @@ the one the model file carries. One interval is a length-3 numeric vector
 \code{"start, end, resolution"}. Several intervals go in one string,
 \code{"start, end, resolution; start, end, resolution"}, or in a list of
 length-3 numeric vectors, which is the shape a scenario's parsed
-\code{simulationTime} carries. To give a different grid per scenario, pass a list
-with one element (in any of those forms) per id.}
+\code{simulationTime} carries.}
 
-\item{simulationTimeUnit}{Character. Time unit string. Default \code{"h"}.}
+\item{simulationTimeUnit}{Character scalar. Time unit of \code{simulationTime}.
+Default \code{"h"}.}
 
-\item{steadyState}{Logical. Whether to simulate steady state. Default
-\code{FALSE}.}
+\item{steadyState}{Logical scalar. Whether to simulate steady state.
+Default \code{FALSE}.}
 
-\item{steadyStateTime}{Numeric. Steady-state time in
+\item{steadyStateTime}{Numeric scalar. Steady-state time in
 \code{steadyStateTimeUnit}. Default \code{1000}.}
 
-\item{steadyStateTimeUnit}{Character. Unit for \code{steadyStateTime}.
+\item{steadyStateTimeUnit}{Character scalar. Unit for \code{steadyStateTime}.
 Default \code{"min"}.}
 
-\item{overwriteFormulasInSS}{Logical. Overwrite formulas during
+\item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during
 steady state. Default \code{FALSE}.}
 
-\item{readPopulationFromCSV}{Logical. Load population from CSV.
+\item{readPopulationFromCSV}{Logical scalar. Load population from CSV.
 Default \code{FALSE}.}
 
 \item{solverSettings}{How the solver behaves, as a named list of
@@ -91,93 +88,19 @@ values: any of \code{absTol}, \code{relTol}, \code{h0}, \code{hMin}, \code{hMax}
 A setting given here wins over the project's \code{defaultSolverSettings}. A
 setting you leave out keeps the project's value, or the value stored in
 the model file where the project gives none. \code{NULL} (default) leaves every
-setting to those two.
-The list counts as one value per scenario, so an \code{id} naming several
-scenarios gives each of them the same settings.}
+setting to those two.}
 
-\item{label}{Character or \code{NULL} (default). A free-text name for the
-scenario, kept exactly as typed, for example \code{"Aciclovir IV 2.5 mg/kg"}.
-Unlike \code{id}, it is not changed to lowercase, so it keeps the spelling the
-id loses. It shows when you print the scenario or the scenarios of a
-project. Results and messages still name the scenario by its id.}
+\item{label}{Character scalar or \code{NULL} (default). A free-text name for the
+scenario.}
 
-\item{overwrite}{Logical. When \code{FALSE} (default), an id that already exists
-aborts. When \code{TRUE}, the existing scenario is replaced (last-write-wins).
-Distinct from \code{overwriteFormulasInSS}, which is a steady-state model
-option unrelated to duplicate handling.}
+\item{overwrite}{Logical scalar. \code{FALSE} (default): an id that already
+exists stops with an error. \code{TRUE}: the existing scenario is replaced.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Creates new \code{Scenario} records and adds them to \code{scenarios} definitions after
-validating all references. The call vectorizes over a vector of ids (see
-the recycling rule under Details). Scalar-per-definition fields (\code{modelFile},
-\code{individual}, \code{population}, \code{application}, \code{simulationTime},
-\code{simulationTimeUnit}, \code{steadyState}, \code{steadyStateTime},
-\code{steadyStateTimeUnit}, \code{overwriteFormulasInSS}, \code{readPopulationFromCSV},
-\code{label})
-follow the recycle/align rule. The vector-valued-per-definition fields
-\code{parameterSets} and \code{outputPaths} are applied whole to every
-scenario; to give a different set per scenario, pass a list of the same
-length as \code{id} (one character vector per scenario). \code{initialConditions}
-follows the same whole-vector rule.
-}
-\details{
-The id argument sets \code{N}, the number of definitions to act on, and cannot
-itself be recycled: when any scalar-per-definition field has length greater than
-1, the id vector must have that same length. A length-1 id with all-scalar
-fields is the ordinary single-definition call.
-
-Each scalar-per-definition field is either length 1 (recycled to all \code{N}
-definitions) or length \code{N} (aligned to the ids by position). Any other
-length is an error naming the field and the lengths.
-
-A vector-valued-per-definition field (an individual's or application's
-\code{parameterSets}, a scenario's \code{outputPaths} and \code{parameterSets}) is
-applied whole to every definition, never split positionally. To give a
-different multi-valued list per definition, pass a list of the same length
-as the id vector (one vector per definition).
-
-A zero-length reference list means "there are none", the same as \code{NULL}: a
-scenario's \code{parameterSets} / \code{initialConditions} / \code{outputPaths}, an
-application's \code{parameterSets}, and a PI task's \code{scenarios} all read it that
-way. A definition file writes \verb{[]} for a reference list a definition has none
-of, so the authoring functions take a definition's own written fields straight
-back, whether they were read as a character vector or as the list
-\code{jsonlite::fromJSON(simplifyVector = FALSE)} yields. The reference list of a
-plot grid (\code{plots}) must still be non-empty: a grid with no plots has nothing
-to render.
-
-The call is all-or-nothing: every definition is validated first, and if any
-fails the whole call aborts and changes nothing. On success all definitions
-are folded into the section in one in-memory edit. Like every other edit, it
-reaches the project's files only when you call \code{\link[=saveProject]{saveProject()}}.
-
-An authoring function resolves every reference at the call that makes it: an
-\code{individual} or \code{parameterSets} id with no matching definition aborts naming
-the missing id, so a mistyped reference surfaces where it was typed rather
-than at the next run. Add the definitions in dependency order,
-\code{addIndividual()} before the \code{addScenario()} that references it. A scenario's
-reference errors also name the closest existing id, as \code{\link[=validateProject]{validateProject()}}
-does; the other sections name only the missing one.
-
-Reading a project instead defers: \code{\link[=loadProject]{loadProject()}} and
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} accept a project whose references do not all
-resolve (each section is parsed on its own, so a legacy project with a
-genuine gap still imports) and leave \code{\link[=validateProject]{validateProject()}} to report every gap
-at once. The two timings are deliberate, not an inconsistency: eager where a
-single reference is being written by hand, deferred where a whole project is
-being read.
-
-Two families of authoring functions sit outside this id-sets-\code{N} rule.
-\code{addParameterEntry()} and \code{removeParameterEntry()} vectorize over parameter
-entries (parallel \code{containerPath} / \code{parameterName} / \code{value} / \code{units}
-vectors) within a single named set, a different axis than the id-sets-\code{N}
-rule described here. \code{renameScenario()}, \code{duplicateScenario()},
-\code{addObservedDataSource()}, \code{addPITask()}, \code{setPITask()}, and the per-task
-parameter-identification sub-definition helpers act on a single definition per
-call.
+Add a scenario to a Project
 }
 \section{Passing a scenario back}{
 
@@ -197,7 +120,8 @@ An optional field the record leaves empty (\code{label}, \code{individual},
 empty reference vector) is empty in the scenario too, so
 \verb{sc$individual <- NULL; setScenario(project, sc)} removes the individual. A
 unit the record leaves empty (\code{simulationTimeUnit}, \code{steadyStateTimeUnit})
-is left to this function's default.
+is left to \code{addScenario()}'s default; \code{setScenario()} keeps the scenario's
+current unit.
 }
 
 \seealso{

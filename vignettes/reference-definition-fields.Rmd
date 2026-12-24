@@ -121,13 +121,13 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 
 ## Individual
 
-`addIndividual(project, id, species, ...)`. Only `species` is required.
+`addIndividual(project, id, species, ...)`. `species` is required, and for a Human individual also `population`.
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
 | `species` | **yes** | string | Aborts. |
 | `gender` | no | `GenderInt` token | `"UNKNOWN"`, which is the only valid PK-Sim gender for some animal species. A supplied value must be a valid token. |
-| `population` | no | string | Not set; PK-Sim uses its own default. |
+| `population` | **yes**, when `species` is `"Human"` | string | For Human, the scenario stops with an error when it runs. |
 | `weight` | no | numeric | Taken from the PK-Sim individual for the species and demographics. |
 | `height` | no | numeric | Taken from the PK-Sim individual. |
 | `age` | no | numeric | Taken from the PK-Sim individual. |
@@ -141,17 +141,21 @@ A single interval may also be given as a numeric vector `c(start, end, resolutio
 
 ## Population
 
-`addPopulation(project, id, species, numberOfIndividuals = NULL, ...)`.
+`addPopulation(project, id, species, numberOfIndividuals, ...)`.
 
-A population is either a **demographics spec** (the default, no `type` field) or a **source**, set by `type`:
+`addPopulationObject(project, id, population, overwrite = FALSE)`.
 
-| `type` | Meaning | Required field |
+A population is defined in one of three ways. The `type` field of its definition file tells them apart:
+
+| How the population is defined | Function that adds it | `type` in the definition file |
 | --- | --- | --- |
-| absent | Demographics spec to sample | `species` |
-| `"csv"` | Read from a population CSV | `file` |
-| `"programmatic"` | A `Population` object held in the session | none |
+| Demographics that PK-Sim draws the individuals from | `addPopulation()` | none |
+| An `ospsuite::Population` object built or changed in R | `addPopulationObject()` | `"csv"`, with `<id>.csv` as the `file`; `saveProject()` writes that file |
+| A population CSV file | none: `saveProject()` creates it from a population object, or you write it in the definition file | `"csv"`, with the `file` to read |
 
-Fields of a demographics spec:
+`addPopulationObject()` gives the project its own copy of the object, which `saveProject()` writes to `<id>.csv` in the populations folder; from then on the population is read from that file. Changing the object after you added it does not change the project. If that folder already holds `<id>.csv`, adding the object stops with an error, unless it replaces the population read from that file. `setPopulation()` changes only populations defined by their demographics.
+
+Fields of a demographics population:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
@@ -159,12 +163,12 @@ Fields of a demographics spec:
 | `numberOfIndividuals` | no | numeric | Not set. Must be positive when supplied. |
 | `proportionOfFemales` | no | numeric | Not constrained. A value outside 0 to 100 warns. |
 | `ageMin`, `ageMax` | no | numeric | Unconstrained. |
-| `weightMin`, `weightMax` | no | numeric | Unconstrained. |
+| `weightMin`, `weightMax` | **yes**, both, when `species` is not `"Human"` | numeric | Unconstrained for Human. For any other species, the scenario stops with an error when it runs. |
 | `heightMin`, `heightMax` | no | numeric | Unconstrained. |
 | `BMIMin`, `BMIMax` | no | numeric | Unconstrained. |
 | `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit` | no | string | PK-Sim defaults. |
 | `gender` | no | string | Not set. |
-| `population` | no | string | PK-Sim default. |
+| `population` | **yes**, when `species` is `"Human"` | string | For Human, the scenario stops with an error when it runs. |
 | `diseaseState` | no | string | Healthy. |
 | `proteinOntogenies` | no | character vector | No ontogenies applied. |
 | `seed` | no | whole number | Each run draws a new population, so results differ from run to run. With a seed, every run draws the same individuals. `set.seed()` has no effect, because PK-Sim draws the population, not R. |
@@ -222,7 +226,7 @@ The one field is required, so nothing falls back to the model file. An empty pat
 
 ## Observed-data source
 
-`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object. Unlike the other `add*` functions this one is not vectorized over ids: it adds one source per call.
+`addObservedDataSource(project, entry, id = NULL)`, where `entry` is either a configuration list or a `DataSet` object.
 
 Required fields by `type`:
 
@@ -276,13 +280,13 @@ An `observed` entry:
 
 | Field | Required | Type | If omitted |
 | --- | --- | --- | --- |
-| `label` | **yes** | string | Critical error. |
+| `label` | no | string | The curve is named by whatever is written in `dataSet`. |
 | `dataSet` | **yes** | DataSet name | Critical error. This is the DataSet name, not the observed-data source id. Read it from `getObservedDataNames(project)`. |
 | `group` | no | string | The curve is not grouped. |
 
-`label` is required on an observed entry: DataSet names are long, so a name taken from the data would read worse in the legend than the one you write.
+DataSet names are long, so write a `label` when the legend should show a shorter name.
 
-The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
+The labels of the curves in one DataCombined must be distinct, counting the labels you write and the ones taken from `path` or `dataSet`, and counting simulated and observed curves together. A repeated label is a critical error, and plotting stops rather than dropping one of the two curves. The same label may be used again in another DataCombined.
 
 Optional per-curve transforms, applied before plotting. An offset requires its unit field:
 
@@ -431,34 +435,33 @@ Removing the last parameter and the last mapping leaves nothing to fit, so the n
 
 A build error (an unknown parameter path, output, or observed dataset) fails hard and stops the call, so a typo surfaces immediately. A numerical failure in the optimization leaves that task's `result` as `NULL` with an `error` element, and the remaining tasks still run.
 
-## Creating several definitions in one call
+## Creating several definitions
 
-Most `add*` functions are **vectorized over the id**: pass a vector of ids to add several definitions at once.
-
-| Argument shape | Behaviour |
-| --- | --- |
-| The `id` vector | Sets the count, N. |
-| A scalar field | Recycled to all N. |
-| A length-N vector | Aligned to the ids by position, one value per definition. |
-| A field that is itself a vector for one definition (such as `parameterSets`) | Applied whole to each definition. |
-
-The call is **all-or-nothing**: if any one definition fails validation, none is applied.
-
-The plot functions carry two asymmetries worth knowing, because they are the places the rules above do not read the way you would guess.
-
-**A `...` field is applied whole, not split.** A length-N atomic vector passed through `...` is treated as one multi-value field and collapsed to a comma-separated string, so `title = c("A", "B")` gives every plot the single title `"A, B"`. To vary a `...` field per definition, pass a length-N **list**: `title = list("A", "B")`.
-
-**`plots` in `addPlotGrid()` is whole-per-grid.** `dataCombined` and `plotType` in `addPlot()` align by position as usual, but a bare character vector passed to `plots` is applied intact to every grid, since a grid normally holds several plots. Only a length-N **list** assigns per grid:
+Each `add*` and `set*` function adds or changes **one** definition per call. To create several scenarios, call `addScenario()` once for each; passing several ids stops with an error that names the function.
 
 ```r
-# Both grids get both plots:
-addPlotGrid(project, c("g1", "g2"), plots = c("p1", "p2"))
-
-# g1 gets p1, g2 gets p2:
-addPlotGrid(project, c("g1", "g2"), plots = list("p1", "p2"))
+for (dose in c("250mg", "500mg")) {
+  addScenario(
+    project,
+    paste0("aciclovir_iv_", dose),
+    modelFile = "Aciclovir.pkml",
+    application = paste0("aciclovir_iv_", dose),
+    outputPaths = "aciclovir_pvb"
+  )
+}
 ```
 
-`addObservedDataSource()` is not vectorized at all: it takes one `id` and one `entry`, and adds one source per call.
+- An argument that holds several ids, such as a scenario's `parameterSets`, `initialConditions` and `outputPaths`, an individual's or an application's `parameterSets`, or a plot grid's `plots`, takes them as a character vector or as a list of ids. `NULL`, `character(0)` and `list()` all mean there are none; only a plot grid must list at least one plot.
+- In `addPlot()` and `addPlotGrid()`, an argument within `...` given as several values, such as `quantiles = c(0.05, 0.5, 0.95)`, is stored as one comma-separated value.
+- Every id a scenario, individual, application, plot or plot grid refers to must already be in the project, so add definitions in the order they refer to each other: `addIndividual()` before the `addScenario()` that uses the individual.
+
+A call that stops with an error leaves the project as it was.
+
+Three kinds of functions take several values in one call:
+
+- The `remove*` functions take a vector of ids and remove all of them, for example `removeScenario(project, c("aciclovir_iv_250mg", "aciclovir_iv_500mg"))`.
+- `addParameterEntry()`, `addInitialConditionEntry()` and their `remove*` counterparts add or remove several entries of one set, given as vectors of the same length.
+- `createScenariosFromPKML()` creates several scenarios from model files, with vector arguments for the fields that differ between the scenarios.
 
 ## Sensitivity plot configuration
 

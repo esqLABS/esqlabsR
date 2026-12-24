@@ -20,9 +20,7 @@ written to disk until you save, there is no need for a working copy: the
 loaded project itself is one. Reading a definition (for example
 \code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
 copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
-shared, so changes to that object are seen by the project too.
+it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -145,9 +143,10 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removeIndividual}{\code{Project$removeIndividual()}}
     \item \href{#method-Project-setIndividual}{\code{Project$setIndividual()}}
     \item \href{#method-Project-addPopulation}{\code{Project$addPopulation()}}
+    \item \href{#method-Project-addPopulationObject}{\code{Project$addPopulationObject()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
-    \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
+    \item \href{#method-Project-getPendingPopulationPath}{\code{Project$getPendingPopulationPath()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
     \item \href{#method-Project-removeApplication}{\code{Project$removeApplication()}}
     \item \href{#method-Project-setApplicationParameterSets}{\code{Project$setApplicationParameterSets()}}
@@ -186,6 +185,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-rawExcel}{\code{Project$rawExcel()}}
     \item \href{#method-Project-isModified}{\code{Project$isModified()}}
     \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-getPendingObservedDataIds}{\code{Project$getPendingObservedDataIds()}}
     \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-print}{\code{Project$print()}}
   }
@@ -222,7 +222,7 @@ is given.}
 \if{html}{\out{<a id="method-Project-addScenario"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addScenario}{}}}
 \subsection{\code{Project$addScenario()}}{
-  Add scenarios. See \code{\link[=addScenario]{addScenario()}}, the primary entry point,
+  Add a scenario. See \code{\link[=addScenario]{addScenario()}}, the primary entry point,
 for the fields a scenario carries and their defaults.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -263,7 +263,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setScenario"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setScenario}{}}}
 \subsection{\code{Project$setScenario()}}{
-  Modify fields of existing scenarios. See \code{\link[=setScenario]{setScenario()}}.
+  Change fields of a scenario. See \code{\link[=setScenario]{setScenario()}}.
 The \code{...} carries only the fields to change (partial update); a field
 passed as \code{NULL} is cleared, an omitted field is left untouched.
   \subsection{Usage}{
@@ -391,7 +391,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setIndividual"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setIndividual}{}}}
 \subsection{\code{Project$setIndividual()}}{
-  Modify an existing individual. See \code{\link[=setIndividual]{setIndividual()}}.
+  Change an individual. See \code{\link[=setIndividual]{setIndividual()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setIndividual(...)}
@@ -430,6 +430,29 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addPopulationObject"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addPopulationObject}{}}}
+\subsection{\code{Project$addPopulationObject()}}{
+  Add a population from an \code{ospsuite::Population} object.
+See \code{\link[=addPopulationObject]{addPopulationObject()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addPopulationObject(id, population, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{population}}{The \code{ospsuite::Population} object to add.}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Project-removePopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePopulation}{}}}
 \subsection{\code{Project$removePopulation()}}{
@@ -452,7 +475,7 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 \if{html}{\out{<a id="method-Project-setPopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setPopulation}{}}}
 \subsection{\code{Project$setPopulation()}}{
-  Modify an existing population. See \code{\link[=setPopulation]{setPopulation()}}.
+  Change a population. See \code{\link[=setPopulation]{setPopulation()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setPopulation(...)}
@@ -470,15 +493,16 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-getProgrammaticPopulation"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-getProgrammaticPopulation}{}}}
-\subsection{\code{Project$getProgrammaticPopulation()}}{
-  Internal: fetch a session-added programmatic population by
-id, or \code{NULL} if none was injected under that id. Used by the run path
-to resolve a \code{{type: "programmatic"}} sentinel from the runtime store.
+\if{html}{\out{<a id="method-Project-getPendingPopulationPath"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingPopulationPath}{}}}
+\subsection{\code{Project$getPendingPopulationPath()}}{
+  Internal: the temporary CSV file that holds a population
+added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, or \code{NULL} for any
+other population. A scenario run reads it instead of the file in the
+populations folder.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getProgrammaticPopulation(id)}
+    \preformatted{Project$getPendingPopulationPath(id)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -537,7 +561,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setApplicationParameterSets"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setApplicationParameterSets}{}}}
 \subsection{\code{Project$setApplicationParameterSets()}}{
-  Set an application's parameter sets. See
+  Change the parameter sets of an application. See
 \code{\link[=setApplicationParameterSets]{setApplicationParameterSets()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -603,7 +627,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setOutputPath"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setOutputPath}{}}}
 \subsection{\code{Project$setOutputPath()}}{
-  Modify an existing output path. See \code{\link[=setOutputPath]{setOutputPath()}}.
+  Change an output path. See \code{\link[=setOutputPath]{setOutputPath()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$setOutputPath(id, path)}
@@ -665,7 +689,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-addParameterEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addParameterEntry}{}}}
 \subsection{\code{Project$addParameterEntry()}}{
-  Add an entry to a parameter set. See \code{\link[=addParameterEntry]{addParameterEntry()}}.
+  Add entries to a parameter set. See \code{\link[=addParameterEntry]{addParameterEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$addParameterEntry(
@@ -696,7 +720,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removeParameterEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeParameterEntry}{}}}
 \subsection{\code{Project$removeParameterEntry()}}{
-  Remove an entry from a parameter set. See
+  Remove entries from a parameter set. See
 \code{\link[=removeParameterEntry]{removeParameterEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -719,7 +743,7 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-addInitialConditions"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addInitialConditions}{}}}
 \subsection{\code{Project$addInitialConditions()}}{
-  Add an initial-conditions set. See \code{\link[=addInitialConditions]{addInitialConditions()}}.
+  Add an initial-condition set. See \code{\link[=addInitialConditions]{addInitialConditions()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$addInitialConditions(id, overwrite = FALSE)}
@@ -740,7 +764,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removeInitialConditions"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeInitialConditions}{}}}
 \subsection{\code{Project$removeInitialConditions()}}{
-  Remove initial-conditions sets. See
+  Remove initial-condition sets. See
 \code{\link[=removeInitialConditions]{removeInitialConditions()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -760,7 +784,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-addInitialConditionEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-addInitialConditionEntry}{}}}
 \subsection{\code{Project$addInitialConditionEntry()}}{
-  Add an entry to an initial-conditions set. See
+  Add entries to an initial-condition set. See
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -788,7 +812,7 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-removeInitialConditionEntry"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removeInitialConditionEntry}{}}}
 \subsection{\code{Project$removeInitialConditionEntry()}}{
-  Remove an entry from an initial-conditions set. See
+  Remove entries from an initial-condition set. See
 \code{\link[=removeInitialConditionEntry]{removeInitialConditionEntry()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -1054,7 +1078,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-setPITask"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-setPITask}{}}}
 \subsection{\code{Project$setPITask()}}{
-  Modify a parameter-identification task's task-level fields.
+  Change the task-level fields of a parameter-identification task.
 See \code{\link[=setPITask]{setPITask()}}, the primary entry point.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -1136,7 +1160,8 @@ initial-condition entry fields. See \code{\link[=addParameterEntry]{addParameter
 \if{html}{\out{<a id="method-Project-removePIParameter"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIParameter}{}}}
 \subsection{\code{Project$removePIParameter()}}{
-  Remove a parameter from a PI task. See \code{\link[=removePIParameter]{removePIParameter()}}.
+  Remove parameters from a PI task. See
+\code{\link[=removePIParameter]{removePIParameter()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Project$removePIParameter(task, id)}
@@ -1196,7 +1221,7 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
 \if{html}{\out{<a id="method-Project-removePIOutputMapping"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePIOutputMapping}{}}}
 \subsection{\code{Project$removePIOutputMapping()}}{
-  Remove an output mapping from a PI task. See
+  Remove output mappings from a PI task. See
 \code{\link[=removePIOutputMapping]{removePIOutputMapping()}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -1250,7 +1275,13 @@ when the project is already validated. Called by the run/plot/parameter-
 identification entry points; not intended for end users.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$ensureValid(sections, opName, used = NULL, stopOnError = TRUE)}
+    \preformatted{Project$ensureValid(
+  sections,
+  opName,
+  used = NULL,
+  stopOnError = TRUE,
+  call = rlang::caller_env()
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1268,6 +1299,8 @@ count. \code{NULL} (default) counts every critical error.}
 If \code{FALSE}, they are returned so the operation can leave out what uses
 them, except an error that belongs to no definition, which still
 aborts.}
+      \item{\code{call}}{The frame the abort is attributed to. The default, the
+caller, names the public function that set it as its error call.}
     }
     \if{html}{\out{</div>}}
   }
@@ -1354,6 +1387,24 @@ values are ignored.}
   \subsection{Returns}{
     A named list of the \code{DataSet} objects found, in the order the
 project declares their sources. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-getPendingObservedDataIds"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingObservedDataIds}{}}}
+\subsection{\code{Project$getPendingObservedDataIds()}}{
+  Internal: the ids of the observed-data sources added as a
+\code{DataSet} with \code{\link[=addObservedDataSource]{addObservedDataSource()}} and not saved yet. Checking the
+project reads them, so that such a source is not reported as one with a
+missing file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$getPendingObservedDataIds()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of source ids.
   }
 }
 

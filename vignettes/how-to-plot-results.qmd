@@ -189,7 +189,7 @@ Case does not matter in an output-path id: `Aciclovir_PVB` finds the output path
 
 ### Add observed data to a DataCombined
 
-A DataCombined can also hold observed data, listed under `observed`. Each observed curve names its DataSet by the DataSet name from `getObservedDataNames()` (see [Observed data](#observed-data)). The DataCombined below pairs the simulated peripheral venous blood curve, written here with its full path, with the observed data. Give both curves the same `group`.
+A DataCombined can also hold observed data, listed under `observed`. Each observed curve names its DataSet by the DataSet name from `getObservedDataNames()` (see [Observed data](#observed-data)). You can specify an optional `label` that will be used, e.g., in figures as legend entry. If left out, the name of the data set is used as label. The DataCombined below pairs the simulated peripheral venous blood curve, written here with its full path, with the observed data. Give both curves the same `group`.
 
 ```{r add-datacombined}
 observedName <- getObservedDataNames(project)[1]
@@ -213,7 +213,7 @@ addDataCombined(
 
 Curves with the same `group` share one color and one legend entry. In the figures above, the colored legend entry `Aciclovir PVB` is the group, and the black entries are the curve labels. The group matters most for the observed-versus-simulated and residual plots: they compare a simulated curve only with the observed data in the same group. Without a group, those plots have nothing to compare, and `createPlots()` leaves them out of its result with a warning.
 
-An observed curve always needs a `label`, because DataSet names are long and make poor legend entries. Give every curve in one DataCombined its own label. A simulated curve without `label` is labeled by its `path`, so two such curves with the same `path`, for example the same output from two scenarios, clash. `addDataCombined()` stops on a repeated label and adds nothing.
+A curve without `label` is named by its `path` if it is simulated, or by its DataSet name if it is observed. DataSet names are long, so write a `label` when the legend should show a shorter name. Every curve in one DataCombined needs its own label.
 
 ### Choose a plot type
 
@@ -539,8 +539,8 @@ All three building blocks are in one file, `Plots.xlsx` in the project's `Config
 
 **The `DataCombined` sheet** has one row per curve, not one per DataCombined. `DataCombinedName` is the id of the DataCombined the curve belongs to, so a DataCombined with a simulated curve and observed data takes two rows with the same `DataCombinedName`. `dataType` says which kind of curve the row holds, `simulated` or `observed`, and decides which columns it needs:
 
-- A simulated row names `scenario` and `path`. As in R, `path` is either a full model path or an output-path id, and `label` is optional.
-- An observed row names the DataSet in `dataSet` and always needs a `label`.
+- A simulated row names `scenario` and `path`. `path` is either a full model path or an output-path id, and `label` is optional.
+- An observed row names the DataSet in `dataSet`.
 - `group` pairs simulated and observed curves, as described in "Add observed data to a DataCombined".
 - The offset and scale-factor columns (`xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`, `xScaleFactors`, `yScaleFactors`) shift or scale a curve. Leave them empty to draw the curve as it is. See [DataCombined: Transformations](https://www.open-systems-pharmacology.org/OSPSuite-R/articles/data-combined.html#transformations) for details on how transformations are applied.
 

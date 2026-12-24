@@ -1,19 +1,40 @@
+# removeOutputPath() names every skipped id, braces included
+
+    Code
+      removeOutputPath(project, c("aciclovir{liver}", "ghost"))
+    Condition
+      Warning:
+      Skipped "aciclovir{liver}" and "ghost": no output path with these ids in the project.
+
 # addOutputPath aborts on a duplicate id
 
     Code
       addOutputPath(project, existing, "Organism|other|Concentration in container")
     Condition
       Error in `addOutputPath()`:
-      ! outputPath "aciclovir_fat_cell" already exists.
+      ! Output path "aciclovir_fat_cell" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addOutputPath aborts on a duplicate id in the batch
+# addOutputPath() stops on several ids and leaves the project unchanged
 
     Code
-      addOutputPath(project, c("a", "a"), "Organism|other|Concentration in container")
+      addOutputPath(project, c("liver_conc", "kidney_conc"),
+      "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container")
     Condition
       Error in `addOutputPath()`:
-      ! duplicate outputPath id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addOutputPath()` adds one output path per call. Call it once for each output path.
+
+# addOutputPath() stops when `path` holds several paths
+
+    Code
+      addOutputPath(project, "liver_conc", c(
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container",
+        "Organism|Kidney|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Error in `addOutputPath()`:
+      ! `path` must be a single value.
+      x It has 2 values.
 
 # setOutputPath aborts on a non-existent id
 
@@ -24,23 +45,43 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setOutputPath()`:
-      ! Cannot modify output path "ghost": it does not exist.
-      i Use `addOutputPath()` to create it first.
+      ! Output path "ghost" is not in the project.
+      i Add it first with `addOutputPath()`.
 
-# setOutputPath rejects an empty path
+# setOutputPath checks the path before the id, as addOutputPath does
 
     Code
-      setOutputPath(project, id, "")
+      setOutputPath(project, "Ghost", "")
     Condition
       Error in `setOutputPath()`:
-      ! `path` must contain non-empty strings
+      ! `path` must be a non-empty string, the full model path of the output.
 
-# addOutputPath aborts on a path length that is neither 1 nor N
+---
 
     Code
-      addOutputPath(project, c("a", "b", "c"), c("X", "Y"))
+      addOutputPath(project, "Ghost", "")
     Condition
       Error in `addOutputPath()`:
-      ! Cannot add outputPath:
-      x path must be a character vector of length 1 or the same length as id
+      ! `path` must be a non-empty string, the full model path of the output.
+
+# setOutputPath() changes one output path per call and stops on several ids
+
+    Code
+      setOutputPath(project, c("aciclovir_pvb", "aciclovir_fat_cell"),
+      "Organism|Kidney|Urine|Aciclovir|Concentration")
+    Condition
+      Error in `setOutputPath()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setOutputPath()` changes one output path per call. Call it once for each output path.
+
+# setOutputPath() stops when `path` holds several paths
+
+    Code
+      setOutputPath(project, "aciclovir_pvb", c(
+        "Organism|Kidney|Urine|Aciclovir|Concentration",
+        "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Error in `setOutputPath()`:
+      ! `path` must be a single value.
+      x It has 2 values.
 

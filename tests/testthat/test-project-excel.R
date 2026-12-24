@@ -183,6 +183,36 @@ test_that("Excel round-trip preserves DataCombined numeric offsets and scales", 
   expect_identical(obs$xScaleFactors, 4.5)
 })
 
+test_that("an observed DataCombined entry without a label survives saving, reloading and an Excel round trip", {
+  # The example's DataCombined gives its curves labels, so the exported
+  # DataCombined sheet has a `label` column in which the new entry's cell is
+  # blank, as a user editing an exported workbook would leave it.
+  project <- exampleProject()
+  dataSet <- project$definitions$dataCombined$aciclovir_individual$observed[[
+    1
+  ]]$dataSet
+  observed <- list(list(dataSet = dataSet))
+  addDataCombined(project, "laskin_iv", observed = observed)
+  added <- project$definitions$dataCombined$laskin_iv
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  reimported <- excelRoundTrip(reloaded)
+
+  expected <- structure(
+    list(simulated = list(), observed = observed),
+    class = c("DataCombined", "list")
+  )
+  expect_identical(
+    list(
+      added = added,
+      reloaded = reloaded$definitions$dataCombined$laskin_iv,
+      reimported = reimported$definitions$dataCombined$laskin_iv
+    ),
+    list(added = expected, reloaded = expected, reimported = expected)
+  )
+})
+
 test_that("Excel round-trip defaults a non-steady-state scenario's steady-state time and unit", {
   project <- exampleProject()
 
@@ -3009,11 +3039,8 @@ test_that("importProjectFromExcel warns naming each renamed duplicate parameter 
 test_that("exportProjectToExcel keeps both ids when two share one output path", {
   project <- testProject()
   suppressMessages(suppressWarnings({
-    addOutputPath(
-      project,
-      id = c("op_dup_a", "op_dup_b"),
-      path = "Organism|A|Concentration"
-    )
+    addOutputPath(project, id = "op_dup_a", path = "Organism|A|Concentration")
+    addOutputPath(project, id = "op_dup_b", path = "Organism|A|Concentration")
     setScenario(
       project,
       "testscenario",

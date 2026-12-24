@@ -349,9 +349,14 @@ test_that("addParameterSet aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addParameterSet(project, "global"))
 })
 
-test_that("addParameterSet aborts on a duplicate id in the batch", {
+test_that("addParameterSet stops when several ids are given and adds nothing", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addParameterSet(project, c("a", "a")))
+  before <- project$definitions$parameterSets
+  expect_snapshot(
+    error = TRUE,
+    addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
+  )
+  expect_identical(project$definitions$parameterSets, before)
 })
 
 test_that("addParameterSet overwrite = TRUE replaces the set with an empty one", {
@@ -368,15 +373,13 @@ test_that("addParameterSet overwrite = TRUE replaces the set with an empty one",
 
 test_that("addParameterSet overwrite warns when the replaced set is referenced", {
   project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
   # A fresh, unreferenced set overwritten in place must NOT warn.
   addParameterSet(project, "loose")
   expect_no_warning(addParameterSet(project, "loose", overwrite = TRUE))
-  # "global" is referenced by a scenario in the fixture; overwriting it (which
-  # discards its entries) warns, matching removeParameterSet().
-  expect_warning(
-    addParameterSet(project, "global", overwrite = TRUE),
-    "referenced"
-  )
+  # "global" is used by scenarios of the fixture; replacing it with an empty
+  # set discards its entries, so the warning names them.
+  expect_snapshot(addParameterSet(project, "global", overwrite = TRUE))
 })
 
 test_that("addParameterEntry creates the set on demand and appends entries", {
@@ -721,9 +724,13 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeParameterEntry(project, "mset", "Organism|A", "Ghost"),
-    "not found"
+  expect_snapshot(
+    removeParameterEntry(
+      project,
+      "mset",
+      c("Organism|A", "Organism|A"),
+      c("Ghost", "K{2}")
+    )
   )
 
   expect_true(.isValidated(project))
@@ -740,36 +747,12 @@ test_that("the three former parameter-set kinds are merged into project$definiti
   )
 })
 
-# Vectorized addParameterSet / removeParameterSet ----
-
-test_that("addParameterSet adds N sets in one saveProject()", {
-  project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addParameterSet(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$parameterSets)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$parameterSets)
-  ))
-})
-
-test_that("addParameterSet aborts the whole batch on a clash and writes nothing", {
-  project <- testProject()
-  before <- names(project$definitions$parameterSets)
-  expect_error(addParameterSet(project, c("newone", "global")))
-  expect_identical(names(project$definitions$parameterSets), before)
-})
+# removeParameterSet ----
 
 test_that("removeParameterSet removes a vector of ids in one saveProject()", {
   project <- testProject()
-  addParameterSet(project, c("a", "b"))
+  addParameterSet(project, "a")
+  addParameterSet(project, "b")
   removeParameterSet(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$parameterSets)))
   saveProject(project)
@@ -842,9 +825,14 @@ test_that("addInitialConditions aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addInitialConditions(project, "dupset"))
 })
 
-test_that("addInitialConditions aborts on a duplicate id in the batch", {
+test_that("addInitialConditions stops when several ids are given", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addInitialConditions(project, c("a", "a")))
+  before <- project$definitions$initialConditions
+  expect_snapshot(
+    error = TRUE,
+    addInitialConditions(project, c("plasma_start", "liver_start"))
+  )
+  expect_identical(project$definitions$initialConditions, before)
 })
 
 test_that("addInitialConditions overwrite = TRUE replaces the set with an empty one", {
@@ -856,6 +844,32 @@ test_that("addInitialConditions overwrite = TRUE replaces the set with an empty 
   addInitialConditions(project, "dupset", overwrite = TRUE)
   expect_length(project$definitions$initialConditions, before)
   expect_length(project$definitions$initialConditions$dupset, 0L)
+})
+
+test_that("addInitialConditions overwrite warns when a scenario uses the replaced set", {
+  project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
+  # A set no scenario uses is replaced without a warning.
+  addInitialConditions(project, "plasma_start")
+  expect_no_warning(
+    addInitialConditions(project, "plasma_start", overwrite = TRUE)
+  )
+  # "testinitialset" is used by the fixture's "testscenario"; replacing it
+  # empties the set, so the warning names that scenario.
+  expect_snapshot(
+    addInitialConditions(project, "testinitialset", overwrite = TRUE)
+  )
+})
+
+test_that("an empty initial-condition set survives a save and reload", {
+  project <- testProject()
+  addInitialConditions(project, "plasma_start")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$initialConditions[["plasma_start"]],
+    .asInitialConditionSet(list())
+  )
 })
 
 test_that("addInitialConditionEntry creates the set on demand and appends", {
@@ -1002,22 +1016,12 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
   )
 })
 
-test_that("addInitialConditions adds N sets in one saveProject()", {
+test_that("removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project", {
   project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addInitialConditions(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$initialConditions)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$initialConditions)
-  ))
+  expect_snapshot({
+    removeParameterEntry(project, "ghost", "Organism|A", "K")
+    removeInitialConditionEntry(project, "ghost", "Organism|A")
+  })
 })
 
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {
@@ -1028,14 +1032,44 @@ test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeInitialConditionEntry(project, "mset", "Organism|Ghost"),
-    "not found"
+  expect_snapshot(
+    removeInitialConditionEntry(
+      project,
+      "mset",
+      c("Organism|Ghost", "Organism|A{plasma}")
+    )
   )
 
   expect_length(project$definitions$initialConditions$mset, 1L)
 
   expect_true(.isValidated(project))
+})
+
+test_that("removeInitialConditions removes several ids", {
+  project <- testProject()
+  fixtureSets <- project$definitions$initialConditions
+  addInitialConditions(project, "plasma_start")
+  addInitialConditions(project, "liver_start")
+  saveProject(project)
+  # Both sets reached disk, so the removal below is what takes them away.
+  savedSets <- .unwrapDefinitionList(
+    loadProject(project$info$projectFilePath)$definitions$initialConditions
+  )
+  expect_equal(
+    savedSets[sort(names(savedSets))],
+    list(
+      liver_start = .asInitialConditionSet(list()),
+      plasma_start = .asInitialConditionSet(list()),
+      testinitialset = fixtureSets[["testinitialset"]]
+    )
+  )
+
+  removeInitialConditions(project, c("plasma_start", "liver_start"))
+  expect_equal(project$definitions$initialConditions, fixtureSets)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$initialConditions, fixtureSets)
 })
 
 test_that("removeInitialConditions warns when still referenced by a scenario, removes anyway", {

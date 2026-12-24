@@ -391,8 +391,8 @@
 # Population resolution ----
 
 # Resolve the `ospsuite::Population` for a population scenario, dispatching on
-# the population *entry's* `type`, not the scenario flag. A `programmatic` entry
-# comes from the runtime store; a `csv` entry loads its `file`; an entry with no
+# the population *entry's* `type`, not the scenario flag: a `csv` entry loads its
+# `file` (or, while it is not saved yet, its staged copy); an entry with no
 # `type` is a demographics spec built via `createPopulationCharacteristics`,
 # unless the scenario's `readPopulationFromCSV` flag is set (back-compat: that
 # still loads `<population>.csv`). Resolved objects are cached per run, keyed
@@ -444,16 +444,6 @@
 
   population <- switch(
     effectiveType,
-    # A `programmatic` sentinel with no backing object (a project reloaded
-    # without re-injecting) is fatal: a population scenario cannot run without
-    # one.
-    "programmatic" = project$getProgrammaticPopulation(
-      scenario$population
-    ) %||%
-      cli::cli_abort(messages$populationProgrammaticUnresolved(
-        id = scenario$population,
-        scenarioName = scenario$id
-      )),
     "csv" = .resolveCsvPopulation(scenario, project, popData),
     "spec" = .resolveSpecPopulation(scenario, popData)
   )
@@ -461,13 +451,20 @@
   population
 }
 
-# Load a population table from CSV. A `csv` entry names its own `file`; the
+# Load a population table from CSV. A population added with
+# `addPopulationObject()` and not saved yet is read from its staged copy.
+# Otherwise a `csv` entry names its own `file`; the
 # legacy scenario-flag path (no `file`) derives `<population>.csv`. Either way
 # the resolved path must stay under the populations folder (a shared project
 # cannot escape itself via a `../` id), which must be declared.
 # @keywords internal
 # @noRd
 .resolveCsvPopulation <- function(scenario, project, popData) {
+  stagedPath <- project$getPendingPopulationPath(scenario$population)
+  if (!is.null(stagedPath)) {
+    .assertStagedCopyExists("population", scenario$population, stagedPath)
+    return(ospsuite::loadPopulation(stagedPath))
+  }
   if (is.null(project$paths$populationsFolder)) {
     cli::cli_abort(messages$noPopulationsFolderForCSVPopulation(
       scenarioName = scenario$id,

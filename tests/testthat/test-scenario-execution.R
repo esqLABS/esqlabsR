@@ -1496,46 +1496,6 @@ test_that(".applyScenarioSteadyState overwrites formulas when the scenario says 
 
 # Population source resolution ----
 
-test_that(".resolveScenarioPopulation resolves a programmatic entry from the runtime store", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$Asian_Tanaka_1996,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  pop <- ospsuite::createPopulation(pc)$population
-
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
-
-  out <- .runScenariosFromProject(
-    project,
-    scenarioNames = "populationscenario"
-  )
-  expect_identical(out$populationscenario$population, pop)
-})
-
-test_that(".resolveScenarioPopulation aborts on an unresolved programmatic entry", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  # A programmatic sentinel with no backing object (as after a reload):
-  # replace the existing spec entry so the lookup hits the sentinel.
-  populations <- .getSection(project, "populations")
-  populations[["testpopulation"]] <- .asPopulationSource(list(
-    type = "programmatic"
-  ))
-  .setSection(project, "populations", populations)
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-  expect_error(
-    .resolveScenarioPopulation(scenario, project, cache),
-    regexp = "injected in a previous session"
-  )
-})
-
 test_that(".resolveScenarioPopulation keeps a spec and a csv population apart under one id, in either order", {
   # `populationscenario` and `populationscenariofromcsv` share the population id
   # `testpopulation`, and only the second sets `readPopulationFromCSV`, so one id
@@ -1581,42 +1541,37 @@ test_that(".resolveScenarioPopulation warns when one id resolves two ways in a r
   )
 })
 
-test_that(".resolveScenarioPopulation gives an injected population to a readPopulationFromCSV scenario", {
-  # A `programmatic` entry carries an explicit `type`, so the scenario flag
-  # cannot turn it into a csv read, and its cache key cannot collide with a spec
-  # or csv population of the same id.
+test_that(".resolveScenarioPopulation gives an unsaved population object to a readPopulationFromCSV scenario", {
+  # The object is not saved yet, so there is no csv file for the flag to read.
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  pop <- ospsuite::createPopulation(ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$European_ICRP_2002,
-    numberOfIndividuals = 3L,
-    proportionOfFemales = 50
-  ))$population
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
+  pop <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
+  file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
+  addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
-  built <- .buildScenarioSimulations(
+  out <- .runScenariosFromProject(
     project,
     scenarioNames = c("populationscenario", "populationscenariofromcsv")
   )
-  expect_identical(built$prepared$populationscenario$population, pop)
-  expect_identical(built$prepared$populationscenariofromcsv$population, pop)
+  weights <- lapply(out, function(scenarioResult) {
+    scenarioResult$population$getParameterValues("Organism|Weight")
+  })
+  expected <- pop$getParameterValues("Organism|Weight")
+  expect_equal(
+    weights,
+    list(populationscenario = expected, populationscenariofromcsv = expected)
+  )
 })
 
 test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   loaded <- structure(list(), class = "Population")
-  entry <- .asPopulationSource(list(
-    type = "csv",
-    file = "custom.csv"
-  ))
   file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setSection(
+  .setPopulationEntry(
     project,
-    "populations",
-    list(testpopulation = entry)
+    "testpopulation",
+    list(type = "csv", file = "custom.csv")
   )
   scenario <- project$definitions$scenarios[["populationscenario"]]
   cache <- new.env(parent = emptyenv())
