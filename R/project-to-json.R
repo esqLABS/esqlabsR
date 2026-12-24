@@ -83,7 +83,7 @@
         \(section) .parameterSetsToJson(project, section)
       ),
       list(
-        initialConditions = .initialConditionsToJson(project),
+        initialConditions = .parameterSetsToJson(project, "initialConditions"),
         individuals = .individualsToJson(project),
         populations = .populationsToJson(project),
         applications = .applicationsToJson(project),
@@ -388,25 +388,14 @@
   entry
 }
 
-# JSON object (map of parameter-set id → array of parameter entries) of one
-# parameter-set section (`parameterSets`, `applicationParameterSets`). A
-# scenario / individual / application references sets of any of them.
-.parameterSetsToJson <- function(project, section = "parameterSets") {
+# JSON object (map of set id → array of entries) of one section that holds sets
+# of entries: a parameter-set section (`parameterSets`,
+# `applicationParameterSets`) or `initialConditions`.
+.parameterSetsToJson <- function(project, section) {
   sets <- project$definitions[[section]]
-  # Strip the `ParameterSet` class wrapper from each set's array-of-entries so
-  # it never reaches JSON (the wrapper exists only for the print method).
-  sets <- lapply(sets, unclass)
-  .asJsonObject(sets)
-}
-
-# JSON object (map of initial-condition set id → array of `{path, value, unit}`
-# records). Applied to a scenario's simulation via its `initialConditions`
-# field.
-.initialConditionsToJson <- function(project) {
-  sets <- project$definitions$initialConditions
-  # Strip the `InitialConditionSet` class wrapper from each set's array-of-
-  # entries so it never reaches JSON (the wrapper exists only for the print
-  # method).
+  # Strip the `ParameterSet` / `InitialConditionSet` class wrapper from each
+  # set's array-of-entries so it never reaches JSON (the wrapper exists only for
+  # the print method).
   sets <- lapply(sets, unclass)
   .asJsonObject(sets)
 }

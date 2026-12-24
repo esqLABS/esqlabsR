@@ -693,7 +693,7 @@
 # `c("InitialConditionSet", "list")` so a single set read from
 # `project$definitions$initialConditions[[id]]` dispatches its print method. The class is a
 # transparent list wrapper; the serializers strip it
-# (`.serializeInitialConditionSet` / `.initialConditionsToJson`) so it never
+# (`.serializeInitialConditionSet` / `.parameterSetsToJson`) so it never
 # reaches JSON.
 #
 # @keywords internal
