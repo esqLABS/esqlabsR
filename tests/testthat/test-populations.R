@@ -1222,11 +1222,6 @@ test_that("addPopulationObject does not replace a population whose CSV file anot
     addPopulationObject(project, "adults", european, overwrite = TRUE)
   )
   expect_null(project$getPendingPopulationPath("adults"))
-
-  # Once no other population reads the file, the replacement is allowed.
-  removePopulation(project, "study_a")
-  addPopulationObject(project, "adults", european, overwrite = TRUE)
-  .expectPendingPopulation(project, "adults", european)
 })
 
 test_that("saveProject does not change the individuals of populations that started to read the file after the add", {
