@@ -886,3 +886,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 17:07: Checking a project reads the ids of unsaved observed data from the project, as it does for unsaved populations, instead of passing them through four functions. (#1507)
 - 2026-12-23 17:07: Regenerated the Project help page for the new internal method. (#1507)
 - 2026-12-24 15:28: The list of all numeric population fields includes numberOfIndividuals, and the numeric fields a population may leave out have a list of their own. (#1507)
+- 2026-12-24 16:51: Replacing a population with a Population object stops when another population reads the same CSV file, and addPopulation() points to addPopulationObject() when it gets such an object. (#1507)

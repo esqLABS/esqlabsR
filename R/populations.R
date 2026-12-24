@@ -14,7 +14,8 @@
 #
 # Saving a pending population never overwrites a CSV file that is already in the
 # populations folder, except the file of the population it replaced
-# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
+# (`overwrite = TRUE`), and that one only when no other population reads it. The
+# files a save may overwrite are held on the private slot
 # `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add and
 # dropped with the staged copy.
 
@@ -530,6 +531,11 @@ addPopulation <- function(
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulation", "population")
   id <- .canonicalizeId(id)
+  # Checked before `numberOfIndividuals` is evaluated: a call with a population
+  # object usually leaves it out.
+  if (.isPopulationObject(species)) {
+    cli::cli_abort(messages$populationSpeciesIsPopulationObject(id))
+  }
 
   dots <- list(...)
   # `overwrite` arrives through `...`; pull it out (validated) so it is not
@@ -624,14 +630,8 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertSingleId(id, "addPopulationObject", "population")
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
-  # A population definition of the project is classed "Population" too, and
-  # `isOfType()` also accepts a list of populations and an empty list. Only an
-  # `ospsuite::Population` is an R6 object; saving anything else would write an
-  # empty CSV file.
-  if (
-    !R6::is.R6(population) ||
-      !ospsuite.utils::isOfType(population, "Population")
-  ) {
+  # Saving anything else would write an empty CSV file.
+  if (!.isPopulationObject(population)) {
     cli::cli_abort(messages$populationObjectNotPopulation())
   }
 
@@ -658,6 +658,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertPopulationFileFree(
     id,
     entry$file,
+    populations,
     populationsFolder,
     ownedFiles,
     atSave = FALSE
@@ -672,6 +673,16 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   private$.pendingPopulations[[id]] <- stagedPath
   private$.pendingPopulationsOwnedFiles[[id]] <- ownedFiles
   invisible(self)
+}
+
+# Whether `x` is one `ospsuite::Population` object. A population definition of the
+# project is classed "Population" too, and `isOfType()` also accepts a list of
+# populations and an empty list; only an `ospsuite::Population` is an R6 object.
+#
+# @keywords internal
+# @noRd
+.isPopulationObject <- function(x) {
+  R6::is.R6(x) && ospsuite.utils::isOfType(x, "Population")
 }
 
 # The files on disk that the `csv` entry `entry` reads, as absolute paths; none
@@ -697,21 +708,39 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 }
 
 # Abort when the populations folder already holds a file named `file` (ignoring
-# case), other than `ownedFiles`, which saving the pending population `id` would
-# overwrite. `atSave` says whether the save or the add checks.
+# case) that saving the pending population `id` must not overwrite: a file another
+# population of `populations` reads, or any file other than `ownedFiles`. `atSave`
+# says whether the save or the add checks.
 #
 # @keywords internal
 # @noRd
 .assertPopulationFileFree <- function(
   id,
   file,
+  populations,
   populationsFolder,
   ownedFiles,
   atSave,
   call = rlang::caller_env()
 ) {
   path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
-  existing <- setdiff(.existingDataFiles(path), ownedFiles)
+  existing <- .existingDataFiles(path)
+  readers <- Filter(
+    \(otherId) {
+      any(
+        .populationFilesRead(populations[[otherId]], populationsFolder) %in%
+          existing
+      )
+    },
+    setdiff(names(populations), id)
+  )
+  if (length(readers) > 0L) {
+    cli::cli_abort(
+      messages$populationObjectFileShared(id, file, readers, atSave),
+      call = call
+    )
+  }
+  existing <- setdiff(existing, ownedFiles)
   if (length(existing) > 0L) {
     cli::cli_abort(
       messages$populationObjectFileExists(
@@ -1087,6 +1116,7 @@ setPopulation <- function(project, id, ...) {
     .assertPopulationFileFree(
       id,
       populations[[id]]$file,
+      populations,
       populationsFolder,
       private$.pendingPopulationsOwnedFiles[[id]],
       atSave = TRUE,

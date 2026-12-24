@@ -1027,12 +1027,23 @@ test_that("addPopulation replaces a population object with overwrite, and saving
 
 test_that("addPopulation stops on a species that is an object, not a string", {
   project <- testProject()
-  pop <- .populationObject()
+  dataSet <- ospsuite::DataSet$new("adults")
   before <- project$definitions$populations
   expect_snapshot(
     error = TRUE,
-    addPopulation(project, "adults", pop, numberOfIndividuals = 5)
+    addPopulation(project, "adults", dataSet, numberOfIndividuals = 5)
   )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("addPopulation points to addPopulationObject for a Population object", {
+  project <- testProject()
+  pop <- .populationObject()
+  before <- project$definitions$populations
+  expect_snapshot(error = TRUE, {
+    addPopulation(project, "adults", pop)
+    addPopulation(project, "adults", pop, numberOfIndividuals = 5)
+  })
   expect_identical(project$definitions$populations, before)
 })
 
@@ -1199,6 +1210,54 @@ test_that("saveProject does not overwrite a population file that appeared after 
 
   expect_snapshot(error = TRUE, saveProject(project))
   expect_identical(readLines(path), "data of another project")
+})
+
+# Saves a population object as `adults` and makes the CSV populations `readers`
+# read its file. Returns the project.
+.projectWithSharedPopulationFile <- function(readers, envir = parent.frame()) {
+  project <- testProject(envir)
+  addPopulationObject(project, "adults", .populationObject())
+  suppressMessages(saveProject(project))
+  for (id in readers) {
+    .setPopulationEntry(project, id, list(type = "csv", file = "adults.csv"))
+  }
+  project
+}
+
+test_that("addPopulationObject does not replace a population whose CSV file another population reads", {
+  project <- .projectWithSharedPopulationFile("study_a")
+  european <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
+  before <- project$definitions$populations
+
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", european, overwrite = TRUE)
+  )
+  expect_identical(project$definitions$populations, before)
+  expect_null(project$getPendingPopulationPath("adults"))
+
+  # Once no other population reads the file, the replacement is allowed.
+  removePopulation(project, "study_a")
+  addPopulationObject(project, "adults", european, overwrite = TRUE)
+  .expectPendingPopulation(project, "adults", european)
+})
+
+test_that("saveProject does not change the individuals of populations that started to read the file after the add", {
+  project <- .projectWithSharedPopulationFile(character())
+  path <- file.path(project$paths$populationsFolder, "adults.csv")
+  saved <- readLines(path)
+  addPopulationObject(
+    project,
+    "adults",
+    .populationObject(ospsuite::HumanPopulation$European_ICRP_2002),
+    overwrite = TRUE
+  )
+  for (id in c("study_a", "study_b")) {
+    .setPopulationEntry(project, id, list(type = "csv", file = "./adults.csv"))
+  }
+
+  expect_snapshot(error = TRUE, saveProject(project))
+  expect_identical(readLines(path), saved)
 })
 
 test_that("a saved population object can be replaced, also twice before the next save", {
