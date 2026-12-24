@@ -5647,63 +5647,6 @@ test_that("the Excel comparison matches an exported population object to its CSV
   expect_identical(populationsStatus(project), "out-of-sync")
 })
 
-# The esqlabsR 5 column `ReadPopulationFromCSV` ----
-
-test_that("importProjectFromExcel refuses ReadPopulationFromCSV = TRUE and leaves an existing project as it was", {
-  excelDir <- .copyExcelFixture(
-    "TestProjectExcelLegacy",
-    withr::local_tempdir(),
-    adjusted = FALSE
-  )
-  projectDir <- .copyTestProjectDir()
-  before <- .fileChecksums(projectDir)
-  expect_snapshot(
-    error = TRUE,
-    importProjectFromExcel(
-      legacyExcelProjectPath(excelDir),
-      outputDir = projectDir,
-      overwrite = TRUE
-    )
-  )
-  expect_identical(.fileChecksums(projectDir), before)
-})
-
-test_that("ReadPopulationFromCSV is refused in every spelling of TRUE and ignored otherwise", {
-  sheet <- function(values) {
-    do.call(
-      rbind,
-      lapply(seq_along(values), function(i) {
-        scenarioSheetRow(
-          Scenario_name = paste0("s", i),
-          ReadPopulationFromCSV = values[[i]]
-        )
-      })
-    )
-  }
-  expect_snapshot(
-    error = TRUE,
-    .parseExcelScenarios(sheet(c("Yes", "no", "1", NA, "true")))
-  )
-  expect_identical(
-    .parseExcelScenarios(sheet(c("No", "0", "FALSE", NA))),
-    .parseExcelScenarios(sheet(list(NULL, NULL, NULL, NULL)))
-  )
-})
-
-test_that("ReadPopulationFromCSV is refused whatever the case of the header, and in a repeated column", {
-  for (header in c("readPopulationFromCSV", "ReadPopulationFromCsv")) {
-    sheet <- scenarioSheetRow()
-    sheet[[header]] <- "TRUE"
-    expect_error(.parseExcelScenarios(sheet), "not used any more")
-  }
-
-  # `readxl` tells the columns of a repeated header apart by a suffix.
-  sheet <- scenarioSheetRow()
-  sheet[["ReadPopulationFromCSV...4"]] <- "FALSE"
-  sheet[["ReadPopulationFromCSV...5"]] <- "TRUE"
-  expect_error(.parseExcelScenarios(sheet), "not used any more")
-})
-
 test_that("the exported Scenarios sheet has no ReadPopulationFromCSV column", {
   sheet <- .scenarioConfigurationsToExcelDf(
     testProject()$definitions$scenarios

@@ -303,8 +303,7 @@
 #' `Populations.xlsx` lists the populations defined by their demographics in the
 #' `Demographics` sheet, and those read from a CSV file in the optional
 #' `CSVPopulations` sheet: the name of the population in `PopulationName` and the
-#' name of its file in the populations folder in `file`. The import stops when a
-#' scenario still has `TRUE` in the `ReadPopulationFromCSV` column of esqlabsR 5.
+#' name of its file in the populations folder in `file`.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
@@ -2906,42 +2905,6 @@ projectStatus <- function(project, silent = FALSE) {
   })
 }
 
-#' Refuse a Scenarios sheet that reads populations through the 5.x column
-#'
-#' Temporary: remove it with #1423, which makes the import refuse esqlabsR 5
-#' workbooks. Until then, a `TRUE` ignored here would simulate individuals drawn
-#' from the demographics in place of those in the CSV file, without a word. A
-#' `FALSE` or blank cell changes nothing and is ignored. The header is compared
-#' by its letters only, which also finds other capitals and the suffix `readxl`
-#' adds to a repeated header.
-#'
-#' @param scenarioDf Data frame from the Scenarios sheet.
-#' @returns Nothing, called for the abort.
-#' @keywords internal
-#' @noRd
-.refuseReadPopulationFromCSV <- function(scenarioDf) {
-  headers <- gsub("[^a-z]", "", tolower(names(scenarioDf)))
-  readsCsv <- logical(nrow(scenarioDf))
-  for (column in which(headers == "readpopulationfromcsv")) {
-    values <- scenarioDf[[column]]
-    readsCsv <- readsCsv |
-      vapply(
-        seq_along(values),
-        \(i) isTRUE(.toLogical(values[[i]], "ReadPopulationFromCSV")),
-        logical(1)
-      )
-  }
-  if (any(readsCsv)) {
-    cli::cli_abort(
-      messages$excelReadPopulationFromCSV(
-        as.character(scenarioDf[["Scenario_name"]])[readsCsv]
-      ),
-      call = NULL
-    )
-  }
-  invisible(NULL)
-}
-
 #' Parse Scenarios Excel sheet into JSON structure
 #' @param scenarioDf Data frame from the Scenarios sheet
 #' @returns List of scenario objects
@@ -2957,7 +2920,6 @@ projectStatus <- function(project, silent = FALSE) {
       "i" = "Expected column{?s}: {.val {requiredColumns}}."
     ))
   }
-  .refuseReadPopulationFromCSV(scenarioDf)
 
   scenarios <- list()
   for (i in seq_len(nrow(scenarioDf))) {

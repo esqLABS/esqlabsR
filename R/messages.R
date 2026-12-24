@@ -847,21 +847,6 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
   )
 }
 
-# Raised from `.refuseReadPopulationFromCSV()`.
-messages$excelReadPopulationFromCSV <- function(scenarios) {
-  cliBullets(
-    "x" = "The {.val Scenarios} sheet sets {.field ReadPopulationFromCSV} to \\
-    {.val {TRUE}} for {cli::qty(scenarios)}scenario{?s} {.val {scenarios}}. \\
-    This column is not used any more.",
-    "i" = "In {.file Populations.xlsx}, add each CSV file to the \\
-    {.val CSVPopulations} sheet: in {.field PopulationName} a name that the \\
-    {.val Demographics} sheet does not use, and the file name in \\
-    {.field file}.",
-    "i" = "Then enter that name as {.field PopulationId} of the \\
-    {cli::qty(scenarios)}scenario{?s} and clear {.field ReadPopulationFromCSV}."
-  )
-}
-
 # Raised from `.parseExcelCsvPopulations()`.
 messages$excelCsvPopulationWithoutFile <- function(ids) {
   cliBullets(

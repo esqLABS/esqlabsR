@@ -932,3 +932,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 17:37: Added a test and a sentence in the definition fields article for a Population object whose CSV file another population names before the file exists. (#1507)
 - 2026-12-24 17:43: Merged v6 with addPopulationFromCSV() and the check for CSV files that several populations read, which the Excel export now uses too. (#1513)
 - 2026-12-24 17:54: exportProjectToExcel() stops for every target folder when another population reads the CSV file of an unsaved population. (#1513)
+- 2026-12-24 18:15: importProjectFromExcel() no longer checks the old ReadPopulationFromCSV column; reading esqlabsR 5 projects is the task of convertProjectToV6(). (#1513)

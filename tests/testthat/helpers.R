@@ -289,21 +289,18 @@ scenarioSheetRow <- function(...) {
 #' `dir`.
 #'
 #' Both Excel fixtures are esqlabsR 5 projects with a scenario that sets
-#' `ReadPopulationFromCSV`, which the import refuses. The copy is therefore
+#' `ReadPopulationFromCSV`, which the import does not read. The copy is therefore
 #' adjusted: such a scenario uses a population `<PopulationId>_CSV` of the
 #' `CSVPopulations` sheet that reads the same `<PopulationId>.csv`. The
 #' Demographics sheet stays as it is. Every test that imports a fixture gets it
-#' through here. `adjusted = FALSE` leaves the workbooks as the fixture has them.
-.copyExcelFixture <- function(name, dir, adjusted = TRUE) {
+#' through here.
+.copyExcelFixture <- function(name, dir) {
   file.copy(
     list.files(testthat::test_path("data", name), full.names = TRUE),
     dir,
     recursive = TRUE
   )
   .addTestModel(dir)
-  if (!adjusted) {
-    return(dir)
-  }
 
   populations <- character()
   editWorkbookSheets(
@@ -316,7 +313,6 @@ scenarioSheetRow <- function(...) {
         scenarios$PopulationId[readsCsv],
         "_CSV"
       )
-      scenarios$ReadPopulationFromCSV[readsCsv] <- FALSE
       sheets$Scenarios <- scenarios
       sheets
     }
