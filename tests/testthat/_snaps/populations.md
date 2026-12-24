@@ -713,8 +713,8 @@
       addPopulationFromCSV(project, "adults", "../adults.csv")
     Condition
       Error in `addPopulationFromCSV()`:
-      x file "../adults.csv" resolves outside the project folder.
-      i It must stay under '<project>/Populations'. A project file cannot reference a path outside the project.
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../adults.csv' is not a file in '<project>/Populations'.
 
 # addPopulationFromCSV stops on the populations folder itself
 
@@ -722,7 +722,8 @@
       addPopulationFromCSV(project, "adults", populationsFolder)
     Condition
       Error in `addPopulationFromCSV()`:
-      ! `file` must name a file in the populations folder, not the folder itself.
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '<project>/Populations' is not a file in '<project>/Populations'.
 
 ---
 
@@ -730,7 +731,8 @@
       addPopulationFromCSV(project, "adults", ".")
     Condition
       Error in `addPopulationFromCSV()`:
-      ! `file` must name a file in the populations folder, not the folder itself.
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '.' is not a file in '<project>/Populations'.
 
 # print(project) counts the unsaved population objects
 

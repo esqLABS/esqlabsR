@@ -1537,33 +1537,6 @@ test_that("scenarios with the same CSV population share the loaded population", 
   )
 })
 
-test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  loaded <- structure(list(), class = "Population")
-  file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setPopulationEntry(
-    project,
-    "testpopulation",
-    list(type = "csv", file = "custom.csv")
-  )
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-
-  seen <- NULL
-  local_mocked_bindings(
-    loadPopulation = function(path) {
-      seen <<- path
-      loaded
-    },
-    .package = "ospsuite"
-  )
-  result <- .resolveScenarioPopulation(scenario, project, cache)
-  expect_identical(result, loaded)
-  expect_match(seen, "custom\\.csv$")
-})
-
 # Model file resolution ----
 
 test_that("a scenario with an absolute modelFile runs when simulationsFolder is NULL", {

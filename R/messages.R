@@ -1155,10 +1155,13 @@ messages$populationCsvNotFound <- function(
   )
 }
 
-messages$populationCsvFileIsFolder <- function() {
-  ospsuite.utils::cliFormat(
-    "{.arg file} must name a file in the populations folder, not the folder \\
-    itself."
+# Raised by `addPopulationFromCSV()` for a `file` that is not a file in the
+# populations folder: one outside the folder, or the folder itself.
+messages$populationCsvFileNotInFolder <- function(file, populationsFolder) {
+  cliBullets(
+    "{.arg file} must name a file in the populations folder or one of its \\
+    subfolders.",
+    "x" = "{.file {file}} is not a file in {.path {populationsFolder}}."
   )
 }
 

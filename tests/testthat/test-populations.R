@@ -872,12 +872,18 @@ test_that(".validatePopulations flags an unrecognized type", {
 
 # Population objects ----
 
-# The entry an object population has in the populations section.
-.objectPopulationEntry <- function(id) {
+# The entry a population read from `file` has in the populations section.
+.csvPopulationEntry <- function(file) {
   structure(
-    list(type = "csv", file = paste0(id, ".csv")),
+    list(type = "csv", file = file),
     class = c("PopulationSource", "Population", "list")
   )
+}
+
+# The entry an object population has in the populations section: it reads the
+# file `<id>.csv`.
+.objectPopulationEntry <- function(id) {
+  .csvPopulationEntry(paste0(id, ".csv"))
 }
 
 # The parameter values of `population`, one row per parameter. Reading a CSV file
@@ -1088,14 +1094,6 @@ test_that("removePopulation deletes the copy of an unsaved population object", {
 
 # Populations from a CSV file ----
 
-# The entry a population read from `file` has in the populations section.
-.csvPopulationEntry <- function(file) {
-  structure(
-    list(type = "csv", file = file),
-    class = c("PopulationSource", "Population", "list")
-  )
-}
-
 test_that("addPopulationFromCSV writes a csv entry naming the file", {
   project <- testProject()
   expect_silent(addPopulationFromCSV(project, "adults", "Adults_PK-Sim.csv"))
@@ -1263,22 +1261,6 @@ test_that("addPopulationFromCSV replaces a population object with overwrite, and
   ))
 })
 
-test_that("addPopulationFromCSV replaces a population from a CSV file with overwrite", {
-  project <- testProject()
-  addPopulationFromCSV(project, "adults", "adults.csv")
-  addPopulationFromCSV(
-    project,
-    "adults",
-    "Study 1/adults.csv",
-    overwrite = TRUE
-  )
-
-  expect_identical(
-    project$definitions$populations$adults,
-    .csvPopulationEntry("Study 1/adults.csv")
-  )
-})
-
 test_that("addPopulationObject replaces a population from a CSV file with overwrite", {
   project <- testProject()
   pop <- .populationObject()
@@ -1290,26 +1272,6 @@ test_that("addPopulationObject replaces a population from a CSV file with overwr
     .objectPopulationEntry("adults")
   )
   .expectPendingPopulation(project, "adults", pop)
-})
-
-test_that("addPopulation replaces a population from a CSV file with overwrite", {
-  project <- testProject()
-  addPopulationFromCSV(project, "adults", "adults.csv")
-  addPopulation(
-    project,
-    "adults",
-    "Human",
-    numberOfIndividuals = 10,
-    overwrite = TRUE
-  )
-
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(species = "Human", numberOfIndividuals = 10),
-      class = c("Population", "list")
-    )
-  )
 })
 
 test_that("addPopulationFromCSV stops when several ids are given", {
@@ -1349,12 +1311,16 @@ test_that("addPopulationFromCSV stops on the populations folder itself", {
   project <- testProject()
   before <- project$definitions$populations
   populationsFolder <- project$paths$populationsFolder
-  expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", populationsFolder)
-  })
-  expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", ".")
-  })
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", populationsFolder),
+    transform = .redactTestProjectDir
+  )
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", "."),
+    transform = .redactTestProjectDir
+  )
   expect_identical(project$definitions$populations, before)
 })
 

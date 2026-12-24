@@ -699,33 +699,15 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #' @description Adds a population whose individuals are read from a population
 #'   table (a CSV file) in the project's populations folder
 #'   (`project$paths$populationsFolder`), for example a population exported
-#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()]. A
-#'   scenario uses it through its `population` field and runs with exactly the
-#'   individuals of the table; PK-Sim draws no new ones.
+#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()].
 #'
-#'   The file is read when a scenario that uses the population runs. A file
-#'   that is not there yet is accepted here; running a scenario that uses the
-#'   population then stops with an error naming the file, and
-#'   [validateProject()] warns about it for each scenario that uses the
-#'   population.
-#'
-#'   [saveProject()] saves the definition (the id and the file name), but does
-#'   not copy or change the file.
-#'
-#'   [setPopulation()] does not change a population added this way. To read
-#'   another file, add the population again with `overwrite = TRUE`.
-#'
-#'   To add a population that PK-Sim draws from demographics, use
-#'   [addPopulation()]; to add one you built or changed in R, use
-#'   [addPopulationObject()].
+#'   The file is read when a scenario that uses the population runs.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param file Character, the name of the CSV file, relative to the
 #'   populations folder, for example `"Adults.csv"`. The file must be in that
-#'   folder or in one of its subfolders. An absolute path to a file in the
-#'   populations folder is stored relative to that folder, so the project
-#'   still works when it is moved.
+#'   folder or in one of its subfolders.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
@@ -798,12 +780,9 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
 # A file outside the populations folder can never be read (the run path refuses
 # it), so it is refused here, where it was typed, and so is the folder itself.
 # An absolute path inside the folder is stored relative to it, so the saved
-# definition does not depend on where the project lies on disk. The relative
-# form is cut from the same lexically cleaned paths (`fs::path_abs()`) that
-# `.pathEscapesRoot()` compares, so every file the containment check accepts
-# gets a correct one. A leading `~` is expanded first, because `fs::path_abs()`
-# keeps it and the check would read a path in the folder as outside it. A
-# relative path is kept as typed.
+# definition does not depend on where the project lies on disk. A leading `~`
+# is expanded first, because `fs::path_abs()` keeps it and the check would read
+# a path in the folder as outside it. A relative path is kept as typed.
 #
 # Without a populations folder there is nothing to check against or to be
 # relative to; the run reports the missing folder.
@@ -816,23 +795,21 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
     return(file)
   }
   isAbsolute <- fs::is_absolute_path(file)
-  absFile <- .resolveProjectPath(
-    if (isAbsolute) as.character(fs::path_expand(file)) else file,
-    populationsFolder,
-    "file",
-    call = call
-  )
+  expanded <- if (isAbsolute) as.character(fs::path_expand(file)) else file
   absRoot <- as.character(fs::path_abs(populationsFolder))
-  # The containment check accepts the folder itself, but a run cannot load a
-  # folder as a population.
-  if (absFile == absRoot) {
-    cli::cli_abort(messages$populationCsvFileIsFolder(), call = call)
+  absFile <- .absoluteAgainstRoot(expanded, absRoot)
+  # The folder itself is not outside the folder, but a run cannot load a folder
+  # as a population.
+  if (.pathEscapesRoot(expanded, populationsFolder) || absFile == absRoot) {
+    cli::cli_abort(
+      messages$populationCsvFileNotInFolder(file, populationsFolder),
+      call = call
+    )
   }
   if (!isAbsolute) {
     return(file)
   }
-  rootPrefix <- if (endsWith(absRoot, "/")) absRoot else paste0(absRoot, "/")
-  substring(absFile, nchar(rootPrefix) + 1L)
+  as.character(fs::path_rel(absFile, start = absRoot))
 }
 
 # The numeric fields a demographics population may leave out. They share one rule:

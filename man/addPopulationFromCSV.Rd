@@ -13,9 +13,7 @@ addPopulationFromCSV(project, id, file, overwrite = FALSE)
 
 \item{file}{Character, the name of the CSV file, relative to the
 populations folder, for example \code{"Adults.csv"}. The file must be in that
-folder or in one of its subfolders. An absolute path to a file in the
-populations folder is stored relative to that folder, so the project
-still works when it is moved.}
+folder or in one of its subfolders.}
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id that already exists stops
 with an error. \code{TRUE}: the existing population is replaced.}
@@ -27,25 +25,9 @@ The \code{project} object, invisibly.
 Adds a population whose individuals are read from a population
 table (a CSV file) in the project's populations folder
 (\code{project$paths$populationsFolder}), for example a population exported
-from PK-Sim or written with \code{\link[ospsuite:exportPopulationToCSV]{ospsuite::exportPopulationToCSV()}}. A
-scenario uses it through its \code{population} field and runs with exactly the
-individuals of the table; PK-Sim draws no new ones.
+from PK-Sim or written with \code{\link[ospsuite:exportPopulationToCSV]{ospsuite::exportPopulationToCSV()}}.
 
-The file is read when a scenario that uses the population runs. A file
-that is not there yet is accepted here; running a scenario that uses the
-population then stops with an error naming the file, and
-\code{\link[=validateProject]{validateProject()}} warns about it for each scenario that uses the
-population.
-
-\code{\link[=saveProject]{saveProject()}} saves the definition (the id and the file name), but does
-not copy or change the file.
-
-\code{\link[=setPopulation]{setPopulation()}} does not change a population added this way. To read
-another file, add the population again with \code{overwrite = TRUE}.
-
-To add a population that PK-Sim draws from demographics, use
-\code{\link[=addPopulation]{addPopulation()}}; to add one you built or changed in R, use
-\code{\link[=addPopulationObject]{addPopulationObject()}}.
+The file is read when a scenario that uses the population runs.
 }
 \examples{
 project <- loadProject(exampleProjectPath())
