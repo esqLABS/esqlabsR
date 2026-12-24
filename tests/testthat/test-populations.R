@@ -1311,12 +1311,16 @@ test_that("addPopulationFromCSV stops on the populations folder itself", {
   project <- testProject()
   before <- project$definitions$populations
   populationsFolder <- project$paths$populationsFolder
-  expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", populationsFolder)
-  })
-  expect_snapshot(error = TRUE, {
-    addPopulationFromCSV(project, "adults", ".")
-  })
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", populationsFolder),
+    transform = .redactTestProjectDir
+  )
+  expect_snapshot(
+    error = TRUE,
+    addPopulationFromCSV(project, "adults", "."),
+    transform = .redactTestProjectDir
+  )
   expect_identical(project$definitions$populations, before)
 })
 

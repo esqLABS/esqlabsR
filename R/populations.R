@@ -833,17 +833,16 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
     return(file)
   }
   isAbsolute <- fs::is_absolute_path(file)
-  absFile <- .resolveProjectPath(
-    if (isAbsolute) as.character(fs::path_expand(file)) else file,
-    populationsFolder,
-    "file",
-    call = call
-  )
+  expanded <- if (isAbsolute) as.character(fs::path_expand(file)) else file
   absRoot <- as.character(fs::path_abs(populationsFolder))
-  # The containment check accepts the folder itself, but a run cannot load a
-  # folder as a population.
-  if (absFile == absRoot) {
-    cli::cli_abort(messages$populationCsvFileIsFolder(), call = call)
+  absFile <- .absoluteAgainstRoot(expanded, absRoot)
+  # The folder itself is not outside the folder, but a run cannot load a folder
+  # as a population.
+  if (.pathEscapesRoot(expanded, populationsFolder) || absFile == absRoot) {
+    cli::cli_abort(
+      messages$populationCsvFileNotInFolder(file, populationsFolder),
+      call = call
+    )
   }
   if (!isAbsolute) {
     return(file)
