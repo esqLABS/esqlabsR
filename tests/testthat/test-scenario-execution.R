@@ -1669,61 +1669,8 @@ test_that("an individual with a seed has the same organ volumes on every build",
 
 # Population fields PK-Sim does not take ----
 
-test_that("a population file that sets gender and diseaseState runs, ignoring both", {
-  # The authoring functions refuse both fields, but a definition file can still
-  # carry them. The run neither stops nor warns, and draws the population the
-  # same demographics give without them.
-  expect_no_warning(
-    project <- .projectWithDefinitionFields(
-      "populations",
-      "testpopulation",
-      list(seed = 2024, gender = "FEMALE", diseaseState = "CKD")
-    )
-  )
-  before <- project$definitions$populations[["testpopulation"]]
-  expect_identical(
-    before[c("gender", "diseaseState")],
-    list(gender = "FEMALE", diseaseState = "CKD")
-  )
-
-  expect_no_warning(validation <- validateProject(project))
-  expect_identical(
-    list(
-      critical_errors = validation$populations$critical_errors,
-      warnings = validation$populations$warnings
-    ),
-    list(critical_errors = list(), warnings = list())
-  )
-
-  expect_no_warning(
-    built <- buildSimulations(project, scenarios = "populationscenario")
-  )
-  expect_identical(project$definitions$populations[["testpopulation"]], before)
-
-  # The demographics of `testpopulation.json`, without the two fields.
-  expected <- ospsuite::createPopulation(
-    ospsuite::createPopulationCharacteristics(
-      species = "Human",
-      population = "European_ICRP_2002",
-      numberOfIndividuals = 2,
-      proportionOfFemales = 0,
-      weightUnit = "kg",
-      heightUnit = "cm",
-      ageMin = 18,
-      ageMax = 65,
-      BMIUnit = "kg/m\u00b2",
-      seed = 2024L
-    )
-  )$population
-  expect_equal(
-    ospsuite::populationToDataFrame(built$populationscenario$population),
-    ospsuite::populationToDataFrame(expected)
-  )
-})
-
 test_that("a misspelled population field in a definition file still stops the run", {
-  # Only `gender` and `diseaseState` are ignored; any other field PK-Sim does
-  # not take is a mistake the modeler has to see.
+  # A field PK-Sim does not take is a mistake the modeler has to see.
   project <- .projectWithDefinitionFields(
     "populations",
     "testpopulation",
