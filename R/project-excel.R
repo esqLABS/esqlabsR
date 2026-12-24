@@ -597,8 +597,7 @@ importProjectFromExcel <- function(
   if (!is.null(configsFolder)) {
     # Containment is judged on the raw (pre-expansion) value: a `${VAR}` opts
     # into an out-of-project location and is exempt, everything else must stay
-    # under `pcDir`. Resolution then expands the variable and joins a relative
-    # value onto `pcDir`, matching `.cleanPath()`'s expand-then-resolve order.
+    # under `pcDir`.
     if (!.declaresEnvVarPath(configsFolderRaw)) {
       configsFolder <- .resolveProjectPath(
         configsFolder,
@@ -606,10 +605,7 @@ importProjectFromExcel <- function(
         "configurationsFolder"
       )
     } else {
-      configsFolder <- .replaceEnvVarPath(configsFolder)
-      if (!fs::is_absolute_path(configsFolder)) {
-        configsFolder <- file.path(pcDir, configsFolder)
-      }
+      configsFolder <- .resolvePathValue(configsFolder, pcDir)
     }
     configsFolder <- normalizePath(configsFolder, mustWork = FALSE)
   }

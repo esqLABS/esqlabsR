@@ -1297,6 +1297,22 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
   expect_gt(length(project$definitions$scenarios), 0L)
 })
 
+test_that("a ${VAR} configurationsFolder that gives a relative path is read next to the Excel file", {
+  work <- .excelFixtureWithProperty(
+    "configurationsFolder",
+    "${ESQLABSR_TEST_REL}"
+  )
+  withr::local_envvar(ESQLABSR_TEST_REL = "Configurations")
+
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(work, "ProjectConfiguration.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+  project <- suppressWarnings(loadProject(jsonPath))
+  expect_named(project$definitions$individuals, "indiv1")
+})
+
 # Pin the imported content to the known TestProjectExcel fixture rather than
 # only comparing the import against itself. The fixture's canonical ids and the
 # two output-path literals are stable, so they can be asserted directly.
