@@ -1027,23 +1027,12 @@ test_that("addPopulation replaces a population object with overwrite, and saving
 
 test_that("addPopulation stops on a species that is an object, not a string", {
   project <- testProject()
-  dataSet <- ospsuite::DataSet$new("adults")
+  pop <- .populationObject()
   before <- project$definitions$populations
   expect_snapshot(
     error = TRUE,
-    addPopulation(project, "adults", dataSet, numberOfIndividuals = 5)
-  )
-  expect_identical(project$definitions$populations, before)
-})
-
-test_that("addPopulation points to addPopulationObject for a Population object", {
-  project <- testProject()
-  pop <- .populationObject()
-  before <- project$definitions$populations
-  expect_snapshot(error = TRUE, {
-    addPopulation(project, "adults", pop)
     addPopulation(project, "adults", pop, numberOfIndividuals = 5)
-  })
+  )
   expect_identical(project$definitions$populations, before)
 })
 

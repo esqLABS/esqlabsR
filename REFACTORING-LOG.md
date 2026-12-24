@@ -887,3 +887,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 17:07: Regenerated the Project help page for the new internal method. (#1507)
 - 2026-12-24 15:28: The list of all numeric population fields includes numberOfIndividuals, and the numeric fields a population may leave out have a list of their own. (#1507)
 - 2026-12-24 16:51: Replacing a population with a Population object stops when another population reads the same CSV file, and addPopulation() points to addPopulationObject() when it gets such an object. (#1507)
+- 2026-12-24 16:58: Removed the check of addPopulation() for a Population object; `species` is already checked to be a string. (#1507)

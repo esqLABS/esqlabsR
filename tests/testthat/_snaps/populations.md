@@ -638,26 +638,11 @@
 # addPopulation stops on a species that is an object, not a string
 
     Code
-      addPopulation(project, "adults", dataSet, numberOfIndividuals = 5)
+      addPopulation(project, "adults", pop, numberOfIndividuals = 5)
     Condition
       Error in `addPopulation()`:
       ! Cannot add population "adults":
       x species must be a non-empty string
-
-# addPopulation points to addPopulationObject for a Population object
-
-    Code
-      addPopulation(project, "adults", pop)
-    Condition
-      Error in `addPopulation()`:
-      ! Cannot add population "adults": `species` is a <Population> object, not the name of a species.
-      i `addPopulation()` adds a population defined by its demographics. To add a <Population> object, use `addPopulationObject(project, id, population)`.
-    Code
-      addPopulation(project, "adults", pop, numberOfIndividuals = 5)
-    Condition
-      Error in `addPopulation()`:
-      ! Cannot add population "adults": `species` is a <Population> object, not the name of a species.
-      i `addPopulation()` adds a population defined by its demographics. To add a <Population> object, use `addPopulationObject(project, id, population)`.
 
 # setPopulation stops on a population object and keeps it
 

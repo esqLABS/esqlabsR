@@ -2588,14 +2588,6 @@ messages$populationObjectFileShared <- function(id, file, readers, atSave) {
   )
 }
 
-# Raised by `addPopulation()` when `species` is an `ospsuite::Population`.
-messages$populationSpeciesIsPopulationObject <- function(id) {
-  cliBullets(
-    "Cannot add population {.val {id}}: {.arg species} is a {.cls Population} object, not the name of a species.",
-    "i" = "{.fn addPopulation} adds a population defined by its demographics. To add a {.cls Population} object, use {.code addPopulationObject(project, id, population)}."
-  )
-}
-
 # Raised by `setPopulation()` on a population that is not a demographics
 # definition. `type` is the entry's `type`; `file` is the file a `csv` entry
 # reads; `isObject` is `TRUE` for a population object that is not saved yet.

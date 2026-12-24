@@ -531,11 +531,6 @@ addPopulation <- function(
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPopulation", "population")
   id <- .canonicalizeId(id)
-  # Checked before `numberOfIndividuals` is evaluated: a call with a population
-  # object usually leaves it out.
-  if (.isPopulationObject(species)) {
-    cli::cli_abort(messages$populationSpeciesIsPopulationObject(id))
-  }
 
   dots <- list(...)
   # `overwrite` arrives through `...`; pull it out (validated) so it is not
@@ -630,8 +625,14 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertSingleId(id, "addPopulationObject", "population")
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
-  # Saving anything else would write an empty CSV file.
-  if (!.isPopulationObject(population)) {
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` also accepts a list of populations and an empty list. Only an
+  # `ospsuite::Population` is an R6 object; saving anything else would write an
+  # empty CSV file.
+  if (
+    !R6::is.R6(population) ||
+      !ospsuite.utils::isOfType(population, "Population")
+  ) {
     cli::cli_abort(messages$populationObjectNotPopulation())
   }
 
@@ -673,16 +674,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   private$.pendingPopulations[[id]] <- stagedPath
   private$.pendingPopulationsOwnedFiles[[id]] <- ownedFiles
   invisible(self)
-}
-
-# Whether `x` is one `ospsuite::Population` object. A population definition of the
-# project is classed "Population" too, and `isOfType()` also accepts a list of
-# populations and an empty list; only an `ospsuite::Population` is an R6 object.
-#
-# @keywords internal
-# @noRd
-.isPopulationObject <- function(x) {
-  R6::is.R6(x) && ospsuite.utils::isOfType(x, "Population")
 }
 
 # The files on disk that the `csv` entry `entry` reads, as absolute paths; none
