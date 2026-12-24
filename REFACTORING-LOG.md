@@ -947,3 +947,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 21:26: Merged the validation test of a population CSV file on disk into the test of the spellings of its path. (#1513)
 - 2026-12-24 21:28: Removed the test that the exported Scenarios sheet has no ReadPopulationFromCSV column, which no code can write. (#1513)
 - 2026-12-24 21:28: Removed an initProject() assertion on the sheets of Populations.xlsx, which the export tests already make. (#1513)
+- 2026-12-24 21:29: Three Excel tests get their copy of the fixture from localExcelProjectDir() instead of copying it themselves. (#1513)

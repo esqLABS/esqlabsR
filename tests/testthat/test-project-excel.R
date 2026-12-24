@@ -1219,10 +1219,7 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
 # Copy the TestProjectExcel fixture and rewrite one Property in its
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
-  work <- .copyExcelFixture(
-    "TestProjectExcel",
-    withr::local_tempdir(.local_envir = envir)
-  )
+  work <- localExcelProjectDir(envir)
   xlsx <- file.path(work, "ProjectConfiguration.xlsx")
   df <- as.data.frame(readxl::read_excel(xlsx))
   if (property %in% df$Property) {
@@ -1702,10 +1699,7 @@ test_that("an unpairable ontogeny declaration warns instead of dropping it in si
 # (which is why it never caught the drop), so the legacy layout is produced here
 # rather than checked in as a second binary workbook.
 .excelFixtureWithLegacyOntogenies <- function(envir = parent.frame()) {
-  work <- .copyExcelFixture(
-    "TestProjectExcel",
-    withr::local_tempdir(.local_envir = envir)
-  )
+  work <- localExcelProjectDir(envir)
   rewrite <- function(workbook, sheet, proteins, ontogenies) {
     path <- file.path(work, "Configurations", workbook)
     names <- readxl::excel_sheets(path)
@@ -3329,10 +3323,7 @@ test_that("projectStatus() reports the Excel axis as NA (and warns) when the sid
 # (not the source), so the project itself loads cleanly and only the comparison
 # re-import hits the collision.
 test_that("projectStatus() does not abort on a side-car canonicalization collision", {
-  work <- .copyExcelFixture(
-    "TestProjectExcel",
-    withr::local_tempdir()
-  )
+  work <- localExcelProjectDir()
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
