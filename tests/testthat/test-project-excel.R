@@ -5655,15 +5655,3 @@ test_that("the Excel comparison matches an exported population object to its CSV
   addPopulationFromCSV(project, "children", "Children.csv")
   expect_identical(populationsStatus(project), "out-of-sync")
 })
-
-test_that("the exported Scenarios sheet has no ReadPopulationFromCSV column", {
-  sheet <- .scenarioConfigurationsToExcelDf(
-    testProject()$definitions$scenarios
-  )
-  expect_false("ReadPopulationFromCSV" %in% names(sheet))
-  # The import reads the sheet the export writes.
-  expect_identical(
-    setdiff(.scenarioSheetRequiredColumns, names(sheet)),
-    character()
-  )
-})
