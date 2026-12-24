@@ -1134,19 +1134,11 @@ print.PITask <- function(x, ...) {
 
 #' Run Parameter Identification tasks defined in a Project
 #'
-#' @description Runs the tasks and returns their fits. Before anything is built,
-#'   the tasks to run are checked, together with their scenarios, the
-#'   individuals and populations of these scenarios, the output paths they use,
-#'   and, unless you pass `observedData`, all observed-data sources of the
-#'   project. A critical error in one of them stops the call; a critical error in
-#'   another definition, for example in another task, does not.
-#'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
 #' @param observedData Optional named list of `DataSet`
-#'   objects, named by the data-set names the output mappings use. These names
-#'   must also be names of data sets in the project. When `NULL` (default), the
+#'   objects, named by the data-set names the output mappings use. When `NULL` (default), the
 #'   data sets the output mappings of the tasks use are loaded from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
@@ -1878,9 +1870,7 @@ addPIParameter <- function(
 #' Remove parameters from a PI task
 #'
 #' Removes the parameters with these ids from the task. An id that the task
-#' does not have is skipped with a warning. A task without any parameters left
-#' stays in the project, with its scenarios and configuration; to remove the
-#' task, use [removePITask()].
+#' does not have is skipped with a warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
@@ -2063,9 +2053,7 @@ addPIOutputMapping <- function(
 #' Remove output mappings from a PI task
 #'
 #' Removes the output mappings with these ids from the task. An id that the
-#' task does not have is skipped with a warning. A task without any output
-#' mappings left stays in the project, with its scenarios and configuration; to
-#' remove the task, use [removePITask()].
+#' task does not have is skipped with a warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.

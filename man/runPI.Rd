@@ -18,8 +18,7 @@ runPI(
 \code{NULL} (default), every task on the Project is run.}
 
 \item{observedData}{Optional named list of \code{DataSet}
-objects, named by the data-set names the output mappings use. These names
-must also be names of data sets in the project. When \code{NULL} (default), the
+objects, named by the data-set names the output mappings use. When \code{NULL} (default), the
 data sets the output mappings of the tasks use are loaded from the project.}
 
 \item{stopIfParameterNotFound}{Logical. If \code{TRUE} (default), a path that
@@ -33,10 +32,5 @@ failure), and optional \code{error} (the optimiser's failure message,
 absent on success).
 }
 \description{
-Runs the tasks and returns their fits. Before anything is built,
-the tasks to run are checked, together with their scenarios, the
-individuals and populations of these scenarios, the output paths they use,
-and, unless you pass \code{observedData}, all observed-data sources of the
-project. A critical error in one of them stops the call; a critical error in
-another definition, for example in another task, does not.
+Run Parameter Identification tasks defined in a Project
 }

@@ -145,7 +145,7 @@ Once a task has the parameters and mappings you want, run it the same way as the
 
 ## Remove parameters and mappings
 
-`removePIParameter()` and `removePIOutputMapping()` take the task id and the ids of the records to remove. They remove only these records. A task without any parameters or output mappings left stays in the project and keeps its scenarios and configuration, so you can replace its only parameter by removing it and then adding another one.
+`removePIParameter()` and `removePIOutputMapping()` take the task id and the ids of the records to remove.
 
 Here we remove all parameters and output mappings of `ehc_fit`:
 
@@ -164,7 +164,7 @@ project <- removePIOutputMapping(
 project$definitions$parameterIdentification[["ehc_fit"]]
 ```
 
-Such a task cannot run: `validateProject()` reports what it is missing, and `runPI()` stops when it is asked to run it. The other tasks can still be run by naming them in `tasks`.
+A task without parameters or output mappings stays in the project, but it cannot be run: `validateProject()` reports an error for each empty field, and `runPI()` stops when this task is one of the tasks to run.
 
 To remove a whole task, use `removePITask()`:
 

@@ -929,9 +929,7 @@ addParameterEntry <- function(
 #' Remove parameter entries from a named parameter set
 #'
 #' `containerPath` and `parameterName` accept vectors of equal length N to
-#' remove all N entries in a single call. A set without any entries left stays in
-#' the project; to remove the set, use [removeParameterSet()]. Warns if the set or
-#' any named entry doesn't exist.
+#' remove all N entries in a single call.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -1417,9 +1415,7 @@ addInitialConditionEntry <- function(
 #'
 #' Removes molecule start-value entries from the named set. `path` accepts a
 #' vector of length N to remove all N entries in a single call; a scalar call
-#' (length-1 vector) removes one entry. A set without any entries left stays in
-#' the project; to remove the set, use [removeInitialConditions()]. Warns if the
-#' set or any named entry doesn't exist.
+#' (length-1 vector) removes one entry.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.

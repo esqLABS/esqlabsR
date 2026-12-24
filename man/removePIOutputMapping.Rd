@@ -18,9 +18,7 @@ The \code{project} object, invisibly.
 }
 \description{
 Removes the output mappings with these ids from the task. An id that the
-task does not have is skipped with a warning. A task without any output
-mappings left stays in the project, with its scenarios and configuration; to
-remove the task, use \code{\link[=removePITask]{removePITask()}}.
+task does not have is skipped with a warning.
 }
 \seealso{
 Other parameterIdentification:

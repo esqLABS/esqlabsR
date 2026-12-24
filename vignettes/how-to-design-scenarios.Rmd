@@ -121,7 +121,7 @@ project$definitions$parameterSets[["ckd"]]
 
 Scenarios, individuals, and applications all take their parameter sets from this one collection, so a set such as `global` can be shared by many scenarios. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
 
-To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. If that was the last entry, the empty set stays in the project, so everything that names the set still finds it. `removeParameterSet()` removes a whole set from the project.
+To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. `removeParameterSet()` removes a whole set from the project.
 
 ### Initial conditions
 
