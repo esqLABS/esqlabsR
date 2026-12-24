@@ -860,6 +860,14 @@ cohortBPlasmaDataSet <- function() {
   ds
 }
 
+# The Laskin 1982 data set of the test project, as a modeler would correct it
+# after spotting a transcription error: same name, other values.
+correctedLaskinDataSet <- function() {
+  ds <- ospsuite::DataSet$new(name = testObservedDataId)
+  ds$setValues(xValues = c(0.25, 1, 4), yValues = c(9.1, 4.4, 0.6))
+  ds
+}
+
 # Make one scenario of `project` impossible to write and save: the save stops
 # while it writes the definitions, after it has copied each unsaved DataSet and
 # population next to its data file. Expects that the save leaves the listing of

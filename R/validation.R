@@ -629,27 +629,40 @@ validationSummary <- function(validationResults) {
   )))
 }
 
-# What a plot uses: itself and what its DataCombined use.
+# What a plot uses: itself and what its DataCombined use. A DataCombined in
+# `suppliedDataCombined` (ids the caller passes as built objects) replaces the
+# project's definition of that id, so neither it nor what it uses counts.
 # @keywords internal
 # @noRd
-.plotUses <- function(project, plotId) {
+.plotUses <- function(project, plotId, suppliedDataCombined = character()) {
   plot <- .unwrapDefinitionList(project$definitions$plots)[[plotId]]
   dataCombinedIds <- as.character(unlist(plot$dataCombined))
+  dataCombinedIds <- dataCombinedIds[
+    !.canonicalizeForCompare(dataCombinedIds) %in%
+      .canonicalizeForCompare(suppliedDataCombined)
+  ]
   .mergeDefinitions(c(
     list(list(plots = plotId, dataCombined = dataCombinedIds)),
     lapply(dataCombinedIds, function(id) .dataCombinedUses(project, id))
   ))
 }
 
-# What a plot grid uses: itself and what its plots use.
+# What a plot grid uses: itself and what its plots use (see `.plotUses()` for
+# `suppliedDataCombined`).
 # @keywords internal
 # @noRd
-.plotGridUses <- function(project, gridId) {
+.plotGridUses <- function(
+  project,
+  gridId,
+  suppliedDataCombined = character()
+) {
   grids <- .unwrapDefinitionList(project$definitions$plotGrids)
   plotIds <- .plotIdsOfGrids(grids[gridId])
   .mergeDefinitions(c(
     list(list(plotGrids = gridId)),
-    lapply(plotIds, function(id) .plotUses(project, id))
+    lapply(plotIds, function(id) {
+      .plotUses(project, id, suppliedDataCombined)
+    })
   ))
 }
 
