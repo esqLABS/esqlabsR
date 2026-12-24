@@ -15,8 +15,8 @@ exist.}
 \item{...}{Named fields to change: \code{species}, \code{numberOfIndividuals},
 \code{population}, \code{proportionOfFemales}, \code{ageMin}, \code{ageMax}, \code{weightMin},
 \code{weightMax}, \code{heightMin}, \code{heightMax}, \code{BMIMin}, \code{BMIMax}, \code{ageUnit},
-\code{weightUnit}, \code{heightUnit}, \code{BMIUnit}, \code{gender}, \code{diseaseState}, \code{seed},
-\code{proteinOntogenies}. Set an optional field to \code{NULL} to remove it. Any other field is an error.}
+\code{weightUnit}, \code{heightUnit}, \code{BMIUnit}, \code{seed}, \code{proteinOntogenies}. Set an
+optional field to \code{NULL} to remove it. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.

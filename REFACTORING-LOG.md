@@ -978,3 +978,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:18: Removed a repeated check that emptying a PI task gives no warning. (#1522)
 - 2026-12-24 23:54: Merged v6; the population field lists and the unknown-field snapshots keep gender and diseaseState out. (#1506)
 - 2026-12-25 00:01: The tests that addPopulation() and setPopulation() refuse gender and diseaseState keep one snapshot per function. (#1506)
+- 2026-12-25 00:01: Regenerated the help pages of addPopulation() and setPopulation() without gender and diseaseState. (#1506)
