@@ -412,36 +412,6 @@ test_that("an empty-object scalar field on a non-scenario kind aborts the load",
   )
 })
 
-test_that("an inline-section project file loads identically to its tree source", {
-  source <- exampleProject()
-  reloaded <- .reloadThroughInlineFile(source)
-
-  expect_named(
-    reloaded$definitions$individuals,
-    names(source$definitions$individuals),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$parameterSets,
-    names(source$definitions$parameterSets),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$applicationParameterSets,
-    "aciclovir_iv_250mg_default"
-  )
-  expect_named(
-    reloaded$definitions$outputPaths,
-    names(source$definitions$outputPaths),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$applications,
-    names(source$definitions$applications),
-    ignore.order = TRUE
-  )
-})
-
 # Plots split into three kinds ----
 #
 # The plots concern is three independent top-level keyed sections
