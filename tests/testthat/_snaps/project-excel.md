@@ -269,7 +269,7 @@
       .importCsvPopulationsSheet(data.frame(PopulationName = "Adults", file = "../Adults.csv"))
     Condition
       Error:
-      x The "CSVPopulations" sheet names a CSV file that population "Adults" cannot be read from.
+      x Cannot read population "Adults" from the file given in the "CSVPopulations" sheet.
       Caused by error:
       ! `file` must name a file in the populations folder or one of its subfolders.
       x '../Adults.csv' is not a file in '<tmp-path>'.

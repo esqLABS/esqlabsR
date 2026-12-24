@@ -860,8 +860,8 @@ messages$excelCsvPopulationWithoutFile <- function(ids) {
 # Raised from `.parseExcelCsvPopulations()` with the reason as its `parent`.
 messages$excelCsvPopulationFileRefused <- function(id) {
   cliBullets(
-    "x" = "The {.val CSVPopulations} sheet names a CSV file that population \\
-    {.val {id}} cannot be read from."
+    "x" = "Cannot read population {.val {id}} from the file given in the \\
+    {.val CSVPopulations} sheet."
   )
 }
 
