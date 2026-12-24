@@ -303,9 +303,7 @@
 #' `Populations.xlsx` lists the populations defined by their demographics in the
 #' `Demographics` sheet, and those read from a CSV file in the `CSVPopulations`
 #' sheet: the name of the population in `PopulationName` and the name of its file
-#' in the populations folder in `file`. The import stops when one of the two sheets
-#' is missing. Leave a sheet without rows when the project has no population of its
-#' kind.
+#' in the populations folder in `file`.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
@@ -815,11 +813,7 @@ importProjectFromExcel <- function(
 #' scenarios that carry one.
 #'
 #' Populations read from a CSV file are listed in the `CSVPopulations` sheet of
-#' `Populations.xlsx`. The sheet has no rows when the project has no such
-#' population. A population added with [addPopulationObject()] and not saved yet is
-#' also written to its CSV file in the populations folder of the exported project.
-#' It stays unsaved in the R session. No other model, data or population files are
-#' copied.
+#' `Populations.xlsx`.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults
@@ -828,10 +822,8 @@ importProjectFromExcel <- function(
 #'   workbooks. With `overwrite = FALSE` (default), the export aborts when the
 #'   project's own workbook or any `Configurations/` workbook already exists in
 #'   `outputDir`, because the export replaces each workbook wholesale and would
-#'   discard any hand-edits it carries. It also aborts when the CSV file of an
-#'   unsaved population already exists. Pass `overwrite = TRUE` to replace the
-#'   existing files. In the project's own populations folder, a CSV file that
-#'   belongs to another population, or to none, is never replaced.
+#'   discard any hand-edits it carries. Pass `overwrite = TRUE` to replace the
+#'   existing files.
 #' @param silent Logical. If `TRUE`, suppresses informational messages.
 #'   Defaults to `FALSE`.
 #'

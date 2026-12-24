@@ -162,8 +162,6 @@ list.files(excel_dir, recursive = TRUE, pattern = "[.]xlsx$")
 
 Exporting refuses to write over Excel files that are already there; pass `overwrite = TRUE` to replace them.
 
-A population added with `addPopulationObject()` and not saved yet is written to `<id>.csv` in the populations folder of the exported project. No other files are copied: when you export into another folder, copy the model, data and population files of your project there yourself.
-
 ### Read the Excel files back
 
 `importProjectFromExcel()` writes the project files (`Project.json` and the `definitions/` folder) from the Excel files. It does not load the project into your R session; call `loadProject()` afterwards.

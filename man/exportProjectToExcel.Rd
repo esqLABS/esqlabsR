@@ -21,10 +21,8 @@ to the directory of the source JSON file.}
 workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
 project's own workbook or any \verb{Configurations/} workbook already exists in
 \code{outputDir}, because the export replaces each workbook wholesale and would
-discard any hand-edits it carries. It also aborts when the CSV file of an
-unsaved population already exists. Pass \code{overwrite = TRUE} to replace the
-existing files. In the project's own populations folder, a CSV file that
-belongs to another population, or to none, is never replaced.}
+discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
+existing files.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages.
 Defaults to \code{FALSE}.}
@@ -50,11 +48,7 @@ scenario sheet, so it is not written, and the export warns naming the
 scenarios that carry one.
 
 Populations read from a CSV file are listed in the \code{CSVPopulations} sheet of
-\code{Populations.xlsx}. The sheet has no rows when the project has no such
-population. A population added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet is
-also written to its CSV file in the populations folder of the exported project.
-It stays unsaved in the R session. No other model, data or population files are
-copied.
+\code{Populations.xlsx}.
 }
 \seealso{
 Other projectPersistence:

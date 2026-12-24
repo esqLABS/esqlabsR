@@ -294,8 +294,6 @@ Like every other edit, the new scenario exists only in your R session until you 
 
 To run a population scenario, pass a `population` id during scenario creation, or add one later with `setScenario(project, "scenario_name", population = "population_id")`; the scenario type changes automatically. If you also keep an `individual`, its parameter sets still apply.
 
-The scenario is set up the same way whether its population is defined by demographics, built in R, or read from a CSV file (see "Populations" above).
-
 ### Simulating a steady-state
 
 If `steadyState = TRUE`, the simulation will be run for `steadyStateTime` after its final parametrization, the last simulated values of all molecules and state-variable parameters will be applied as their initial values, and the simulation will be run again. This is particularly useful when applying parametrization that changes the steady-state of the system, e.g., production rates of endogenous substrates.
@@ -419,8 +417,6 @@ The definitions of this article are in the Excel files in the project's `Configu
 | `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. The parameter sets named there are sheets of `ModelParameters.xlsx`. |
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
-
-`Populations.xlsx` always has both the `Demographics` and the `CSVPopulations` sheet. A sheet has no rows when the project has no population of that kind. Do not delete it: the import stops when one of the two sheets is missing. The example project, created with `initProject(type = "example")`, has a population in each sheet.
 
 A few rules apply to all these sheets:
 

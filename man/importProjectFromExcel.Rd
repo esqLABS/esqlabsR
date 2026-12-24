@@ -80,9 +80,7 @@ without \code{defaultSolverSettings}.
 \code{Populations.xlsx} lists the populations defined by their demographics in the
 \code{Demographics} sheet, and those read from a CSV file in the \code{CSVPopulations}
 sheet: the name of the population in \code{PopulationName} and the name of its file
-in the populations folder in \code{file}. The import stops when one of the two sheets
-is missing. Leave a sheet without rows when the project has no population of its
-kind.
+in the populations folder in \code{file}.
 }
 \seealso{
 Other projectPersistence:
