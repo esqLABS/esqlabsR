@@ -908,3 +908,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 17:07: addPopulationFromCSV() works out the stored file name with fs::path_rel(), as scenarios from PKML files do for the model file. (#1508)
 - 2026-12-24 17:08: Removed the test of addPopulationFromCSV() replacing a CSV population with another one; the overwrite test and the subfolder test cover it. (#1508)
 - 2026-12-24 17:09: Removed the test of addPopulation() replacing a CSV population; the test that replaces a population object covers it. (#1508)
+- 2026-12-24 17:11: Removed the mocked test of a CSV population loaded from its own file; the test that runs a scenario with addPopulationFromCSV() covers it. (#1508)

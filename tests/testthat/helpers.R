@@ -895,8 +895,8 @@ cohortBPlasmaDataSet <- function() {
   ospsuite::createPopulation(pc)$population
 }
 
-# Writes `entry` (a list with a `type`) as population `id` of `project`, for
-# entries no authoring function writes: a CSV file reference or an unknown type.
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for an
+# entry no authoring function writes, such as one of an unknown type.
 .setPopulationEntry <- function(project, id, entry) {
   populations <- .getSection(project, "populations")
   populations[[id]] <- .asPopulationSource(entry)
