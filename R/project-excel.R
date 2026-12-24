@@ -43,14 +43,12 @@
     list(
       property = "modelParamsFile",
       parse = function(file, jsonData) {
-        appended <- .appendParameterSets(
+        .appendParameterSets(
           jsonData,
           "parameterSets",
           .parseExcelParameterSheets(file),
           file
-        )
-        jsonData <- appended$jsonData
-        jsonData
+        )$jsonData
       }
     ),
     # Individuals: the biometrics sheet is the individuals section; every other

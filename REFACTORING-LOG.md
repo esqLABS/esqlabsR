@@ -824,3 +824,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:49: The two parameter-set validation adapters validate their section directly. (#1316)
 - 2026-12-24 23:49: The parameter-set section names are named by themselves, so no caller names them again. (#1316)
 - 2026-12-24 23:49: One function writes parameter sets and initial conditions to JSON. (#1316)
+- 2026-12-24 23:49: The ModelParameters import step returns the appended sets directly. (#1316)
