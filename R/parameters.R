@@ -8,7 +8,13 @@
 #' @keywords internal
 #' @noRd
 .parameterSetsValidatorAdapter <- function(project) {
-  .parameterSetSectionValidatorAdapter(project, "parameterSets")
+  # An empty section is a warning only when no section holds a set: a project
+  # whose sets are all application sets has sets.
+  .validateParameterSets(
+    project$definitions$parameterSets,
+    "parameterSets",
+    warnIfEmpty = length(.parameterSetIds(project)) == 0L
+  )
 }
 
 #' @keywords internal
@@ -23,7 +29,11 @@
 #' @keywords internal
 #' @noRd
 .applicationParameterSetsValidatorAdapter <- function(project) {
-  .parameterSetSectionValidatorAdapter(project, "applicationParameterSets")
+  .validateParameterSets(
+    project$definitions$applicationParameterSets,
+    "applicationParameterSets",
+    warnIfEmpty = FALSE
+  )
 }
 
 # Parameter-set sections ----
@@ -48,9 +58,6 @@
 #   - `printLabel`: the line `print(project)` counts the section under.
 #   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
 #     sets load into this section.
-#   - `warnIfEmpty`: whether `validateProject()` warns when the project has no
-#     parameter set at all. Only one section warns, so the warning is given
-#     once.
 #
 # Besides its entry here, a new section needs what cannot be listed: a private
 # field `.<section>` in `Project` (R/project.R), an `add*` method and exported
@@ -67,8 +74,7 @@
     label = "general parameter set",
     addFn = "addParameterSet",
     printLabel = "Parameter Sets",
-    legacyInlineKeys = c("modelParameterSets", "individualParameterSets"),
-    warnIfEmpty = TRUE
+    legacyInlineKeys = c("modelParameterSets", "individualParameterSets")
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
@@ -76,8 +82,7 @@
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
     printLabel = "Application Parameter Sets",
-    legacyInlineKeys = character(),
-    warnIfEmpty = FALSE
+    legacyInlineKeys = character()
   )
 )
 
@@ -87,21 +92,6 @@
 # @noRd
 .parameterSetSectionNames <- function() {
   names(.parameterSetSections)
-}
-
-# The shared body of the parameter-set validation adapters. The empty-section
-# warning is given by the section whose `warnIfEmpty` is set, and only when no
-# section holds a set: a project whose sets are all application sets has sets.
-#
-# @keywords internal
-# @noRd
-.parameterSetSectionValidatorAdapter <- function(project, section) {
-  .validateParameterSets(
-    project$definitions[[section]],
-    section,
-    warnIfEmpty = .parameterSetSections[[section]]$warnIfEmpty &&
-      length(.parameterSetIds(project)) == 0L
-  )
 }
 
 # Every parameter set of `project`, from all parameter-set sections, as one
