@@ -118,43 +118,51 @@ test_that("project path fields are writable after the merger", {
   expect_match(project$paths$simulationsFolder, "AnotherModels$")
 })
 
-test_that(".cleanPath expands env vars (other than PATH) and resolves to absolute", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
+test_that("project$paths and project$excel expand environment variables", {
+  project <- testProject()
+  sharedDir <- withr::local_tempdir()
+  withr::local_envvar(
+    ESQLABSR_TEST_ABS = sharedDir,
+    ESQLABSR_TEST_REL = "Shared"
   )
-  withr::local_envvar(MY_TEST_ROOT = tempdir())
-  resolved <- project$.__enclos_env__$private$.cleanPath(
-    "$MY_TEST_ROOT/sub",
-    parent = NULL
+  project$paths$dataFolder <- "${ESQLABSR_TEST_ABS}/Data"
+  project$excel$configurationsFolder <- "${ESQLABSR_TEST_REL}/Configurations"
+  project$excel$scenariosFile <- "Scenarios.xlsx"
+
+  expect_identical(
+    project$paths$dataFolder,
+    fs::path_abs(file.path(sharedDir, "Data"))
   )
-  expect_equal(
-    resolved,
-    fs::path_abs(file.path(tempdir(), "sub"))
+  expect_identical(
+    project$excel$scenariosFile,
+    fs::path_abs(file.path(
+      project$info$projectDirPath,
+      "Shared",
+      "Configurations",
+      "Scenarios.xlsx"
+    ))
   )
 })
 
-test_that(".cleanPath returns NULL on NULL/NA/zero-length input", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  cp <- project$.__enclos_env__$private$.cleanPath
-  expect_null(cp(NULL, parent = NULL))
-  expect_null(cp(NA_character_, parent = NULL))
-  expect_null(cp(character(0), parent = NULL))
+test_that("an empty folder value reads as the project folder", {
+  project <- testProject()
+  project$paths$dataFolder <- ""
+  project$excel$configurationsFolder <- ""
+
+  projectDir <- fs::path_abs(project$info$projectDirPath)
+  expect_identical(project$paths$dataFolder, projectDir)
+  expect_identical(project$excel$configurationsFolder, projectDir)
+})
+
+test_that("an Excel file name reads as NULL without a configurations folder, unless it is absolute", {
+  project <- testProject()
+  plotsFile <- file.path(withr::local_tempdir(), "Plots.xlsx")
+  project$excel$configurationsFolder <- NULL
+  project$excel$scenariosFile <- "Scenarios.xlsx"
+  project$excel$plotsFile <- plotsFile
+
+  expect_null(project$excel$scenariosFile)
+  expect_identical(project$excel$plotsFile, fs::path_abs(plotsFile))
 })
 
 test_that("loadProject() returns an internal Project from the bundled example", {
@@ -985,6 +993,7 @@ test_that("a project file's run options are reported and dropped", {
 
 test_that("an Excel-bridge file field write targets the excel block", {
   project <- localEmptyProject()
+  project$excel$configurationsFolder <- "Configurations"
   project$excel$modelParamsFile <- "X.xlsx"
   expect_match(project$excel$modelParamsFile, "X\\.xlsx$")
   expect_identical(project$rawExcel()$modelParamsFile$value, "X.xlsx")

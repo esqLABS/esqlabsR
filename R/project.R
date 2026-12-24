@@ -1491,34 +1491,12 @@ Project <- R6::R6Class(
       invisible(self)
     },
 
-    .replaceEnvVar = function(path) {
-      .replaceEnvVarPath(path)
-    },
-
-    .cleanPath = function(
-      path,
-      parent = NULL,
-      replaceEnvVars = TRUE
-    ) {
-      if (
-        is.null(path) ||
-          length(path) == 0L ||
-          (length(path) == 1L && is.na(path))
-      ) {
-        return(NULL)
-      }
-      if (replaceEnvVars) {
-        path <- private$.replaceEnvVar(path)
-      }
-      if (
-        is.null(parent) ||
-          (length(parent) == 1L && is.na(parent)) ||
-          fs::is_absolute_path(path)
-      ) {
-        fs::path_abs(path)
-      } else {
-        fs::path_abs(file.path(parent, path))
-      }
+    # Resolve the raw value of a path field against `parent` with
+    # `.resolvePathValue()`, as the `fs_path` that the fields of
+    # `project$paths` and `project$excel` return.
+    .cleanPath = function(path, parent) {
+      resolved <- .resolvePathValue(path, parent)
+      if (is.null(resolved)) NULL else fs::path(resolved)
     },
 
     # Resolve one working-folder value (`filePaths`) against `projectDirPath`
