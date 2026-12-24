@@ -334,33 +334,6 @@ test_that(".validateScenarios flags a modelFile that escapes the simulations fol
   expect_length(containment, 1)
 })
 
-test_that(".validateScenarios passes when the population csv is on disk", {
-  dir <- withr::local_tempdir()
-  file.create(file.path(dir, "model.pkml"))
-  populations <- withr::local_tempdir()
-  file.create(file.path(populations, "TestPopulation.csv"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = populations,
-    populations = list(
-      testpopulation = list(type = "csv", file = "TestPopulation.csv")
-    )
-  )
-
-  expect_length(
-    Filter(\(w) w$category == "File Not Found", result$warnings),
-    0
-  )
-})
-
 # The run reads all of these spellings of a file in the populations folder, so
 # the report must not call the file missing.
 test_that(".validateScenarios finds a population csv however its path is written", {
@@ -372,6 +345,7 @@ test_that(".validateScenarios finds a population csv however its path is written
   sc <- Scenario(id = "s1", modelFile = "model.pkml", population = "adults")
 
   for (file in c(
+    "cohorts/Adults.csv",
     "cohorts\\Adults.csv",
     file.path(populations, "cohorts", "Adults.csv")
   )) {
