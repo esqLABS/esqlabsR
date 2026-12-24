@@ -2228,15 +2228,13 @@ messages$exportParameterSetNamedLikeSheet <- function(id, sheet, workbook) {
 }
 
 # Raised by `exportProjectToExcel()` when it removes a parameter-set workbook
-# that an earlier export wrote and this project no longer fills. Built with
-# `cliBullets()`, since a file name may hold `{` or `}`.
+# that an earlier export wrote and this project no longer fills, because its
+# sets were removed or now belong to another kind.
 messages$exportRemovedStaleWorkbooks <- function(files) {
   n <- length(files)
   cliBullets(
     "i" = "Removed {n} workbook{?s} of an earlier export that this project no \\
-    longer fills: {.file {files}}.",
-    " " = "{cli::qty(n)}{?Its/Their} parameter sets are no longer in the \\
-    project, so a re-import must not read {?it/them}."
+    longer fills, so a re-import does not read {?it/them}: {.file {files}}."
   )
 }
 

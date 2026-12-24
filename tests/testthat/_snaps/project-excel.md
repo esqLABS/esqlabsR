@@ -259,16 +259,14 @@
     Code
       exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
     Message
-      i Removed 1 workbook of an earlier export that this project no longer fills: 'Applications.xlsx'.
-        Its parameter sets are no longer in the project, so a re-import must not read it.
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'Applications.xlsx'.
 
 # a re-export stops when a workbook it should remove cannot be deleted
 
     Code
       exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
     Message
-      i Removed 1 workbook of an earlier export that this project no longer fills: 'ModelParameters.xlsx'.
-        Its parameter sets are no longer in the project, so a re-import must not read it.
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'ModelParameters.xlsx'.
     Condition
       Error in `exportProjectToExcel()`:
       ! Failed to delete 1 workbook of an earlier export from the 'Configurations' folder.

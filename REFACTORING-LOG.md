@@ -827,3 +827,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:49: The ModelParameters import step returns the appended sets directly. (#1316)
 - 2026-12-24 23:49: One message reports a parameter set id that is defined in two folders or two project-file sections. (#1316)
 - 2026-12-24 23:49: A scenario that names an undefined parameter set is reported in the same words as an individual or an application. (#1316)
+- 2026-12-24 23:49: The message about a workbook removed by an export no longer says that its parameter sets left the project. (#1316)
