@@ -802,6 +802,15 @@
       x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
       i Add the <Population> object under another `id`.
 
+# addPopulationObject stops when another population reads its CSV file, which is not there yet
+
+    Code
+      addPopulationObject(project, "adults", .populationObject())
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Add the <Population> object under another `id`.
+
 # saveProject does not change the individuals of populations that started to read the file after the add
 
     Code

@@ -919,3 +919,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 17:11: The two test helpers that build a CSV population definition share one definition. (#1508)
 - 2026-12-24 17:13: addPopulationFromCSV() reports a file outside the populations folder and the folder itself with one error that names the file and the folder. (#1508)
 - 2026-12-24 17:34: Merged v6 with addPopulationFromCSV(). (#1507)
+- 2026-12-24 17:37: Added a test and a sentence in the definition fields article for a Population object whose CSV file another population names before the file exists. (#1507)

@@ -1472,7 +1472,7 @@ test_that("saveProject does not overwrite a population file that appeared after 
   addPopulationObject(project, "adults", .populationObject())
   suppressMessages(saveProject(project))
   for (id in readers) {
-    .setPopulationEntry(project, id, list(type = "csv", file = "adults.csv"))
+    addPopulationFromCSV(project, id, "adults.csv")
   }
   project
 }
@@ -1488,6 +1488,17 @@ test_that("addPopulationObject does not replace a population whose CSV file anot
   expect_null(project$getPendingPopulationPath("adults"))
 })
 
+test_that("addPopulationObject stops when another population reads its CSV file, which is not there yet", {
+  project <- testProject()
+  addPopulationFromCSV(project, "study_a", "adults.csv")
+
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", .populationObject())
+  )
+  expect_null(project$definitions$populations$adults)
+})
+
 test_that("saveProject does not change the individuals of populations that started to read the file after the add", {
   project <- .projectWithSharedPopulationFile(character())
   path <- file.path(project$paths$populationsFolder, "adults.csv")
@@ -1499,7 +1510,7 @@ test_that("saveProject does not change the individuals of populations that start
     overwrite = TRUE
   )
   for (id in c("study_a", "study_b")) {
-    .setPopulationEntry(project, id, list(type = "csv", file = "./adults.csv"))
+    addPopulationFromCSV(project, id, "./adults.csv")
   }
 
   expect_snapshot(error = TRUE, saveProject(project))
