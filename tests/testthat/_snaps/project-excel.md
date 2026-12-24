@@ -333,6 +333,6 @@
       exportProjectToExcel(project, outputDir = excelDir)
     Condition
       Error in `exportProjectToExcel()`:
-      x Cannot export population "extended_adults": the project names no populations folder to write its CSV file to.
-      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then export again.
+      x Cannot write population "extended_adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 

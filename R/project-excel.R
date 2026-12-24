@@ -1143,7 +1143,7 @@ exportProjectToExcel <- function(
     outputDir
   )
   if (is.null(folder)) {
-    cli::cli_abort(messages$exportPopulationNoPopulationsFolder(ids))
+    cli::cli_abort(messages$populationPersistNoPopulationsFolder(ids))
   }
   # `normalizePath()` also sees that two spellings or a link name one folder.
   isOwnFolder <- identical(

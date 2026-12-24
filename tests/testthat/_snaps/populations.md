@@ -757,8 +757,8 @@
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Cannot save population "injected": populationsFolder is not declared in `filePaths`.
-      i A population added with `addPopulationObject()` is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
+      x Cannot write population "injected" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 
 # addPopulationObject stops when its CSV file already exists
 

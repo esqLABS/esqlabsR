@@ -905,18 +905,7 @@ messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
   )
 }
 
-# The two entries below are raised by `exportProjectToExcel()` before it writes
-# anything.
-messages$exportPopulationNoPopulationsFolder <- function(ids) {
-  cliBullets(
-    "x" = "Cannot export {cli::qty(ids)}population{?s} {.val {ids}}: the \\
-    project names no populations folder to write {?its/their} CSV file{?s} to.",
-    "i" = "Set the folder with \\
-    {.code project$paths$populationsFolder <- \"Populations\"}, then export \\
-    again."
-  )
-}
-
+# Raised by `exportProjectToExcel()` before it writes anything.
 messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
   cliBullets(
     "x" = "{cli::qty(fileNames)}The CSV file{?s} {.file {fileNames}} already \\
@@ -2614,10 +2603,12 @@ messages$populationObjectNoPopulationsFolder <- function(id) {
   )
 }
 
-messages$populationPersistNoPopulationsFolder <- function(id) {
+# Raised by `saveProject()` and `exportProjectToExcel()`, which both write the
+# unsaved population objects to CSV files.
+messages$populationPersistNoPopulationsFolder <- function(ids) {
   cliBullets(
-    "x" = "Cannot save population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
-    "i" = "A population added with {.fn addPopulationObject} is written to a CSV file under {.field populationsFolder} on save. Declare {.field populationsFolder}, then save again."
+    "x" = "Cannot write {cli::qty(ids)}population{?s} {.val {ids}} to {?a CSV file/CSV files}: the project names no populations folder.",
+    "i" = "Set the folder with {.code project$paths$populationsFolder <- \"Populations\"}, then try again."
   )
 }
 
