@@ -204,7 +204,7 @@ Two functions. `addParameterSet(project, id)` creates an empty set; `addParamete
 | `value` | **yes** | numbers, one per entry | Aborts. |
 | `units` | no | strings, one per entry | The value is taken to be in the parameter's base unit. Use `""` for a dimensionless parameter. |
 
-`containerPath` is the container in OSPS path notation. `addParameterEntry()` creates the set on demand if it does not yet exist. A repeated `(containerPath, parameterName)` pair **aborts** unless you pass `overwrite = TRUE`, which replaces the existing entry (last write wins), so building a set incrementally does not silently overwrite what is already there. `removeParameterEntry()` takes an entry back out and auto-removes the set if it becomes empty; `removeParameterSet()` drops a whole set.
+`containerPath` is the container in OSPS path notation. `addParameterEntry()` creates the set on demand if it does not yet exist. A repeated `(containerPath, parameterName)` pair **aborts** unless you pass `overwrite = TRUE`, which replaces the existing entry (last write wins), so building a set incrementally does not silently overwrite what is already there. `removeParameterEntry()` takes an entry back out; `removeParameterSet()` drops a whole set.
 
 Scenarios, individuals and applications all reference parameter sets from this one collection by id.
 
@@ -406,7 +406,7 @@ A plot accepts these esqlabsR 5.x settings, so a project or workbook that uses t
 
 Leaving `configuration` out uses the runtime's own optimization defaults. A task can be created empty and filled in afterwards, but an empty task cannot run: validation reports a missing `scenarios`, `parameters`, or `outputMappings` as a critical error, and the run gates on validation.
 
-Removing the last parameter and the last mapping leaves nothing to fit, so the now-empty task is removed for you, with a warning saying so.
+To remove a task, use `removePITask()`.
 
 ### PI parameter
 

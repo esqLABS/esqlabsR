@@ -929,9 +929,7 @@ addParameterEntry <- function(
 #' Remove parameter entries from a named parameter set
 #'
 #' `containerPath` and `parameterName` accept vectors of equal length N to
-#' remove all N entries in a single call. If every entry of the set is removed,
-#' the set itself is auto-removed from `parameterSets` definitions. Warns if the
-#' set or any named entry doesn't exist.
+#' remove all N entries in a single call.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -990,12 +988,7 @@ removeParameterEntry <- function(
     return(invisible(self))
   }
   parameterSets <- private$.getSection("parameterSets")
-  if (is.null(result$parameters)) {
-    .warnIfReferenced(self, "parameterSet", id)
-    parameterSets[[id]] <- NULL
-  } else {
-    parameterSets[[id]] <- .asParameterSet(result$parameters)
-  }
+  parameterSets[[id]] <- .asParameterSet(result$parameters)
   private$.setSection("parameterSets", parameterSets)
   invisible(self)
 }
@@ -1184,10 +1177,8 @@ removeParameterEntry <- function(
 # pass, returning `list(parameters=, removed=, missing=)`. `removed` is `TRUE`
 # if ANY named entry was actually removed; `missing` holds the
 # `containerPath|parameterName` paths of the entries the set does not hold,
-# which are skipped and which the caller names in one warning; `parameters` is
-# `NULL` when the removals emptied the set, so the caller auto-removes it. N=1
-# is the scalar case. Folding into a copy first lets the caller update the
-# section once.
+# which are skipped and which the caller names in one warning. N=1 is the scalar
+# case. Folding into a copy first lets the caller update the section once.
 #
 # @keywords internal
 # @noRd
@@ -1218,11 +1209,7 @@ removeParameterEntry <- function(
       parameters <- parameters[-idx]
     }
   }
-  list(
-    parameters = if (length(parameters) > 0L) parameters,
-    removed = anyRemoved,
-    missing = missing
-  )
+  list(parameters = parameters, removed = anyRemoved, missing = missing)
 }
 
 # Locate a `(containerPath, parameterName)` entry in a parameter-set
@@ -1428,9 +1415,7 @@ addInitialConditionEntry <- function(
 #'
 #' Removes molecule start-value entries from the named set. `path` accepts a
 #' vector of length N to remove all N entries in a single call; a scalar call
-#' (length-1 vector) removes one entry. If every entry of the set is removed,
-#' the set itself is auto-removed from `initialConditions` definitions. Warns
-#' if the set or any named entry doesn't exist.
+#' (length-1 vector) removes one entry.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -1475,12 +1460,7 @@ removeInitialConditionEntry <- function(project, id, path) {
     return(invisible(self))
   }
   initialConditions <- private$.getSection("initialConditions")
-  if (is.null(result$entries)) {
-    .warnIfReferenced(self, "initialConditions", id)
-    initialConditions[[id]] <- NULL
-  } else {
-    initialConditions[[id]] <- .asInitialConditionSet(result$entries)
-  }
+  initialConditions[[id]] <- .asInitialConditionSet(result$entries)
   private$.setSection("initialConditions", initialConditions)
   invisible(self)
 }
@@ -1620,10 +1600,9 @@ removeInitialConditionEntry <- function(project, id, path) {
 # Drop N initial-condition entries (parallel vector) from a set in one pass,
 # returning `list(entries=, removed=, missing=)`. `removed` is `TRUE` if ANY
 # named entry was actually removed; `missing` holds the paths the set does not
-# hold, which are skipped and which the caller names in one warning; `entries`
-# is `NULL` when the removals emptied the set, so the caller auto-removes it.
-# N=1 is the scalar case. Folding into a copy first lets the caller update the
-# section once.
+# hold, which are skipped and which the caller names in one warning. N=1 is the
+# scalar case. Folding into a copy first lets the caller update the section
+# once.
 #
 # @keywords internal
 # @noRd
@@ -1639,11 +1618,7 @@ removeInitialConditionEntry <- function(project, id, path) {
       entries <- entries[-idx]
     }
   }
-  list(
-    entries = if (length(entries) > 0L) entries,
-    removed = anyRemoved,
-    missing = missing
-  )
+  list(entries = entries, removed = anyRemoved, missing = missing)
 }
 
 # Locate a `path` entry in an initial-condition array-of-records. Returns an

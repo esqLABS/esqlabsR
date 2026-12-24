@@ -641,6 +641,27 @@ validationSummary <- function(validationResults) {
   ))
 }
 
+# What a PI task uses: itself, what its scenarios use, the output paths its
+# output mappings name, and every observed-data source (see
+# `.dataCombinedUses()` for why every source).
+# @keywords internal
+# @noRd
+.piTaskUses <- function(project, taskId) {
+  task <- .unwrapDefinitionList(
+    project$definitions$parameterIdentification
+  )[[taskId]]
+  .mergeDefinitions(c(
+    list(list(
+      parameterIdentification = taskId,
+      outputPaths = lapply(task$outputMappings, \(m) m$outputPathId),
+      observedDataSources = names(
+        project$definitions$observedDataSources %||% list()
+      )
+    )),
+    lapply(task$scenarios, function(id) .scenarioUses(project, id))
+  ))
+}
+
 # What a plot grid uses: itself and what its plots use.
 # @keywords internal
 # @noRd

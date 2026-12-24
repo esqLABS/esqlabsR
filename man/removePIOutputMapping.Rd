@@ -18,9 +18,7 @@ The \code{project} object, invisibly.
 }
 \description{
 Removes the output mappings with these ids from the task. An id that the
-task does not have is skipped with a warning. When the task has neither
-parameters nor output mappings left, the task is removed as well, with a
-warning.
+task does not have is skipped with a warning.
 }
 \seealso{
 Other parameterIdentification:

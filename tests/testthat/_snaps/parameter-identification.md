@@ -420,13 +420,39 @@
       x Dataset "Cohort B plasma" not found
       i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
 
-# runPI(project) refuses an individual whose seed is not a whole number
+# runPI(tasks = ) runs a task while another task is empty
 
     Code
       runPI(project)
     Condition
       Error in `runPI()`:
-      ! Cannot runPI: project has 1 critical validation error.
+      ! Cannot runPI: project has 2 critical validation errors.
+      x [parameterIdentification] Field "parameters" on PITask "aciclovirsimple" must contain at least one entry.
+      x [parameterIdentification] Field "outputMappings" on PITask "aciclovirsimple" must contain at least one entry.
+      i Run `validateProject(project)` for a full report.
+
+# runPI(tasks = ) stops on a critical error in a definition the task uses
+
+    Code
+      runPI(project, tasks = "fat_cell_fit")
+    Condition
+      Error in `runPI()`:
+      ! Cannot runPI: project has 4 critical validation errors.
       x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
+      x [scenarios] Scenario 'testscenario' has no modelFile
+      x [outputPaths] Empty output path values for IDs: aciclovir_fat_cell
+      x [observedDataSources] Observed-data source 1 has invalid type 'csv'. Must be one of: "excel" or "pkml"
+      i `validateProject(project)` reports 2 more critical errors in definitions this call does not use.
+      i Run `validateProject(project)` for a full report.
+
+# runPI(tasks = ) stops on a reference of the task or its scenario to an undefined definition
+
+    Code
+      runPI(project, tasks = "aciclovir_fit")
+    Condition
+      Error in `runPI()`:
+      ! Cannot runPI: project has 2 critical validation errors.
+      x [crossReferences] Scenario 'testscenario' references undefined individual 'indiv_misspelled'
+      x [crossReferences] PI task 'aciclovir_fit', outputMapping 'PVB' references undefined outputPath 'output_misspelled'
       i Run `validateProject(project)` for a full report.
 

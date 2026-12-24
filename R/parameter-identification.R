@@ -1138,9 +1138,8 @@ print.PITask <- function(x, ...) {
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
 #' @param observedData Optional named list of `DataSet`
-#'   objects, named by the data-set names the output mappings use. When `NULL`
-#'   (default), the data sets the output mappings of the tasks use
-#'   are loaded from the project.
+#'   objects, named by the data-set names the output mappings use. When `NULL` (default), the
+#'   data sets the output mappings of the tasks use are loaded from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
@@ -1174,19 +1173,6 @@ runPI <- function(
     )
   }
 
-  project$ensureValid(
-    sections = c(
-      "parameterIdentification",
-      "scenarios",
-      "individuals",
-      "populations",
-      "outputPaths",
-      "observedDataSources",
-      "crossReferences"
-    ),
-    opName = "runPI"
-  )
-
   taskMap <- project$definitions$parameterIdentification %||% list()
   if (is.null(tasks)) {
     tasks <- names(taskMap)
@@ -1203,6 +1189,24 @@ runPI <- function(
       )
     }
   }
+
+  # Only what the requested tasks use (`.piTaskUses()`) can stop the run. With
+  # `observedData` given, no source of the project is loaded, so none is checked.
+  project$ensureValid(
+    sections = c(
+      "parameterIdentification",
+      "scenarios",
+      "individuals",
+      "populations",
+      "outputPaths",
+      if (is.null(observedData)) "observedDataSources",
+      "crossReferences"
+    ),
+    opName = "runPI",
+    used = .mergeDefinitions(
+      lapply(tasks, function(id) .piTaskUses(project, id))
+    )
+  )
 
   availableDataSets <- NULL
   if (is.null(observedData)) {
@@ -1866,9 +1870,7 @@ addPIParameter <- function(
 #' Remove parameters from a PI task
 #'
 #' Removes the parameters with these ids from the task. An id that the task
-#' does not have is skipped with a warning. When the task has neither
-#' parameters nor output mappings left, the task is removed as well, with a
-#' warning.
+#' does not have is skipped with a warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.
@@ -1900,10 +1902,8 @@ removePIParameter <- function(project, task, id) {
 
 # Remove members of a PI task: `id` is a vector of member ids, `field` the task
 # field holding them (`parameters` or `outputMappings`) and `label` names the
-# kind in the one warning for the ids the task does not have. A task left with
-# neither parameters nor output mappings carries no work, so it is dropped
-# rather than stored empty, and this is checked once, after all removals.
-# `task` must already be canonical and known (see `.requirePITask()`).
+# kind in the one warning for the ids the task does not have. `task` must
+# already be canonical and known (see `.requirePITask()`).
 #
 # @keywords internal
 # @noRd
@@ -1925,12 +1925,7 @@ removePIParameter <- function(project, task, id) {
   }
   piTask[[field]] <- piTask[[field]][!toRemove]
   tasks <- private$.getSection("parameterIdentification")
-  if (length(piTask$parameters) == 0L && length(piTask$outputMappings) == 0L) {
-    cli::cli_warn(messages$PITaskNowEmpty(task))
-    tasks[[task]] <- NULL
-  } else {
-    tasks[[task]] <- piTask
-  }
+  tasks[[task]] <- piTask
   private$.setSection("parameterIdentification", tasks)
   invisible(self)
 }
@@ -2058,9 +2053,7 @@ addPIOutputMapping <- function(
 #' Remove output mappings from a PI task
 #'
 #' Removes the output mappings with these ids from the task. An id that the
-#' task does not have is skipped with a warning. When the task has neither
-#' parameters nor output mappings left, the task is removed as well, with a
-#' warning.
+#' task does not have is skipped with a warning.
 #'
 #' @param project A `Project` object.
 #' @param task Character scalar. Existing PI task id.

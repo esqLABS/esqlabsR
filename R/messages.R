@@ -2188,12 +2188,6 @@ messages$removedIdsNotFound <- function(
   )
 }
 
-messages$PITaskNowEmpty <- function(task) {
-  ospsuite.utils::cliFormat(
-    "PI task {.val {task}} is now empty and has been removed."
-  )
-}
-
 # Shared by every remove*() whose definition a PI task references by its id
 # (`removeOutputPath()`), so the wording cannot drift. `removeObservedDataSource()`
 # has its own entry, `observedDataRemovedUsedByPITasks`, because a PI task
