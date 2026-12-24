@@ -694,7 +694,7 @@ importProjectFromExcel <- function(
   # back further down.
   importState <- rlang::env(
     declaredObservedSheets = character(),
-    populationsFolder = .workingFolderIn(
+    populationsFolder = .resolvePathValue(
       filePathProps[["populationsFolder"]],
       pcDir
     )
@@ -1131,7 +1131,7 @@ exportProjectToExcel <- function(
   }
   # Read through `paths` first, which refuses a folder outside the project.
   ownFolder <- self$paths$populationsFolder
-  folder <- .workingFolderIn(
+  folder <- .resolvePathValue(
     private$.filePathsData$populationsFolder$value,
     outputDir
   )

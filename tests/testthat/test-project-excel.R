@@ -5605,6 +5605,24 @@ test_that("exporting a population object asks for a populations folder", {
   expect_identical(list.files(excelDir), character())
 })
 
+test_that("an empty populations folder puts the CSV file into the root of the Excel export", {
+  kinds <- .projectWithAllPopulationKinds()
+  kinds$project$paths$populationsFolder <- ""
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(kinds$project, outputDir = excelDir, silent = TRUE)
+
+  expect_setequal(
+    list.files(excelDir),
+    c("Configurations", "extended_adults.csv", "Project.xlsx")
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      file.path(excelDir, "extended_adults.csv")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
 test_that("exportProjectToExcel writes no workbook when a population CSV file cannot be written", {
   project <- .projectWithAllPopulationKinds()$project
   excelDir <- withr::local_tempdir()
