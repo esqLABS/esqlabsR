@@ -145,7 +145,7 @@ A scenario uses the set through its `initialConditions` argument.
 
 An **Individual** carries the biometrics of a single simulated subject plus any individual-specific parameter sets. When an individual is defined in a scenario, a parameter set describing the physiology of the defined individual is applied to the simulation. This way it is possible to simulate different individuals (including different populations) using the same original simulation. An individual can be of a different species than the model. A scenario that uses a Beagle, Dog, Minipig, Monkey, Mouse, Rabbit, or Rat individual with a model exported for a human scales the model to that species: it takes the species' values from PK-Sim (organ volumes, blood flows, tissue composition, gut physiology, lumen pH), and these follow the individual's body weight. Scaling between two animal species, for example from a rat model to a mouse, works the same way. A model exported for an animal cannot be scaled to a human: the scenario stops with an error when it is run.
 
-For the definition of an individual, Only `species` is required; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease:
+For the definition of an individual, only `species` is required, and for a human also `population`; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease:
 
 ```{r}
 addIndividual(
@@ -196,7 +196,7 @@ names(project$definitions$individuals)
 
 ### Populations
 
-A **Population** describes a virtual population to sample: a species, a number of individuals, and optional demographic ranges (age, weight, height, BMI) and their units. A scenario that references a population becomes a population simulation:
+A **Population** describes a virtual population to sample: a species, a number of individuals, and optional demographic ranges (age, weight, height, BMI) and their units. A human species also needs `population`, the PK-Sim population to draw from, and an animal species needs a weight range (`weightMin` and `weightMax`). A scenario that references a population becomes a population simulation:
 
 ```{r}
 addPopulation(
@@ -218,6 +218,8 @@ Like an individual, a population takes `proteinOntogenies`; each virtual individ
 The `seed` makes the population reproducible. PK-Sim draws the virtual individuals at random each time the scenario runs, so without a seed two runs of the same project give slightly different results. With a seed, every run draws the same individuals.
 
 An individual takes a `seed` as well. When PK-Sim creates an individual, it varies some organ parameters (for example organ volumes) very slightly at random. The differences are tiny, but a seed makes the individual identical on every run.
+
+A population you built or changed in R, for example with `extendPopulationByUserDefinedParams()`, is added with `addPopulationObject(project, id, population)`. The population is written to `<id>.csv` in the populations folder on `saveProject()`.
 
 ### Applications
 

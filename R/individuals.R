@@ -194,9 +194,10 @@ print.Individual <- function(x, ...) {
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new individual.
-#' @param species Character, the species name. One of `ospsuite::Species`.
+#' @param species Character, the species name. One of `ospsuite::Species`. When "Human", the `population` field is required.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population the individual belongs to, one of `ospsuite::HumanPopulation`.
+#'   - `population`: the PK-Sim population the individual belongs to, one of
+#'     `ospsuite::HumanPopulation`. Required when `species` is `"Human"`.
 #'   - `gender`: one of [ospsuite::Gender]. Without it, the gender is
 #'     `"UNKNOWN"`, the only valid gender for some animal species.
 #'   - `weight`, `height`, `age`: numbers, in kg, cm and years. Without them,

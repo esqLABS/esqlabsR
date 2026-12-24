@@ -4,26 +4,27 @@
 \alias{addPopulation}
 \title{Add a population definition to a Project}
 \usage{
-addPopulation(project, id, species, numberOfIndividuals = NULL, ...)
+addPopulation(project, id, species, numberOfIndividuals, ...)
 }
 \arguments{
 \item{project}{A \code{Project} object.}
 
 \item{id}{Character, the id of the new population.}
 
-\item{species}{Character, the species name, one of \code{ospsuite::Species}; or an
-\link[ospsuite:Population]{ospsuite::Population} object to inject.}
+\item{species}{Character, the species name, one of \code{ospsuite::Species}. When "Human", the \code{population} field is required.}
 
 \item{numberOfIndividuals}{Positive whole number, the number of individuals
-to draw. Omit when injecting a \code{Population} object.}
+to draw.}
 
 \item{...}{Optional named fields:
 \itemize{
-\item \code{population}: the PK-Sim population to draw from, one of \code{ospsuite::HumanPopulation}.
+\item \code{population}: the PK-Sim population to draw from, one of
+\code{ospsuite::HumanPopulation}. Required when \code{species} is \code{"Human"}.
 \item \code{proportionOfFemales}: the percentage of women, from 0 to 100.
 \item \code{ageMin}, \code{ageMax}, \code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax},
 \code{BMIMin}, \code{BMIMax}: the ranges the individuals are drawn from. A range
-you leave out is not restricted.
+you leave out is not restricted. For every species other than
+\code{"Human"}, both \code{weightMin} and \code{weightMax} are required.
 \item \code{ageUnit}, \code{weightUnit}, \code{heightUnit}, \code{BMIUnit}: the units of these
 ranges. Without them, the PK-Sim default units are used.
 \item \code{gender}, \code{diseaseState}: stored with the definition but not used yet:
@@ -45,23 +46,20 @@ replaced.
 The \code{project} object, invisibly.
 }
 \description{
-Accepts two forms:
-\itemize{
-\item A \strong{demographics spec}: pass \code{species} and \code{numberOfIndividuals} (plus
-optional \code{...} fields). PK-Sim draws the individuals from these
-demographics when the scenario runs (unless the scenario reads the
-population from a CSV file).
-\item An \link[ospsuite:Population]{ospsuite::Population} object in the \code{species} position. The object is
-stored in the R session and the scenario runs against it directly (a
-changed or programmatically built population). \code{numberOfIndividuals} and
-\code{...} fields are not accepted for this form. It survives to disk only after
-\code{\link[=saveProject]{saveProject()}}, which freezes the sampled population to a \verb{<id>.csv} file
-under the populations folder; rerun the code that built it to reproduce it
-in a new session.
-}
+Adds a population defined by its demographics: a species, a
+number of individuals and optional ranges of age, weight, height and BMI.
+PK-Sim draws the individuals from these demographics when the scenario
+runs (unless the scenario reads the population from a CSV file).
+
+To add a population you built or changed in R, use
+\code{\link[=addPopulationObject]{addPopulationObject()}}.
 }
 \seealso{
+\code{\link[=addPopulationObject]{addPopulationObject()}} to add a population from an
+\link[ospsuite:Population]{ospsuite::Population} object.
+
 Other population:
+\code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=removePopulation]{removePopulation()}},
 \code{\link[=setPopulation]{setPopulation()}}
 }

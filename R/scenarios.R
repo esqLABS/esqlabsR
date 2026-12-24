@@ -448,7 +448,11 @@ print.Scenario <- function(x, ...) {
     project$definitions$scenarios,
     project$paths$simulationsFolder,
     project$paths$populationsFolder,
-    project$definitions$populations
+    project$definitions$populations,
+    unsavedPopulationIds = Filter(
+      function(id) !is.null(project$getPendingPopulationPath(id)),
+      names(project$definitions$populations)
+    )
   )
 }
 
@@ -481,6 +485,8 @@ print.Scenario <- function(x, ...) {
 #'   entry names its own `file`; the scenario flag derives one), so the file
 #'   checked here is the file the run opens. Whether the referenced population
 #'   exists at all is `.validateCrossReferences()`'s check, not this one.
+#' @param unsavedPopulationIds Ids of the population objects `saveProject()` has
+#'   not written yet. A scenario runs with the object, so its file is not checked.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -488,7 +494,8 @@ print.Scenario <- function(x, ...) {
   scenarios,
   simulationsFolder = NULL,
   populationsFolder = NULL,
-  populations = NULL
+  populations = NULL,
+  unsavedPopulationIds = character()
 ) {
   result <- validationResult$new()
 
@@ -591,10 +598,11 @@ print.Scenario <- function(x, ...) {
     # checks: the file is named by an id (or by the entry's `file`), not by a
     # path in the scenario, so an absent one surfaced only as a backend
     # exception at run time. The type resolution is the runtime's own
-    # (`.resolvePopulation()`): an entry's `type` wins, else the scenario flag
-    # decides. Graded like a missing `modelFile`: a warning, since the project
-    # still parses and one absent input file should not block every scenario.
-    if (hasPopulationId) {
+    # (`.resolveScenarioPopulation()`): an entry's `type` wins, else the
+    # scenario flag decides. Graded like a missing `modelFile`: a warning, since
+    # the project still parses and one absent input file should not block every
+    # scenario.
+    if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
       readsCsv <- identical(
         popData$type %||%

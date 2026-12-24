@@ -21,6 +21,7 @@ skipped with a warning.
 \seealso{
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},
+\code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=setPopulation]{setPopulation()}}
 }
 \concept{population}
