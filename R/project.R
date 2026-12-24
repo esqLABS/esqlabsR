@@ -35,9 +35,7 @@
 #'   loaded project itself is one. Reading a definition (for example
 #'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
 #'   copy, so changing `sc` does not change the project until you re-submit
-#'   it with the matching set function. The one exception is observed data
-#'   added as a `DataSet` object via [addObservedDataSource()]: the `DataSet` is
-#'   shared, so changes to that object are seen by the project too.
+#'   it with the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)
@@ -373,13 +371,14 @@ Project <- R6::R6Class(
       private$.impl(.setPopulation_impl, ...)
     },
 
-    #' @description Internal: fetch a population object added with
-    #'   [addPopulationObject()] and not saved yet, by id, or `NULL` if there is
-    #'   none. Used by the run path, which reads it instead of the file.
+    #' @description Internal: the temporary CSV file that holds a population
+    #'   added with [addPopulationObject()] and not saved yet, or `NULL` for any
+    #'   other population. A scenario run reads it instead of the file in the
+    #'   populations folder.
     #' @param id Population id.
     #' @keywords internal
-    getProgrammaticPopulation = function(id) {
-      private$.programmaticPopulations[[id]]
+    getPendingPopulationPath = function(id) {
+      private$.pendingPopulations[[id]]
     },
 
     #' @description Internal: list the CSV files [exportProjectToExcel()] writes
@@ -762,6 +761,16 @@ Project <- R6::R6Class(
       private$.impl(.loadObservedDataSets_impl, dataSetNames)
     },
 
+    #' @description Internal: the ids of the observed-data sources added as a
+    #'   `DataSet` with [addObservedDataSource()] and not saved yet. Checking the
+    #'   project reads them, so that such a source is not reported as one with a
+    #'   missing file.
+    #' @returns A character vector of source ids.
+    #' @keywords internal
+    getPendingObservedDataIds = function() {
+      names(private$.pendingObservedData) %||% character()
+    },
+
     #' @description Package-internal reader of the observed data set names known
     #'   without reading a file: those of the sources read so far, and those of
     #'   the `DataSet`s added in this session. Used for the hint of an error
@@ -834,13 +843,13 @@ Project <- R6::R6Class(
     # id, each with the checksums of the files they were read from (see
     # `.observedDataNamesRecord()` in R/observed-data.R).
     .observedDataNamesCache = list(),
-    # Session-only store for `Population` objects added with
-    # `addPopulationObject()` and not saved yet, keyed by population id. The
-    # section entry is the `csv` source `saveProject()` writes the object to.
-    .programmaticPopulations = list(),
-    # The files each of these objects may overwrite on save, keyed by population
-    # id (see `.populationSourceTypes` in R/populations.R).
-    .programmaticPopulationsOwnedFiles = list(),
+    # Pending populations: the staged CSV copy of each `Population` object added
+    # with `addPopulationObject()` and not saved yet, keyed by population id (see
+    # the header of R/populations.R).
+    .pendingPopulations = list(),
+    # The files each pending population may overwrite on save, keyed by
+    # population id.
+    .pendingPopulationsOwnedFiles = list(),
 
     # Backing stores for the container metadata + the section-data active
     # bindings. The parser writes these directly so loading does not invalidate
@@ -1239,7 +1248,7 @@ Project <- R6::R6Class(
       # with `addPopulationObject()`, and not saved yet is counted as unsaved, so
       # the user sees that only the session has it.
       unsaved <- c(
-        "Populations" = length(private$.programmaticPopulations),
+        "Populations" = length(private$.pendingPopulations),
         "Observed Data Sources" = length(private$.pendingObservedData)
       )
       for (section in names(unsaved)[unsaved > 0L]) {
@@ -1408,11 +1417,7 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(
-        self,
-        sections = sections,
-        pendingIds = private$.getPendingObservedDataIds()
-      )
+      results <- .runProjectValidation(self, sections = sections)
       errors <- .criticalErrorEntries(results)
       counted <- vapply(
         errors,
@@ -1453,19 +1458,22 @@ Project <- R6::R6Class(
       ))
     },
 
-    # The ids of the pending observed-data sources: `DataSet`s added with
-    # `addObservedDataSource()` whose files are not saved yet. Validation
-    # receives them from here, because the staged copies are not part of the
-    # project's definitions.
-    .getPendingObservedDataIds = function() {
-      names(private$.pendingObservedData) %||% character()
+    # Delete the staged copy of the pending observed-data source `id` and forget
+    # the file it may overwrite, once it is saved, replaced or removed. Does
+    # nothing for any other id.
+    .dropPendingObservedData = function(id) {
+      unlink(private$.pendingObservedData[[id]])
+      private$.pendingObservedData[[id]] <- NULL
+      private$.pendingObservedDataOwnedFiles[[id]] <- NULL
     },
 
-    # Forget the population object `id` and the files it may overwrite, once it
-    # is saved, replaced or removed. Does nothing for any other id.
-    .dropPopulationObject = function(id) {
-      private$.programmaticPopulations[[id]] <- NULL
-      private$.programmaticPopulationsOwnedFiles[[id]] <- NULL
+    # Delete the staged copy of the pending population `id` and forget the files
+    # it may overwrite, once it is saved, replaced or removed. Does nothing for
+    # any other id.
+    .dropPendingPopulation = function(id) {
+      unlink(private$.pendingPopulations[[id]])
+      private$.pendingPopulations[[id]] <- NULL
+      private$.pendingPopulationsOwnedFiles[[id]] <- NULL
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the
@@ -1569,10 +1577,8 @@ Project <- R6::R6Class(
 
     # Commit a `.loadProjectTree()` snapshot to `private` in one
     # unconditional pass: every field the parse produced is assigned, and the
-    # runtime-only state a tree carries no record of (session-added observed
-    # data and populations, the observed-data names cache, the dirty and
-    # validation flags) is reset to the just-loaded baseline. Shared by
-    # `initialize()` (constructing from a path).
+    # dirty and validation flags are set for a project that equals its tree.
+    # Called only by `initialize()`, so it always runs on a new object.
     .applyLoadedSections = function(sections) {
       private$.projectFilePath <- sections$projectFilePath
       private$.projectDirPath <- sections$projectDirPath
@@ -1592,17 +1598,6 @@ Project <- R6::R6Class(
       for (kind in .definitionKindNames()) {
         private[[private$.sectionField(kind)]] <- sections[[kind]]
       }
-
-      # Session-only observed-data state (the staged copies of DataSets added
-      # with `addObservedDataSource(project, <DataSet>)`, and the observed-data
-      # names cache) is not part of the on-disk tree, so a freshly loaded project
-      # starts without it.
-      private$.pendingObservedData <- list()
-      private$.pendingObservedDataOwnedFiles <- list()
-      private$.observedDataNamesCache <- list()
-      # Same for a session-injected `Population`.
-      private$.programmaticPopulations <- list()
-      private$.programmaticPopulationsOwnedFiles <- list()
 
       private$.validatedSinceMutation <- FALSE
       # A freshly loaded project has no unsaved changes: memory equals the tree.

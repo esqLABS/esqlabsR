@@ -316,7 +316,7 @@
     Condition
       Error in `exportProjectToExcel()`:
       x Population "extended_adults" would be saved to 'extended_adults.csv', but the populations folder already holds 'extended_adults.csv'.
-      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
 
 # exporting a population object asks for a populations folder
 

@@ -5193,8 +5193,9 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
 # CSV populations ----
 
 # The test project, which has a demographics and a CSV population, with a
-# population object that is not saved yet. The object has a weight no CSV file of the project holds, so
-# reading its individuals from another file cannot go unnoticed.
+# population object that is not saved yet. The object has a weight no CSV file of
+# the project holds, so reading its individuals from another file cannot go
+# unnoticed.
 .projectWithAllPopulationKinds <- function(envir = parent.frame()) {
   project <- testProject(envir)
   object <- ospsuite::loadPopulation(
@@ -5260,9 +5261,11 @@ test_that("a project with all three kinds of populations survives an Excel expor
     .unwrapDefinitionList(project$definitions$populations),
     before
   )
-  expect_identical(
-    project$getProgrammaticPopulation("extended_adults"),
-    kinds$object
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      project$getPendingPopulationPath("extended_adults")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
   )
   expect_true(project$isModified())
 
@@ -5603,9 +5606,10 @@ test_that("exportProjectToExcel writes no workbook when a population CSV file ca
   excelDir <- withr::local_tempdir()
   # A file in place of the populations folder.
   writeLines("not a folder", file.path(excelDir, "Populations"))
-  suppressWarnings(
-    expect_error(exportProjectToExcel(project, outputDir = excelDir))
-  )
+  suppressWarnings(expect_error(
+    exportProjectToExcel(project, outputDir = excelDir),
+    "Cannot write the data of population"
+  ))
   expect_identical(
     list.files(excelDir, recursive = TRUE),
     "Populations"

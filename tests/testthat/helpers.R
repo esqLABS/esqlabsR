@@ -907,3 +907,46 @@ cohortBPlasmaDataSet <- function() {
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
 }
+
+# Make one scenario of `project` impossible to write and save: the save stops
+# while it writes the definitions, after it has copied each unsaved DataSet and
+# population next to its data file. Expects that the save leaves the listing of
+# `folder` as it was. Returns the scenarios as they were, so a test can restore
+# them with `.setSection()`.
+.saveAbortingAfterPersist <- function(project, folder) {
+  scenarios <- .getSection(project, "scenarios")
+  # A steady state without a time unit stops the save when it writes the
+  # scenarios.
+  broken <- scenarios
+  broken[[1]]$steadyState <- TRUE
+  broken[[1]]$steadyStateTimeUnit <- NULL
+  .setSection(project, "scenarios", broken)
+
+  before <- list.files(folder, all.files = TRUE)
+  expect_error(saveProject(project), "steadyStateTimeUnit")
+  expect_identical(list.files(folder, all.files = TRUE), before)
+  scenarios
+}
+
+# Population fixtures ----
+
+# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
+.populationObject <- function(
+  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
+) {
+  pc <- ospsuite::createPopulationCharacteristics(
+    species = ospsuite::Species$Human,
+    population = population,
+    numberOfIndividuals = 2L,
+    proportionOfFemales = 50
+  )
+  ospsuite::createPopulation(pc)$population
+}
+
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for
+# entries no authoring function writes: a CSV file reference or an unknown type.
+.setPopulationEntry <- function(project, id, entry) {
+  populations <- .getSection(project, "populations")
+  populations[[id]] <- .asPopulationSource(entry)
+  .setSection(project, "populations", populations)
+}

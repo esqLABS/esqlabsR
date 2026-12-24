@@ -23,8 +23,7 @@ The \code{project} object, invisibly.
 \description{
 Adds a population whose individuals you built or changed in R,
 for example with \code{\link[ospsuite:createPopulation]{ospsuite::createPopulation()}} and
-\code{\link[=extendPopulationByUserDefinedParams]{extendPopulationByUserDefinedParams()}}. A scenario that uses this
-population runs with exactly these individuals; PK-Sim draws no new ones.
+\code{\link[=extendPopulationByUserDefinedParams]{extendPopulationByUserDefinedParams()}}.
 
 \code{\link[=saveProject]{saveProject()}} writes it to the file
 \verb{<id>.csv} in the populations folder.

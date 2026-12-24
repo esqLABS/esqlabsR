@@ -1493,25 +1493,18 @@ test_that(".applyScenarioSteadyState overwrites formulas when the scenario says 
 
 # Population source resolution ----
 
-test_that(".resolveScenarioPopulation uses a population object that is not saved yet", {
+test_that("scenarios run with a population object that is not saved yet", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$Asian_Tanaka_1996,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  pop <- ospsuite::createPopulation(pc)$population
-
+  pop <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
   file.remove(file.path(project$paths$populationsFolder, "testpopulation.csv"))
   addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
 
-  out <- .runScenariosFromProject(
-    project,
-    scenarioNames = "populationscenario"
+  out <- .runScenariosFromProject(project, scenarioNames = "populationscenario")
+  expect_equal(
+    out$populationscenario$population$getParameterValues("Organism|Weight"),
+    pop$getParameterValues("Organism|Weight")
   )
-  expect_identical(out$populationscenario$population, pop)
 })
 
 test_that("scenarios with a demographics and a CSV population each get their own in one run", {
@@ -1548,15 +1541,11 @@ test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
   loaded <- structure(list(), class = "Population")
-  entry <- .asPopulationSource(list(
-    type = "csv",
-    file = "custom.csv"
-  ))
   file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setSection(
+  .setPopulationEntry(
     project,
-    "populations",
-    list(testpopulation = entry)
+    "testpopulation",
+    list(type = "csv", file = "custom.csv")
   )
   scenario <- project$definitions$scenarios[["populationscenario"]]
   cache <- new.env(parent = emptyenv())

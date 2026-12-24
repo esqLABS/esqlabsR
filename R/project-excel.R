@@ -1131,7 +1131,7 @@ exportProjectToExcel <- function(
   .call
 ) {
   rlang::local_error_call(.call)
-  ids <- names(private$.programmaticPopulations)
+  ids <- names(private$.pendingPopulations)
   if (length(ids) == 0L) {
     return(character())
   }
@@ -1156,13 +1156,15 @@ exportProjectToExcel <- function(
     \(id) .resolveProjectPath(populations[[id]]$file, folder, "file"),
     character(1)
   )
-  if (isOwnFolder) {
-    for (id in ids) {
+  for (id in ids) {
+    .assertStagedCopyExists("population", id, private$.pendingPopulations[[id]])
+    if (isOwnFolder) {
       .assertPopulationFileFree(
         id,
         populations[[id]]$file,
         ownFolder,
-        private$.programmaticPopulationsOwnedFiles[[id]]
+        private$.pendingPopulationsOwnedFiles[[id]],
+        atSave = TRUE
       )
     }
   }
@@ -1191,12 +1193,22 @@ exportProjectToExcel <- function(
   for (id in names(files)) {
     folder <- dirname(files[[id]])
     dir.create(folder, recursive = TRUE, showWarnings = FALSE)
-    ospsuite::exportPopulationToCSV(
-      population = private$.programmaticPopulations[[id]],
-      filePath = files[[id]]
+    temporaryFile <- .copyNextToTarget(
+      private$.pendingPopulations[[id]],
+      files[[id]],
+      id
     )
-    private$.programmaticPopulationsOwnedFiles[[id]] <- union(
-      private$.programmaticPopulationsOwnedFiles[[id]],
+    if (
+      is.null(temporaryFile) || !.moveOverTarget(temporaryFile, files[[id]])
+    ) {
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        files[[id]]
+      ))
+    }
+    private$.pendingPopulationsOwnedFiles[[id]] <- union(
+      private$.pendingPopulationsOwnedFiles[[id]],
       .populationFilesRead(populations[[id]], folder)
     )
   }

@@ -20,9 +20,7 @@ written to disk until you save, there is no need for a working copy: the
 loaded project itself is one. Reading a definition (for example
 \code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
 copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
-shared, so changes to that object are seen by the project too.
+it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -149,7 +147,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-addPopulationFromCSV}{\code{Project$addPopulationFromCSV()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
-    \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
+    \item \href{#method-Project-getPendingPopulationPath}{\code{Project$getPendingPopulationPath()}}
     \item \href{#method-Project-populationObjectFilesToExport}{\code{Project$populationObjectFilesToExport()}}
     \item \href{#method-Project-exportPopulationObjects}{\code{Project$exportPopulationObjects()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
@@ -190,6 +188,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-rawExcel}{\code{Project$rawExcel()}}
     \item \href{#method-Project-isModified}{\code{Project$isModified()}}
     \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-getPendingObservedDataIds}{\code{Project$getPendingObservedDataIds()}}
     \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-print}{\code{Project$print()}}
   }
@@ -520,15 +519,16 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-getProgrammaticPopulation"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-getProgrammaticPopulation}{}}}
-\subsection{\code{Project$getProgrammaticPopulation()}}{
-  Internal: fetch a population object added with
-\code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, by id, or \code{NULL} if there is
-none. Used by the run path, which reads it instead of the file.
+\if{html}{\out{<a id="method-Project-getPendingPopulationPath"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingPopulationPath}{}}}
+\subsection{\code{Project$getPendingPopulationPath()}}{
+  Internal: the temporary CSV file that holds a population
+added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, or \code{NULL} for any
+other population. A scenario run reads it instead of the file in the
+populations folder.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getProgrammaticPopulation(id)}
+    \preformatted{Project$getPendingPopulationPath(id)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -1456,6 +1456,24 @@ values are ignored.}
   \subsection{Returns}{
     A named list of the \code{DataSet} objects found, in the order the
 project declares their sources. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-getPendingObservedDataIds"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingObservedDataIds}{}}}
+\subsection{\code{Project$getPendingObservedDataIds()}}{
+  Internal: the ids of the observed-data sources added as a
+\code{DataSet} with \code{\link[=addObservedDataSource]{addObservedDataSource()}} and not saved yet. Checking the
+project reads them, so that such a source is not reported as one with a
+missing file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$getPendingObservedDataIds()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of source ids.
   }
 }
 

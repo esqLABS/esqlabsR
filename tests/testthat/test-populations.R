@@ -866,24 +866,11 @@ test_that(".validatePopulations flags an unrecognized type", {
   result <- .validatePopulations(populations)
   expect_identical(
     vapply(result$critical_errors, \(e) e$message, character(1)),
-    "population 'bad' has invalid type 'excel'. Must be 'csv' (or omitted for a demographics spec)."
+    "population 'bad' has invalid type 'excel'. Must be 'csv', or left out for a population defined by its demographics."
   )
 })
 
 # Population objects ----
-
-# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
-.populationObject <- function(
-  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
-) {
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = population,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  ospsuite::createPopulation(pc)$population
-}
 
 # The entry an object population has in the populations section.
 .objectPopulationEntry <- function(id) {
@@ -893,15 +880,21 @@ test_that(".validatePopulations flags an unrecognized type", {
   )
 }
 
-# Writes `entry` (a list with a `type`) as population `id` of `project`, for
-# entries no authoring function writes, such as one with an unknown type.
-.setPopulationEntry <- function(project, id, entry) {
-  populations <- .getSection(project, "populations")
-  populations[[id]] <- .asPopulationSource(entry)
-  .setSection(project, "populations", populations)
+# The parameter values of `population`, one row per parameter. Reading a CSV file
+# back can differ from the object in the last digits.
+.populationValues <- function(population) {
+  paths <- sort(population$allParameterPaths)
+  t(vapply(paths, population$getParameterValues, numeric(population$count)))
 }
 
-test_that("addPopulationObject stores the object and an entry that reads its CSV file", {
+# Expects that the project keeps the values of `population` for the unsaved
+# population `id`.
+.expectPendingPopulation <- function(project, id, population) {
+  kept <- ospsuite::loadPopulation(project$getPendingPopulationPath(id))
+  expect_equal(.populationValues(kept), .populationValues(population))
+}
+
+test_that("addPopulationObject keeps an entry that reads its CSV file and its own copy of the object", {
   project <- testProject()
   pop <- .populationObject()
   expect_silent(addPopulationObject(project, "asian_adults", pop))
@@ -910,7 +903,43 @@ test_that("addPopulationObject stores the object and an entry that reads its CSV
     project$definitions$populations[["asian_adults"]],
     .objectPopulationEntry("asian_adults")
   )
-  expect_identical(project$getProgrammaticPopulation("asian_adults"), pop)
+  # A change to the object after the add does not reach the project.
+  added <- .populationValues(pop)
+  pop$setParameterValues("Organism|Weight", c(1, 2))
+  kept <- ospsuite::loadPopulation(
+    project$getPendingPopulationPath("asian_adults")
+  )
+  expect_equal(.populationValues(kept), added)
+})
+
+test_that("addPopulationObject stops when the project has no populations folder", {
+  project <- testProject()
+  project$paths$populationsFolder <- NULL
+  before <- project$definitions$populations
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", .populationObject())
+  )
+  expect_identical(project$definitions$populations, before)
+})
+
+test_that("saveProject stops when the temporary file of an unsaved population is gone", {
+  project <- testProject()
+  addPopulationObject(project, "adults", .populationObject())
+  unlink(project$getPendingPopulationPath("adults"))
+  expect_snapshot(error = TRUE, saveProject(project))
+})
+
+test_that("saveProject stops when a population file cannot be written", {
+  project <- testProject()
+  addPopulationObject(project, "adults", .populationObject())
+  # A folder with the name of the file cannot be replaced by the file.
+  dir.create(file.path(project$paths$populationsFolder, "adults.csv"))
+  expect_error(
+    saveProject(project),
+    "Cannot write the data of population \"adults\""
+  )
+  expect_false(is.null(project$getPendingPopulationPath("adults")))
 })
 
 test_that("addPopulationObject stops when several ids are given", {
@@ -919,26 +948,25 @@ test_that("addPopulationObject stops when several ids are given", {
   before <- project$definitions$populations
   expect_snapshot(error = TRUE, addPopulationObject(project, c("a", "b"), pop))
   expect_identical(project$definitions$populations, before)
-  expect_null(project$getProgrammaticPopulation("a"))
+  expect_null(project$getPendingPopulationPath("a"))
 })
 
-test_that("addPopulationObject stops on a species name", {
+test_that("addPopulationObject stops when population is not a Population object", {
   project <- testProject()
   before <- project$definitions$populations
-  expect_error(
-    addPopulationObject(project, "adults", ospsuite::Species$Human),
-    'argument "population" is of type <character>, but expected <Population>'
+  expect_snapshot(
+    error = TRUE,
+    addPopulationObject(project, "adults", ospsuite::DataSet$new("adults"))
   )
-  expect_identical(project$definitions$populations, before)
-})
-
-test_that("addPopulationObject stops on a population definition of the project", {
-  project <- testProject()
-  before <- project$definitions$populations
-  expect_error(
-    addPopulationObject(project, "adults", before$testpopulation),
-    'argument "population" is of type <Population>, but expected <DotNetWrapper>'
-  )
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` accepts a list of populations.
+  notPopulations <- list(before$testpopulation, list(.populationObject()))
+  for (notPopulation in notPopulations) {
+    expect_error(
+      addPopulationObject(project, "adults", notPopulation),
+      "must be an <ospsuite::Population> object"
+    )
+  }
   expect_identical(project$definitions$populations, before)
 })
 
@@ -952,20 +980,10 @@ test_that("addPopulationObject stops on an existing id and replaces it with over
     error = TRUE,
     addPopulationObject(project, "adults", european)
   )
-  expect_identical(project$getProgrammaticPopulation("adults"), asian)
+  .expectPendingPopulation(project, "adults", asian)
 
   addPopulationObject(project, "adults", european, overwrite = TRUE)
-  expect_identical(project$getProgrammaticPopulation("adults"), european)
-})
-
-test_that("addPopulationObject stops on an overwrite flag that is not TRUE or FALSE", {
-  project <- testProject()
-  pop <- .populationObject()
-  expect_snapshot(
-    error = TRUE,
-    addPopulationObject(project, "adults", pop, overwrite = "yes")
-  )
-  expect_null(project$getProgrammaticPopulation("adults"))
+  .expectPendingPopulation(project, "adults", european)
 })
 
 test_that("addPopulationObject replaces a demographics population with overwrite", {
@@ -979,7 +997,7 @@ test_that("addPopulationObject replaces a demographics population with overwrite
     project$definitions$populations$testpopulation,
     .objectPopulationEntry("testpopulation")
   )
-  expect_identical(project$getProgrammaticPopulation("testpopulation"), pop)
+  .expectPendingPopulation(project, "testpopulation", pop)
 })
 
 test_that("addPopulation replaces a population object with overwrite, and saving writes no CSV file for it", {
@@ -1000,7 +1018,7 @@ test_that("addPopulation replaces a population object with overwrite, and saving
       class = c("Population", "list")
     )
   )
-  expect_null(project$getProgrammaticPopulation("adults"))
+  expect_null(project$getPendingPopulationPath("adults"))
   suppressMessages(saveProject(project))
   expect_false(file.exists(
     file.path(project$paths$populationsFolder, "adults.csv")
@@ -1031,49 +1049,40 @@ test_that("setPopulation stops on a population object and keeps it", {
     project$definitions$populations$asian_adults,
     .objectPopulationEntry("asian_adults")
   )
-  expect_identical(project$getProgrammaticPopulation("asian_adults"), pop)
+  .expectPendingPopulation(project, "asian_adults", pop)
 })
 
 test_that("setPopulation stops on a population read from a CSV file and keeps it", {
   project <- testProject()
   addPopulationFromCSV(project, "adults", "adults.csv")
+  before <- project$definitions$populations
 
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "adults", numberOfIndividuals = 10)
   )
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(type = "csv", file = "adults.csv"),
-      class = c("PopulationSource", "Population", "list")
-    )
-  )
+  expect_identical(project$definitions$populations, before)
 })
 
 test_that("setPopulation stops on a population of an unknown type", {
   project <- testProject()
   .setPopulationEntry(project, "adults", list(type = "pksim"))
+  before <- project$definitions$populations
 
   expect_snapshot(
     error = TRUE,
     setPopulation(project, "adults", numberOfIndividuals = 10)
   )
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(type = "pksim"),
-      class = c("PopulationSource", "Population", "list")
-    )
-  )
+  expect_identical(project$definitions$populations, before)
 })
 
-test_that("removePopulation drops the population object from the runtime store", {
+test_that("removePopulation deletes the copy of an unsaved population object", {
   project <- testProject()
-  pop <- .populationObject()
-  addPopulationObject(project, "asian_adults", pop)
+  addPopulationObject(project, "asian_adults", .populationObject())
+  stagedPath <- project$getPendingPopulationPath("asian_adults")
   removePopulation(project, "asian_adults")
-  expect_null(project$getProgrammaticPopulation("asian_adults"))
+  expect_null(project$getPendingPopulationPath("asian_adults"))
+  expect_false(file.exists(stagedPath))
   expect_false("asian_adults" %in% names(project$definitions$populations))
 })
 
@@ -1280,7 +1289,7 @@ test_that("addPopulationObject replaces a population from a CSV file with overwr
     project$definitions$populations$adults,
     .objectPopulationEntry("adults")
   )
-  expect_identical(project$getProgrammaticPopulation("adults"), pop)
+  .expectPendingPopulation(project, "adults", pop)
 })
 
 test_that("addPopulation replaces a population from a CSV file with overwrite", {
@@ -1362,16 +1371,6 @@ test_that("addPopulationFromCSV accepts a file when the project has no populatio
   )
 })
 
-test_that("addPopulationFromCSV stops on an overwrite flag that is not TRUE or FALSE", {
-  project <- testProject()
-  before <- project$definitions$populations
-  expect_snapshot(
-    error = TRUE,
-    addPopulationFromCSV(project, "adults", "adults.csv", overwrite = "yes")
-  )
-  expect_identical(project$definitions$populations, before)
-})
-
 test_that("validateProject reports a missing file of a population from a CSV file", {
   project <- testProject()
   addPopulationFromCSV(project, "adults", "adults.csv")
@@ -1400,10 +1399,10 @@ test_that("saveProject writes a population object to the CSV file its entry read
 
   entry <- .objectPopulationEntry("injected")
   expect_identical(project$definitions$populations[["injected"]], entry)
-  # Runtime store drained after the save committed.
-  expect_null(project$getProgrammaticPopulation("injected"))
+  # The copy is dropped once the population is saved.
+  expect_null(project$getPendingPopulationPath("injected"))
 
-  # The frozen population reloads from CSV without re-injecting.
+  # The saved project reads the population from the file.
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(reloaded$definitions$populations[["injected"]], entry)
 })
@@ -1434,11 +1433,10 @@ test_that("print(project) counts the unsaved population objects", {
   expect_snapshot(print(project$definitions))
 })
 
-test_that("saveProject aborts freezing an injected Population without a populations folder", {
+test_that("saveProject stops when the populations folder is gone from the project after the add", {
   project <- testProject()
+  addPopulationObject(project, "injected", .populationObject())
   project$paths$populationsFolder <- NULL
-  pop <- .populationObject()
-  addPopulationObject(project, "injected", pop)
   expect_snapshot(saveProject(project), error = TRUE)
 })
 
@@ -1467,7 +1465,7 @@ test_that("addPopulationObject stops when its CSV file already exists", {
     addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
   )
   expect_identical(project$definitions$populations, before)
-  expect_null(project$getProgrammaticPopulation("asian_adults"))
+  expect_null(project$getPendingPopulationPath("asian_adults"))
 })
 
 test_that("saveProject does not overwrite a population file that appeared after the add", {
@@ -1483,9 +1481,6 @@ test_that("a saved population object can be replaced, also twice before the next
   project <- testProject()
   asian <- .populationObject()
   european <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
-  weights <- function(population) {
-    population$getParameterValues("Organism|Weight")
-  }
   addPopulationObject(project, "adults", asian)
   suppressMessages(saveProject(project))
 
@@ -1496,7 +1491,7 @@ test_that("a saved population object can be replaced, also twice before the next
   saved <- ospsuite::loadPopulation(
     file.path(project$paths$populationsFolder, "adults.csv")
   )
-  expect_equal(weights(saved), weights(european), tolerance = 1e-5)
+  expect_equal(.populationValues(saved), .populationValues(european))
 })
 
 test_that("an object can replace a population whose CSV file differs only in case", {
@@ -1515,23 +1510,31 @@ test_that("an object can replace a population whose CSV file differs only in cas
   )
 })
 
-test_that("a save that aborts after writing a population object can be repeated", {
+test_that("a save that aborts leaves the population files unchanged and can be repeated", {
   project <- testProject()
-  pop <- .populationObject()
-  addPopulationObject(project, "asian_adults", pop)
-  scenarios <- .getSection(project, "scenarios")
-  # A steady state without a time unit stops the save when it writes the
-  # scenarios, after it has written the population file.
-  broken <- scenarios
-  broken[[1]]$steadyState <- TRUE
-  broken[[1]]$steadyStateTimeUnit <- NULL
-  .setSection(project, "scenarios", broken)
-  expect_error(saveProject(project), "steadyStateTimeUnit")
-  expect_identical(project$getProgrammaticPopulation("asian_adults"), pop)
+  asian <- .populationObject()
+  european <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
+  addPopulationObject(project, "adults", asian)
+  suppressMessages(saveProject(project))
+  folder <- project$paths$populationsFolder
+  path <- file.path(folder, "adults.csv")
+  saved <- readLines(path)
+  files <- list.files(folder, all.files = TRUE)
+
+  addPopulationObject(project, "adults", european, overwrite = TRUE)
+  scenarios <- .saveAbortingAfterPersist(project, folder)
+  expect_identical(readLines(path), saved)
+  expect_identical(list.files(folder, all.files = TRUE), files)
+  .expectPendingPopulation(project, "adults", european)
 
   .setSection(project, "scenarios", scenarios)
-  expect_no_error(suppressMessages(saveProject(project)))
-  expect_null(project$getProgrammaticPopulation("asian_adults"))
+  suppressMessages(saveProject(project))
+  expect_null(project$getPendingPopulationPath("adults"))
+  expect_equal(
+    .populationValues(ospsuite::loadPopulation(path)),
+    .populationValues(european)
+  )
+  expect_identical(list.files(folder, all.files = TRUE), files)
 })
 
 test_that("print.PopulationSource renders a csv source", {

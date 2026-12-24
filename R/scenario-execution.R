@@ -390,13 +390,12 @@
 
 # Population resolution ----
 
-# Resolve the `ospsuite::Population` for a population scenario. A population
-# object not saved yet is used directly, since its file does not exist. Otherwise
-# dispatch on the population entry's `type`: a `csv` entry loads its `file`; an
-# entry with no `type` is a demographics spec built via
-# `createPopulationCharacteristics`. Resolved objects are cached per run under
-# the population id, so a population several scenarios use is built or loaded
-# once.
+# Resolve the `ospsuite::Population` for a population scenario, dispatching on
+# the population entry's `type`: a `csv` entry loads its `file` (or, while it is
+# not saved yet, its staged copy); an entry with no `type` is a demographics spec
+# built via `createPopulationCharacteristics`. Resolved objects are cached per
+# run under the population id, so a population several scenarios use is built or
+# loaded once.
 # @keywords internal
 # @noRd
 .resolveScenarioPopulation <- function(scenario, project, cache) {
@@ -405,11 +404,6 @@
     cli::cli_abort(messages$noPopulationIdForPopulationScenario(
       scenario$id
     ))
-  }
-
-  populationObject <- project$getProgrammaticPopulation(id)
-  if (!is.null(populationObject)) {
-    return(populationObject)
   }
 
   cached <- cache$populations[[id]]
@@ -427,12 +421,18 @@
   population
 }
 
-# Load the population table a `csv` entry names. The resolved path must stay
-# under the populations folder (a shared project cannot escape itself via a
-# `../` file name), which must be declared.
+# Load the population table a `csv` entry names. A population added with
+# `addPopulationObject()` and not saved yet is read from its staged copy.
+# Otherwise the resolved path must stay under the populations folder (a shared
+# project cannot escape itself via a `../` file name), which must be declared.
 # @keywords internal
 # @noRd
 .resolveCsvPopulation <- function(scenario, project, popData) {
+  stagedPath <- project$getPendingPopulationPath(scenario$population)
+  if (!is.null(stagedPath)) {
+    .assertStagedCopyExists("population", scenario$population, stagedPath)
+    return(ospsuite::loadPopulation(stagedPath))
+  }
   if (is.null(project$paths$populationsFolder)) {
     cli::cli_abort(messages$noPopulationsFolderForCSVPopulation(
       scenarioName = scenario$id,

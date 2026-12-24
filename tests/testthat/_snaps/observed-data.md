@@ -312,7 +312,7 @@
     Condition
       Error in `saveProject()`:
       x Cannot write the data of observed-data source "trial" to '<dataFolder>/trial.pkml'.
-      i Check that the data folder can be written to, then save again. The <DataSet> stays in the project until a save succeeds.
+      i Check that the folder can be written to, then try again. The data stays in the project until a save succeeds.
 
 # a pending DataSet whose temporary copy is gone says so
 
