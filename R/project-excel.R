@@ -1140,11 +1140,7 @@ exportProjectToExcel <- function(
   if (is.null(folder)) {
     cli::cli_abort(messages$populationPersistNoPopulationsFolder(ids))
   }
-  # `normalizePath()` also sees that two spellings or a link name one folder.
-  isOwnFolder <- identical(
-    normalizePath(folder, winslash = "/", mustWork = FALSE),
-    normalizePath(ownFolder, winslash = "/", mustWork = FALSE)
-  )
+  isOwnFolder <- .samePath(folder, ownFolder)
 
   populations <- private$.getSection("populations")
   files <- vapply(

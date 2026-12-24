@@ -940,3 +940,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 19:37: The message about exported population files says that the project itself is not saved. (#1513)
 - 2026-12-24 20:10: The CSVPopulations sheet of Populations.xlsx is required: the export always writes it and the import stops without it. (#1513)
 - 2026-12-24 20:13: The Demographics sheet of Populations.xlsx is required like the CSVPopulations sheet, and the import finds both by name. (#1513)
+- 2026-12-24 21:22: The Excel export of unsaved population objects compares folders with the existing .samePath() helper. (#1513)
