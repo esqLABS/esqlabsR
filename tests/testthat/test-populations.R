@@ -872,12 +872,18 @@ test_that(".validatePopulations flags an unrecognized type", {
 
 # Population objects ----
 
-# The entry an object population has in the populations section.
-.objectPopulationEntry <- function(id) {
+# The entry a population read from `file` has in the populations section.
+.csvPopulationEntry <- function(file) {
   structure(
-    list(type = "csv", file = paste0(id, ".csv")),
+    list(type = "csv", file = file),
     class = c("PopulationSource", "Population", "list")
   )
+}
+
+# The entry an object population has in the populations section: it reads the
+# file `<id>.csv`.
+.objectPopulationEntry <- function(id) {
+  .csvPopulationEntry(paste0(id, ".csv"))
 }
 
 # The parameter values of `population`, one row per parameter. Reading a CSV file
@@ -1087,14 +1093,6 @@ test_that("removePopulation deletes the copy of an unsaved population object", {
 })
 
 # Populations from a CSV file ----
-
-# The entry a population read from `file` has in the populations section.
-.csvPopulationEntry <- function(file) {
-  structure(
-    list(type = "csv", file = file),
-    class = c("PopulationSource", "Population", "list")
-  )
-}
 
 test_that("addPopulationFromCSV writes a csv entry naming the file", {
   project <- testProject()

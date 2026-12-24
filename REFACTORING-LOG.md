@@ -910,3 +910,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 17:09: Removed the test of addPopulation() replacing a CSV population; the test that replaces a population object covers it. (#1508)
 - 2026-12-24 17:11: Removed the mocked test of a CSV population loaded from its own file; the test that runs a scenario with addPopulationFromCSV() covers it. (#1508)
 - 2026-12-24 17:11: Removed the .validateScenarios() test of a missing CSV population file; the validateProject() test of addPopulationFromCSV() covers it with the full warning text. (#1508)
+- 2026-12-24 17:11: The two test helpers that build a CSV population definition share one definition. (#1508)
