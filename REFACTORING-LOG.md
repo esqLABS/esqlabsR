@@ -905,3 +905,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-23 17:07: Regenerated the Project help page for the new internal method. (#1507)
 - 2026-12-24 15:28: The list of all numeric population fields includes numberOfIndividuals, and the numeric fields a population may leave out have a list of their own. (#1507)
 - 2026-12-24 16:31: Merged v6 with the final state of PR #1514 (unsaved populations are kept in a temporary CSV file). addPopulationFromCSV() with overwrite = TRUE deletes that file. (#1508)
+- 2026-12-24 17:07: addPopulationFromCSV() works out the stored file name with fs::path_rel(), as scenarios from PKML files do for the model file. (#1508)

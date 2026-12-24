@@ -818,12 +818,9 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
 # A file outside the populations folder can never be read (the run path refuses
 # it), so it is refused here, where it was typed, and so is the folder itself.
 # An absolute path inside the folder is stored relative to it, so the saved
-# definition does not depend on where the project lies on disk. The relative
-# form is cut from the same lexically cleaned paths (`fs::path_abs()`) that
-# `.pathEscapesRoot()` compares, so every file the containment check accepts
-# gets a correct one. A leading `~` is expanded first, because `fs::path_abs()`
-# keeps it and the check would read a path in the folder as outside it. A
-# relative path is kept as typed.
+# definition does not depend on where the project lies on disk. A leading `~`
+# is expanded first, because `fs::path_abs()` keeps it and the check would read
+# a path in the folder as outside it. A relative path is kept as typed.
 #
 # Without a populations folder there is nothing to check against or to be
 # relative to; the run reports the missing folder.
@@ -851,8 +848,7 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   if (!isAbsolute) {
     return(file)
   }
-  rootPrefix <- if (endsWith(absRoot, "/")) absRoot else paste0(absRoot, "/")
-  substring(absFile, nchar(rootPrefix) + 1L)
+  as.character(fs::path_rel(absFile, start = absRoot))
 }
 
 # The numeric fields a demographics population may leave out. They share one rule:
