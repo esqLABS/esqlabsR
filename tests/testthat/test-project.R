@@ -324,7 +324,10 @@ test_that("loadProject() preserves individuals as a named list keyed by id", {
 test_that("loadProject() preserves populations as a named list keyed by id", {
   project <- exampleProject()
 
-  expect_named(project$definitions$populations, "european_adults")
+  expect_named(
+    project$definitions$populations,
+    c("european_adults", "test_population")
+  )
   pop <- project$definitions$populations[["european_adults"]]
   expect_s3_class(pop, "Population")
   expect_identical(pop$numberOfIndividuals, 50)

@@ -31,12 +31,8 @@ The file is read when a scenario that uses the population runs.
 }
 \examples{
 project <- loadProject(exampleProjectPath())
-addPopulationFromCSV(project, "test_population", "TestPopulation.csv")
-setScenario(
-  project,
-  "aciclovir_iv_population",
-  population = "test_population"
-)
+addPopulationFromCSV(project, "my_population", "TestPopulation.csv")
+setScenario(project, "aciclovir_iv_population", population = "my_population")
 }
 \seealso{
 \code{\link[=addPopulation]{addPopulation()}} to add a population from demographics,

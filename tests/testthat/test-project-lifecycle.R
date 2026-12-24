@@ -782,6 +782,13 @@ test_that("initProject creates proper project structure", {
     "Configurations",
     "Populations.xlsx"
   )))
+  # The example shows both ways to define a population in Excel.
+  expect_identical(
+    readxl::excel_sheets(
+      file.path(temp_project$path, "Configurations", "Populations.xlsx")
+    ),
+    c("Demographics", "CSVPopulations")
+  )
   expect_s3_class(temp_project$project, "Project")
 })
 

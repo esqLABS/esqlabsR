@@ -735,12 +735,8 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #'   [ospsuite::Population] object.
 #' @examples
 #' project <- loadProject(exampleProjectPath())
-#' addPopulationFromCSV(project, "test_population", "TestPopulation.csv")
-#' setScenario(
-#'   project,
-#'   "aciclovir_iv_population",
-#'   population = "test_population"
-#' )
+#' addPopulationFromCSV(project, "my_population", "TestPopulation.csv")
+#' setScenario(project, "aciclovir_iv_population", population = "my_population")
 #' @export
 #' @family population
 addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {

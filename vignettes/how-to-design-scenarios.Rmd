@@ -420,7 +420,7 @@ The definitions of this article are in the Excel files in the project's `Configu
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 
-The export writes the `Demographics` and `CSVPopulations` sheets only when the project has a population of that kind. To add the first one in Excel, create the sheet yourself.
+The export writes the `Demographics` and `CSVPopulations` sheets only when the project has a population of that kind. To add the first one in Excel, create the sheet yourself. The example project has both sheets, so you can copy the layout from there: create it with `initProject(type = "example")`.
 
 A few rules apply to all these sheets:
 
