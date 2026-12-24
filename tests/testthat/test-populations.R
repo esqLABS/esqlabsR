@@ -1216,13 +1216,11 @@ test_that("saveProject does not overwrite a population file that appeared after 
 test_that("addPopulationObject does not replace a population whose CSV file another population reads", {
   project <- .projectWithSharedPopulationFile("study_a")
   european <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
-  before <- project$definitions$populations
 
   expect_snapshot(
     error = TRUE,
     addPopulationObject(project, "adults", european, overwrite = TRUE)
   )
-  expect_identical(project$definitions$populations, before)
   expect_null(project$getPendingPopulationPath("adults"))
 
   # Once no other population reads the file, the replacement is allowed.

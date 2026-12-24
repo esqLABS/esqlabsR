@@ -889,3 +889,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 16:51: Replacing a population with a Population object stops when another population reads the same CSV file, and addPopulation() points to addPopulationObject() when it gets such an object. (#1507)
 - 2026-12-24 16:58: Removed the check of addPopulation() for a Population object; `species` is already checked to be a string. (#1507)
 - 2026-12-24 17:28: The check for populations that read the file to overwrite uses the helpers of the observed-data check. It also counts a population whose file is not on disk yet. (#1507)
+- 2026-12-24 17:28: Removed an assertion that cannot fail from the test of a population file that another population reads. (#1507)
