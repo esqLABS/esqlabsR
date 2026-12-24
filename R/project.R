@@ -128,7 +128,9 @@ Project <- R6::R6Class(
     #'   **absolute** path, already resolved against `projectDirPath`, so it is
     #'   ready to use as-is and must not be joined onto `projectDirPath` again
     #'   (`project$print()` shows these folders relative to the project folder,
-    #'   which is a display choice, not the field's value). Write one with
+    #'   which is a display choice, not the field's value). An empty value (`""`)
+    #'   means the project folder itself, except for `definitionsFolder`, which
+    #'   needs a name. Write one with
     #'   `project$paths$simulationsFolder <- "Models"` (stored verbatim, and
     #'   relative to the project folder, resolved on the next read). Assigning any
     #'   field sets the dirty bit. Changing
@@ -148,10 +150,12 @@ Project <- R6::R6Class(
     #'   `applicationsFile`, `plotsFile`, `parameterIdentificationFile`,
     #'   `initialConditionsFile`. Read a field with
     #'   `project$excel$modelParamsFile` (returned resolved against
-    #'   `configurationsFolder`, itself resolved against `projectDirPath`);
-    #'   write one with `project$excel$modelParamsFile <- "P.xlsx"` (stored
-    #'   verbatim). Assigning any field sets the dirty bit. Empty for a project
-    #'   created directly in the JSON format, without Excel files.
+    #'   `configurationsFolder`, itself resolved against `projectDirPath`).
+    #'   While `configurationsFolder` is not set, an Excel file name reads as
+    #'   `NULL`, unless it is an absolute path. Write a field with
+    #'   `project$excel$modelParamsFile <- "P.xlsx"` (stored verbatim). Assigning
+    #'   any field sets the dirty bit. Empty for a project created directly in the
+    #'   JSON format, without Excel files.
     excel = function(value) {
       if (!missing(value)) {
         return(private$.acceptGroupWriteback(value, "excel"))
