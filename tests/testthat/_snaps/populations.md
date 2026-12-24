@@ -662,7 +662,7 @@
       Error in `setPopulation()`:
       ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x This population is read from the file 'adults.csv'.
-      i To use another population, change the file, or replace the population with `addPopulationObject()` or `addPopulation()` and `overwrite = TRUE`.
+      i To use another population, change the file, or replace the population with `addPopulationFromCSV()`, `addPopulationObject()`, or `addPopulation()` and `overwrite = TRUE`.
 
 # setPopulation stops on a population of an unknown type
 
@@ -672,6 +672,67 @@
       Error in `setPopulation()`:
       ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x Its type is "pksim".
+
+# addPopulationFromCSV stops on an existing id and replaces it with overwrite
+
+    Code
+      addPopulationFromCSV(project, "testpopulation", "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! Population "testpopulation" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addPopulationFromCSV stops when several ids are given
+
+    Code
+      addPopulationFromCSV(project, c("adults", "children"), "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulationFromCSV()` adds one population per call. Call it once for each population.
+
+# addPopulationFromCSV stops on a file that is not one file name
+
+    Code
+      addPopulationFromCSV(project, "adults", c("adults.csv", "children.csv"))
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", NA_character_)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+# addPopulationFromCSV stops on a file outside the populations folder
+
+    Code
+      addPopulationFromCSV(project, "adults", "../adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../adults.csv' is not a file in '<project>/Populations'.
+
+# addPopulationFromCSV stops on the populations folder itself
+
+    Code
+      addPopulationFromCSV(project, "adults", populationsFolder)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '<project>/Populations' is not a file in '<project>/Populations'.
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", ".")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '.' is not a file in '<project>/Populations'.
 
 # print(project) counts the unsaved population objects
 

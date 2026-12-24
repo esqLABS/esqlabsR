@@ -355,6 +355,13 @@ Project <- R6::R6Class(
       private$.impl(.addPopulationObject_impl, id, population, overwrite)
     },
 
+    #' @description Add a population read from a CSV file. See
+    #'   [addPopulationFromCSV()].
+    #' @param file Character name of the CSV file in the populations folder.
+    addPopulationFromCSV = function(id, file, overwrite = FALSE) {
+      private$.impl(.addPopulationFromCSV_impl, id, file, overwrite)
+    },
+
     #' @description Remove populations. See [removePopulation()].
     removePopulation = function(id) {
       private$.impl(.removePopulation_impl, id)

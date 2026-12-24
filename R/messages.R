@@ -1073,6 +1073,16 @@ messages$populationCsvNotFound <- function(
   )
 }
 
+# Raised by `addPopulationFromCSV()` for a `file` that is not a file in the
+# populations folder: one outside the folder, or the folder itself.
+messages$populationCsvFileNotInFolder <- function(file, populationsFolder) {
+  cliBullets(
+    "{.arg file} must name a file in the populations folder or one of its \\
+    subfolders.",
+    "x" = "{.file {file}} is not a file in {.path {populationsFolder}}."
+  )
+}
+
 messages$populationIdResolvedTwoWays <- function(
   populationId,
   scenarioName,
@@ -2604,7 +2614,7 @@ messages$populationNotDemographics <- function(id, type, file, isObject) {
     return(cliBullets(
       header,
       "x" = "This population is read from the file {.file {file}}.",
-      "i" = "To use another population, change the file, or replace the population with {.fn addPopulationObject} or {.fn addPopulation} and {.code overwrite = TRUE}."
+      "i" = "To use another population, change the file, or replace the population with {.fn addPopulationFromCSV}, {.fn addPopulationObject}, or {.fn addPopulation} and {.code overwrite = TRUE}."
     ))
   }
   cliBullets(
