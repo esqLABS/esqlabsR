@@ -943,3 +943,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 21:22: The Excel export of unsaved population objects compares folders with the existing .samePath() helper. (#1513)
 - 2026-12-24 21:24: Removed two conversions without effect from the function that builds the sheets of Populations.xlsx. (#1513)
 - 2026-12-24 21:25: Removed a run test of a missing population CSV file that repeated another one. (#1513)
+- 2026-12-24 21:26: Removed a validation test of a missing population CSV file that a test in test-populations.R covers. (#1513)

@@ -334,32 +334,6 @@ test_that(".validateScenarios flags a modelFile that escapes the simulations fol
   expect_length(containment, 1)
 })
 
-# A population read from a csv file used to be the one scenario input nothing
-# validated: the report showed 0 critical errors and the scenario then died at
-# run time on a backend exception (#1213).
-test_that(".validateScenarios warns when a scenario's population csv is absent", {
-  dir <- withr::local_tempdir()
-  file.create(file.path(dir, "model.pkml"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = withr::local_tempdir(),
-    populations = list(
-      testpopulation = list(type = "csv", file = "TestPopulation.csv")
-    )
-  )
-
-  msgs <- vapply(result$warnings, \(w) w$message, character(1))
-  expect_match(msgs, "TestPopulation\\.csv", all = FALSE)
-})
-
 test_that(".validateScenarios passes when the population csv is on disk", {
   dir <- withr::local_tempdir()
   file.create(file.path(dir, "model.pkml"))
