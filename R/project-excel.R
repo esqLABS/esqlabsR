@@ -867,10 +867,9 @@ exportProjectToExcel <- function(
     cli::cli_abort(messages$exportWouldOverwriteWorkbooks(outputDir))
   }
 
-  populationObjectFiles <- project$populationObjectFilesToExport(
-    outputDir,
-    overwrite
-  )
+  # Written before the workbooks, so a CSV file that cannot be written (open in
+  # Excel, for instance) leaves them as they were.
+  populationObjectFiles <- project$exportPopulationObjects(outputDir, overwrite)
 
   if (!dir.exists(outputDir)) {
     dir.create(outputDir, recursive = TRUE)
@@ -879,10 +878,6 @@ exportProjectToExcel <- function(
   if (!dir.exists(configDir)) {
     dir.create(configDir, recursive = TRUE, showWarnings = FALSE)
   }
-
-  # Written before the workbooks, so a CSV file that cannot be written (open in
-  # Excel, for instance) leaves them as they were.
-  project$exportPopulationObjects(populationObjectFiles)
 
   # --- Project.xlsx ---
   # Version metadata rows
@@ -1103,12 +1098,14 @@ exportProjectToExcel <- function(
   invisible(projConfigPath)
 }
 
-#' List the CSV files an Excel export writes the unsaved population objects to
+#' Write the unsaved population objects to the CSV files of an Excel export
 #'
 #' The files go to the populations folder as the exported workbook names it,
 #' resolved against `outputDir`, so a project imported from there finds them.
+#' The objects stay unsaved. Each file is recorded as the population's own, so a
+#' later `saveProject()` or a second export may replace it.
 #'
-#' Every check is made here, before anything is written. A file that another
+#' Every check is made before anything is written. A file that another
 #' population reads stops the export into any folder, because the individuals of
 #' that population would change. In the populations folder of the project itself
 #' the rule of `saveProject()` holds as well: a file that is not the population's
@@ -1116,10 +1113,11 @@ exportProjectToExcel <- function(
 #'
 #' @param outputDir Directory the project is exported to.
 #' @param overwrite Whether the export may replace existing files.
-#' @returns Character vector of absolute paths, named by population id.
+#' @returns Character vector of the absolute paths written, named by population
+#'   id.
 #' @keywords internal
 #' @noRd
-.populationObjectFilesToExport <- function(
+.exportPopulationObjects <- function(
   self,
   private,
   outputDir,
@@ -1172,24 +1170,10 @@ exportProjectToExcel <- function(
       folder
     ))
   }
-  files
-}
 
-#' Write the unsaved population objects to the CSV files of an Excel export
-#'
-#' The objects stay unsaved. Each file is recorded as the population's own, so a
-#' later `saveProject()` or a second export may replace it.
-#'
-#' @param files The value of `.populationObjectFilesToExport()`.
-#' @returns Nothing, called for the files.
-#' @keywords internal
-#' @noRd
-.exportPopulationObjects <- function(self, private, files, .call) {
-  rlang::local_error_call(.call)
-  populations <- private$.getSection("populations")
-  for (id in names(files)) {
-    folder <- dirname(files[[id]])
-    dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  for (id in ids) {
+    fileFolder <- dirname(files[[id]])
+    dir.create(fileFolder, recursive = TRUE, showWarnings = FALSE)
     temporaryFile <- .copyNextToTarget(
       private$.pendingPopulations[[id]],
       files[[id]],
@@ -1206,10 +1190,10 @@ exportProjectToExcel <- function(
     }
     private$.pendingPopulationsOwnedFiles[[id]] <- union(
       private$.pendingPopulationsOwnedFiles[[id]],
-      .populationFilesRead(populations[[id]], folder)
+      .populationFilesRead(populations[[id]], fileFolder)
     )
   }
-  invisible(NULL)
+  files
 }
 
 #' Add the workbook-naming properties a project's containers leave unset

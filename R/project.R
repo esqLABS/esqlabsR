@@ -381,23 +381,15 @@ Project <- R6::R6Class(
       private$.pendingPopulations[[id]]
     },
 
-    #' @description Internal: list the CSV files [exportProjectToExcel()] writes
-    #'   the population objects to that are not saved yet, and stop when one of
-    #'   them must not be written.
+    #' @description Internal: write the population objects that are not saved
+    #'   yet to CSV files for [exportProjectToExcel()], and stop before writing
+    #'   anything when one of the files must not be written. The population
+    #'   objects stay unsaved.
     #' @param outputDir Folder the project is exported to.
     #' @param overwrite Whether the export may replace existing files.
     #' @keywords internal
-    populationObjectFilesToExport = function(outputDir, overwrite) {
-      private$.impl(.populationObjectFilesToExport, outputDir, overwrite)
-    },
-
-    #' @description Internal: write these files. The population objects stay
-    #'   unsaved.
-    #' @param files Named character vector, as `populationObjectFilesToExport()`
-    #'   returns it.
-    #' @keywords internal
-    exportPopulationObjects = function(files) {
-      private$.impl(.exportPopulationObjects, files)
+    exportPopulationObjects = function(outputDir, overwrite) {
+      private$.impl(.exportPopulationObjects, outputDir, overwrite)
     },
 
     #' @description Add an application. See [addApplication()].
