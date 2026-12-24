@@ -5265,35 +5265,19 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
     file.path(defs, "parameter-sets", "aciclovir_iv_250mg_default.json")
   )
   project <- loadProject(project$info$projectFilePath)
-  exportProjectToExcel(project, silent = TRUE)
 
-  status <- suppressWarnings(projectStatus(project, silent = TRUE))
   reimported <- applicationSetsRoundTrip(project)
 
-  expect_false(is.na(status$excel_in_sync))
-
   expect_identical(
+    parameterSetSectionIds(reimported),
     list(
-      changedSections = intersect(
-        c("parameterSets", "applicationParameterSets"),
-        c(
-          names(status$details$excel$file_changes),
-          names(status$details$excel$data_changes)
-        )
+      parameterSets = c(
+        "aciclovir",
+        "aciclovir_iv_250mg_default",
+        "global",
+        "indiv1_default"
       ),
-      reimported = parameterSetSectionIds(reimported)
-    ),
-    list(
-      changedSections = character(),
-      reimported = list(
-        parameterSets = c(
-          "aciclovir",
-          "aciclovir_iv_250mg_default",
-          "global",
-          "indiv1_default"
-        ),
-        applicationParameterSets = character()
-      )
+      applicationParameterSets = character()
     )
   )
 })

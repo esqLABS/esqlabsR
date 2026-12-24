@@ -816,3 +816,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:47: One validation test covers a blank container path and a blank parameter name. (#1316)
 - 2026-12-24 23:47: The test helper `.ivDoseSet()` has no `units` argument. (#1316)
 - 2026-12-24 23:48: Seven Excel tests of application sets are reduced to additions in neighboring tests. (#1316)
+- 2026-12-24 23:48: The round-trip test of a project with only general sets no longer checks `projectStatus()`, which another test covers. (#1316)
