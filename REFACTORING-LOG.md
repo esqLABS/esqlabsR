@@ -968,3 +968,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:04: The help of runPI() and two articles say that data sets named in output mappings must exist in the project. (#1522)
 - 2026-12-24 23:18: A PI task counts every observed-data source as used, with or without output mappings. (#1522)
 - 2026-12-24 23:18: runPI() looks up the scenarios of a task by the names the task holds when it collects what the task uses. (#1522)
+- 2026-12-24 23:18: Removed the runPI() test of a seed that is not a whole number, which the test of the definitions a task uses covers. (#1522)

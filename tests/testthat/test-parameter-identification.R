@@ -3670,16 +3670,6 @@ test_that("runPI lists the known data sets when a mapped data set is not found",
   )
 })
 
-test_that("runPI(project) refuses an individual whose seed is not a whole number", {
-  # A seed typed by hand in a definition file is checked by the project
-  # validation runPI() runs first, so PK-Sim never gets a truncated seed.
-  project <- testProject()
-  individuals <- .unwrapDefinitionList(project$definitions$individuals)
-  individuals$indiv1$seed <- 1.5
-  .setSection(project, "individuals", individuals)
-  expect_snapshot(error = TRUE, runPI(project))
-})
-
 # Validation errors of the tasks run only ----
 
 test_that("runPI(tasks = ) runs a task while another task is empty", {

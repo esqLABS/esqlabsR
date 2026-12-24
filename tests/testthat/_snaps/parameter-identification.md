@@ -420,16 +420,6 @@
       x Dataset "Cohort B plasma" not found
       i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
 
-# runPI(project) refuses an individual whose seed is not a whole number
-
-    Code
-      runPI(project)
-    Condition
-      Error in `runPI()`:
-      ! Cannot runPI: project has 1 critical validation error.
-      x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
-      i Run `validateProject(project)` for a full report.
-
 # runPI(tasks = ) runs a task while another task is empty
 
     Code
