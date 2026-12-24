@@ -606,7 +606,7 @@
     Condition
       Error in `saveProject()`:
       x The unsaved data of population "adults" is gone.
-      i The project kept it in a temporary file, which was deleted. Add the <Population> object again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
+      i The project kept it in a temporary file, which was deleted. Add the <Population> again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
 
 # addPopulationObject stops when several ids are given
 
@@ -617,6 +617,33 @@
       ! `id` must be a single id, but 2 were given.
       i `addPopulationObject()` adds one population per call. Call it once for each population.
 
+# addPopulationObject stops on a species name
+
+    Code
+      addPopulationObject(project, "adults", ospsuite::Species$Human)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
+
+# addPopulationObject stops on a population definition of the project
+
+    Code
+      addPopulationObject(project, "adults", before$testpopulation)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
+
+# addPopulationObject stops on a list of Population objects
+
+    Code
+      addPopulationObject(project, "adults", list(pop))
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
+
 # addPopulationObject stops on an existing id and replaces it with overwrite
 
     Code
@@ -625,14 +652,6 @@
       Error in `addPopulationObject()`:
       ! Population "adults" already exists.
       i Pass `overwrite = TRUE` to replace it.
-
-# addPopulationObject stops on an overwrite flag that is not TRUE or FALSE
-
-    Code
-      addPopulationObject(project, "adults", pop, overwrite = "yes")
-    Condition
-      Error in `addPopulationObject()`:
-      ! `overwrite` must be a single `TRUE` or `FALSE`.
 
 # addPopulation stops on a species that is an object, not a string
 
@@ -649,7 +668,7 @@
       setPopulation(project, "asian_adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "asian_adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "asian_adults": `setPopulation()` only changes a population defined by its demographics.
       x This population was added as a <Population> object.
       i To replace it, change the object in R and add it again with `addPopulationObject(project, id, population, overwrite = TRUE)`.
 
@@ -659,9 +678,9 @@
       setPopulation(project, "adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x This population is read from the file 'adults.csv'.
-      i To use another population, change the file, or add the population again with `overwrite = TRUE`.
+      i To use another population, change the file, or replace the population with `addPopulationObject()` or `addPopulation()` and `overwrite = TRUE`.
 
 # setPopulation stops on a population of an unknown type
 
@@ -669,7 +688,7 @@
       setPopulation(project, "adults", numberOfIndividuals = 10)
     Condition
       Error in `setPopulation()`:
-      ! Cannot change population "adults": `setPopulation()` only changes a population added with `addPopulation()`.
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
       x Its type is "pksim".
 
 # print(project) counts the unsaved population objects
@@ -729,7 +748,7 @@
     Condition
       Error in `saveProject()`:
       x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
-      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
 
 # print.PopulationSource renders a csv source
 

@@ -462,7 +462,7 @@
 .resolveCsvPopulation <- function(scenario, project, popData) {
   stagedPath <- project$getPendingPopulationPath(scenario$population)
   if (!is.null(stagedPath)) {
-    .assertStagedPopulationExists(scenario$population, stagedPath)
+    .assertStagedCopyExists("population", scenario$population, stagedPath)
     return(ospsuite::loadPopulation(stagedPath))
   }
   if (is.null(project$paths$populationsFolder)) {

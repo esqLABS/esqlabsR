@@ -185,6 +185,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-rawExcel}{\code{Project$rawExcel()}}
     \item \href{#method-Project-isModified}{\code{Project$isModified()}}
     \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-getPendingObservedDataIds}{\code{Project$getPendingObservedDataIds()}}
     \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-print}{\code{Project$print()}}
   }
@@ -1386,6 +1387,24 @@ values are ignored.}
   \subsection{Returns}{
     A named list of the \code{DataSet} objects found, in the order the
 project declares their sources. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-getPendingObservedDataIds"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingObservedDataIds}{}}}
+\subsection{\code{Project$getPendingObservedDataIds()}}{
+  Internal: the ids of the observed-data sources added as a
+\code{DataSet} with \code{\link[=addObservedDataSource]{addObservedDataSource()}} and not saved yet. Checking the
+project reads them, so that such a source is not reported as one with a
+missing file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$getPendingObservedDataIds()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of source ids.
   }
 }
 

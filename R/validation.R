@@ -262,11 +262,7 @@ validateProject <- function(project) {
 # @noRd
 .validateProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  results <- .runProjectValidation(
-    self,
-    sections = NULL,
-    pendingIds = private$.getPendingObservedDataIds()
-  )
+  results <- .runProjectValidation(self, sections = NULL)
 
   if (!isAnyCriticalErrors(results)) {
     private$.markValidated()
@@ -396,25 +392,16 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedDataSources` and `crossReferences` also receive the
-#' ids of the pending observed-data sources, which only a caller with the
-#' project's private state can read; without them, a pending source gets a
-#' "File Not Found" warning.
+#' sections hold.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
 #' @noRd
-.runProjectValidation <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.runProjectValidation <- function(project, sections = NULL) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
     sections <- known
@@ -425,18 +412,10 @@ validationSummary <- function(validationResults) {
   results <- list()
   for (section in sections) {
     if (section == "crossReferences") {
-      results[[section]] <- .validateCrossReferences(
-        project,
-        sections,
-        pendingIds
-      )
+      results[[section]] <- .validateCrossReferences(project, sections)
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
-    if (section == "observedDataSources") {
-      results[[section]] <- adapter(project, pendingIds)
-      next
-    }
     results[[section]] <- adapter(project)
   }
 
@@ -1314,9 +1293,6 @@ validationSummary <- function(validationResults) {
 #' @param sections Character vector of the section names in scope, or `NULL` for
 #'   every one of them. A vector naming no reference-holding section resolves
 #'   nothing.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet, so a source read
-#'   from its staged copy is not taken for one with a missing file.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -1374,7 +1350,6 @@ validationSummary <- function(validationResults) {
   project,
   unreadable,
   holders,
-  pendingIds,
   sourcesInRun,
   result
 ) {
@@ -1387,7 +1362,7 @@ validationSummary <- function(validationResults) {
         sectionResult <- .validateObservedData(
           declarations[id],
           project$paths$dataFolder,
-          pendingIds = pendingIds
+          pendingIds = project$getPendingObservedDataIds()
         )
         sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
       },
@@ -1421,11 +1396,7 @@ validationSummary <- function(validationResults) {
   invisible(NULL)
 }
 
-.validateCrossReferences <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.validateCrossReferences <- function(project, sections = NULL) {
   result <- validationResult$new()
   inScope <- function(section) is.null(sections) || section %in% sections
 
@@ -1627,7 +1598,6 @@ validationSummary <- function(validationResults) {
         project,
         lookup$unreadable,
         observedDataHolders,
-        pendingIds,
         sourcesInRun = inScope("observedDataSources"),
         result = result
       )
