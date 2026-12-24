@@ -617,28 +617,10 @@
       ! `id` must be a single id, but 2 were given.
       i `addPopulationObject()` adds one population per call. Call it once for each population.
 
-# addPopulationObject stops on a species name
+# addPopulationObject stops when population is not a Population object
 
     Code
-      addPopulationObject(project, "adults", ospsuite::Species$Human)
-    Condition
-      Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object.
-      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
-
-# addPopulationObject stops on a population definition of the project
-
-    Code
-      addPopulationObject(project, "adults", before$testpopulation)
-    Condition
-      Error in `addPopulationObject()`:
-      ! `population` must be an <ospsuite::Population> object.
-      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
-
-# addPopulationObject stops on a list of Population objects
-
-    Code
-      addPopulationObject(project, "adults", list(pop))
+      addPopulationObject(project, "adults", ospsuite::DataSet$new("adults"))
     Condition
       Error in `addPopulationObject()`:
       ! `population` must be an <ospsuite::Population> object.

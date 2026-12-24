@@ -951,34 +951,22 @@ test_that("addPopulationObject stops when several ids are given", {
   expect_null(project$getPendingPopulationPath("a"))
 })
 
-test_that("addPopulationObject stops on a species name", {
+test_that("addPopulationObject stops when population is not a Population object", {
   project <- testProject()
   before <- project$definitions$populations
   expect_snapshot(
     error = TRUE,
-    addPopulationObject(project, "adults", ospsuite::Species$Human)
+    addPopulationObject(project, "adults", ospsuite::DataSet$new("adults"))
   )
-  expect_identical(project$definitions$populations, before)
-})
-
-test_that("addPopulationObject stops on a population definition of the project", {
-  project <- testProject()
-  before <- project$definitions$populations
-  expect_snapshot(
-    error = TRUE,
-    addPopulationObject(project, "adults", before$testpopulation)
-  )
-  expect_identical(project$definitions$populations, before)
-})
-
-test_that("addPopulationObject stops on a list of Population objects", {
-  project <- testProject()
-  pop <- .populationObject()
-  before <- project$definitions$populations
-  expect_snapshot(
-    error = TRUE,
-    addPopulationObject(project, "adults", list(pop))
-  )
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` accepts a list of populations.
+  notPopulations <- list(before$testpopulation, list(.populationObject()))
+  for (notPopulation in notPopulations) {
+    expect_error(
+      addPopulationObject(project, "adults", notPopulation),
+      "must be an <ospsuite::Population> object"
+    )
+  }
   expect_identical(project$definitions$populations, before)
 })
 
