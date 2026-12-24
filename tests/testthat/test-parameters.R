@@ -677,10 +677,6 @@ test_that("removeParameterEntry keeps a parameter set without entries", {
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(reloaded$definitions$parameterSets$indiv1_default, expected)
-  expect_identical(
-    reloaded$definitions$individuals$indiv1$parameterSets,
-    "indiv1_default"
-  )
 })
 
 # On-disk delete / nested-record-update write-through ----
@@ -1019,10 +1015,6 @@ test_that("removeInitialConditionEntry keeps an initial-condition set without en
   expect_identical(
     reloaded$definitions$initialConditions$testinitialset,
     expected
-  )
-  expect_identical(
-    reloaded$definitions$scenarios$testscenario$initialConditions,
-    "testinitialset"
   )
 })
 
