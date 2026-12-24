@@ -964,3 +964,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 22:52: Wrap the help texts this change touches at 80 characters, without changing a word. (#1513)
 - 2026-12-24 22:57: Merged v6 into the branch of PR #1525. (#1522)
 - 2026-12-24 23:00: runPI() with its own observedData does not check the observed-data sources of the project. (#1522)
+- 2026-12-24 23:00: Regenerated the help page of runPI(). (#1522)

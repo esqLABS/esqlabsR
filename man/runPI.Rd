@@ -36,7 +36,7 @@ absent on success).
 Runs the tasks and returns their fits. Before anything is built,
 the tasks to run are checked, together with their scenarios, the
 individuals and populations of these scenarios, the output paths they use,
-and all observed-data sources of the project (also when you pass
-\code{observedData}). A critical error in one of them stops the call; a critical
-error in another definition, for example in another task, does not.
+and, unless you pass \code{observedData}, all observed-data sources of the
+project. A critical error in one of them stops the call; a critical error in
+another definition, for example in another task, does not.
 }
