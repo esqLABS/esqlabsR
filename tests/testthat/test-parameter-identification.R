@@ -3788,3 +3788,36 @@ test_that("runPI() checks what a scenario uses that the task names in another le
     "Field 'seed' in individual 'indiv1' must be a whole number"
   )
 })
+
+test_that("runPI() with its own observedData runs although an observed-data source is broken", {
+  project <- testProject()
+  observedData <- loadObservedData(project)
+  sources <- .unwrapDefinitionList(project$definitions$observedDataSources)
+  sources$aciclovir_timevaluesdata$type <- "csv"
+  .setSection(project, "observedDataSources", sources)
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, observedData = observedData))
+  expect_named(builds(), "aciclovirsimple")
+  expect_error(
+    runPI(project),
+    "Observed-data source 1 has invalid type 'csv'"
+  )
+})
+
+test_that("runPI() with its own observedData stops on a data set that no observed-data source of the project holds", {
+  project <- testProject()
+  addPIOutputMapping(
+    project,
+    task = "aciclovirsimple",
+    id = "misspelled",
+    outputPath = "aciclovir_pvb",
+    observedData = "Data set misspelled",
+    scenarios = "testscenario"
+  )
+
+  expect_error(
+    runPI(project, observedData = loadObservedData(project)),
+    "references undefined observed data 'Data set misspelled'"
+  )
+})

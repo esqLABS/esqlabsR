@@ -1137,9 +1137,9 @@ print.PITask <- function(x, ...) {
 #' @description Runs the tasks and returns their fits. Before anything is built,
 #'   the tasks to run are checked, together with their scenarios, the
 #'   individuals and populations of these scenarios, the output paths they use,
-#'   and all observed-data sources of the project (also when you pass
-#'   `observedData`). A critical error in one of them stops the call; a critical
-#'   error in another definition, for example in another task, does not.
+#'   and, unless you pass `observedData`, all observed-data sources of the
+#'   project. A critical error in one of them stops the call; a critical error in
+#'   another definition, for example in another task, does not.
 #'
 #' @param project A `Project` object (see [loadProject()]).
 #' @param tasks Optional character vector of task ids to run. When
@@ -1198,7 +1198,8 @@ runPI <- function(
     }
   }
 
-  # Only what the requested tasks use (`.piTaskUses()`) can stop the run.
+  # Only what the requested tasks use (`.piTaskUses()`) can stop the run. With
+  # `observedData` given, no source of the project is loaded, so none is checked.
   project$ensureValid(
     sections = c(
       "parameterIdentification",
@@ -1206,7 +1207,7 @@ runPI <- function(
       "individuals",
       "populations",
       "outputPaths",
-      "observedDataSources",
+      if (is.null(observedData)) "observedDataSources",
       "crossReferences"
     ),
     opName = "runPI",

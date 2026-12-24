@@ -175,7 +175,7 @@ A warning then lists the problems and what is left out because of them, and the 
 
 Some problems belong to no single definition, for example an error in the project file itself. Such a problem still stops the call, even with `stopIfFails = FALSE` or `stopIfNotFound = FALSE`, because nothing could be left out to avoid it.
 
-`runPI()` checks only the tasks you run, their scenarios, the individuals and populations of these scenarios, the output paths they use, and the observed-data sources. It always stops on a critical error there. It does not check the content of parameter sets, applications and initial conditions; use `validateProject()` for these.
+`runPI()` checks only the tasks you run, their scenarios, the individuals and populations of these scenarios, the output paths they use, and the observed-data sources. It always stops on a critical error there. If you pass your own data with `observedData`, the observed-data sources are not checked. `runPI()` does not check the content of parameter sets, applications and initial conditions; use `validateProject()` for these.
 
 ## Where to go next
 
