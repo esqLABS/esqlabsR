@@ -484,15 +484,23 @@ test_that(".validateParameterSets flags empty paths in a real set", {
   expect_match(msgs, "empty parameter paths", all = FALSE)
 })
 
-test_that(".validateParameterSets flags empty containerPath with valid parameterName", {
+test_that(".validateParameterSets flags an empty containerPath or parameterName in any set", {
   parameterSets <- list(
-    global = list(
+    no_container = list(
       list(containerPath = "", parameterName = "BMI", value = 1, units = NULL)
+    ),
+    no_name = list(
+      list(
+        containerPath = "Organism",
+        parameterName = "",
+        value = 1,
+        units = NULL
+      )
     )
   )
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "empty parameter paths", all = FALSE)
+  expect_length(grep("empty parameter paths", msgs), 2L)
 })
 
 test_that(".validateParameterSets flags non-numeric values in a real set", {
@@ -509,26 +517,6 @@ test_that(".validateParameterSets flags non-numeric values in a real set", {
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$warnings, \(w) w$message, character(1))
   expect_match(msgs, "non-numeric value", all = FALSE)
-})
-
-test_that(".validateParameterSets flags a bad set in the unified section", {
-  # The three former parameter-set kinds (model / individual / application)
-  # now live in one `parameterSets` map; one bad set anywhere is flagged.
-  badEntry <- list(
-    list(
-      containerPath = "Organism",
-      parameterName = "",
-      value = 1,
-      units = NULL
-    )
-  )
-  parameterSets <- list(
-    global = badEntry,
-    indiv1_default = badEntry,
-    aciclovir_iv_250mg_default = badEntry
-  )
-  result <- .validateParameterSets(parameterSets, "parameterSets")
-  expect_gte(length(result$critical_errors), 1)
 })
 
 test_that(".validateParameterSets reports a non-scalar path field rather than aborting", {
