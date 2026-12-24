@@ -2596,15 +2596,9 @@ messages$populationObjectNotPopulation <- function() {
   )
 }
 
-messages$populationObjectNoPopulationsFolder <- function(id) {
-  cliBullets(
-    "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
-    "i" = "Saving the project writes the object to {.file {id}.csv} in the populations folder. Declare {.field populationsFolder}, then add the object again."
-  )
-}
-
-# Raised by `saveProject()` and `exportProjectToExcel()`, which both write the
-# unsaved population objects to CSV files.
+# Raised by `addPopulationObject()`, and by `saveProject()` and
+# `exportProjectToExcel()`, which write the unsaved population objects to CSV
+# files.
 messages$populationPersistNoPopulationsFolder <- function(ids) {
   cliBullets(
     "x" = "Cannot write {cli::qty(ids)}population{?s} {.val {ids}} to {?a CSV file/CSV files}: the project names no populations folder.",

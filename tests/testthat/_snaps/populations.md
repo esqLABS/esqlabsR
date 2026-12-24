@@ -596,8 +596,8 @@
       addPopulationObject(project, "adults", .populationObject())
     Condition
       Error in `addPopulationObject()`:
-      x Cannot add the <Population> object as population "adults": populationsFolder is not declared in `filePaths`.
-      i Saving the project writes the object to 'adults.csv' in the populations folder. Declare populationsFolder, then add the object again.
+      x Cannot write population "adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 
 # saveProject stops when the temporary file of an unsaved population is gone
 

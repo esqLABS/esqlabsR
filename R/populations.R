@@ -613,7 +613,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 
   populationsFolder <- self$paths$populationsFolder
   if (is.null(populationsFolder)) {
-    cli::cli_abort(messages$populationObjectNoPopulationsFolder(id))
+    cli::cli_abort(messages$populationPersistNoPopulationsFolder(id))
   }
   entry <- .asPopulationSource(list(type = "csv", file = paste0(id, ".csv")))
   populations <- private$.getSection("populations") %||% list()
