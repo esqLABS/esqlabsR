@@ -1669,28 +1669,14 @@ test_that("an individual with a seed has the same organ volumes on every build",
 
 # Population fields PK-Sim does not take ----
 
-# Copy the TestProject, add `fields` to its population definition file the way
-# a hand-edited or older file carries them, and load the copy. The copy is
-# removed when the calling test ends.
-.projectWithPopulationFields <- function(fields, envir = parent.frame()) {
-  projectDir <- .copyTestProjectDir(envir)
-  populationFile <- file.path(
-    projectDir,
-    "definitions",
-    "populations",
-    "testpopulation.json"
-  )
-  spec <- utils::modifyList(jsonlite::read_json(populationFile), fields)
-  jsonlite::write_json(spec, populationFile, auto_unbox = TRUE, pretty = TRUE)
-  loadProject(file.path(projectDir, "Project.json"))
-}
-
 test_that("a population file that sets gender and diseaseState runs, ignoring both", {
   # The authoring functions refuse both fields, but a definition file can still
   # carry them. The run neither stops nor warns, and draws the population the
   # same demographics give without them.
   expect_no_warning(
-    project <- .projectWithPopulationFields(
+    project <- .projectWithDefinitionFields(
+      "populations",
+      "testpopulation",
       list(seed = 2024, gender = "FEMALE", diseaseState = "CKD")
     )
   )
@@ -1738,7 +1724,11 @@ test_that("a population file that sets gender and diseaseState runs, ignoring bo
 test_that("a misspelled population field in a definition file still stops the run", {
   # Only `gender` and `diseaseState` are ignored; any other field PK-Sim does
   # not take is a mistake the modeler has to see.
-  project <- .projectWithPopulationFields(list(diseaseStat = "CKD"))
+  project <- .projectWithDefinitionFields(
+    "populations",
+    "testpopulation",
+    list(diseaseStat = "CKD")
+  )
   expect_snapshot(
     error = TRUE,
     buildSimulations(project, scenarios = "populationscenario")
