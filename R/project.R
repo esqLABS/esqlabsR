@@ -25,17 +25,17 @@
 #'
 #'   Changes you make to a loaded project — with `addScenario()`,
 #'   `setIndividual()`, `removeParameterSet()`, and the other add/set/remove
-#'   functions — live only in your R session until you write them to the
-#'   project files with [saveProject()]. This makes a loaded project a safe
-#'   place to experiment: discard unsaved changes by loading the project
-#'   again with [loadProject()].
+#'   functions — live only in your R session until you write them to the project
+#'   files with [saveProject()]. This makes a loaded project a safe place to
+#'   experiment: discard unsaved changes by loading the project again with
+#'   [loadProject()].
 #'
-#'   A `Project` cannot be copied with `$clone()` — because nothing is
-#'   written to disk until you save, there is no need for a working copy: the
-#'   loaded project itself is one. Reading a definition (for example
-#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
-#'   copy, so changing `sc` does not change the project until you re-submit
-#'   it with the matching set function.
+#'   A `Project` cannot be copied with `$clone()` — because nothing is written
+#'   to disk until you save, there is no need for a working copy: the loaded
+#'   project itself is one. Reading a definition (for example
+#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an
+#'   independent copy, so changing `sc` does not change the project until you
+#'   re-submit it with the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)
@@ -70,8 +70,8 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedDataSource()].
-#' @param sources Character ids of the observed-data sources to load or list,
-#'   or `NULL` for all of them. See [loadObservedData()] and
+#' @param sources Character ids of the observed-data sources to load or list, or
+#'   `NULL` for all of them. See [loadObservedData()] and
 #'   [getObservedDataNames()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].

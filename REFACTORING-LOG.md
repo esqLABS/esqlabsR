@@ -954,3 +954,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 21:39: An unsaved DataSet and an unsaved population object get the same message when the project names no folder to write them to. (#1513)
 - 2026-12-24 21:41: Three test files take the checksums of a folder from one helper, .fileChecksums(). (#1513)
 - 2026-12-24 21:42: Regenerated the help page of Project after the two export methods became one. (#1513)
+- 2026-12-24 22:52: Wrap the help texts this change touches at 80 characters, without changing a word. (#1513)

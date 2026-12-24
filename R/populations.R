@@ -433,13 +433,13 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   PK-Sim draws the individuals from these demographics when the scenario
 #'   runs.
 #'
-#'   To add a population you built or changed in R, use
-#'   [addPopulationObject()]; to add one read from a CSV file, use
-#'   [addPopulationFromCSV()].
+#'   To add a population you built or changed in R, use [addPopulationObject()];
+#'   to add one read from a CSV file, use [addPopulationFromCSV()].
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
-#' @param species Character, the species name, one of `ospsuite::Species`. When "Human", the `population` field is required.
+#' @param species Character, the species name, one of `ospsuite::Species`. When
+#'   "Human", the `population` field is required.
 #' @param numberOfIndividuals Positive whole number, the number of individuals
 #'   to draw.
 #' @param ... Optional named fields:
@@ -448,27 +448,26 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
 #'   - `ageMin`, `ageMax`, `weightMin`, `weightMax`, `heightMin`, `heightMax`,
 #'     `BMIMin`, `BMIMax`: the ranges the individuals are drawn from. A range
-#'     you leave out is not restricted. For every species other than
-#'     `"Human"`, both `weightMin` and `weightMax` are required.
+#'     you leave out is not restricted. For every species other than `"Human"`,
+#'     both `weightMin` and `weightMax` are required.
 #'   - `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit`: the units of these
 #'     ranges. Without them, the PK-Sim default units are used.
-#'   - `gender`, `diseaseState`: stored with the definition but not used yet:
-#'     a scenario whose population sets either one stops with an error.
+#'   - `gender`, `diseaseState`: stored with the definition but not used yet: a
+#'     scenario whose population sets either one stops with an error.
 #'   - `seed`: a whole number given to the random number generator that PK-Sim
 #'     uses to draw the individuals of the population. With a seed, every run
-#'     draws the same individuals; without one, each run draws a new
-#'     population, so results differ slightly from run to run.
+#'     draws the same individuals; without one, each run draws a new population,
+#'     so results differ slightly from run to run.
 #'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
 #'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
 #'     name must be one of [ospsuite::StandardOntogeny].
-#'   - `overwrite`: logical. `FALSE` (default): an id that already
-#'     exists stops with an error. `TRUE`: the existing population is
-#'     replaced.
+#'   - `overwrite`: logical. `FALSE` (default): an id that already exists stops
+#'     with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
 #' @seealso [addPopulationObject()] to add a population from an
-#'   [ospsuite::Population] object, [addPopulationFromCSV()] to add a
-#'   population from a CSV file.
+#'   [ospsuite::Population] object, [addPopulationFromCSV()] to add a population
+#'   from a CSV file.
 #' @export
 #' @family population
 addPopulation <- function(
@@ -717,22 +716,22 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #'
 #' @description Adds a population whose individuals are read from a population
 #'   table (a CSV file) in the project's populations folder
-#'   (`project$paths$populationsFolder`), for example a population exported
-#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()].
+#'   (`project$paths$populationsFolder`), for example a population exported from
+#'   PK-Sim or written with [ospsuite::exportPopulationToCSV()].
 #'
 #'   The file is read when a scenario that uses the population runs.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
-#' @param file Character, the name of the CSV file, relative to the
-#'   populations folder, for example `"Adults.csv"`. The file must be in that
-#'   folder or in one of its subfolders.
+#' @param file Character, the name of the CSV file, relative to the populations
+#'   folder, for example `"Adults.csv"`. The file must be in that folder or in
+#'   one of its subfolders.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
 #' @seealso [addPopulation()] to add a population from demographics,
-#'   [addPopulationObject()] to add a population from an
-#'   [ospsuite::Population] object.
+#'   [addPopulationObject()] to add a population from an [ospsuite::Population]
+#'   object.
 #' @examples
 #' project <- loadProject(exampleProjectPath())
 #' addPopulationFromCSV(project, "my_population", "TestPopulation.csv")

@@ -281,50 +281,50 @@
 #' Import project configuration from Excel files
 #'
 #' @description Reads all Excel configuration files in an esqlabsR project and
-#' converts them to the JSON project format: a `Project.json` project file plus
-#' one file per definition in the `definitions/` folder. The result is a
-#' ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
-#' directly. This is the migration path from Excel-based projects to the
-#' JSON-primary workflow.
+#'   converts them to the JSON project format: a `Project.json` project file
+#'   plus one file per definition in the `definitions/` folder. The result is a
+#'   ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
+#'   directly. This is the migration path from Excel-based projects to the
+#'   JSON-primary workflow.
 #'
-#' The `configurationsFolder` and the per-section workbook filenames are read
-#' from the Excel file and must stay under the project folder: a value that
-#' escapes it (a `../` climb or an absolute path) aborts naming the field. A
-#' folder deliberately placed outside the project with the `${VAR}`
-#' environment-variable form is still allowed.
+#'   The `configurationsFolder` and the per-section workbook filenames are read
+#'   from the Excel file and must stay under the project folder: a value that
+#'   escapes it (a `../` climb or an absolute path) aborts naming the field. A
+#'   folder deliberately placed outside the project with the `${VAR}`
+#'   environment-variable form is still allowed.
 #'
-#' The `DefaultSolverSettings` sheet of the workbook, when there is one, becomes
-#' the project's `defaultSolverSettings`. It is checked the way [loadProject()]
-#' checks `Project.json`: an unknown setting, a value of the wrong type, a
-#' setting named in two rows, or a value with no setting beside it stops the
-#' import and names the sheet. A workbook without the sheet gives a project
-#' without `defaultSolverSettings`.
+#'   The `DefaultSolverSettings` sheet of the workbook, when there is one,
+#'   becomes the project's `defaultSolverSettings`. It is checked the way
+#'   [loadProject()] checks `Project.json`: an unknown setting, a value of the
+#'   wrong type, a setting named in two rows, or a value with no setting beside
+#'   it stops the import and names the sheet. A workbook without the sheet gives
+#'   a project without `defaultSolverSettings`.
 #'
-#' `Populations.xlsx` lists the populations defined by their demographics in the
-#' `Demographics` sheet, and those read from a CSV file in the `CSVPopulations`
-#' sheet: the name of the population in `PopulationName` and the name of its file
-#' in the populations folder in `file`.
+#'   `Populations.xlsx` lists the populations defined by their demographics in
+#'   the `Demographics` sheet, and those read from a CSV file in the
+#'   `CSVPopulations` sheet: the name of the population in `PopulationName` and
+#'   the name of its file in the populations folder in `file`.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
-#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
+#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5
+#'   esqlabsR). Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
 #'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
 #'   project. With `overwrite = FALSE` (default), the import aborts when a
 #'   project file or a non-empty `definitions/` tree already exists in
-#'   `outputDir`. Pass `overwrite = TRUE`
-#'   to replace the existing JSON project.
+#'   `outputDir`. Pass `overwrite = TRUE` to replace the existing JSON project.
 #' @param silent Logical. If `TRUE`, suppresses the import summary (the project
-#'   written, its per-section definition counts, and the folders and files
-#'   that could not be copied). Defaults to `FALSE`.
+#'   written, its per-section definition counts, and the folders and files that
+#'   could not be copied). Defaults to `FALSE`.
 #' @param copyAssets Logical. Whether to copy the input folders the project
 #'   references (models, data, csv populations) into `outputDir`, which is what
 #'   makes the imported project runnable where it was written. Defaults to
 #'   `TRUE`. From a data folder that is the project folder itself (`dataFolder`
 #'   is `"."`), only the data workbook and its importer configuration are
-#'   copied, and nothing else in that folder. Set it to `FALSE` when only
-#'   the definitions are wanted and the assets would be wasted work, as when
-#'   the import is only used for a comparison.
+#'   copied, and nothing else in that folder. Set it to `FALSE` when only the
+#'   definitions are wanted and the assets would be wasted work, as when the
+#'   import is only used for a comparison.
 #' @param projectFileName Name of the project file the import writes in
 #'   `outputDir`. Defaults to `"Project.json"`, the same name [initProject()]
 #'   and [loadProject()] use, so an imported project opens like any other. Pass
@@ -796,36 +796,36 @@ importProjectFromExcel <- function(
 
 #' Export a Project to Excel files
 #'
-#' @description Writes Excel configuration files from a `Project`
-#' object (typically loaded from JSON). This is the reverse of
-#' `importProjectFromExcel()`.
+#' @description Writes Excel configuration files from a `Project` object
+#'   (typically loaded from JSON). This is the reverse of
+#'   `importProjectFromExcel()`.
 #'
-#' The top-level workbook is named after the project file, so a project loaded
-#' from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
-#' canonical `Project.json` exports `Project.xlsx`). That is the pairing
-#' [projectStatus()] reads back, so the workbook this writes is the one the
-#' status check then compares the project against.
+#'   The top-level workbook is named after the project file, so a project loaded
+#'   from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
+#'   canonical `Project.json` exports `Project.xlsx`). That is the pairing
+#'   [projectStatus()] reads back, so the workbook this writes is the one the
+#'   status check then compares the project against.
 #'
-#' The project's `defaultSolverSettings` are written to a `DefaultSolverSettings`
-#' sheet of that workbook, one row per setting, and [importProjectFromExcel()]
-#' reads them back. A scenario's own `solverSettings` has no column in the
-#' scenario sheet, so it is not written, and the export warns naming the
-#' scenarios that carry one.
+#'   The project's `defaultSolverSettings` are written to a
+#'   `DefaultSolverSettings` sheet of that workbook, one row per setting, and
+#'   [importProjectFromExcel()] reads them back. A scenario's own
+#'   `solverSettings` has no column in the scenario sheet, so it is not written,
+#'   and the export warns naming the scenarios that carry one.
 #'
-#' Populations read from a CSV file are listed in the `CSVPopulations` sheet of
-#' `Populations.xlsx`.
+#'   Populations read from a CSV file are listed in the `CSVPopulations` sheet
+#'   of `Populations.xlsx`.
 #'
 #' @param project A `Project` object.
-#' @param outputDir Directory where the Excel files will be created. Defaults
-#'   to the directory of the source JSON file.
+#' @param outputDir Directory where the Excel files will be created. Defaults to
+#'   the directory of the source JSON file.
 #' @param overwrite Logical. Guards against silently overwriting existing Excel
 #'   workbooks. With `overwrite = FALSE` (default), the export aborts when the
 #'   project's own workbook or any `Configurations/` workbook already exists in
 #'   `outputDir`, because the export replaces each workbook wholesale and would
 #'   discard any hand-edits it carries. Pass `overwrite = TRUE` to replace the
 #'   existing files.
-#' @param silent Logical. If `TRUE`, suppresses informational messages.
-#'   Defaults to `FALSE`.
+#' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
+#'   to `FALSE`.
 #'
 #' @returns Invisibly returns the path to the created workbook.
 #' @export
@@ -1108,8 +1108,8 @@ exportProjectToExcel <- function(
 #' Every check is made before anything is written. A file that another
 #' population reads stops the export into any folder, because the individuals of
 #' that population would change. In the populations folder of the project itself
-#' the rule of `saveProject()` holds as well: a file that is not the population's
-#' own is never replaced, whatever `overwrite` is.
+#' the rule of `saveProject()` holds as well: a file that is not the
+#' population's own is never replaced, whatever `overwrite` is.
 #'
 #' @param outputDir Directory the project is exported to.
 #' @param overwrite Whether the export may replace existing files.
@@ -3203,8 +3203,8 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Parse the populations workbook into JSON structure
 #'
-#' Both sheets are required and found by their names, ignoring case as Excel does.
-#' Any other sheet is ignored.
+#' Both sheets are required and found by their names, ignoring case as Excel
+#' does. Any other sheet is ignored.
 #'
 #' @param file Path to the populations workbook.
 #' @param populationsFolder Absolute path to the project's populations folder,

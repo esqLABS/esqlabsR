@@ -11,9 +11,9 @@ addPopulationFromCSV(project, id, file, overwrite = FALSE)
 
 \item{id}{Character, the id of the new population.}
 
-\item{file}{Character, the name of the CSV file, relative to the
-populations folder, for example \code{"Adults.csv"}. The file must be in that
-folder or in one of its subfolders.}
+\item{file}{Character, the name of the CSV file, relative to the populations
+folder, for example \code{"Adults.csv"}. The file must be in that folder or in
+one of its subfolders.}
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id that already exists stops
 with an error. \code{TRUE}: the existing population is replaced.}
@@ -24,8 +24,8 @@ The \code{project} object, invisibly.
 \description{
 Adds a population whose individuals are read from a population
 table (a CSV file) in the project's populations folder
-(\code{project$paths$populationsFolder}), for example a population exported
-from PK-Sim or written with \code{\link[ospsuite:exportPopulationToCSV]{ospsuite::exportPopulationToCSV()}}.
+(\code{project$paths$populationsFolder}), for example a population exported from
+PK-Sim or written with \code{\link[ospsuite:exportPopulationToCSV]{ospsuite::exportPopulationToCSV()}}.
 
 The file is read when a scenario that uses the population runs.
 }
@@ -36,8 +36,8 @@ setScenario(project, "aciclovir_iv_population", population = "my_population")
 }
 \seealso{
 \code{\link[=addPopulation]{addPopulation()}} to add a population from demographics,
-\code{\link[=addPopulationObject]{addPopulationObject()}} to add a population from an
-\link[ospsuite:Population]{ospsuite::Population} object.
+\code{\link[=addPopulationObject]{addPopulationObject()}} to add a population from an \link[ospsuite:Population]{ospsuite::Population}
+object.
 
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},

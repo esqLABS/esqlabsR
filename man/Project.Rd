@@ -10,17 +10,17 @@ An R6 class representing an esqlabsR project.
 
 Changes you make to a loaded project — with \code{addScenario()},
 \code{setIndividual()}, \code{removeParameterSet()}, and the other add/set/remove
-functions — live only in your R session until you write them to the
-project files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe
-place to experiment: discard unsaved changes by loading the project
-again with \code{\link[=loadProject]{loadProject()}}.
+functions — live only in your R session until you write them to the project
+files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe place to
+experiment: discard unsaved changes by loading the project again with
+\code{\link[=loadProject]{loadProject()}}.
 
-A \code{Project} cannot be copied with \verb{$clone()} — because nothing is
-written to disk until you save, there is no need for a working copy: the
-loaded project itself is one. Reading a definition (for example
-\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
-copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function.
+A \code{Project} cannot be copied with \verb{$clone()} — because nothing is written
+to disk until you save, there is no need for a working copy: the loaded
+project itself is one. Reading a definition (for example
+\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an
+independent copy, so changing \code{sc} does not change the project until you
+re-submit it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -1063,8 +1063,8 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
@@ -1085,8 +1085,8 @@ or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedD
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
