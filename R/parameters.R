@@ -118,42 +118,12 @@
   sets
 }
 
-# Which section holds each parameter set of `project`: a character vector of
-# section names, named by set id, read once from every section.
-#
-# @keywords internal
-# @noRd
-.parameterSetSectionMap <- function(project) {
-  map <- character()
-  for (section in .parameterSetSectionNames()) {
-    ids <- names(project$definitions[[section]])
-    map <- c(map, stats::setNames(rep(section, length(ids)), ids))
-  }
-  map
-}
-
 # The ids of every parameter set of `project`, across all sections.
 #
 # @keywords internal
 # @noRd
 .parameterSetIds <- function(project) {
-  names(.parameterSetSectionMap(project)) %||% character()
-}
-
-# The section holding each of `ids`, `NA` for an id no section holds. With
-# `canonical = TRUE` an id matches the set it canonicalizes onto, the way a
-# reference resolves; otherwise it must be the set's id as stored.
-#
-# @keywords internal
-# @noRd
-.parameterSetSectionsOf <- function(project, ids, canonical = FALSE) {
-  map <- .parameterSetSectionMap(project)
-  keys <- names(map)
-  if (canonical) {
-    ids <- .canonicalizeForCompare(ids)
-    keys <- .canonicalizeForCompare(keys)
-  }
-  unname(map[match(ids, keys)])
+  names(.allParameterSets(project))
 }
 
 # The name of the section holding parameter set `id`, or `NULL` when no
@@ -162,8 +132,12 @@
 # @keywords internal
 # @noRd
 .parameterSetSectionOf <- function(project, id) {
-  section <- .parameterSetSectionsOf(project, id)
-  if (is.na(section)) NULL else section
+  for (section in .parameterSetSectionNames()) {
+    if (id %in% names(project$definitions[[section]])) {
+      return(section)
+    }
+  }
+  NULL
 }
 
 # Abort when `id` is already a set of another parameter-set section than

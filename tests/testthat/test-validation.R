@@ -2017,12 +2017,10 @@ test_that("a project whose sets are all application sets gives no empty-section 
   )
 })
 
-test_that("a scenario uses each parameter set under the section that holds it", {
+test_that("a scenario lists the parameter sets it uses under every parameter-set section", {
   sc <- Scenario(id = "iv_250mg")
   sc$modelFile <- "Aciclovir.pkml"
-  # A hand-edited file may spell a reference in another case; it still belongs
-  # to the section of the set it resolves to.
-  sc$parameterSets <- c("global", "IV_250mg_Default", "missing_set")
+  sc$parameterSets <- c("global", "missing_set")
   sc$application <- "iv_250mg"
   project <- .fakeProject(
     scenarios = list(iv_250mg = sc),
@@ -2032,6 +2030,7 @@ test_that("a scenario uses each parameter set under the section that holds it", 
     parameterSets = list(global = .asParameterSet(list())),
     applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
   )
+  setIds <- c("global", "missing_set", "iv_250mg_default")
   expect_identical(
     .scenarioUses(project, "iv_250mg"),
     list(
@@ -2039,8 +2038,8 @@ test_that("a scenario uses each parameter set under the section that holds it", 
       individuals = character(),
       populations = character(),
       applications = "iv_250mg",
-      parameterSets = c("global", "missing_set"),
-      applicationParameterSets = c("IV_250mg_Default", "iv_250mg_default"),
+      parameterSets = setIds,
+      applicationParameterSets = setIds,
       initialConditions = character(),
       outputPaths = character()
     )

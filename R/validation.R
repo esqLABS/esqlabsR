@@ -584,10 +584,10 @@ validationSummary <- function(validationResults) {
 # What a scenario uses, as a `definitions` list: the scenario itself, its
 # individual, population and application, the parameter sets of the scenario,
 # its individual and its application, its initial conditions and its output
-# paths. Each parameter set is listed under the section that holds it, since a
-# set's errors are reported under that section; an id no section holds is
-# listed under `parameterSets`. A broken definition among them leaves the
-# scenario out of a run.
+# paths. The parameter sets are listed under every parameter-set section: a
+# set's errors are reported under the section that holds it, and no two
+# sections hold the same id. A broken definition among them leaves the scenario
+# out of a run.
 # @keywords internal
 # @noRd
 .scenarioUses <- function(project, scenarioId) {
@@ -596,17 +596,14 @@ validationSummary <- function(validationResults) {
   applications <- project$definitions$applications %||% list()
   individual <- .resolveDefinitionKey(sc$individual, names(individuals))
   application <- .resolveDefinitionKey(sc$application, names(applications))
-  setIds <- as.character(c(
+  setIds <- c(
     unlist(sc$parameterSets),
     if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
     if (!is.null(application)) {
       unlist(applications[[application]]$parameterSets)
     }
-  ))
-  # Matched canonically, like every reference check: a reference spelled in
-  # another case still belongs to the section of the set it resolves to.
-  setSections <- .parameterSetSectionsOf(project, setIds, canonical = TRUE)
-  setSections[is.na(setSections)] <- "parameterSets"
+  )
+  setSections <- .parameterSetSectionNames()
   .mergeDefinitions(list(c(
     list(
       scenarios = scenarioId,
@@ -614,7 +611,7 @@ validationSummary <- function(validationResults) {
       populations = sc$population,
       applications = sc$application
     ),
-    split(setIds, factor(setSections, levels = .parameterSetSectionNames())),
+    stats::setNames(rep(list(setIds), length(setSections)), setSections),
     list(
       initialConditions = unlist(sc$initialConditions),
       outputPaths = names(sc$outputPaths)

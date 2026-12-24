@@ -820,3 +820,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:48: Removing leftover parameter-set workbooks needs no separate case for none. (#1316)
 - 2026-12-24 23:48: `removeParameterSet()` takes a set out of every section without first checking which one holds it. (#1316)
 - 2026-12-24 23:48: Three fallbacks for parameter sets that never applied are gone. (#1316)
+- 2026-12-24 23:48: Three functions look up parameter sets instead of five. (#1316)
