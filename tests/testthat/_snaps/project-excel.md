@@ -299,6 +299,7 @@
       invisible(exportProjectToExcel(project, outputDir = withr::local_tempdir()))
     Message
       i Wrote the population added with `addPopulationObject()` to 'extended_adults.csv' in '<tmp-path>'.
+      i The project itself is not saved. Use `saveProject()` to keep the population in it.
 
 # exporting into another folder replaces a population CSV file only with overwrite
 

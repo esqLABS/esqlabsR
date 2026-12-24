@@ -919,7 +919,9 @@ messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
 messages$exportedPopulationFiles <- function(fileNames, folder) {
   cliBullets(
     "i" = "{cli::qty(fileNames)}Wrote the population{?s} added with \\
-    {.fn addPopulationObject} to {.file {fileNames}} in {.path {folder}}."
+    {.fn addPopulationObject} to {.file {fileNames}} in {.path {folder}}.",
+    "i" = "{cli::qty(fileNames)}The project itself is not saved. Use \\
+    {.fn saveProject} to keep the population{?s} in it."
   )
 }
 
