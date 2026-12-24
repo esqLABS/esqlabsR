@@ -2336,17 +2336,30 @@ messages$observedDataAddNoDataFolder <- function(id) {
   )
 }
 
-messages$observedDataStagedCopyMissing <- function(id) {
+# Raised when the temporary file of an unsaved observed-data source or
+# population was deleted. `kind` names the definition ("observed-data source",
+# "population") and decides the class and the function the hint names.
+messages$unsavedDataStagedCopyMissing <- function(kind, id) {
+  isPopulation <- identical(kind, "population")
+  objectClass <- if (isPopulation) "Population" else "DataSet"
+  addFunction <- if (isPopulation) {
+    "addPopulationObject"
+  } else {
+    "addObservedDataSource"
+  }
   cliBullets(
-    "x" = "The unsaved data of observed-data source {.val {id}} is gone.",
-    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls DataSet} again with {.fn addObservedDataSource} and {.code overwrite = TRUE}, then save the project."
+    "x" = "The unsaved data of {kind} {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls {objectClass}} again with {.fn {addFunction}} and {.code overwrite = TRUE}, then save the project."
   )
 }
 
-messages$observedDataPersistWriteFailed <- function(id, file) {
+# Raised by `saveProject()` when the data file of an unsaved observed-data
+# source or population cannot be written. `kind` names the definition
+# ("observed-data source", "population").
+messages$unsavedDataWriteFailed <- function(kind, id, file) {
   cliBullets(
-    "x" = "Cannot write the data of observed-data source {.val {id}} to {.file {file}}.",
-    "i" = "Check that the data folder can be written to, then save again. The {.cls DataSet} stays in the project until a save succeeds."
+    "x" = "Cannot write the data of {kind} {.val {id}} to {.file {file}}.",
+    "i" = "Check that the folder can be written to, then save again. The data stays in the project until a save succeeds."
   )
 }
 
@@ -2525,24 +2538,17 @@ messages$observedDataPersistFileExists <- function(existing) {
   )
 }
 
+messages$populationObjectNotPopulation <- function() {
+  cliBullets(
+    "{.arg population} must be an {.cls ospsuite::Population} object.",
+    "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. A population definition taken from {.code project$definitions}, or a list of objects, is not accepted."
+  )
+}
+
 messages$populationObjectNoPopulationsFolder <- function(id) {
   cliBullets(
     "x" = "Cannot add the {.cls Population} object as population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
     "i" = "Saving the project writes the object to {.file {id}.csv} in the populations folder. Declare {.field populationsFolder}, then add the object again."
-  )
-}
-
-messages$populationPersistWriteFailed <- function(id, file) {
-  cliBullets(
-    "x" = "Cannot write population {.val {id}} to {.file {file}}.",
-    "i" = "Check that the populations folder can be written to, then save again. The population stays in the project until a save succeeds."
-  )
-}
-
-messages$populationStagedCopyMissing <- function(id) {
-  cliBullets(
-    "x" = "The unsaved data of population {.val {id}} is gone.",
-    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls Population} object again with {.fn addPopulationObject} and {.code overwrite = TRUE}, then save the project."
   )
 }
 
@@ -2555,24 +2561,24 @@ messages$populationPersistNoPopulationsFolder <- function(id) {
 
 # Raised by `addPopulationObject()` and `saveProject()` when the populations
 # folder already holds `existing`, a file with the name the object would be saved
-# to (ignoring case).
-messages$populationObjectFileExists <- function(id, file, existing) {
+# to (ignoring case). `atSave` is `TRUE` when the save raises it: the population
+# is in the project already, so another `id` needs a remove first.
+messages$populationObjectFileExists <- function(id, file, existing, atSave) {
   cliBullets(
     "x" = "Population {.val {id}} would be saved to {.file {file}}, but the populations folder already holds {.file {existing}}.",
-    "i" = "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
+    "i" = if (atSave) {
+      "Move or delete the existing file if no scenario needs it, or remove the population with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+    } else {
+      "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
+    }
   )
 }
 
 # Raised by `setPopulation()` on a population that is not a demographics
 # definition. `type` is the entry's `type`; `file` is the file a `csv` entry
 # reads; `isObject` is `TRUE` for a population object that is not saved yet.
-messages$populationNotDemographics <- function(
-  id,
-  type,
-  file = NULL,
-  isObject = FALSE
-) {
-  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population added with {.fn addPopulation}."
+messages$populationNotDemographics <- function(id, type, file, isObject) {
+  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population defined by its demographics."
   if (isObject) {
     return(cliBullets(
       header,
@@ -2584,7 +2590,7 @@ messages$populationNotDemographics <- function(
     return(cliBullets(
       header,
       "x" = "This population is read from the file {.file {file}}.",
-      "i" = "To use another population, change the file, or add the population again with {.code overwrite = TRUE}."
+      "i" = "To use another population, change the file, or replace the population with {.fn addPopulationObject} or {.fn addPopulation} and {.code overwrite = TRUE}."
     ))
   }
   cliBullets(
