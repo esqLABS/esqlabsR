@@ -734,33 +734,18 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #' @description Adds a population whose individuals are read from a population
 #'   table (a CSV file) in the project's populations folder
 #'   (`project$paths$populationsFolder`), for example a population exported
-#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()]. A
-#'   scenario uses it through its `population` field and runs with exactly the
-#'   individuals of the table; PK-Sim draws no new ones.
+#'   from PK-Sim or written with [ospsuite::exportPopulationToCSV()].
 #'
-#'   The file is read when a scenario that uses the population runs. A file
-#'   that is not there yet is accepted here; running a scenario that uses the
-#'   population then stops with an error naming the file, and
-#'   [validateProject()] warns about it for each scenario that uses the
-#'   population.
-#'
-#'   [saveProject()] saves the definition (the id and the file name), but does
-#'   not copy or change the file.
+#'   The file is read when a scenario that uses the population runs.
 #'
 #'   [setPopulation()] does not change a population added this way. To read
 #'   another file, add the population again with `overwrite = TRUE`.
-#'
-#'   To add a population that PK-Sim draws from demographics, use
-#'   [addPopulation()]; to add one you built or changed in R, use
-#'   [addPopulationObject()].
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param file Character, the name of the CSV file, relative to the
 #'   populations folder, for example `"Adults.csv"`. The file must be in that
-#'   folder or in one of its subfolders. An absolute path to a file in the
-#'   populations folder is stored relative to that folder, so the project
-#'   still works when it is moved.
+#'   folder or in one of its subfolders.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
