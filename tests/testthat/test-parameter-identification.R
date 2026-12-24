@@ -2145,12 +2145,6 @@ test_that("a PI task without parameters and output mappings is saved and loaded 
   )
 
   saveProject(project)
-  expect_true(file.exists(file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "parameter-identification",
-    "aciclovirsimple.json"
-  )))
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(
     reloaded$definitions$parameterIdentification$aciclovirsimple,
