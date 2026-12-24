@@ -85,7 +85,7 @@
       loadProject(project$info$projectFilePath)
     Condition
       Error:
-      ! Parameter set "global" is defined in more than one folder: "parameter-sets" and "application-parameter-sets". Keep one of the two files or rename one.
+      ! Parameter set "global" is defined in more than one folder: "parameter-sets" and "application-parameter-sets". Keep one of the two or rename one.
 
 # the same set id in two sections of an inline project file stops the load
 

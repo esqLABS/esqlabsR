@@ -2198,23 +2198,15 @@ messages$parameterSetExistsInOtherSection <- function(id, label) {
   )
 }
 
-# Raised by the project load when one set id is found in two parameter-set
-# folders (`folders`, e.g. "parameter-sets" and "application-parameter-sets").
-messages$parameterSetIdInSeveralFolders <- function(id, folders) {
+# Raised by the project load when one set id is found in two places. `place`
+# says what they are ("folder", or "section of the project file" for a project
+# file that holds its sections itself) and `names` names them, e.g.
+# "parameter-sets" and "application-parameter-sets", or "parameterSets" and
+# "modelParameterSets".
+messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   cliBullets(
-    "Parameter set {.val {id}} is defined in more than one folder: \\
-    {.val {folders}}. Keep one of the two files or rename one."
-  )
-}
-
-# Raised by the project load when one set id is found under two parameter-set
-# keys of a project file that holds its sections itself (`sections`, e.g.
-# "parameterSets" and "applicationParameterSets", or "parameterSets" and
-# "modelParameterSets").
-messages$parameterSetIdInSeveralFileSections <- function(id, sections) {
-  cliBullets(
-    "Parameter set {.val {id}} is defined in more than one section of the \\
-    project file: {.val {sections}}. Keep one of the two or rename one."
+    "Parameter set {.val {id}} is defined in more than one {place}: \\
+    {.val {names}}. Keep one of the two or rename one."
   )
 }
 

@@ -172,12 +172,17 @@
       if (id %in% names(owner)) {
         both <- c(owner[[id]], section)
         message <- if (all(fromFolder[both])) {
-          messages$parameterSetIdInSeveralFolders(
+          messages$parameterSetIdInSeveralPlaces(
             id,
+            "folder",
             vapply(both, \(s) .parameterSetSections[[s]]$kind, character(1))
           )
         } else {
-          messages$parameterSetIdInSeveralFileSections(id, both)
+          messages$parameterSetIdInSeveralPlaces(
+            id,
+            "section of the project file",
+            both
+          )
         }
         cli::cli_abort(message, call = NULL)
       }
@@ -245,8 +250,9 @@
     for (id in names(sets)) {
       if (id %in% names(merged)) {
         cli::cli_abort(
-          messages$parameterSetIdInSeveralFileSections(
+          messages$parameterSetIdInSeveralPlaces(
             id,
+            "section of the project file",
             c(origin[[id]], source)
           ),
           call = NULL
