@@ -698,10 +698,11 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   if (file.exists(path)) listed else character(0)
 }
 
-# Abort when the populations folder already holds a file named `file` (ignoring
-# case) that saving the pending population `id` must not overwrite: a file another
-# population of `populations` reads, or any file other than `ownedFiles`. `atSave`
-# says whether the save or the add checks.
+# Abort when saving the pending population `id` to `file` would change data it does
+# not own: when another population of `populations` reads that file, whether it is
+# on disk yet or not, or when the populations folder already holds a file of that
+# name other than `ownedFiles`. Names are compared ignoring case. `atSave` says
+# whether the save or the add checks.
 #
 # @keywords internal
 # @noRd
@@ -715,23 +716,21 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   call = rlang::caller_env()
 ) {
   path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
-  existing <- .existingDataFiles(path)
-  readers <- Filter(
-    \(otherId) {
-      any(
-        .populationFilesRead(populations[[otherId]], populationsFolder) %in%
-          existing
-      )
-    },
-    setdiff(names(populations), id)
-  )
+  otherIds <- setdiff(names(populations), id)
+  readers <- otherIds[
+    .observedDataResolvedFiles(
+      .observedDataSourceFiles(populations[otherIds]),
+      populationsFolder
+    ) %in%
+      .observedDataResolvedFiles(file, populationsFolder)
+  ]
   if (length(readers) > 0L) {
     cli::cli_abort(
       messages$populationObjectFileShared(id, file, readers, atSave),
       call = call
     )
   }
-  existing <- setdiff(existing, ownedFiles)
+  existing <- setdiff(.existingDataFiles(path), ownedFiles)
   if (length(existing) > 0L) {
     cli::cli_abort(
       messages$populationObjectFileExists(
