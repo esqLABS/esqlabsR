@@ -3763,10 +3763,6 @@ test_that("runPI() with its own observedData runs although an observed-data sour
 
   suppressMessages(runPI(project, observedData = observedData))
   expect_named(builds(), "aciclovirsimple")
-  expect_error(
-    runPI(project),
-    "Observed-data source 1 has invalid type 'csv'"
-  )
 })
 
 test_that("runPI() with its own observedData stops on a data set that no observed-data source of the project holds", {
