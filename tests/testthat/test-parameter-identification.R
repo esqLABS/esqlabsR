@@ -2211,10 +2211,8 @@ test_that("the only parameter and output mapping of a PI task can be removed and
     configuration = configuration
   )
 
-  expect_no_warning({
-    removePIParameter(project, task = "aciclovir_fit", id = "EHC")
-    removePIOutputMapping(project, task = "aciclovir_fit", id = "PVB")
-  })
+  removePIParameter(project, task = "aciclovir_fit", id = "EHC")
+  removePIOutputMapping(project, task = "aciclovir_fit", id = "PVB")
   addPIParameter(
     project,
     task = "aciclovir_fit",

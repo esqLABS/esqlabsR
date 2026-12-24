@@ -974,3 +974,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:18: Removed an assertion of a broken observed-data source that the test of the definitions a task uses makes. (#1522)
 - 2026-12-24 23:18: Removed the check that the file of an emptied PI task exists, which loading the project again covers. (#1522)
 - 2026-12-24 23:18: Removed two assertions on references to an emptied set that hold whatever the entry functions do. (#1522)
+- 2026-12-24 23:18: Removed a repeated check that emptying a PI task gives no warning. (#1522)
