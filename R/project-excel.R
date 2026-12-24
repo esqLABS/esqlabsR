@@ -2403,9 +2403,6 @@ projectStatus <- function(project, silent = FALSE) {
 ) {
   stale <- setdiff(.parameterSetWorkbooks, written)
   stale <- stale[file.exists(file.path(configDir, stale))]
-  if (length(stale) == 0L) {
-    return(invisible(stale))
-  }
   removed <- .removeFiles(file.path(configDir, stale))
   if (any(removed) && !silent) {
     cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale[removed]))

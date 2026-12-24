@@ -817,3 +817,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:47: The test helper `.ivDoseSet()` has no `units` argument. (#1316)
 - 2026-12-24 23:48: Seven Excel tests of application sets are reduced to additions in neighboring tests. (#1316)
 - 2026-12-24 23:48: The round-trip test of a project with only general sets no longer checks `projectStatus()`, which another test covers. (#1316)
+- 2026-12-24 23:48: Removing leftover parameter-set workbooks needs no separate case for none. (#1316)
