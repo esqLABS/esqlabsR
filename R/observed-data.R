@@ -865,7 +865,10 @@ addObservedDataSource <- function(
   pending <- private$.pendingObservedData
   oldStagedPath <- .pendingObservedDataPath(id, pending)
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataAddNoDataFolder(id), call = call)
+    cli::cli_abort(
+      messages$unsavedDataNoFolder("observed-data source", id),
+      call = call
+    )
   }
   savedFile <- paste0(id, ".pkml")
   targetFile <- .resolveProjectPath(savedFile, dataFolder, "file", call = call)
@@ -1513,7 +1516,10 @@ removeObservedDataSource <- function(project, id) {
   }
   dataFolder <- self$paths$dataFolder
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataPersistNoDataFolder(pendingIds[[1]]))
+    cli::cli_abort(messages$unsavedDataNoFolder(
+      "observed-data source",
+      pendingIds
+    ))
   }
 
   # Check every write before the first one, so a save that aborts overwrites no

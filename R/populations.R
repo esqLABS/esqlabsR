@@ -613,7 +613,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 
   populationsFolder <- self$paths$populationsFolder
   if (is.null(populationsFolder)) {
-    cli::cli_abort(messages$populationPersistNoPopulationsFolder(id))
+    cli::cli_abort(messages$unsavedDataNoFolder("population", id))
   }
   entry <- .asPopulationSource(list(type = "csv", file = paste0(id, ".csv")))
   populations <- private$.getSection("populations") %||% list()
@@ -1177,7 +1177,7 @@ setPopulation <- function(project, id, ...) {
   }
   populationsFolder <- self$paths$populationsFolder
   if (is.null(populationsFolder)) {
-    cli::cli_abort(messages$populationPersistNoPopulationsFolder(pendingIds))
+    cli::cli_abort(messages$unsavedDataNoFolder("population", pendingIds))
   }
 
   # Check every write before the first one. The add checks the files too, but the

@@ -951,3 +951,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 21:32: The test of an empty Demographics sheet checks its columns against a snapshot, not against the output of the function it tests. (#1513)
 - 2026-12-24 21:34: A Scenarios sheet without a required column gets the same message as the other sheets. (#1513)
 - 2026-12-24 21:36: exportProjectToExcel() checks and writes the CSV files of unsaved population objects through one Project method instead of two. (#1513)
+- 2026-12-24 21:39: An unsaved DataSet and an unsaved population object get the same message when the project names no folder to write them to. (#1513)

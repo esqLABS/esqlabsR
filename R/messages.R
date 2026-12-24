@@ -2383,17 +2383,19 @@ messages$observedDataDataFolderNotDeclared <- function(file) {
   )
 }
 
-messages$observedDataPersistNoDataFolder <- function(id) {
+# Raised by `addObservedDataSource()`, `addPopulationObject()` and
+# `saveProject()`, and by `exportProjectToExcel()` for a population, when the
+# project names no folder to write the unsaved data to. `kind` names the
+# definition ("observed-data source", "population") and decides the file type
+# and the folder.
+messages$unsavedDataNoFolder <- function(kind, ids) {
+  isPopulation <- identical(kind, "population")
+  fileType <- if (isPopulation) "CSV" else "PKML"
+  folder <- if (isPopulation) "populations" else "data"
+  example <- if (isPopulation) "Populations" else "Data"
   cliBullets(
-    "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "A {.cls DataSet} added with {.fn addObservedDataSource} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
-  )
-}
-
-messages$observedDataAddNoDataFolder <- function(id) {
-  cliBullets(
-    "x" = "Cannot add the {.cls DataSet} as observed-data source {.val {id}}: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "Saving the project writes the {.cls DataSet} to {.file {id}.pkml} in the data folder. Declare {.field dataFolder}, then add the {.cls DataSet} again."
+    "x" = "Cannot write {kind}{cli::qty(ids)}{?s} {.val {ids}} to {?a /}{fileType} {cli::qty(ids)}file{?s}: the project names no {folder} folder.",
+    "i" = "Set the folder with {.code project$paths${folder}Folder <- \"{example}\"}, then try again."
   )
 }
 
@@ -2604,16 +2606,6 @@ messages$populationObjectNotPopulation <- function() {
   cliBullets(
     "{.arg population} must be an {.cls ospsuite::Population} object.",
     "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. A population definition taken from {.code project$definitions}, or a list of objects, is not accepted."
-  )
-}
-
-# Raised by `addPopulationObject()`, and by `saveProject()` and
-# `exportProjectToExcel()`, which write the unsaved population objects to CSV
-# files.
-messages$populationPersistNoPopulationsFolder <- function(ids) {
-  cliBullets(
-    "x" = "Cannot write {cli::qty(ids)}population{?s} {.val {ids}} to {?a CSV file/CSV files}: the project names no populations folder.",
-    "i" = "Set the folder with {.code project$paths$populationsFolder <- \"Populations\"}, then try again."
   )
 }
 

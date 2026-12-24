@@ -1136,7 +1136,7 @@ exportProjectToExcel <- function(
     outputDir
   )
   if (is.null(folder)) {
-    cli::cli_abort(messages$populationPersistNoPopulationsFolder(ids))
+    cli::cli_abort(messages$unsavedDataNoFolder("population", ids))
   }
   isOwnFolder <- .samePath(folder, ownFolder)
 
