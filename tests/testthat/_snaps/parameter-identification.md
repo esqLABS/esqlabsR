@@ -462,10 +462,8 @@
       runPI(project, tasks = "aciclovir_fit")
     Condition
       Error in `runPI()`:
-      ! Cannot runPI: project has 4 critical validation errors.
+      ! Cannot runPI: project has 2 critical validation errors.
       x [crossReferences] Scenario 'testscenario' references undefined individual 'indiv_misspelled'
-      x [crossReferences] PI task 'aciclovir_fit' references undefined scenarios: scenario_misspelled
       x [crossReferences] PI task 'aciclovir_fit', outputMapping 'PVB' references undefined outputPath 'output_misspelled'
-      x [crossReferences] PI task 'aciclovir_fit', outputMapping 'PVB' references undefined observed data 'Data set misspelled'
       i Run `validateProject(project)` for a full report.
 

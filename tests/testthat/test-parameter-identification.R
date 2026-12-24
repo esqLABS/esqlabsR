@@ -3743,11 +3743,10 @@ test_that("runPI(tasks = ) stops on a reference of the task or its scenario to a
   )
   tasks$aciclovir_fit <- PITask(
     id = "aciclovir_fit",
-    scenarios = c("testscenario", "scenario_misspelled"),
+    scenarios = "testscenario",
     parameters = list(testPIParameter()),
     outputMappings = list(testPIOutputMapping(
-      outputPath = "output_misspelled",
-      observedData = "Data set misspelled"
+      outputPath = "output_misspelled"
     ))
   )
   .setSection(project, "parameterIdentification", tasks)

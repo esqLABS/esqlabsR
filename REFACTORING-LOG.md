@@ -969,3 +969,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:18: A PI task counts every observed-data source as used, with or without output mappings. (#1522)
 - 2026-12-24 23:18: runPI() looks up the scenarios of a task by the names the task holds when it collects what the task uses. (#1522)
 - 2026-12-24 23:18: Removed the runPI() test of a seed that is not a whole number, which the test of the definitions a task uses covers. (#1522)
+- 2026-12-24 23:18: The runPI() test of undefined references keeps the individual and the output path, which no other test covers. (#1522)
