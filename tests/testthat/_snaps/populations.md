@@ -748,7 +748,7 @@
     Condition
       Error in `saveProject()`:
       x Population "adults" would be saved to 'adults.csv', but populations "study_a" and "study_b" read that file, so their individuals would change.
-      i Remove the population with `removePopulation()` and add the <Population> object again under another `id`.
+      i Remove population "adults" with `removePopulation()` and add the <Population> object again under another `id`.
 
 # print.PopulationSource renders a csv source
 

@@ -891,3 +891,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 17:28: The check for populations that read the file to overwrite uses the helpers of the observed-data check. It also counts a population whose file is not on disk yet. (#1507)
 - 2026-12-24 17:28: Removed an assertion that cannot fail from the test of a population file that another population reads. (#1507)
 - 2026-12-24 17:28: Removed test lines on replacing a population whose file no other population reads, which another test covers. (#1507)
+- 2026-12-24 17:28: The error for a population file that another population reads names the population to remove. (#1507)

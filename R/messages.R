@@ -2581,7 +2581,7 @@ messages$populationObjectFileShared <- function(id, file, readers, atSave) {
   cliBullets(
     "x" = "Population {.val {id}} would be saved to {.file {file}}, but {cli::qty(readers)}population{?s} {.val {readers}} read{?s/} that file, so {?its/their} individuals would change.",
     "i" = if (atSave) {
-      "Remove the population with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+      "Remove population {.val {id}} with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
     } else {
       "Add the {.cls Population} object under another {.arg id}."
     }
