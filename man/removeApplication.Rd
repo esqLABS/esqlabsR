@@ -9,16 +9,14 @@ removeApplication(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of application ids to remove. Each is
-canonicalized the same way \code{\link[=addApplication]{addApplication()}} canonicalizes it.}
+\item{id}{Character vector of application ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the protocols with matching ids in one in-memory edit. Warns (and
-skips) any id not present, and warns when a removed protocol is still
-referenced.
+Removes the application protocols with these ids. An id that is not in the
+project is skipped with a warning.
 }
 \seealso{
 Other application:

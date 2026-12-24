@@ -60,7 +60,6 @@ addApplication <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addApplication", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(
@@ -79,13 +78,11 @@ addApplication <- function(
 
 #' Remove one or more application protocols from a Project
 #'
-#' Drop the protocols with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed protocol is still
-#' referenced.
+#' Removes the application protocols with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids to remove. Each is
-#'   canonicalized the same way [addApplication()] canonicalizes it.
+#' @param id Character vector of application ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -100,14 +97,11 @@ removeApplication <- function(project, id) {
 # @noRd
 .removeApplication_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$applications))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("application {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$applications))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$applications),
+    "application"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -155,10 +149,11 @@ setApplicationParameterSets <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setApplicationParameterSets", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$applications)) {
-    cli::cli_abort("application {.val {id}} not found")
+    cli::cli_abort(
+      messages$definitionsNotInProject("application", id, "addApplication")
+    )
   }
   resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)
 
@@ -207,10 +202,7 @@ setApplicationParameterSets <- function(
   bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
   if (length(bad) > 0L) {
     cli::cli_abort(
-      c(
-        "{.arg parameterSets} references undefined parameter sets:",
-        "x" = "{.val {bad}}"
-      ),
+      messages$definitionsNotInProject("parameter set", bad, "addParameterSet"),
       call = call
     )
   }

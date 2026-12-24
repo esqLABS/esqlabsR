@@ -749,7 +749,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' Add a parameter set definition to a Project
 #'
 #' Adds one empty parameter set definition to the project's `parameterSets`
-#' A scenario, an individual or an application references the sets through its `parameterSets` field. Fill the new set with [addParameterEntry()].
+#' section. Fill the new set with [addParameterEntry()].
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
@@ -772,7 +772,6 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addParameterSet", "parameter set")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
@@ -784,7 +783,7 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   # Replacing an existing set with an empty one discards its entries, so warn
   # if it is still referenced, matching removeParameterSet()'s behaviour.
   if (overwrite && id %in% names(parameterSets)) {
-    .warnIfReferenced(self, "parameterSet", id)
+    .warnIfReferenced(self, "parameterSet", id, replaced = TRUE)
   }
   parameterSets[[id]] <- .asParameterSet(list())
   private$.setSection("parameterSets", parameterSets)
@@ -796,7 +795,6 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' Removes the parameter sets with these ids. An id that is not in the project
 #' is skipped with a warning.
 #'
-#' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
 #' @param id Character vector of parameter set ids to remove.
 #' @returns The `project` object, invisibly.
@@ -813,13 +811,11 @@ removeParameterSet <- function(project, id) {
 # @noRd
 .removeParameterSet_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$parameterSets))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("parameter set {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$parameterSets))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$parameterSets),
+    "parameter set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -835,18 +831,15 @@ removeParameterSet <- function(project, id) {
 #' Add one or many parameter entries to a named parameter set
 #'
 #' Adds parameter entries to the named set in `parameterSets` definitions.
-#' `containerPath`, `parameterName`, `value`, and `units` accept parallel
-#' vectors of equal length N to add all N entries in a single call; a scalar
-#' call (length-1 vectors) adds one entry.
-#'
-#' Unlike the other `add*` functions, which abort on a missing parent, this
-#' creates the parent set on demand if it does not yet exist (informing you
-#' when it does). A duplicate `(containerPath, parameterName)` pair (already in
-#' the set, or repeated within a single vectorized call) aborts unless
-#' `overwrite = TRUE`, in which case the last value wins.
+#' `containerPath`, `parameterName`, `value`, and `units` accept vectors of
+#' equal length N to add all N entries in a single call. If the specified
+#' parameter set does not exist yet, it is created on demand. A duplicate
+#' `(containerPath, parameterName)` pair (already in the set, or repeated within
+#' one call) aborts unless `overwrite = TRUE`, in which case the last value
+#' wins.
 #'
 #' @param project A `Project` object.
-#' @param id Character scalar, set id. Canonicalized; created if not present.
+#' @param id Character scalar, set id. Created if not present.
 #' @param containerPath Character vector of container paths (length N).
 #' @param parameterName Character vector of parameter names (length N).
 #' @param value Numeric vector of values (length N).
@@ -897,9 +890,7 @@ addParameterEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   units <- .normalizeParameterUnits(units, length(containerPath))
   # Validate the batch shape up front so a mismatched call fails fast, before
@@ -935,14 +926,10 @@ addParameterEntry <- function(
   invisible(self)
 }
 
-#' Remove one or many parameter entries from a named parameter set
+#' Remove parameter entries from a named parameter set
 #'
-#' Removes parameter entries from the named set. `containerPath` and
-#' `parameterName` accept parallel vectors of equal length N to remove all N
-#' entries in a single call; a scalar call (length-1 vectors) removes one
-#' entry. If every entry of the set is removed, the set itself is auto-removed
-#' from `parameterSets` definitions. Warns if the set or any named entry
-#' doesn't exist.
+#' `containerPath` and `parameterName` accept vectors of equal length N to
+#' remove all N entries in a single call.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -975,12 +962,10 @@ removeParameterEntry <- function(
   .call
 ) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$parameterSets))) {
-    cli::cli_warn("parameter set {.val {id}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("parameter set", id))
     return(invisible(self))
   }
   # Fold all N removals into a copy of the set first, so the section is updated
@@ -990,16 +975,20 @@ removeParameterEntry <- function(
     containerPath,
     parameterName
   )
+  if (length(result$missing) > 0L) {
+    cli::cli_warn(messages$removedIdsNotFound(
+      "parameter",
+      result$missing,
+      container = "parameter set",
+      containerId = id,
+      key = "path"
+    ))
+  }
   if (!result$removed) {
     return(invisible(self))
   }
   parameterSets <- private$.getSection("parameterSets")
-  if (is.null(result$parameters)) {
-    .warnIfReferenced(self, "parameterSet", id)
-    parameterSets[[id]] <- NULL
-  } else {
-    parameterSets[[id]] <- .asParameterSet(result$parameters)
-  }
+  parameterSets[[id]] <- .asParameterSet(result$parameters)
   private$.setSection("parameterSets", parameterSets)
   invisible(self)
 }
@@ -1185,12 +1174,11 @@ removeParameterEntry <- function(
 }
 
 # Drop N parameter entries (parallel vectors) from a parameter set in one
-# pass, returning the same `list(parameters=, removed=)` shape as
-# `.removeParameterEntry`. `removed` is `TRUE` if ANY named entry was actually
-# removed (a not-found entry warns and is skipped, as in the scalar case);
-# `parameters` is `NULL` when the removals emptied the set, so the caller
-# auto-removes it. N=1 is the scalar case. Folding into a copy first lets the
-# caller update the section once.
+# pass, returning `list(parameters=, removed=, missing=)`. `removed` is `TRUE`
+# if ANY named entry was actually removed; `missing` holds the
+# `containerPath|parameterName` paths of the entries the set does not hold,
+# which are skipped and which the caller names in one warning. N=1 is the scalar
+# case. Folding into a copy first lets the caller update the section once.
 #
 # @keywords internal
 # @noRd
@@ -1204,50 +1192,24 @@ removeParameterEntry <- function(
     ))
   }
   anyRemoved <- FALSE
+  missing <- character()
   for (i in seq_along(containerPath)) {
-    result <- .removeParameterEntry(
+    idx <- .findParameterEntryIndex(
       parameters,
       containerPath[[i]],
       parameterName[[i]]
     )
-    anyRemoved <- anyRemoved || result$removed
-    # A removal that empties the set yields `NULL`; preserve it so a later
-    # not-found entry warns against the empty set, matching the scalar path.
-    parameters <- result$parameters
+    if (length(idx) == 0L) {
+      missing <- c(
+        missing,
+        paste(containerPath[[i]], parameterName[[i]], sep = "|")
+      )
+    } else {
+      anyRemoved <- TRUE
+      parameters <- parameters[-idx]
+    }
   }
-  list(parameters = parameters, removed = anyRemoved)
-}
-
-# Drop one parameter entry from a JSON-faithful array-of-records
-# parameter set. Returns a list with:
-#   - `parameters`: the updated set, or `NULL` if removal emptied the set
-#     (callers use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` for a
-#     no-op (entry not found). Callers gate the section update on this so
-#     a no-op warn doesn't touch the section (and so doesn't invalidate the
-#     validation cache).
-#
-# @keywords internal
-# @noRd
-.removeParameterEntry <- function(parameters, containerPath, parameterName) {
-  if (is.null(parameters) || length(parameters) == 0L) {
-    cli::cli_warn(
-      "parameter {.val {paste(containerPath, parameterName, sep = '|')}} not found; no-op."
-    )
-    return(list(parameters = parameters, removed = FALSE))
-  }
-  idx <- .findParameterEntryIndex(parameters, containerPath, parameterName)
-  if (length(idx) == 0L) {
-    cli::cli_warn(
-      "parameter {.val {paste(containerPath, parameterName, sep = '|')}} not found; no-op."
-    )
-    return(list(parameters = parameters, removed = FALSE))
-  }
-  parameters <- parameters[-idx]
-  if (length(parameters) == 0L) {
-    return(list(parameters = NULL, removed = TRUE))
-  }
-  list(parameters = parameters, removed = TRUE)
+  list(parameters = parameters, removed = anyRemoved, missing = missing)
 }
 
 # Locate a `(containerPath, parameterName)` entry in a parameter-set
@@ -1310,7 +1272,6 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addInitialConditions", "initial-condition set")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   .assertNoOverwriteClash(
     id,
@@ -1322,7 +1283,7 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
   # Replacing an existing set with an empty one discards its entries, so warn
   # if it is still referenced, matching removeInitialConditions()'s behaviour.
   if (overwrite && id %in% names(initialConditions)) {
-    .warnIfReferenced(self, "initialConditions", id)
+    .warnIfReferenced(self, "initialConditions", id, replaced = TRUE)
   }
   initialConditions[[id]] <- .asInitialConditionSet(list())
   private$.setSection("initialConditions", initialConditions)
@@ -1334,7 +1295,6 @@ addInitialConditions <- function(project, id, overwrite = FALSE) {
 #' Removes the initial-condition sets with these ids. An id that is not in the
 #' project is skipped with a warning.
 #'
-#' @inherit vectorizedAuthoring details
 #' @param project A `Project` object.
 #' @param id Character vector of initial-condition set ids to remove.
 #' @returns The `project` object, invisibly.
@@ -1352,13 +1312,11 @@ removeInitialConditions <- function(project, id) {
 # @noRd
 .removeInitialConditions_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-  missingIds <- setdiff(id, names(self$definitions$initialConditions))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("initial-condition set {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$initialConditions))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$initialConditions),
+    "initial-condition set"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1380,9 +1338,9 @@ removeInitialConditions <- function(project, id) {
 #'
 #' Unlike the other `add*` functions, which abort on a missing parent, this
 #' creates the parent set on demand if it does not yet exist (informing you
-#' when it does). A duplicate `path` (already in the set, or repeated within a
-#' single vectorized call) aborts unless `overwrite = TRUE`, in which case the
-#' last value wins.
+#' when it does). A duplicate `path` (already in the set, or repeated within
+#' one call) aborts unless `overwrite = TRUE`, in which case the last value
+#' wins.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized; created if not present.
@@ -1424,9 +1382,7 @@ addInitialConditionEntry <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   # Validate the batch shape up front so a mismatched call fails fast, before
   # any on-demand set creation is reported.
@@ -1459,9 +1415,7 @@ addInitialConditionEntry <- function(
 #'
 #' Removes molecule start-value entries from the named set. `path` accepts a
 #' vector of length N to remove all N entries in a single call; a scalar call
-#' (length-1 vector) removes one entry. If every entry of the set is removed,
-#' the set itself is auto-removed from `initialConditions` definitions. Warns
-#' if the set or any named entry doesn't exist.
+#' (length-1 vector) removes one entry.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -1481,12 +1435,10 @@ removeInitialConditionEntry <- function(project, id, path) {
 # @noRd
 .removeInitialConditionEntry_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
-  if (!.isNonEmptyString(id)) {
-    cli::cli_abort("{.arg id} must be a non-empty string")
-  }
+  .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
   if (!(id %in% names(self$definitions$initialConditions))) {
-    cli::cli_warn("initial-condition set {.val {id}} not found; no-op.")
+    cli::cli_warn(messages$removedIdsNotFound("initial-condition set", id))
     return(invisible(self))
   }
   # Fold all N removals into a copy of the set first, so the section is updated
@@ -1495,16 +1447,20 @@ removeInitialConditionEntry <- function(project, id, path) {
     self$definitions$initialConditions[[id]],
     path
   )
+  if (length(result$missing) > 0L) {
+    cli::cli_warn(messages$removedIdsNotFound(
+      "initial condition",
+      result$missing,
+      container = "initial-condition set",
+      containerId = id,
+      key = "path"
+    ))
+  }
   if (!result$removed) {
     return(invisible(self))
   }
   initialConditions <- private$.getSection("initialConditions")
-  if (is.null(result$entries)) {
-    .warnIfReferenced(self, "initialConditions", id)
-    initialConditions[[id]] <- NULL
-  } else {
-    initialConditions[[id]] <- .asInitialConditionSet(result$entries)
-  }
+  initialConditions[[id]] <- .asInitialConditionSet(result$entries)
   private$.setSection("initialConditions", initialConditions)
   invisible(self)
 }
@@ -1642,52 +1598,27 @@ removeInitialConditionEntry <- function(project, id, path) {
 }
 
 # Drop N initial-condition entries (parallel vector) from a set in one pass,
-# returning the same `list(entries=, removed=)` shape as
-# `.removeInitialConditionEntry`. `removed` is `TRUE` if ANY named entry was
-# actually removed (a not-found entry warns and is skipped, as in the scalar
-# case); `entries` is `NULL` when the removals emptied the set, so the caller
-# auto-removes it. N=1 is the scalar case. Folding into a copy first lets the
-# caller update the section once.
+# returning `list(entries=, removed=, missing=)`. `removed` is `TRUE` if ANY
+# named entry was actually removed; `missing` holds the paths the set does not
+# hold, which are skipped and which the caller names in one warning. N=1 is the
+# scalar case. Folding into a copy first lets the caller update the section
+# once.
 #
 # @keywords internal
 # @noRd
 .removeInitialConditionEntries <- function(entries, path) {
   anyRemoved <- FALSE
+  missing <- character()
   for (i in seq_along(path)) {
-    result <- .removeInitialConditionEntry(entries, path[[i]])
-    anyRemoved <- anyRemoved || result$removed
-    # A removal that empties the set yields `NULL`; preserve it so a later
-    # not-found entry warns against the empty set, matching the scalar path.
-    entries <- result$entries
+    idx <- .findInitialConditionEntryIndex(entries, path[[i]])
+    if (length(idx) == 0L) {
+      missing <- c(missing, path[[i]])
+    } else {
+      anyRemoved <- TRUE
+      entries <- entries[-idx]
+    }
   }
-  list(entries = entries, removed = anyRemoved)
-}
-
-# Drop one initial-condition entry from a JSON-faithful array-of-records set.
-# Returns a list with:
-#   - `entries`: the updated set, or `NULL` if removal emptied the set (callers
-#     use the `NULL` to auto-remove the named set).
-#   - `removed`: `TRUE` if an entry was actually removed, `FALSE` for a no-op
-#     (entry not found). Callers gate the section update on this so a no-op warn
-#     doesn't touch the section (and so doesn't invalidate the validation cache).
-#
-# @keywords internal
-# @noRd
-.removeInitialConditionEntry <- function(entries, path) {
-  if (is.null(entries) || length(entries) == 0L) {
-    cli::cli_warn("initial condition {.val {path}} not found; no-op.")
-    return(list(entries = entries, removed = FALSE))
-  }
-  idx <- .findInitialConditionEntryIndex(entries, path)
-  if (length(idx) == 0L) {
-    cli::cli_warn("initial condition {.val {path}} not found; no-op.")
-    return(list(entries = entries, removed = FALSE))
-  }
-  entries <- entries[-idx]
-  if (length(entries) == 0L) {
-    return(list(entries = NULL, removed = TRUE))
-  }
-  list(entries = entries, removed = TRUE)
+  list(entries = entries, removed = anyRemoved, missing = missing)
 }
 
 # Locate a `path` entry in an initial-condition array-of-records. Returns an

@@ -9,16 +9,14 @@ removeScenario(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of scenario ids to remove in one in-memory edit.
-Each is canonicalized the same way \code{\link[=addScenario]{addScenario()}} canonicalizes it, so
-the same typed id removes what it created. A not-found id warns and is
-skipped.}
+\item{id}{Character vector of scenario ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Remove one or more scenarios from a Project
+Removes the scenarios with these ids. An id that is not in the project is
+skipped with a warning.
 }
 \seealso{
 Other scenario:
