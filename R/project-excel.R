@@ -887,7 +887,7 @@ exportProjectToExcel <- function(
 
   # An application parameter set is a sheet of Applications.xlsx, beside the
   # `ApplicationProtocols` sheet. Excel does not tell sheet names apart by case,
-  # so a set with that name would replace the protocols on re-import. Checked
+  # so writing a set with that name would stop with an unclear error. Checked
   # before anything is written.
   .assertNoParameterSetNamedLikeSheet(
     names(project$definitions$applicationParameterSets),

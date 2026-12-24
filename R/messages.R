@@ -2219,9 +2219,8 @@ messages$exportParameterSetNamedLikeSheet <- function(id, sheet, workbook) {
     "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
     not tell sheet names apart by case.",
     "i" = "Create a set with another id ({.fn addApplicationParameterSet}, \\
-    {.fn addParameterEntry}), name it in the applications that use this one \\
-    ({.fn setApplicationParameterSets}), and remove this one \\
-    ({.fn removeParameterSet}). Or move its file to the \\
+    {.fn addParameterEntry}), name it wherever this one is used, and remove \\
+    this one ({.fn removeParameterSet}). Or move its file to the \\
     {.file parameter-sets} folder, which exports it to \\
     {.file ModelParameters.xlsx}."
   )

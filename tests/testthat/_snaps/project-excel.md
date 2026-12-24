@@ -252,7 +252,7 @@
       Error in `exportProjectToExcel()`:
       ! Cannot export parameter set "applicationprotocols" as a sheet of 'Applications.xlsx':
       x The workbook already has the sheet "ApplicationProtocols", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it in the applications that use this one (`setApplicationParameterSets()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
+      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
 # a re-export removes Applications.xlsx and says so when no application set is left
 
