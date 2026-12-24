@@ -14,7 +14,6 @@ test_that("Scenario has the documented field defaults", {
   expect_null(sc$population)
   expect_null(sc$outputPaths)
   expect_identical(sc$simulationType, "Individual")
-  expect_false(sc$readPopulationFromCSV)
   expect_false(sc$steadyState)
   expect_null(sc$simulationTime)
   expect_null(sc$simulationTimeUnit)
@@ -39,7 +38,6 @@ test_that("as.list(Scenario()) exposes exactly the scenario fields", {
       "population",
       "outputPaths",
       "simulationType",
-      "readPopulationFromCSV",
       "steadyState",
       "simulationTime",
       "simulationTimeUnit",
@@ -108,7 +106,6 @@ test_that(".parseScenarios copies basic fields for an individual scenario", {
   expect_identical(sc$parameterSets, c("global", "aciclovir"))
   expect_null(sc$population)
   expect_identical(sc$simulationType, "Individual")
-  expect_false(sc$readPopulationFromCSV)
 })
 
 test_that(".parseScenarios reads a scenario's initialConditions references", {

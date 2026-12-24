@@ -25,17 +25,17 @@
 #'
 #'   Changes you make to a loaded project — with `addScenario()`,
 #'   `setIndividual()`, `removeParameterSet()`, and the other add/set/remove
-#'   functions — live only in your R session until you write them to the
-#'   project files with [saveProject()]. This makes a loaded project a safe
-#'   place to experiment: discard unsaved changes by loading the project
-#'   again with [loadProject()].
+#'   functions — live only in your R session until you write them to the project
+#'   files with [saveProject()]. This makes a loaded project a safe place to
+#'   experiment: discard unsaved changes by loading the project again with
+#'   [loadProject()].
 #'
-#'   A `Project` cannot be copied with `$clone()` — because nothing is
-#'   written to disk until you save, there is no need for a working copy: the
-#'   loaded project itself is one. Reading a definition (for example
-#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
-#'   copy, so changing `sc` does not change the project until you re-submit
-#'   it with the matching set function.
+#'   A `Project` cannot be copied with `$clone()` — because nothing is written
+#'   to disk until you save, there is no need for a working copy: the loaded
+#'   project itself is one. Reading a definition (for example
+#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an
+#'   independent copy, so changing `sc` does not change the project until you
+#'   re-submit it with the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)
@@ -60,8 +60,7 @@
 #'   its unit. See [addScenario()].
 #' @param steadyState,steadyStateTime,steadyStateTimeUnit Steady-state flag,
 #'   time, and unit. See [addScenario()].
-#' @param overwriteFormulasInSS,readPopulationFromCSV Logical scenario options.
-#'   See [addScenario()].
+#' @param overwriteFormulasInSS Logical scenario option. See [addScenario()].
 #' @param newId Character new id for [renameScenario()] / [duplicateScenario()].
 #' @param path Character path: an output-path string ([addOutputPath()]) or a
 #'   parameter/initial-condition path ([addParameterEntry()] /
@@ -71,8 +70,8 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedDataSource()].
-#' @param sources Character ids of the observed-data sources to load or list,
-#'   or `NULL` for all of them. See [loadObservedData()] and
+#' @param sources Character ids of the observed-data sources to load or list, or
+#'   `NULL` for all of them. See [loadObservedData()] and
 #'   [getObservedDataNames()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].
@@ -380,6 +379,17 @@ Project <- R6::R6Class(
     #' @keywords internal
     getPendingPopulationPath = function(id) {
       private$.pendingPopulations[[id]]
+    },
+
+    #' @description Internal: write the population objects that are not saved
+    #'   yet to CSV files for [exportProjectToExcel()], and stop before writing
+    #'   anything when one of the files must not be written. The population
+    #'   objects stay unsaved.
+    #' @param outputDir Folder the project is exported to.
+    #' @param overwrite Whether the export may replace existing files.
+    #' @keywords internal
+    exportPopulationObjects = function(outputDir, overwrite) {
+      private$.impl(.exportPopulationObjects, outputDir, overwrite)
     },
 
     #' @description Add an application. See [addApplication()].

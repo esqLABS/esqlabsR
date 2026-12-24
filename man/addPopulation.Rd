@@ -11,7 +11,8 @@ addPopulation(project, id, species, numberOfIndividuals, ...)
 
 \item{id}{Character, the id of the new population.}
 
-\item{species}{Character, the species name, one of \code{ospsuite::Species}. When "Human", the \code{population} field is required.}
+\item{species}{Character, the species name, one of \code{ospsuite::Species}. When
+"Human", the \code{population} field is required.}
 
 \item{numberOfIndividuals}{Positive whole number, the number of individuals
 to draw.}
@@ -23,23 +24,22 @@ to draw.}
 \item \code{proportionOfFemales}: the percentage of women, from 0 to 100.
 \item \code{ageMin}, \code{ageMax}, \code{weightMin}, \code{weightMax}, \code{heightMin}, \code{heightMax},
 \code{BMIMin}, \code{BMIMax}: the ranges the individuals are drawn from. A range
-you leave out is not restricted. For every species other than
-\code{"Human"}, both \code{weightMin} and \code{weightMax} are required.
+you leave out is not restricted. For every species other than \code{"Human"},
+both \code{weightMin} and \code{weightMax} are required.
 \item \code{ageUnit}, \code{weightUnit}, \code{heightUnit}, \code{BMIUnit}: the units of these
 ranges. Without them, the PK-Sim default units are used.
-\item \code{gender}, \code{diseaseState}: stored with the definition but not used yet:
-a scenario whose population sets either one stops with an error.
+\item \code{gender}, \code{diseaseState}: stored with the definition but not used yet: a
+scenario whose population sets either one stops with an error.
 \item \code{seed}: a whole number given to the random number generator that PK-Sim
 uses to draw the individuals of the population. With a seed, every run
-draws the same individuals; without one, each run draws a new
-population, so results differ slightly from run to run.
+draws the same individuals; without one, each run draws a new population,
+so results differ slightly from run to run.
 \item \code{proteinOntogenies}: the ontogenies to apply, one \code{"Protein:Ontogeny"}
 entry each (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
 pairs as one comma-separated string, as in the Excel sheets. The ontogeny
 name must be one of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}.
-\item \code{overwrite}: logical. \code{FALSE} (default): an id that already
-exists stops with an error. \code{TRUE}: the existing population is
-replaced.
+\item \code{overwrite}: logical. \code{FALSE} (default): an id that already exists stops
+with an error. \code{TRUE}: the existing population is replaced.
 }}
 }
 \value{
@@ -49,16 +49,15 @@ The \code{project} object, invisibly.
 Adds a population defined by its demographics: a species, a
 number of individuals and optional ranges of age, weight, height and BMI.
 PK-Sim draws the individuals from these demographics when the scenario
-runs (unless the scenario reads the population from a CSV file).
+runs.
 
-To add a population you built or changed in R, use
-\code{\link[=addPopulationObject]{addPopulationObject()}}; to add one read from a CSV file, use
-\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.
+To add a population you built or changed in R, use \code{\link[=addPopulationObject]{addPopulationObject()}};
+to add one read from a CSV file, use \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.
 }
 \seealso{
 \code{\link[=addPopulationObject]{addPopulationObject()}} to add a population from an
-\link[ospsuite:Population]{ospsuite::Population} object, \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} to add a
-population from a CSV file.
+\link[ospsuite:Population]{ospsuite::Population} object, \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} to add a population
+from a CSV file.
 
 Other population:
 \code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},

@@ -334,58 +334,30 @@ test_that(".validateScenarios flags a modelFile that escapes the simulations fol
   expect_length(containment, 1)
 })
 
-# A population read from a csv file used to be the one scenario input nothing
-# validated: the report showed 0 critical errors and the scenario then died at
-# run time on a backend exception (#1213).
-test_that(".validateScenarios warns when a scenario's population csv is absent", {
-  dir <- withr::local_tempdir()
-  file.create(file.path(dir, "model.pkml"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-  sc$readPopulationFromCSV <- TRUE
-
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = withr::local_tempdir(),
-    # A demographics-spec entry: the scenario's own flag is what makes it a csv
-    # read, which is the shape every imported legacy project has.
-    populations = list(testpopulation = list(species = "Human"))
-  )
-
-  msgs <- vapply(result$warnings, \(w) w$message, character(1))
-  expect_match(msgs, "testpopulation\\.csv", all = FALSE)
-})
-
-test_that(".validateScenarios passes when the population csv is on disk", {
+# The run reads all of these spellings of a file in the populations folder, so
+# the report must not call the file missing.
+test_that(".validateScenarios finds a population csv however its path is written", {
   dir <- withr::local_tempdir()
   file.create(file.path(dir, "model.pkml"))
   populations <- withr::local_tempdir()
-  # Mixed case, as an author spells it, against the canonical lowercase id.
-  file.create(file.path(populations, "TestPopulation.csv"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-  sc$readPopulationFromCSV <- TRUE
+  dir.create(file.path(populations, "cohorts"))
+  file.create(file.path(populations, "cohorts", "Adults.csv"))
+  sc <- Scenario(id = "s1", modelFile = "model.pkml", population = "adults")
 
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = populations,
-    populations = list(testpopulation = list(species = "Human"))
-  )
-
-  expect_length(
-    Filter(\(w) w$category == "File Not Found", result$warnings),
-    0
-  )
+  for (file in c(
+    "cohorts/Adults.csv",
+    "cohorts\\Adults.csv",
+    file.path(populations, "cohorts", "Adults.csv")
+  )) {
+    result <- .validateScenarios(
+      list(s1 = sc),
+      simulationsFolder = dir,
+      populationsFolder = populations,
+      populations = list(adults = list(type = "csv", file = file))
+    )
+    expect_identical(result$warnings, list(), info = file)
+    expect_identical(result$critical_errors, list(), info = file)
+  }
 })
 
 test_that(".validateIndividuals warns on empty section", {

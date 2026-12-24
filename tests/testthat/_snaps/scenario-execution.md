@@ -115,17 +115,6 @@
       ! The model of simulation "testscenario" has no parameter or molecule at this path: "Organism|NoSuchContainer|NoSuchParameter".
       i Pass `stopIfParameterNotFound = FALSE` to skip it.
 
-# .resolveScenarioPopulation warns when one id resolves two ways in a run
-
-    Code
-      invisible(.resolveScenarioPopulation(project$definitions$scenarios[[
-        "populationscenariofromcsv"]], project, cache))
-    Condition
-      Warning:
-      ! Population "testpopulation" resolves to more than one population in this run.
-      i Scenario "populationscenariofromcsv" resolves it as "csv", another scenario in the same run resolves it differently.
-      i Each scenario gets the population it asks for. Check readPopulationFromCSV on the scenarios sharing this population.
-
 # a relative modelFile with NULL simulationsFolder aborts with a clear message
 
     Code
@@ -157,20 +146,7 @@
       ! Could not build scenario "populationscenariofromcsv".
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.resolveCsvPopulation()`:
-      x Cannot read population "testpopulation" for scenario "populationscenariofromcsv": 'testpopulation.csv' is not in the populations folder.
-      i Expected it under '<project>/Populations'.
-      i Place the csv file there, or point populationsFolder at the folder that holds it.
-
-# a population added with addPopulationFromCSV names its missing file when the scenario runs
-
-    Code
-      runScenarios(project, scenarios = "populationscenario")
-    Condition
-      Error in `runScenarios()`:
-      ! Could not build scenario "populationscenario".
-      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
-      Caused by error in `.resolveCsvPopulation()`:
-      x Cannot read population "pksim_adults" for scenario "populationscenario": 'Adults_PK-Sim.csv' is not in the populations folder.
+      x Cannot read population "testpopulation_csv" for scenario "populationscenariofromcsv": 'testpopulation.csv' is not in the populations folder.
       i Expected it under '<project>/Populations'.
       i Place the csv file there, or point populationsFolder at the folder that holds it.
 
@@ -184,5 +160,5 @@
       i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
       Caused by error in `.resolveCsvPopulation()`:
       x Cannot resolve the population csv for scenario "populationscenariofromcsv".
-      i population "testpopulation" is read from a csv but the project has no populationsFolder to resolve it against.
+      i population "testpopulation_csv" is read from a csv but the project has no populationsFolder to resolve it against.
 

@@ -152,7 +152,7 @@
       Error:
       ! Cannot change scenario "testscenario":
       x Unknown field: "simulationType".
-      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", "readPopulationFromCSV", and "solverSettings".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
 
 # setScenario requires its fields to be named
 

@@ -302,8 +302,8 @@
       addObservedDataSource(project, entry = ds)
     Condition
       Error in `addObservedDataSource()`:
-      x Cannot add the <DataSet> as observed-data source "nofolderset": dataFolder is not declared in `filePaths`.
-      i Saving the project writes the <DataSet> to 'nofolderset.pkml' in the data folder. Declare dataFolder, then add the <DataSet> again.
+      x Cannot write observed-data source "nofolderset" to a PKML file: the project names no data folder.
+      i Set the folder with `project$paths$dataFolder <- "Data"`, then try again.
 
 # saveProject refuses a folder in place of a DataSet's data file
 
@@ -312,7 +312,7 @@
     Condition
       Error in `saveProject()`:
       x Cannot write the data of observed-data source "trial" to '<dataFolder>/trial.pkml'.
-      i Check that the folder can be written to, then save again. The data stays in the project until a save succeeds.
+      i Check that the folder can be written to, then try again. The data stays in the project until a save succeeds.
 
 # a pending DataSet whose temporary copy is gone says so
 
@@ -338,7 +338,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 4
         * Initial Conditions: 1
         * Applications: 1

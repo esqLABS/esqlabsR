@@ -19,7 +19,6 @@
   "population",
   "outputPaths",
   "simulationType",
-  "readPopulationFromCSV",
   "steadyState",
   "simulationTime",
   "simulationTimeUnit",
@@ -33,13 +32,13 @@
 
 #' Create a Scenario
 #'
-#' @description Builds a plain-data `Scenario` record holding the
-#'   configuration fields of a v2.0 `Project.json` scenario entry. It does
-#'   not create or hold ospsuite runtime objects; the runtime is built by
-#'   [runScenarios()] at execution time.
+#' @description Builds a plain-data `Scenario` record holding the configuration
+#'   fields of a v2.0 `Project.json` scenario entry. It does not create or hold
+#'   ospsuite runtime objects; the runtime is built by [runScenarios()] at
+#'   execution time.
 #'
-#'   A `Scenario` is a named list with copy semantics: an entry extracted
-#'   from `scenarios` definitions is an independent copy. The section accessor is
+#'   A `Scenario` is a named list with copy semantics: an entry extracted from
+#'   `scenarios` definitions is an independent copy. The section accessor is
 #'   read-only, so to apply a change you edit the record and pass it to an
 #'   authoring function (`addScenario()` / `setScenario()`), which validates it
 #'   and puts it back into the project; [saveProject()] then writes it to disk.
@@ -47,59 +46,51 @@
 #' @param id Character. Id of the scenario. Required.
 #' @param label Character or `NULL`. Free-text name of the scenario, kept
 #'   exactly as typed. `NULL` when the scenario has none.
-#' @param modelFile Character. Name of the `.pkml` model file (relative to
-#'   the model folder).
+#' @param modelFile Character. Name of the `.pkml` model file (relative to the
+#'   model folder).
 #' @param application Character or `NULL`. Id referencing `applications`
 #'   definitions.
-#' @param individual Character or `NULL`. Id referencing
-#'   `individuals` definitions.
-#' @param population Character or `NULL`. Id referencing
-#'   `populations` definitions.
-#' @param outputPaths Named character vector of literal output paths.
-#'   Names are the ids referencing `outputPaths` definitions; values are the
-#'   literal paths. `NULL` when the scenario declares no outputs.
-#'   Round-trip serialization reads `names(outputPaths)` to rebuild the
-#'   `outputPaths` id array, so the named-vector invariant must be preserved.
-#'   The project keeps only the ids: a scenario read from `scenarios`
-#'   definitions shows the path each id has in `outputPaths` definitions at
-#'   that moment, and a record passed to [addScenario()] contributes its ids,
-#'   not its paths.
-#' @param simulationType Character. `"Individual"` or `"Population"`.
-#'   Defaults to `"Population"` when `population` is set,
-#'   `"Individual"` otherwise.
-#' @param readPopulationFromCSV Logical. If `TRUE`, load population from
-#'   CSV. To read a population table under its own id, add it with
-#'   [addPopulationFromCSV()] instead.
-#' @param steadyState Logical. If `TRUE`, run steady-state before
-#'   the main simulation.
+#' @param individual Character or `NULL`. Id referencing `individuals`
+#'   definitions.
+#' @param population Character or `NULL`. Id referencing `populations`
+#'   definitions.
+#' @param outputPaths Named character vector of literal output paths. Names are
+#'   the ids referencing `outputPaths` definitions; values are the literal
+#'   paths. `NULL` when the scenario declares no outputs. Round-trip
+#'   serialization reads `names(outputPaths)` to rebuild the `outputPaths` id
+#'   array, so the named-vector invariant must be preserved. The project keeps
+#'   only the ids: a scenario read from `scenarios` definitions shows the path
+#'   each id has in `outputPaths` definitions at that moment, and a record
+#'   passed to [addScenario()] contributes its ids, not its paths.
+#' @param simulationType Character. `"Individual"` or `"Population"`. Defaults
+#'   to `"Population"` when `population` is set, `"Individual"` otherwise.
+#' @param steadyState Logical. If `TRUE`, run steady-state before the main
+#'   simulation.
 #' @param simulationTime The parsed time grid: a list of length-3 numeric
 #'   vectors `c(start, end, resolution)`, one per interval. This is the stored
 #'   form; [addScenario()] and [setScenario()] also take a single interval as
 #'   `c(start, end, resolution)` or a `"start, end, resolution"` string and
 #'   parse it to this shape.
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
-#' @param steadyStateTime Numeric. Steady-state time **in base unit
-#'   (minutes)**.
-#' @param steadyStateTimeUnit Character. Original unit for
-#'   `steadyStateTime`, preserved for round-trip serialization.
-#' @param overwriteFormulasInSS Logical. Overwrite formula parameters
-#'   during steady-state.
-#' @param parameterSets Character vector. Parameter-set ids
-#'   referencing `parameterSets` definitions.
+#' @param steadyStateTime Numeric. Steady-state time **in base unit (minutes)**.
+#' @param steadyStateTimeUnit Character. Original unit for `steadyStateTime`,
+#'   preserved for round-trip serialization.
+#' @param overwriteFormulasInSS Logical. Overwrite formula parameters during
+#'   steady-state.
+#' @param parameterSets Character vector. Parameter-set ids referencing
+#'   `parameterSets` definitions.
 #' @param initialConditions Character vector. Initial-condition set ids
 #'   referencing `initialConditions` definitions.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
 #'   `useJacobian` and `checkForNegativeValues`, for example
-#'   `list(relTol = 1e-6)`.
-#'   A setting given here wins over the project's `defaultSolverSettings`. A
-#'   setting you leave out keeps the project's value, or the value stored in
-#'   the model file where the project gives none. `NULL` (default) leaves every
-#'   setting to those two.
+#'   `list(relTol = 1e-6)`. A setting given here wins over the project's
+#'   `defaultSolverSettings`. A setting you leave out keeps the project's value,
+#'   or the value stored in the model file where the project gives none. `NULL`
+#'   (default) leaves every setting to those two.
 #'
-#' @returns A `Scenario` object: a named list carrying exactly the fields
-#'   above.
+#' @returns A `Scenario` object: a named list carrying exactly the fields above.
 #' @export
 Scenario <- function(
   id,
@@ -110,7 +101,6 @@ Scenario <- function(
   population = NULL,
   outputPaths = NULL,
   simulationType = if (is.null(population)) "Individual" else "Population",
-  readPopulationFromCSV = FALSE,
   steadyState = FALSE,
   simulationTime = NULL,
   simulationTimeUnit = NULL,
@@ -327,7 +317,6 @@ print.Scenario <- function(x, ...) {
       individual = entry[["individual"]],
       population = entry[["population"]],
       outputPaths = scenarioOutputPaths,
-      readPopulationFromCSV = entry[["readPopulationFromCSV"]] %||% FALSE,
       steadyState = isTRUE(entry[["steadyState"]]),
       simulationTime = simulationTime,
       simulationTimeUnit = simulationTimeUnit,
@@ -466,28 +455,27 @@ print.Scenario <- function(x, ...) {
 #' Validate the `scenarios` section of a Project
 #'
 #' Per-entry checks: `modelFile` is set and non-empty, resolves on disk
-#' (warning), `simulationType` is one of the supported values,
-#' population-typed scenarios declare a `population`, and a scenario the
-#' runtime would read from a csv file has that file on disk (warning).
+#' (warning), `simulationType` is one of the supported values, population-typed
+#' scenarios declare a `population`, and a scenario the runtime would read from
+#' a csv file has that file on disk (warning).
 #'
-#' Cross-section reference checks (individual, parameterSets, application,
-#' …) live in `.validateCrossReferences()`.
+#' Cross-section reference checks (individual, parameterSets, application, …)
+#' live in `.validateCrossReferences()`.
 #'
-#' @param scenarios Named list of `Scenario` objects from
-#'   `scenarios` definitions.
+#' @param scenarios Named list of `Scenario` objects from `scenarios`
+#'   definitions.
 #' @param simulationsFolder Character. Absolute path to the project's
 #'   simulations folder, used to resolve relative `modelFile` paths. May be
 #'   `NULL`.
 #' @param populationsFolder Character. Absolute path to the project's
-#'   populations folder, used to resolve the csv file a population-from-csv
-#'   scenario reads. May be `NULL`.
-#' @param populations Named list from `populations` definitions. Read only to
-#'   apply the runtime's own rule for *which* file a scenario reads (a `csv`
-#'   entry names its own `file`; the scenario flag derives one), so the file
-#'   checked here is the file the run opens. Whether the referenced population
-#'   exists at all is `.validateCrossReferences()`'s check, not this one.
+#'   populations folder, used to resolve the csv file of a csv population. May
+#'   be `NULL`.
+#' @param populations Named list from `populations` definitions. Read only for
+#'   the `file` of a csv population. Whether the referenced population exists at
+#'   all is `.validateCrossReferences()`'s check, not this one.
 #' @param unsavedPopulationIds Ids of the population objects `saveProject()` has
-#'   not written yet. A scenario runs with the object, so its file is not checked.
+#'   not written yet. A scenario runs with the object, so its file is not
+#'   checked.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -595,27 +583,18 @@ print.Scenario <- function(x, ...) {
       )
     }
 
-    # A population read from a csv file is the one scenario input nothing else
-    # checks: the file is named by an id (or by the entry's `file`), not by a
-    # path in the scenario, so an absent one surfaced only as a backend
-    # exception at run time. The type resolution is the runtime's own
-    # (`.resolveScenarioPopulation()`): an entry's `type` wins, else the
-    # scenario flag decides. Graded like a missing `modelFile`: a warning, since
-    # the project still parses and one absent input file should not block every
-    # scenario.
+    # The csv file of a csv population is an input of the scenario that uses it.
+    # Graded like a missing `modelFile`: a warning, since the project still
+    # parses and one absent input file should not block every scenario. An entry
+    # with no usable `file` is reported by `.validatePopulations()`.
     if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
-      readsCsv <- identical(
-        popData$type %||%
-          (if (isTRUE(sc$readPopulationFromCSV)) "csv" else "spec"),
-        "csv"
-      )
-      if (readsCsv && !is.null(populationsFolder)) {
-        fileName <- .populationCsvFileName(
-          sc$population,
-          populationsFolder,
-          popData$file
-        )
+      fileName <- popData$file
+      if (
+        identical(popData$type, "csv") &&
+          .isNonEmptyString(fileName) &&
+          !is.null(populationsFolder)
+      ) {
         if (.pathEscapesRoot(fileName, populationsFolder)) {
           result$addCriticalError(
             "Path Containment",
@@ -627,7 +606,13 @@ print.Scenario <- function(x, ...) {
             ),
             definitions = .definitionsOf("scenarios", name)
           )
-        } else if (!file.exists(file.path(populationsFolder, fileName))) {
+        } else if (
+          !file.exists(.resolveProjectPath(
+            fileName,
+            populationsFolder,
+            "population"
+          ))
+        ) {
           result$addWarning(
             "File Not Found",
             paste0(
@@ -984,10 +969,10 @@ buildSimulations <- function(
 #'
 #' @section Passing a scenario back:
 #'   `id` also takes a `Scenario` record read out of a project
-#'   (`project$definitions$scenarios[["sc"]]`), in which case the record supplies
-#'   every field and no other field argument may be given. That is how a scenario
-#'   is copied to another project, or revised by editing the record's own field
-#'   and passing it back:
+#'   (`project$definitions$scenarios[["sc"]]`), in which case the record
+#'   supplies every field and no other field argument may be given. That is how
+#'   a scenario is copied to another project, or revised by editing the record's
+#'   own field and passing it back:
 #'
 #'   ```
 #'   sc <- project$definitions$scenarios[["aciclovir_iv"]]
@@ -1004,23 +989,23 @@ buildSimulations <- function(
 #'   current unit.
 #'
 #' @param project A `Project` object.
-#' @param id Character, the id of the new scenario. A
-#'   `Scenario` record is also accepted; see the section below.
-#' @param modelFile Character, name of the `.pkml` model file
-#'   (relative to model folder).
-#' @param individual Character scalar or `NULL` (default). Id of an individual from the
-#'   project's `individuals` definitions.
-#' @param population Character scalar or `NULL` (default). Id of a population from the
-#'   project's `populations` definitions.
+#' @param id Character, the id of the new scenario. A `Scenario` record is also
+#'   accepted; see the section below.
+#' @param modelFile Character, name of the `.pkml` model file (relative to model
+#'   folder).
+#' @param individual Character scalar or `NULL` (default). Id of an individual
+#'   from the project's `individuals` definitions.
+#' @param population Character scalar or `NULL` (default). Id of a population
+#'   from the project's `populations` definitions.
 #' @param application Character scalar or `NULL` (default). Id of an application
 #'   protocol from the project's `applications` definitions.
 #' @param parameterSets The ids of the scenario's parameter sets, from the
-#'   project's `parameterSets` definitions, as a character vector.
-#' `NULL` (default), `character(0)` and an empty list all mean none.
+#'   project's `parameterSets` definitions, as a character vector. `NULL`
+#'   (default), `character(0)` and an empty list all mean none.
 #' @param initialConditions The ids of the scenario's initial-condition sets,
 #'   from the project's `initialConditions` definitions.
-#' @param outputPaths The ids of the scenario's output paths, from the
-#'   project's `outputPaths` definitions.
+#' @param outputPaths The ids of the scenario's output paths, from the project's
+#'   `outputPaths` definitions.
 #' @param simulationTime The simulation time grid, or `NULL` (default) to keep
 #'   the one the model file carries. One interval is a length-3 numeric vector
 #'   `c(start, end, resolution)` or the same grid written as a string,
@@ -1030,30 +1015,26 @@ buildSimulations <- function(
 #'   `simulationTime` carries.
 #' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
 #'   Default `"h"`.
-#' @param steadyState Logical scalar. Whether to simulate steady state.
-#'   Default `FALSE`.
+#' @param steadyState Logical scalar. Whether to simulate steady state. Default
+#'   `FALSE`.
 #' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
 #'   Default `"min"`.
-#' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
-#'   steady state. Default `FALSE`.
-#' @param readPopulationFromCSV Logical scalar. Load population from CSV.
-#'   Default `FALSE`. To read a population table under its own id, add it with
-#'   [addPopulationFromCSV()] instead.
+#' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during steady
+#'   state. Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
 #'   `useJacobian` and `checkForNegativeValues`, for example
-#'   `list(relTol = 1e-6)`.
-#'   A setting given here wins over the project's `defaultSolverSettings`. A
-#'   setting you leave out keeps the project's value, or the value stored in
-#'   the model file where the project gives none. `NULL` (default) leaves every
-#'   setting to those two.
+#'   `list(relTol = 1e-6)`. A setting given here wins over the project's
+#'   `defaultSolverSettings`. A setting you leave out keeps the project's value,
+#'   or the value stored in the model file where the project gives none. `NULL`
+#'   (default) leaves every setting to those two.
 #' @param label Character scalar or `NULL` (default). A free-text name for the
 #'   scenario.
-#' @param overwrite Logical scalar. `FALSE` (default): an id that already
-#'   exists stops with an error. `TRUE`: the existing scenario is replaced.
+#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing scenario is replaced.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1074,7 +1055,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE
@@ -1104,7 +1084,6 @@ addScenario <- function(
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV,
     solverSettings = solverSettings,
     label = label,
     overwrite = overwrite
@@ -1134,7 +1113,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE,
@@ -1158,7 +1136,6 @@ addScenario <- function(
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV,
     parameterSets = parameterSets,
     initialConditions = initialConditions,
     outputPaths = outputPaths,
@@ -1280,7 +1257,6 @@ addScenario <- function(
     individual = individual,
     population = population,
     outputPaths = outputPaths,
-    readPopulationFromCSV = fields$readPopulationFromCSV,
     steadyState = fields$steadyState,
     simulationTime = if (!is.null(fields$simulationTime)) {
       .parseSimulationTimeIntervals(fields$simulationTime)
@@ -1338,19 +1314,19 @@ removeScenario <- function(project, id) {
 
 #' Change a scenario of a Project
 #'
-#' @description Changes fields of an existing scenario. Only the fields you pass in `...` change; every other field keeps its
-#'   value.
+#' @description Changes fields of an existing scenario. Only the fields you pass
+#'   in `...` change; every other field keeps its value.
 #'
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character. The scenario must already exist. A
-#'   `Scenario` record is also accepted, and then supplies every field; see the
-#'   section below.
+#' @param id Character. The scenario must already exist. A `Scenario` record is
+#'   also accepted, and then supplies every field; see the section below.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other field is an error.
+#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other
+#'   field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1410,7 +1386,6 @@ setScenario <- function(project, id, ...) {
   "steadyStateTime",
   "steadyStateTimeUnit",
   "overwriteFormulasInSS",
-  "readPopulationFromCSV",
   "solverSettings"
 )
 
@@ -1681,9 +1656,6 @@ setScenario <- function(project, id, ...) {
   }
   if ("overwriteFormulasInSS" %in% supplied) {
     sc$overwriteFormulasInSS <- fields$overwriteFormulasInSS
-  }
-  if ("readPopulationFromCSV" %in% supplied) {
-    sc$readPopulationFromCSV <- fields$readPopulationFromCSV
   }
   if ("solverSettings" %in% supplied) {
     # The block is replaced, not merged into: a supplied NULL clears it, which

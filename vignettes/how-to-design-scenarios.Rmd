@@ -223,6 +223,11 @@ A population you built or changed in R, for example with `extendPopulationByUser
 
 A population stored as a CSV file, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`, is added with `addPopulationFromCSV(project, id, file)`.
 
+```{r, eval = FALSE}
+addPopulationFromCSV(project, id = "pksim_adults", file = "Adults_PK-Sim.csv")
+setScenario(project, "aciclovir_iv_population", population = "pksim_adults")
+```
+
 ### Applications
 
 An **Application** names the parameter sets that change the dosing in the model file, such as the dose, the start time, or the infusion time. It can only change administrations the model already contains: a parameter path that is not in the model stops the run. Here a new parameter set doubles the dose of the model's IV infusion. In the model, the event is called `IV 250mg 10min`.
@@ -288,8 +293,6 @@ Like every other edit, the new scenario exists only in your R session until you 
 ### Population scenarios
 
 To run a population scenario, pass a `population` id during scenario creation, or add one later with `setScenario(project, "scenario_name", population = "population_id")`; the scenario type changes automatically. If you also keep an `individual`, its parameter sets still apply.
-
-`readPopulationFromCSV = TRUE` makes a population scenario read its population from a CSV file in the project's populations folder instead of sampling it. The CSV file must be named as the `population` id defined in the scenario. To use a CSV file of any name, add it as a population of its own with `addPopulationFromCSV()` and reference that id instead.
 
 ### Simulating a steady-state
 
@@ -409,7 +412,8 @@ The definitions of this article are in the Excel files in the project's `Configu
 | `ModelParameters.xlsx` | one sheet per parameter set, named by its id | One row per parameter, in the columns `Container Path`, `Parameter Name`, `Value`, and `Units`. |
 | `InitialConditions.xlsx` | one sheet per initial-condition set, named by its id | One row per molecule, in the columns `Container Path`, `Molecule Name`, `Is Present`, `Value`, `Units`, `Scale Divisor`, and `Neg. Values Allowed`. |
 | `Individuals.xlsx` | `IndividualBiometrics` | One row per individual. The parameter sets named in its `ParameterSets` column are sheets of `ModelParameters.xlsx`. |
-| `Populations.xlsx` | the first sheet | One row per population. |
+| `Populations.xlsx` | `Demographics` | One row per population defined by its demographics. |
+| `Populations.xlsx` | `CSVPopulations` | One row per population read from a CSV file: its id in `PopulationName` and the name of the file in the populations folder in `file`. |
 | `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. The parameter sets named there are sheets of `ModelParameters.xlsx`. |
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.

@@ -558,9 +558,9 @@
       removePopulation(project, "testpopulation")
     Condition
       Warning:
-      Removed population "testpopulation" is still referenced by 2 scenarios:
-      * populationscenario and populationscenariofromcsv
-      i Update these scenarios.
+      Removed population "testpopulation" is still referenced by 1 scenario:
+      * populationscenario
+      i Update this scenario.
 
 # print.Population renders the configured fields
 
@@ -596,8 +596,8 @@
       addPopulationObject(project, "adults", .populationObject())
     Condition
       Error in `addPopulationObject()`:
-      x Cannot add the <Population> object as population "adults": populationsFolder is not declared in `filePaths`.
-      i Saving the project writes the object to 'adults.csv' in the populations folder. Declare populationsFolder, then add the object again.
+      x Cannot write population "adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 
 # saveProject stops when the temporary file of an unsaved population is gone
 
@@ -743,7 +743,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 2 (1 unsaved)
+        * Populations: 3 (1 unsaved)
         * Parameter Sets: 4
         * Initial Conditions: 1
         * Applications: 1
@@ -757,8 +757,8 @@
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Cannot save population "injected": populationsFolder is not declared in `filePaths`.
-      i A population added with `addPopulationObject()` is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
+      x Cannot write population "injected" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 
 # addPopulationObject stops when its CSV file already exists
 
@@ -778,10 +778,10 @@
 ---
 
     Code
-      addPopulationObject(project, "testpopulation", pop, overwrite = TRUE)
+      addPopulationObject(project, "adults", pop, overwrite = TRUE)
     Condition
       Error in `addPopulationObject()`:
-      x Population "testpopulation" would be saved to 'testpopulation.csv', but the populations folder already holds 'testpopulation.csv'.
+      x Population "adults" would be saved to 'adults.csv', but the populations folder already holds 'adults.csv'.
       i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
 
 # saveProject does not overwrite a population file that appeared after the add

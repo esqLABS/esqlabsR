@@ -10,17 +10,17 @@ An R6 class representing an esqlabsR project.
 
 Changes you make to a loaded project — with \code{addScenario()},
 \code{setIndividual()}, \code{removeParameterSet()}, and the other add/set/remove
-functions — live only in your R session until you write them to the
-project files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe
-place to experiment: discard unsaved changes by loading the project
-again with \code{\link[=loadProject]{loadProject()}}.
+functions — live only in your R session until you write them to the project
+files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe place to
+experiment: discard unsaved changes by loading the project again with
+\code{\link[=loadProject]{loadProject()}}.
 
-A \code{Project} cannot be copied with \verb{$clone()} — because nothing is
-written to disk until you save, there is no need for a working copy: the
-loaded project itself is one. Reading a definition (for example
-\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
-copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function.
+A \code{Project} cannot be copied with \verb{$clone()} — because nothing is written
+to disk until you save, there is no need for a working copy: the loaded
+project itself is one. Reading a definition (for example
+\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an
+independent copy, so changing \code{sc} does not change the project until you
+re-submit it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -148,6 +148,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
     \item \href{#method-Project-getPendingPopulationPath}{\code{Project$getPendingPopulationPath()}}
+    \item \href{#method-Project-exportPopulationObjects}{\code{Project$exportPopulationObjects()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
     \item \href{#method-Project-removeApplication}{\code{Project$removeApplication()}}
     \item \href{#method-Project-setApplicationParameterSets}{\code{Project$setApplicationParameterSets()}}
@@ -533,6 +534,29 @@ populations folder.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{id}}{Population id.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-exportPopulationObjects"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-exportPopulationObjects}{}}}
+\subsection{\code{Project$exportPopulationObjects()}}{
+  Internal: write the population objects that are not saved
+yet to CSV files for \code{\link[=exportProjectToExcel]{exportProjectToExcel()}}, and stop before writing
+anything when one of the files must not be written. The population
+objects stay unsaved.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$exportPopulationObjects(outputDir, overwrite)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{outputDir}}{Folder the project is exported to.}
+      \item{\code{overwrite}}{Whether the export may replace existing files.}
     }
     \if{html}{\out{</div>}}
   }
@@ -1039,8 +1063,8 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
@@ -1061,8 +1085,8 @@ or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedD
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
