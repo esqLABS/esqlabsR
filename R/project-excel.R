@@ -2317,7 +2317,7 @@ projectStatus <- function(project, silent = FALSE) {
   # carried back onto the raw sheet name so the renamed set keeps its readable
   # spelling.
   taken <- vapply(
-    as.character(accumulated),
+    accumulated,
     .canonicalizeOneId,
     character(1),
     USE.NAMES = FALSE

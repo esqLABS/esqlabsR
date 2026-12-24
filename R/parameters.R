@@ -113,10 +113,7 @@
 .allParameterSets <- function(project) {
   sets <- list()
   for (section in .parameterSetSectionNames()) {
-    sets <- c(
-      sets,
-      .unwrapDefinitionList(project$definitions[[section]]) %||% list()
-    )
+    sets <- c(sets, .unwrapDefinitionList(project$definitions[[section]]))
   }
   sets
 }
@@ -285,7 +282,7 @@
   }
 
   sources <- c(
-    stats::setNames(list(jsonData[[section]] %||% list()), section),
+    stats::setNames(list(jsonData[[section]]), section),
     legacy
   )
   merged <- list()
