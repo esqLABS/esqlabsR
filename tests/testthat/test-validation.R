@@ -2029,28 +2029,6 @@ test_that("a project whose sets are all application sets gives no empty-section 
   )
 })
 
-test_that("a set in the application section resolves for a scenario, an individual and an application", {
-  sc <- Scenario(id = "iv_250mg")
-  sc$modelFile <- "Aciclovir.pkml"
-  sc$parameterSets <- "iv_250mg_default"
-  project <- .fakeProject(
-    scenarios = list(iv_250mg = sc),
-    individuals = list(
-      adult_male = list(
-        species = "Human",
-        gender = "MALE",
-        parameterSets = "iv_250mg_default"
-      )
-    ),
-    applications = list(
-      iv_250mg = list(parameterSets = "iv_250mg_default")
-    ),
-    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
-  )
-  result <- .validateCrossReferences(project)
-  expect_identical(result$critical_errors, list())
-})
-
 test_that("a scenario uses each parameter set under the section that holds it", {
   sc <- Scenario(id = "iv_250mg")
   sc$modelFile <- "Aciclovir.pkml"

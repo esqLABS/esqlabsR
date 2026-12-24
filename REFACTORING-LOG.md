@@ -812,3 +812,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 23:47: Five parameter-set tests that other tests cover are gone. (#1316)
 - 2026-12-24 23:47: Two pairs of parameter-set tests are merged. (#1316)
 - 2026-12-24 23:47: The test that compared only the names of inline project-file sections is gone; the round-trip test compares their content. (#1316)
+- 2026-12-24 23:47: The test that moves set files between folders also moves the set of an individual, and replaces a separate reference test. (#1316)

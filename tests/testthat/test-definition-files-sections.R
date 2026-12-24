@@ -621,8 +621,9 @@ test_that("moving a set file between the two folders keeps every scenario's para
   }
   before <- mergedParameters(project)
 
-  # The application set goes to the general folder and the general `global`
-  # set, which every scenario references, goes to the application folder.
+  # The application set goes to the general folder. The general `global` set,
+  # which every scenario references, and the set of the individual `indiv1` go
+  # to the application folder.
   file.rename(
     file.path(
       defs,
@@ -635,6 +636,10 @@ test_that("moving a set file between the two folders keeps every scenario's para
     file.path(defs, "parameter-sets", "global.json"),
     file.path(defs, "application-parameter-sets", "global.json")
   )
+  file.rename(
+    file.path(defs, "parameter-sets", "indiv1_default.json"),
+    file.path(defs, "application-parameter-sets", "indiv1_default.json")
+  )
   moved <- loadProject(project$info$projectFilePath)
 
   expect_identical(
@@ -645,12 +650,8 @@ test_that("moving a set file between the two folders keeps every scenario's para
       )
     ),
     list(
-      parameterSets = c(
-        "aciclovir",
-        "aciclovir_iv_250mg_default",
-        "indiv1_default"
-      ),
-      applicationParameterSets = "global"
+      parameterSets = c("aciclovir", "aciclovir_iv_250mg_default"),
+      applicationParameterSets = c("global", "indiv1_default")
     )
   )
   expect_identical(mergedParameters(moved), before)
