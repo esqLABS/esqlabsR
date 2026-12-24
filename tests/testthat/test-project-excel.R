@@ -5549,6 +5549,18 @@ test_that("an export never replaces a file in the project that the population do
   expect_identical(readLines(csvPath), "another population")
 })
 
+test_that("an export stops when another population reads the CSV file of a population object", {
+  project <- .projectWithAllPopulationKinds()$project
+  addPopulationFromCSV(project, "study_a", "extended_adults.csv")
+  excelDir <- withr::local_tempdir()
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE)
+  )
+  expect_identical(list.files(excelDir), character())
+})
+
 test_that("a population object can be exported into its project repeatedly and then saved", {
   kinds <- .projectWithAllPopulationKinds()
   project <- kinds$project

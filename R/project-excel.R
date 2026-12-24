@@ -1114,9 +1114,11 @@ exportProjectToExcel <- function(
 #' The files go to the populations folder as the exported workbook names it,
 #' resolved against `outputDir`, so a project imported from there finds them.
 #'
-#' Every check is made here, before anything is written. In the populations
-#' folder of the project itself the rule of `saveProject()` holds: a file that is
-#' not the population's own is never replaced, whatever `overwrite` is.
+#' Every check is made here, before anything is written. A file that another
+#' population reads stops the export into any folder, because the individuals of
+#' that population would change. In the populations folder of the project itself
+#' the rule of `saveProject()` holds as well: a file that is not the population's
+#' own is never replaced, whatever `overwrite` is.
 #'
 #' @param outputDir Directory the project is exported to.
 #' @param overwrite Whether the export may replace existing files.
@@ -1158,16 +1160,20 @@ exportProjectToExcel <- function(
   )
   for (id in ids) {
     .assertStagedCopyExists("population", id, private$.pendingPopulations[[id]])
-    if (isOwnFolder) {
-      .assertPopulationFileFree(
-        id,
-        populations[[id]]$file,
-        populations,
-        ownFolder,
-        private$.pendingPopulationsOwnedFiles[[id]],
-        atSave = TRUE
-      )
-    }
+    # In another folder, `overwrite` decides below whether an existing file may be
+    # replaced.
+    .assertPopulationFileFree(
+      id,
+      populations[[id]]$file,
+      populations,
+      folder,
+      ownedFiles = if (isOwnFolder) {
+        private$.pendingPopulationsOwnedFiles[[id]]
+      } else {
+        .existingDataFiles(files[[id]])
+      },
+      atSave = TRUE
+    )
   }
   existing <- unlist(lapply(files, .existingDataFiles), use.names = FALSE)
   if (!overwrite && length(existing) > 0L) {

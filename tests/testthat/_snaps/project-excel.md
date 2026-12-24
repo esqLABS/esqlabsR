@@ -318,6 +318,15 @@
       x Population "extended_adults" would be saved to 'extended_adults.csv', but the populations folder already holds 'extended_adults.csv'.
       i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
 
+# an export stops when another population reads the CSV file of a population object
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Remove population "extended_adults" with `removePopulation()` and add the <Population> object again under another `id`.
+
 # exporting a population object asks for a populations folder
 
     Code
