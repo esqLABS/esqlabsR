@@ -3051,12 +3051,7 @@ projectStatus <- function(project, silent = FALSE) {
     # expanded again on every load: a relative expansion must therefore be
     # anchored to the project file, not to the Excel source it was read from, or
     # the folder found here would not be the folder found after the import.
-    expanded <- .replaceEnvVarPath(dataFolderRaw)
-    if (fs::is_absolute_path(expanded)) {
-      expanded
-    } else {
-      file.path(projectDir, expanded)
-    }
+    .resolvePathValue(dataFolderRaw, projectDir)
   } else if (.pathEscapesRoot(dataFolderRaw, pcDir)) {
     # An out-of-project `dataFolder` (typically a 5.x project whose observed
     # data was shared through a synced drive) leaves the data unavailable to the
