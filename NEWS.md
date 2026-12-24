@@ -82,7 +82,7 @@
 - Observed data from Excel can carry the number of subjects behind mean values. The observed data workbook of the example project created by `initProject(type = "example")` has a `Subject count` column, and its importer configuration reads it, so `loadObservedData()` returns it as `DataSet$subjectCount`. Leave the cells empty for individual data. Every sheet loaded with this configuration needs the column, even when its cells are empty. (#1354)
 - The observed data workbook of the example project has a `Females [%]` column for the share of female subjects of a data set. Its importer configuration does not read the column. (#758)
 - `addPopulationFromCSV(project, id, file)` adds a population that is read from a CSV file in the populations folder, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`. (#1508)
-- `importProjectFromExcel()` and `exportProjectToExcel()` support populations read from a CSV file, in the `CSVPopulations` sheet of `Populations.xlsx` with the columns `PopulationName` and `file`. The example project has such a population, `test_population`. (#1513)
+- `importProjectFromExcel()` and `exportProjectToExcel()` support populations read from a CSV file, in the `CSVPopulations` sheet of `Populations.xlsx` with the columns `PopulationName` and `file`. The import requires the sheet; it has no rows when no population is read from a CSV file. The example project has such a population, `test_population`. (#1513)
 - `exportProjectToExcel()` writes a population added with `addPopulationObject()` and not saved yet to its CSV file in the populations folder. (#1513)
 
 ## Deprecations

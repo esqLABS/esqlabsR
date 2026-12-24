@@ -50,10 +50,11 @@ scenario sheet, so it is not written, and the export warns naming the
 scenarios that carry one.
 
 Populations read from a CSV file are listed in the \code{CSVPopulations} sheet of
-\code{Populations.xlsx}. A population added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not
-saved yet is also written to its CSV file in the populations folder of the
-exported project. It stays unsaved in the R session. No other model, data or
-population files are copied.
+\code{Populations.xlsx}. The sheet has no rows when the project has no such
+population. A population added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet is
+also written to its CSV file in the populations folder of the exported project.
+It stays unsaved in the R session. No other model, data or population files are
+copied.
 }
 \seealso{
 Other projectPersistence:

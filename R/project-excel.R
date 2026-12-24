@@ -301,9 +301,11 @@
 #' without `defaultSolverSettings`.
 #'
 #' `Populations.xlsx` lists the populations defined by their demographics in the
-#' `Demographics` sheet, and those read from a CSV file in the optional
-#' `CSVPopulations` sheet: the name of the population in `PopulationName` and the
-#' name of its file in the populations folder in `file`.
+#' `Demographics` sheet, and those read from a CSV file in the `CSVPopulations`
+#' sheet: the name of the population in `PopulationName` and the name of its file
+#' in the populations folder in `file`. The import stops when the workbook has no
+#' `CSVPopulations` sheet. Leave the sheet without rows when no population is read
+#' from a CSV file.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
@@ -813,10 +815,11 @@ importProjectFromExcel <- function(
 #' scenarios that carry one.
 #'
 #' Populations read from a CSV file are listed in the `CSVPopulations` sheet of
-#' `Populations.xlsx`. A population added with [addPopulationObject()] and not
-#' saved yet is also written to its CSV file in the populations folder of the
-#' exported project. It stays unsaved in the R session. No other model, data or
-#' population files are copied.
+#' `Populations.xlsx`. The sheet has no rows when the project has no such
+#' population. A population added with [addPopulationObject()] and not saved yet is
+#' also written to its CSV file in the populations folder of the exported project.
+#' It stays unsaved in the R session. No other model, data or population files are
+#' copied.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults
@@ -3234,7 +3237,7 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' The Demographics sheet is the first sheet of the workbook, whatever its name;
 #' the `CSVPopulations` sheet is found by its name, ignoring case as Excel does,
-#' and is optional.
+#' and is required.
 #'
 #' @param file Path to the populations workbook.
 #' @param populationsFolder Absolute path to the project's populations folder,
@@ -3246,7 +3249,10 @@ projectStatus <- function(project, silent = FALSE) {
   sheets <- readxl::excel_sheets(file)
   csvSheet <- sheets[tolower(sheets) == tolower(.csvPopulationsSheet)]
   if (length(csvSheet) == 0L) {
-    return(.parseExcelPopulations(readExcel(file, sheet = 1)))
+    cli::cli_abort(
+      messages$excelCsvPopulationsSheetMissing(basename(file)),
+      call = NULL
+    )
   }
   # A project with only CSV populations has no Demographics sheet, or a blank one.
   demographics <- list()
@@ -4783,9 +4789,9 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Convert the populations section to the sheets of the populations workbook
 #'
-#' Each sheet is written only when the project has a population of its kind. The
-#' Demographics sheet comes first, because the import takes the first sheet for
-#' it.
+#' The Demographics sheet is written only when the project has a population of its
+#' kind. It comes first, because the import takes the first sheet for it. The
+#' `CSVPopulations` sheet is always written, because the import requires it.
 #'
 #' @param populations Named list of population definitions.
 #' @returns Named list of data frames, one per sheet.
@@ -4798,19 +4804,17 @@ projectStatus <- function(project, silent = FALSE) {
   if (!all(isCsv)) {
     sheets$Demographics <- .populationsToExcelDf(populations[!isCsv])
   }
-  if (any(isCsv)) {
-    csvPopulations <- populations[isCsv]
-    sheets[[.csvPopulationsSheet]] <- data.frame(
-      PopulationName = names(csvPopulations),
-      file = vapply(
-        csvPopulations,
-        \(p) as.character(p$file %||% NA),
-        character(1),
-        USE.NAMES = FALSE
-      ),
-      stringsAsFactors = FALSE
-    )
-  }
+  csvPopulations <- populations[isCsv]
+  sheets[[.csvPopulationsSheet]] <- data.frame(
+    PopulationName = as.character(names(csvPopulations)),
+    file = vapply(
+      csvPopulations,
+      \(p) as.character(p$file %||% NA),
+      character(1),
+      USE.NAMES = FALSE
+    ),
+    stringsAsFactors = FALSE
+  )
   sheets
 }
 

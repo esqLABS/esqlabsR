@@ -5334,12 +5334,18 @@ test_that("a project with only CSV populations survives an Excel export and impo
   )
 })
 
-test_that("a project without CSV populations is exported without a CSVPopulations sheet", {
+test_that("a project without CSV populations gets an empty CSVPopulations sheet, which the import reads", {
   project <- testProject()
   suppressWarnings(removePopulation(project, "testpopulation_csv"))
   excelDir <- withr::local_tempdir()
   exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
-  expect_named(.populationSheets(excelDir), "Demographics")
+  sheets <- .populationSheets(excelDir)
+  expect_named(sheets, c("Demographics", "CSVPopulations"))
+  expect_named(sheets$CSVPopulations, c("PopulationName", "file"))
+  expect_identical(nrow(sheets$CSVPopulations), 0L)
+
+  reimported <- suppressWarnings(excelRoundTrip(project))
+  expect_named(reimported$definitions$populations, "testpopulation")
 
   suppressWarnings(removePopulation(project, "testpopulation"))
   excelDir <- withr::local_tempdir()
@@ -5347,6 +5353,10 @@ test_that("a project without CSV populations is exported without a CSVPopulation
   expect_false(file.exists(
     file.path(excelDir, "Configurations", "Populations.xlsx")
   ))
+})
+
+test_that("importProjectFromExcel stops when Populations.xlsx has no CSVPopulations sheet", {
+  expect_snapshot(error = TRUE, .importCsvPopulationsSheet(NULL))
 })
 
 test_that("the CSV populations import from a workbook without a filled Demographics sheet", {

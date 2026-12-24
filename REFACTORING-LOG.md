@@ -938,3 +938,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 19:24: saveProject() and exportProjectToExcel() give the same message when there is no populations folder to write an unsaved population to. (#1513)
 - 2026-12-24 19:37: addPopulationObject() gives the same message as saveProject() when the project has no populations folder. (#1513)
 - 2026-12-24 19:37: The message about exported population files says that the project itself is not saved. (#1513)
+- 2026-12-24 20:10: The CSVPopulations sheet of Populations.xlsx is required: the export always writes it and the import stops without it. (#1513)

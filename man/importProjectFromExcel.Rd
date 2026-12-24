@@ -78,9 +78,11 @@ import and names the sheet. A workbook without the sheet gives a project
 without \code{defaultSolverSettings}.
 
 \code{Populations.xlsx} lists the populations defined by their demographics in the
-\code{Demographics} sheet, and those read from a CSV file in the optional
-\code{CSVPopulations} sheet: the name of the population in \code{PopulationName} and the
-name of its file in the populations folder in \code{file}.
+\code{Demographics} sheet, and those read from a CSV file in the \code{CSVPopulations}
+sheet: the name of the population in \code{PopulationName} and the name of its file
+in the populations folder in \code{file}. The import stops when the workbook has no
+\code{CSVPopulations} sheet. Leave the sheet without rows when no population is read
+from a CSV file.
 }
 \seealso{
 Other projectPersistence:

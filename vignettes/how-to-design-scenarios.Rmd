@@ -420,7 +420,7 @@ The definitions of this article are in the Excel files in the project's `Configu
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 
-The export writes the `Demographics` and `CSVPopulations` sheets only when the project has a population of that kind. To add the first one in Excel, create the sheet yourself. The example project has both sheets, so you can copy the layout from there: create it with `initProject(type = "example")`.
+`Populations.xlsx` always has a `CSVPopulations` sheet, which has no rows when no population is read from a CSV file. Do not delete the sheet: the import stops without it. The export writes the `Demographics` sheet only when the project has a population of that kind. The example project, created with `initProject(type = "example")`, has a population in each sheet.
 
 A few rules apply to all these sheets:
 
