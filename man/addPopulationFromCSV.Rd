@@ -28,9 +28,6 @@ table (a CSV file) in the project's populations folder
 from PK-Sim or written with \code{\link[ospsuite:exportPopulationToCSV]{ospsuite::exportPopulationToCSV()}}.
 
 The file is read when a scenario that uses the population runs.
-
-\code{\link[=setPopulation]{setPopulation()}} does not change a population added this way. To read
-another file, add the population again with \code{overwrite = TRUE}.
 }
 \examples{
 project <- loadProject(exampleProjectPath())

@@ -738,9 +738,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 #'
 #'   The file is read when a scenario that uses the population runs.
 #'
-#'   [setPopulation()] does not change a population added this way. To read
-#'   another file, add the population again with `overwrite = TRUE`.
-#'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new population.
 #' @param file Character, the name of the CSV file, relative to the

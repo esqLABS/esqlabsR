@@ -221,7 +221,7 @@ An individual takes a `seed` as well. When PK-Sim creates an individual, it vari
 
 A population you built or changed in R, for example with `extendPopulationByUserDefinedParams()`, is added with `addPopulationObject(project, id, population)`. The population is written to `<id>.csv` in the populations folder on `saveProject()`.
 
-A population stored as a CSV file, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`, is added under its own id with `addPopulationFromCSV(project, id, file)`. `file` is the name of the file in the project's populations folder.
+A population stored as a CSV file, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`, is added with `addPopulationFromCSV(project, id, file)`.
 
 ### Applications
 
