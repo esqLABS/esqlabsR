@@ -802,7 +802,12 @@ test_that("addApplicationParameterSet overwrite = TRUE empties a set of its own 
 
 test_that("addApplicationParameterSet stops on an id held by the general section, also with overwrite", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addApplicationParameterSet(project, "global"))
+  # An id with braces is named as typed.
+  addParameterSet(project, "fit_{old}")
+  expect_snapshot(
+    error = TRUE,
+    addApplicationParameterSet(project, "fit_{old}")
+  )
   expect_snapshot(
     error = TRUE,
     addApplicationParameterSet(project, "global", overwrite = TRUE)
@@ -831,15 +836,6 @@ test_that("addApplicationParameterSet stops when several ids are given and adds 
     addApplicationParameterSet(project, c("iv_500mg", "iv_1000mg"))
   )
   expect_identical(project$definitions$applicationParameterSets, before)
-})
-
-test_that("an id with braces from another section is named as typed", {
-  project <- testProject()
-  addParameterSet(project, "fit_{old}")
-  expect_snapshot(
-    error = TRUE,
-    addApplicationParameterSet(project, "fit_{old}")
-  )
 })
 
 test_that("every parameterSets argument accepts an application parameter set", {
@@ -955,9 +951,12 @@ test_that("removeParameterEntry removes an emptied application set from its sect
 test_that("removeParameterSet removes sets from every section in one call", {
   project <- testProject()
   addParameterSet(project, "fed_state")
+  addParameterSet(project, "fasted_state")
   addApplicationParameterSet(project, "oral_500mg_fed")
 
-  removeParameterSet(project, c("fed_state", "oral_500mg_fed"))
+  removeParameterSet(project, c("fed_state", "fasted_state", "oral_500mg_fed"))
+  saveProject(project)
+  project <- loadProject(project$info$projectFilePath)
 
   expect_identical(
     list(
@@ -974,17 +973,6 @@ test_that("removeParameterSet removes sets from every section in one call", {
 })
 
 # removeParameterSet ----
-
-test_that("removeParameterSet removes a vector of ids in one saveProject()", {
-  project <- testProject()
-  addParameterSet(project, "a")
-  addParameterSet(project, "b")
-  removeParameterSet(project, c("a", "b"))
-  expect_false(any(c("a", "b") %in% names(project$definitions$parameterSets)))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$parameterSets)))
-})
 
 test_that("removeParameterSet warns when still referenced by a scenario, removes anyway", {
   project <- testProject()

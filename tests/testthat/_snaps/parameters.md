@@ -159,10 +159,10 @@
 # addApplicationParameterSet stops on an id held by the general section, also with overwrite
 
     Code
-      addApplicationParameterSet(project, "global")
+      addApplicationParameterSet(project, "fit_{old}")
     Condition
       Error in `addApplicationParameterSet()`:
-      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+      ! Parameter set "fit_{old}" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
 
 ---
 
@@ -188,14 +188,6 @@
       Error in `addApplicationParameterSet()`:
       ! `id` must be a single id, but 2 were given.
       i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
-
-# an id with braces from another section is named as typed
-
-    Code
-      addApplicationParameterSet(project, "fit_{old}")
-    Condition
-      Error in `addApplicationParameterSet()`:
-      ! Parameter set "fit_{old}" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
 
 # removeParameterEntry removes an emptied application set from its section
 
