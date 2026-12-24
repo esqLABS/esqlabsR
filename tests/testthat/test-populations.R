@@ -1276,26 +1276,6 @@ test_that("addPopulationObject replaces a population from a CSV file with overwr
   .expectPendingPopulation(project, "adults", pop)
 })
 
-test_that("addPopulation replaces a population from a CSV file with overwrite", {
-  project <- testProject()
-  addPopulationFromCSV(project, "adults", "adults.csv")
-  addPopulation(
-    project,
-    "adults",
-    "Human",
-    numberOfIndividuals = 10,
-    overwrite = TRUE
-  )
-
-  expect_identical(
-    project$definitions$populations$adults,
-    structure(
-      list(species = "Human", numberOfIndividuals = 10),
-      class = c("Population", "list")
-    )
-  )
-})
-
 test_that("addPopulationFromCSV stops when several ids are given", {
   project <- testProject()
   before <- project$definitions$populations

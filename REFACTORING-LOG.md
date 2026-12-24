@@ -907,3 +907,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 16:31: Merged v6 with the final state of PR #1514 (unsaved populations are kept in a temporary CSV file). addPopulationFromCSV() with overwrite = TRUE deletes that file. (#1508)
 - 2026-12-24 17:07: addPopulationFromCSV() works out the stored file name with fs::path_rel(), as scenarios from PKML files do for the model file. (#1508)
 - 2026-12-24 17:08: Removed the test of addPopulationFromCSV() replacing a CSV population with another one; the overwrite test and the subfolder test cover it. (#1508)
+- 2026-12-24 17:09: Removed the test of addPopulation() replacing a CSV population; the test that replaces a population object covers it. (#1508)
