@@ -24,12 +24,23 @@ The \code{project} object, invisibly.
 \description{
 Changes fields of an existing population. Only the fields you
 pass in \code{...} change; every other field keeps its value.
+
+It changes only populations defined by their demographics, added with
+\code{\link[=addPopulation]{addPopulation()}}. It stops with an error for:
+\itemize{
+\item a population added with \code{\link[=addPopulationObject]{addPopulationObject()}}: change the object in R
+and add it again with \code{addPopulationObject(..., overwrite = TRUE)}.
+\item a population read from a CSV file: change the file, or add the
+population again with \code{addPopulationFromCSV(..., overwrite = TRUE)}.
+}
 }
 \seealso{
 \code{\link[=addPopulation]{addPopulation()}} for the meaning and accepted values of each field.
 
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},
+\code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=removePopulation]{removePopulation()}}
 }
 \concept{population}

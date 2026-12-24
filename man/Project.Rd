@@ -10,19 +10,17 @@ An R6 class representing an esqlabsR project.
 
 Changes you make to a loaded project — with \code{addScenario()},
 \code{setIndividual()}, \code{removeParameterSet()}, and the other add/set/remove
-functions — live only in your R session until you write them to the
-project files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe
-place to experiment: discard unsaved changes by loading the project
-again with \code{\link[=loadProject]{loadProject()}}.
+functions — live only in your R session until you write them to the project
+files with \code{\link[=saveProject]{saveProject()}}. This makes a loaded project a safe place to
+experiment: discard unsaved changes by loading the project again with
+\code{\link[=loadProject]{loadProject()}}.
 
-A \code{Project} cannot be copied with \verb{$clone()} — because nothing is
-written to disk until you save, there is no need for a working copy: the
-loaded project itself is one. Reading a definition (for example
-\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an independent
-copy, so changing \code{sc} does not change the project until you re-submit
-it with the matching set function. The one exception is observed data
-added as a \code{DataSet} object via \code{\link[=addObservedDataSource]{addObservedDataSource()}}: the \code{DataSet} is
-shared, so changes to that object are seen by the project too.
+A \code{Project} cannot be copied with \verb{$clone()} — because nothing is written
+to disk until you save, there is no need for a working copy: the loaded
+project itself is one. Reading a definition (for example
+\code{sc <- project$definitions$scenarios[["my_scenario"]]}) hands you an
+independent copy, so changing \code{sc} does not change the project until you
+re-submit it with the matching set function.
 
 The public authoring methods (\code{project$addScenario(...)},
 \code{project$addOutputPath(...)}, the whole \verb{add*} / \verb{set*} / \verb{remove*} family)
@@ -145,9 +143,12 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-removeIndividual}{\code{Project$removeIndividual()}}
     \item \href{#method-Project-setIndividual}{\code{Project$setIndividual()}}
     \item \href{#method-Project-addPopulation}{\code{Project$addPopulation()}}
+    \item \href{#method-Project-addPopulationObject}{\code{Project$addPopulationObject()}}
+    \item \href{#method-Project-addPopulationFromCSV}{\code{Project$addPopulationFromCSV()}}
     \item \href{#method-Project-removePopulation}{\code{Project$removePopulation()}}
     \item \href{#method-Project-setPopulation}{\code{Project$setPopulation()}}
-    \item \href{#method-Project-getProgrammaticPopulation}{\code{Project$getProgrammaticPopulation()}}
+    \item \href{#method-Project-getPendingPopulationPath}{\code{Project$getPendingPopulationPath()}}
+    \item \href{#method-Project-exportPopulationObjects}{\code{Project$exportPopulationObjects()}}
     \item \href{#method-Project-addApplication}{\code{Project$addApplication()}}
     \item \href{#method-Project-removeApplication}{\code{Project$removeApplication()}}
     \item \href{#method-Project-setApplicationParameterSets}{\code{Project$setApplicationParameterSets()}}
@@ -186,6 +187,7 @@ differences, empty when everything is in sync). The same information
     \item \href{#method-Project-rawExcel}{\code{Project$rawExcel()}}
     \item \href{#method-Project-isModified}{\code{Project$isModified()}}
     \item \href{#method-Project-loadObservedDataSets}{\code{Project$loadObservedDataSets()}}
+    \item \href{#method-Project-getPendingObservedDataIds}{\code{Project$getPendingObservedDataIds()}}
     \item \href{#method-Project-knownObservedDataNames}{\code{Project$knownObservedDataNames()}}
     \item \href{#method-Project-print}{\code{Project$print()}}
   }
@@ -430,6 +432,52 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addPopulationObject"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addPopulationObject}{}}}
+\subsection{\code{Project$addPopulationObject()}}{
+  Add a population from an \code{ospsuite::Population} object.
+See \code{\link[=addPopulationObject]{addPopulationObject()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addPopulationObject(id, population, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{population}}{The \code{ospsuite::Population} object to add.}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-addPopulationFromCSV"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-addPopulationFromCSV}{}}}
+\subsection{\code{Project$addPopulationFromCSV()}}{
+  Add a population read from a CSV file. See
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$addPopulationFromCSV(id, file, overwrite = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{Character id (name) of the definition to add, modify, or remove.}
+      \item{\code{file}}{Character name of the CSV file in the populations folder.}
+      \item{\code{overwrite}}{Logical scalar controlling duplicate-collision behaviour of
+the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParameterEntry()}}, \code{\link[=addPITask]{addPITask()}}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Project-removePopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-Project-removePopulation}{}}}
 \subsection{\code{Project$removePopulation()}}{
@@ -470,21 +518,45 @@ remaining arguments of \code{\link[=createScenariosFromPKML]{createScenariosFrom
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Project-getProgrammaticPopulation"></a>}}
-\if{latex}{\out{\hypertarget{method-Project-getProgrammaticPopulation}{}}}
-\subsection{\code{Project$getProgrammaticPopulation()}}{
-  Internal: fetch a session-added programmatic population by
-id, or \code{NULL} if none was injected under that id. Used by the run path
-to resolve a \code{{type: "programmatic"}} sentinel from the runtime store.
+\if{html}{\out{<a id="method-Project-getPendingPopulationPath"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingPopulationPath}{}}}
+\subsection{\code{Project$getPendingPopulationPath()}}{
+  Internal: the temporary CSV file that holds a population
+added with \code{\link[=addPopulationObject]{addPopulationObject()}} and not saved yet, or \code{NULL} for any
+other population. A scenario run reads it instead of the file in the
+populations folder.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Project$getProgrammaticPopulation(id)}
+    \preformatted{Project$getPendingPopulationPath(id)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{id}}{Population id.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-exportPopulationObjects"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-exportPopulationObjects}{}}}
+\subsection{\code{Project$exportPopulationObjects()}}{
+  Internal: write the population objects that are not saved
+yet to CSV files for \code{\link[=exportProjectToExcel]{exportProjectToExcel()}}, and stop before writing
+anything when one of the files must not be written. The population
+objects stay unsaved.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$exportPopulationObjects(outputDir, overwrite)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{outputDir}}{Folder the project is exported to.}
+      \item{\code{overwrite}}{Whether the export may replace existing files.}
     }
     \if{html}{\out{</div>}}
   }
@@ -991,8 +1063,8 @@ the \verb{add*} authoring methods. See \code{\link[=addParameterEntry]{addParame
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
@@ -1013,8 +1085,8 @@ or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedD
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{sources}}{Character ids of the observed-data sources to load or list,
-or \code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
+      \item{\code{sources}}{Character ids of the observed-data sources to load or list, or
+\code{NULL} for all of them. See \code{\link[=loadObservedData]{loadObservedData()}} and
 \code{\link[=getObservedDataNames]{getObservedDataNames()}}.}
     }
     \if{html}{\out{</div>}}
@@ -1363,6 +1435,24 @@ values are ignored.}
   \subsection{Returns}{
     A named list of the \code{DataSet} objects found, in the order the
 project declares their sources. A name no source provides is left out.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Project-getPendingObservedDataIds"></a>}}
+\if{latex}{\out{\hypertarget{method-Project-getPendingObservedDataIds}{}}}
+\subsection{\code{Project$getPendingObservedDataIds()}}{
+  Internal: the ids of the observed-data sources added as a
+\code{DataSet} with \code{\link[=addObservedDataSource]{addObservedDataSource()}} and not saved yet. Checking the
+project reads them, so that such a source is not reported as one with a
+missing file.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Project$getPendingObservedDataIds()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of source ids.
   }
 }
 

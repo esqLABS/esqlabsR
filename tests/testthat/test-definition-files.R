@@ -592,17 +592,14 @@ test_that("an observed-data source id that is not canonical cannot be saved", {
     project,
     entry = list(type = "pkml", file = "laskin_po.pkml")
   )
-  treeFiles <- function() {
-    tools::md5sum(list.files(defs, recursive = TRUE, full.names = TRUE))
-  }
-  before <- treeFiles()
+  before <- .fileChecksums(defs)
 
   expect_snapshot(
     saveProject(project),
     error = TRUE,
     transform = .redactTmpPath
   )
-  expect_identical(treeFiles(), before)
+  expect_identical(.fileChecksums(defs), before)
 })
 
 # Stale-file policy: the full-tree reconciler owns the `<kind>/` directory ----

@@ -58,18 +58,13 @@ print.ObservedDataSource <- function(x, ...) {
 
 # Section validation adapter ----
 
-#' @param pendingIds Ids of the pending sources: `DataSet`s added in this
-#'   session whose files `saveProject()` has not written yet.
 #' @keywords internal
 #' @noRd
-.observedDataSourcesValidatorAdapter <- function(
-  project,
-  pendingIds = character()
-) {
+.observedDataSourcesValidatorAdapter <- function(project) {
   .validateObservedData(
     project$definitions$observedDataSources,
     project$paths$dataFolder,
-    pendingIds = pendingIds
+    pendingIds = project$getPendingObservedDataIds()
   )
 }
 
@@ -99,23 +94,6 @@ print.ObservedDataSource <- function(x, ...) {
   path
 }
 
-# The staged copy of a pending source is a temporary file, which the operating
-# system can delete when the R session stays open for days. Say so, instead of
-# a file error from ospsuite.
-#
-# @keywords internal
-# @noRd
-.assertStagedCopyExists <- function(
-  id,
-  stagedPath,
-  call = rlang::caller_env()
-) {
-  if (!file.exists(stagedPath)) {
-    cli::cli_abort(messages$observedDataStagedCopyMissing(id), call = call)
-  }
-  invisible(TRUE)
-}
-
 # Load one source: a pending source from its staged file, any other from the
 # file its entry declares. Errors are attributed to `call`.
 #
@@ -128,7 +106,12 @@ print.ObservedDataSource <- function(x, ...) {
   call = rlang::caller_env()
 ) {
   if (!is.null(stagedPath)) {
-    .assertStagedCopyExists(entry$id, stagedPath, call = call)
+    .assertStagedCopyExists(
+      "observed-data source",
+      entry$id,
+      stagedPath,
+      call = call
+    )
     ds <- ospsuite::loadDataSetFromPKML(filePath = stagedPath)
     return(stats::setNames(list(ds), ds$name))
   }
@@ -855,12 +838,7 @@ addObservedDataSource <- function(
   }
   private$.setSection("observedDataSources", observedData)
   # A config entry replacing a pending source drops its staged copy.
-  stagedPath <- .pendingObservedDataPath(id, pending)
-  if (!is.null(stagedPath)) {
-    private$.pendingObservedData[[id]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[id]] <- NULL
-    unlink(stagedPath)
-  }
+  private$.dropPendingObservedData(id)
   invisible(self)
 }
 
@@ -887,7 +865,10 @@ addObservedDataSource <- function(
   pending <- private$.pendingObservedData
   oldStagedPath <- .pendingObservedDataPath(id, pending)
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataAddNoDataFolder(id), call = call)
+    cli::cli_abort(
+      messages$unsavedDataNoFolder("observed-data source", id),
+      call = call
+    )
   }
   savedFile <- paste0(id, ".pkml")
   targetFile <- .resolveProjectPath(savedFile, dataFolder, "file", call = call)
@@ -1137,9 +1118,7 @@ removeObservedDataSource <- function(project, id) {
   observedData[removedIds] <- NULL
   private$.setSection("observedDataSources", observedData)
   for (pendingId in pendingIds) {
-    unlink(private$.pendingObservedData[[pendingId]])
-    private$.pendingObservedData[[pendingId]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[pendingId]] <- NULL
+    private$.dropPendingObservedData(pendingId)
   }
   invisible(self)
 }
@@ -1504,7 +1483,7 @@ removeObservedDataSource <- function(project, id) {
 # PKML file to a temporary file next to the file its entry names,
 # `<dataFolder>/<id>.pkml`. Called from the save path before the tree is
 # written. No data file changes here: a source saved earlier still reads its
-# old data if the save aborts later. `.commitPendingObservedData()` moves the
+# old data if the save aborts later. `.commitPendingData()` moves the
 # temporary files into place once the tree is written. The section does not
 # change: a pending source is a `pkml` source from the add on.
 #
@@ -1537,7 +1516,10 @@ removeObservedDataSource <- function(project, id) {
   }
   dataFolder <- self$paths$dataFolder
   if (is.null(dataFolder)) {
-    cli::cli_abort(messages$observedDataPersistNoDataFolder(pendingIds[[1]]))
+    cli::cli_abort(messages$unsavedDataNoFolder(
+      "observed-data source",
+      pendingIds
+    ))
   }
 
   # Check every write before the first one, so a save that aborts overwrites no
@@ -1593,29 +1575,19 @@ removeObservedDataSource <- function(project, id) {
   for (i in seq_along(pendingIds)) {
     targetFile <- targetFiles[[i]]
     .assertStagedCopyExists(
+      "observed-data source",
       pendingIds[[i]],
       private$.pendingObservedData[[pendingIds[[i]]]]
     )
-    # A folder with the name of the data file cannot be replaced by the file.
-    if (dir.exists(targetFile)) {
-      unlink(written$temporaryFiles)
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
-        pendingIds[[i]],
-        targetFile
-      ))
-    }
-    temporaryFile <- tempfile(
-      pattern = paste0(".", pendingIds[[i]], "-"),
-      tmpdir = dirname(targetFile),
-      fileext = ".pkml.tmp"
-    )
-    copied <- file.copy(
+    temporaryFile <- .copyNextToTarget(
       private$.pendingObservedData[[pendingIds[[i]]]],
-      temporaryFile
+      targetFile,
+      pendingIds[[i]]
     )
-    if (!isTRUE(copied)) {
-      unlink(c(written$temporaryFiles, temporaryFile))
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
+    if (is.null(temporaryFile)) {
+      unlink(written$temporaryFiles)
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "observed-data source",
         pendingIds[[i]],
         targetFile
       ))
@@ -1625,46 +1597,4 @@ removeObservedDataSource <- function(project, id) {
     written$targetFiles <- c(written$targetFiles, targetFile)
   }
   written
-}
-
-# Second half: move each temporary file of `.writePendingObservedData()` over
-# its target and drop the staged copy, so the source reads its file from now
-# on. Called once the tree is written. A move within one folder replaces the
-# target in one step; where it fails, the file is copied instead. The staged
-# copy is dropped only when the target is a file. Saved data reads the same
-# from the file as from the staged copy, so the names cache stays valid. Errors
-# are attributed to `call`.
-#
-# @keywords internal
-# @noRd
-.commitPendingObservedData <- function(
-  private,
-  written,
-  call = rlang::caller_env()
-) {
-  rlang::local_error_call(call)
-  for (i in seq_along(written$ids)) {
-    target <- written$targetFiles[[i]]
-    moved <- !dir.exists(target) &&
-      isTRUE(suppressWarnings(file.rename(written$temporaryFiles[[i]], target)))
-    if (!moved && !dir.exists(target)) {
-      moved <- isTRUE(file.copy(
-        written$temporaryFiles[[i]],
-        target,
-        overwrite = TRUE
-      ))
-    }
-    unlink(written$temporaryFiles[[i]])
-    moved <- moved && file.exists(target) && !dir.exists(target)
-    if (!moved) {
-      cli::cli_abort(messages$observedDataPersistWriteFailed(
-        written$ids[[i]],
-        written$targetFiles[[i]]
-      ))
-    }
-    unlink(private$.pendingObservedData[[written$ids[[i]]]])
-    private$.pendingObservedData[[written$ids[[i]]]] <- NULL
-    private$.pendingObservedDataOwnedFiles[[written$ids[[i]]]] <- NULL
-  }
-  invisible(NULL)
 }

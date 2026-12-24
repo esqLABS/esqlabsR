@@ -323,6 +323,22 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
         overwrite = overwrite
       )
     },
+    addPopulationObject = function(project, overwrite) {
+      addPopulationObject(
+        project,
+        "adults",
+        .populationObject(),
+        overwrite = overwrite
+      )
+    },
+    addPopulationFromCSV = function(project, overwrite) {
+      addPopulationFromCSV(
+        project,
+        "adults",
+        "adults.csv",
+        overwrite = overwrite
+      )
+    },
     addScenario = function(project, overwrite) {
       addScenario(
         project,

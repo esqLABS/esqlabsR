@@ -266,7 +266,6 @@ scenarioSheetRow <- function(...) {
     Scenario_name = "s1",
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = NA,
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -286,6 +285,52 @@ scenarioSheetRow <- function(...) {
   data.frame(row, stringsAsFactors = FALSE)
 }
 
+#' Copy an Excel project fixture into `dir`, with the test model, and return
+#' `dir`.
+#'
+#' Both Excel fixtures are esqlabsR 5 projects with a scenario that sets
+#' `ReadPopulationFromCSV`, which the import does not read. The copy is therefore
+#' adjusted: such a scenario uses a population `<PopulationId>_CSV` of the
+#' `CSVPopulations` sheet that reads the same `<PopulationId>.csv`. The
+#' Demographics sheet stays as it is. Every test that imports a fixture gets it
+#' through here.
+.copyExcelFixture <- function(name, dir) {
+  file.copy(
+    list.files(testthat::test_path("data", name), full.names = TRUE),
+    dir,
+    recursive = TRUE
+  )
+  .addTestModel(dir)
+
+  populations <- character()
+  editWorkbookSheets(
+    file.path(dir, "Configurations", "Scenarios.xlsx"),
+    function(sheets) {
+      scenarios <- sheets$Scenarios
+      readsCsv <- which(scenarios$ReadPopulationFromCSV)
+      populations <<- unique(scenarios$PopulationId[readsCsv])
+      scenarios$PopulationId[readsCsv] <- paste0(
+        scenarios$PopulationId[readsCsv],
+        "_CSV"
+      )
+      sheets$Scenarios <- scenarios
+      sheets
+    }
+  )
+  stopifnot(length(populations) > 0L)
+  editWorkbookSheets(
+    file.path(dir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$CSVPopulations <- data.frame(
+        PopulationName = paste0(populations, "_CSV"),
+        file = paste0(populations, ".csv")
+      )
+      sheets
+    }
+  )
+  dir
+}
+
 #' A writable copy of the `TestProjectExcel` fixture, with the test model,
 #' returning its directory.
 #'
@@ -293,13 +338,12 @@ scenarioSheetRow <- function(...) {
 #' throwaway copy rather than the version-controlled fixture. The copy is
 #' removed when the calling test finishes.
 localExcelProjectDir <- function(envir = parent.frame()) {
-  workDir <- withr::local_tempdir(.local_envir = envir)
-  file.copy(
-    testthat::test_path("data", "TestProjectExcel"),
-    workDir,
-    recursive = TRUE
+  projectDir <- file.path(
+    withr::local_tempdir(.local_envir = envir),
+    "TestProjectExcel"
   )
-  .addTestModel(file.path(workDir, "TestProjectExcel"))
+  dir.create(projectDir)
+  .copyExcelFixture("TestProjectExcel", projectDir)
 }
 
 #' A writable copy of `TestProjectExcel` whose data folder is the project folder.
@@ -432,10 +476,10 @@ testProjectExcelPath <- function(envir = parent.frame()) {
 #' The copy is removed when the calling test finishes. Mutate one workbook of it
 #' with [editWorkbookSheets()] to derive a per-defect variant.
 localLegacyExcelProject <- function(envir = parent.frame()) {
-  src <- testthat::test_path("data", "TestProjectExcelLegacy")
-  dest <- withr::local_tempdir("LegacyExcel_", .local_envir = envir)
-  file.copy(list.files(src, full.names = TRUE), dest, recursive = TRUE)
-  .addTestModel(dest)
+  .copyExcelFixture(
+    "TestProjectExcelLegacy",
+    withr::local_tempdir("LegacyExcel_", .local_envir = envir)
+  )
 }
 
 #' Path to the legacy fixture's entry workbook inside a copied project.
@@ -858,4 +902,52 @@ cohortBPlasmaDataSet <- function() {
   ds <- ospsuite::DataSet$new(name = "Cohort B plasma")
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
+}
+
+# Make one scenario of `project` impossible to write and save: the save stops
+# while it writes the definitions, after it has copied each unsaved DataSet and
+# population next to its data file. Expects that the save leaves the listing of
+# `folder` as it was. Returns the scenarios as they were, so a test can restore
+# them with `.setSection()`.
+.saveAbortingAfterPersist <- function(project, folder) {
+  scenarios <- .getSection(project, "scenarios")
+  # A steady state without a time unit stops the save when it writes the
+  # scenarios.
+  broken <- scenarios
+  broken[[1]]$steadyState <- TRUE
+  broken[[1]]$steadyStateTimeUnit <- NULL
+  .setSection(project, "scenarios", broken)
+
+  before <- list.files(folder, all.files = TRUE)
+  expect_error(saveProject(project), "steadyStateTimeUnit")
+  expect_identical(list.files(folder, all.files = TRUE), before)
+  scenarios
+}
+
+# The checksum of every file under `dir`, to show that a call changed none.
+.fileChecksums <- function(dir) {
+  tools::md5sum(list.files(dir, recursive = TRUE, full.names = TRUE))
+}
+
+# Population fixtures ----
+
+# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
+.populationObject <- function(
+  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
+) {
+  pc <- ospsuite::createPopulationCharacteristics(
+    species = ospsuite::Species$Human,
+    population = population,
+    numberOfIndividuals = 2L,
+    proportionOfFemales = 50
+  )
+  ospsuite::createPopulation(pc)$population
+}
+
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for an
+# entry no authoring function writes, such as one of an unknown type.
+.setPopulationEntry <- function(project, id, entry) {
+  populations <- .getSection(project, "populations")
+  populations[[id]] <- .asPopulationSource(entry)
+  .setSection(project, "populations", populations)
 }
