@@ -1533,7 +1533,7 @@ test_that("validateProject() flags a scenario referencing a removed model set", 
     \(e) e$message,
     character(1)
   )
-  expect_match(msgs, "model parameter sets", all = FALSE)
+  expect_match(msgs, "Scenario.*undefined parameterSets", all = FALSE)
 })
 
 test_that("validateProject() flags a scenario referencing a removed application", {

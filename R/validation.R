@@ -1486,22 +1486,14 @@ validationSummary <- function(validationResults) {
       )
     }
 
-    if (!is.null(sc$parameterSets) && length(sc$parameterSets) > 0) {
-      invalidSets <- .danglingRefs(sc$parameterSets, parameterSetKeys)
-      if (length(invalidSets) > 0) {
-        result$addCriticalError(
-          "Invalid Reference",
-          paste0(
-            "Scenario '",
-            scName,
-            "' references undefined model parameter sets: ",
-            paste(invalidSets, collapse = ", "),
-            .suggestSuffixMulti(invalidSets, parameterSetKeys)
-          ),
-          definitions = .definitionsOf("scenarios", scName)
-        )
-      }
-    }
+    .checkParameterSetRefs(
+      scenarioList,
+      scName,
+      parameterSetKeys,
+      "scenarios",
+      "Scenario",
+      result
+    )
 
     if (!is.null(sc$initialConditions) && length(sc$initialConditions) > 0) {
       invalidICs <- .danglingRefs(sc$initialConditions, initialConditionKeys)
