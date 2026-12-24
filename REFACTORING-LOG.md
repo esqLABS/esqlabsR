@@ -987,3 +987,8 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 22:48: project$paths and project$excel resolve their values with .resolvePathValue(), so an Excel file name without a configurations folder reads as NULL. (#1533)
 - 2026-12-24 22:51: The Excel import resolves a configurations folder with an environment variable with .resolvePathValue(). (#1533)
 - 2026-12-24 22:53: The Excel import resolves a data folder with an environment variable with .resolvePathValue(). (#1533)
+- 2026-12-24 23:44: The Excel import and export resolve the populations folder with .resolvePathValue(), which reads an empty value as the project folder. (#1533)
+- 2026-12-24 23:48: project$paths and project$excel resolve their values with .resolvePathValue(), so an Excel file name without a configurations folder reads as NULL. (#1533)
+- 2026-12-24 23:51: The Excel import resolves a configurations folder with an environment variable with .resolvePathValue(). (#1533)
+- 2026-12-24 23:53: The Excel import resolves a data folder with an environment variable with .resolvePathValue(). (#1533)
+- 2026-12-25 00:44: .resolvePathValue() always takes the base directory and makes it absolute only once; two comments describe the current path handling. (#1533)

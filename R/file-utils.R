@@ -231,7 +231,8 @@ readExcel <- function(path, sheet = NULL, ...) {
 # Expand every `${VAR}` / `$VAR` reference in `path` against the environment,
 # leaving an unset variable's reference in place and never touching `$PATH`.
 # The one place the package's env-var-in-path contract lives, called by
-# everything that resolves a path value of a project.
+# `.resolvePathValue()` and by the asset copy of the Excel import
+# (`.copyExcelProjectAssets()`).
 # @keywords internal
 # @noRd
 .replaceEnvVarPath <- function(path) {
@@ -267,7 +268,7 @@ readExcel <- function(path, sheet = NULL, ...) {
 # used in its place.
 # @keywords internal
 # @noRd
-.resolvePathValue <- function(value, baseDir = NULL) {
+.resolvePathValue <- function(value, baseDir) {
   if (length(value) != 1L || is.na(value)) {
     return(NULL)
   }
@@ -278,7 +279,7 @@ readExcel <- function(path, sheet = NULL, ...) {
   if (length(baseDir) != 1L || is.na(baseDir) || !nzchar(baseDir)) {
     return(NULL)
   }
-  .absoluteAgainstRoot(expanded, as.character(fs::path_abs(baseDir)))
+  as.character(fs::path_abs(fs::path(baseDir, expanded)))
 }
 
 #' Write data to excel

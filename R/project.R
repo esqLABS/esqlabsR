@@ -1165,10 +1165,11 @@ Project <- R6::R6Class(
     # `project$paths`: the working folders, shown relative to the project
     # directory. The absolute prefix is machine-specific (and, for a project
     # loaded from a temp copy, varies in length by OS), so printing it is both
-    # noisy and non-reproducible; the resolved value is kept for an in-memory
-    # project that has no directory to relativize against. `configurationsFolder`
-    # and the workbook file fields belong to the Excel block, not here. Unset
-    # (NULL) folders are dropped and the header is omitted when none is set.
+    # noisy and non-reproducible. Without a project directory, an absolute folder
+    # is shown resolved, and a relative one, which resolves to `NULL`, as the
+    # stored value. `configurationsFolder` and the workbook file fields belong to
+    # the Excel block, not here. Unset (NULL) folders are dropped and the header
+    # is omitted when none is set.
     .printPathsBlock = function() {
       relToProject <- function(path) {
         dir <- private$.projectDirPath

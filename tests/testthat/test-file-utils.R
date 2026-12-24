@@ -134,7 +134,10 @@ test_that(".resolvePathValue keeps an absolute value, with or without a base dir
     .resolvePathValue(value, projectDir),
     file.path(sharedDir, "Data")
   )
-  expect_identical(.resolvePathValue(value), file.path(sharedDir, "Data"))
+  expect_identical(
+    .resolvePathValue(value, NULL),
+    file.path(sharedDir, "Data")
+  )
 })
 
 test_that(".resolvePathValue expands environment variables before it resolves", {
@@ -155,7 +158,7 @@ test_that(".resolvePathValue expands environment variables before it resolves", 
     file.path(sharedDir, "Data")
   )
   expect_identical(
-    .resolvePathValue("$ESQLABSR_TEST_ABS/Data"),
+    .resolvePathValue("$ESQLABSR_TEST_ABS/Data", NULL),
     file.path(sharedDir, "Data")
   )
   # The reference to an unset variable stays, and `$PATH` is never expanded.
