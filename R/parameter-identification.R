@@ -1145,9 +1145,9 @@ print.PITask <- function(x, ...) {
 #' @param tasks Optional character vector of task ids to run. When
 #'   `NULL` (default), every task on the Project is run.
 #' @param observedData Optional named list of `DataSet`
-#'   objects, named by the data-set names the output mappings use. When `NULL`
-#'   (default), the data sets the output mappings of the tasks use
-#'   are loaded from the project.
+#'   objects, named by the data-set names the output mappings use. These names
+#'   must also be names of data sets in the project. When `NULL` (default), the
+#'   data sets the output mappings of the tasks use are loaded from the project.
 #' @param stopIfParameterNotFound Logical. If `TRUE` (default), a path that
 #'   the model of a scenario does not have stops the task. Set to `FALSE` to skip such parameters.
 #' @returns Named list of per-task results. Each entry is a list with
