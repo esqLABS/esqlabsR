@@ -161,6 +161,19 @@
       i Expected it under '<project>/Populations'.
       i Place the csv file there, or point populationsFolder at the folder that holds it.
 
+# a population added with addPopulationFromCSV names its missing file when the scenario runs
+
+    Code
+      runScenarios(project, scenarios = "populationscenario")
+    Condition
+      Error in `runScenarios()`:
+      ! Could not build scenario "populationscenario".
+      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
+      Caused by error in `.resolveCsvPopulation()`:
+      x Cannot read population "pksim_adults" for scenario "populationscenario": 'Adults_PK-Sim.csv' is not in the populations folder.
+      i Expected it under '<project>/Populations'.
+      i Place the csv file there, or point populationsFolder at the folder that holds it.
+
 # a CSV-population scenario with NULL populationsFolder aborts with a clear message
 
     Code

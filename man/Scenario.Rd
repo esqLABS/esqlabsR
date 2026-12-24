@@ -58,7 +58,8 @@ Defaults to \code{"Population"} when \code{population} is set,
 \code{"Individual"} otherwise.}
 
 \item{readPopulationFromCSV}{Logical. If \code{TRUE}, load population from
-CSV.}
+CSV. To read a population table under its own id, add it with
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}} instead.}
 
 \item{steadyState}{Logical. If \code{TRUE}, run steady-state before
 the main simulation.}

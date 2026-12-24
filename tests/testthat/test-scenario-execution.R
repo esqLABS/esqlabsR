@@ -1563,33 +1563,6 @@ test_that(".resolveScenarioPopulation gives an unsaved population object to a re
   )
 })
 
-test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  loaded <- structure(list(), class = "Population")
-  file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setPopulationEntry(
-    project,
-    "testpopulation",
-    list(type = "csv", file = "custom.csv")
-  )
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-
-  seen <- NULL
-  local_mocked_bindings(
-    loadPopulation = function(path) {
-      seen <<- path
-      loaded
-    },
-    .package = "ospsuite"
-  )
-  result <- .resolveScenarioPopulation(scenario, project, cache)
-  expect_identical(result, loaded)
-  expect_match(seen, "custom\\.csv$")
-})
-
 # Model file resolution ----
 
 test_that("a scenario with an absolute modelFile runs when simulationsFolder is NULL", {
@@ -1640,6 +1613,37 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
   expect_snapshot(
     error = TRUE,
     runScenarios(project, scenarios = "populationscenariofromcsv"),
+    transform = .redactTestProjectDir
+  )
+})
+
+test_that("a scenario runs with the individuals of a population added with addPopulationFromCSV", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  addPopulationFromCSV(project, "pksim_adults", "testpopulation.csv")
+  setScenario(project, "populationscenario", population = "pksim_adults")
+  table <- utils::read.csv(
+    file.path(project$paths$populationsFolder, "testpopulation.csv")
+  )
+
+  built <- .buildScenarioSimulations(
+    project,
+    scenarioNames = "populationscenario"
+  )
+  expect_identical(
+    built$prepared$populationscenario$population$allIndividualIds,
+    as.integer(table$IndividualId)
+  )
+})
+
+test_that("a population added with addPopulationFromCSV names its missing file when the scenario runs", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  addPopulationFromCSV(project, "pksim_adults", "Adults_PK-Sim.csv")
+  setScenario(project, "populationscenario", population = "pksim_adults")
+  expect_snapshot(
+    error = TRUE,
+    runScenarios(project, scenarios = "populationscenario"),
     transform = .redactTestProjectDir
   )
 })

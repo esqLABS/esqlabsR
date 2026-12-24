@@ -68,7 +68,8 @@
 #'   Defaults to `"Population"` when `population` is set,
 #'   `"Individual"` otherwise.
 #' @param readPopulationFromCSV Logical. If `TRUE`, load population from
-#'   CSV.
+#'   CSV. To read a population table under its own id, add it with
+#'   [addPopulationFromCSV()] instead.
 #' @param steadyState Logical. If `TRUE`, run steady-state before
 #'   the main simulation.
 #' @param simulationTime The parsed time grid: a list of length-3 numeric
@@ -1038,7 +1039,8 @@ buildSimulations <- function(
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during
 #'   steady state. Default `FALSE`.
 #' @param readPopulationFromCSV Logical scalar. Load population from CSV.
-#'   Default `FALSE`.
+#'   Default `FALSE`. To read a population table under its own id, add it with
+#'   [addPopulationFromCSV()] instead.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
