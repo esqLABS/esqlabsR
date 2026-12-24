@@ -2902,15 +2902,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .parseExcelScenarios <- function(scenarioDf) {
-  requiredColumns <- .scenarioSheetRequiredColumns
-  missingColumns <- setdiff(requiredColumns, names(scenarioDf))
-  if (length(missingColumns) > 0L) {
-    cli::cli_abort(c(
-      "The {.field Scenarios} sheet is missing required \\
-      column{?s}: {.val {missingColumns}}.",
-      "i" = "Expected column{?s}: {.val {requiredColumns}}."
-    ))
-  }
+  .requireExcelColumns(scenarioDf, .scenarioSheetRequiredColumns, "Scenarios")
 
   scenarios <- list()
   for (i in seq_len(nrow(scenarioDf))) {

@@ -227,9 +227,9 @@
     Code
       .parseExcelScenarios(scenarioDf)
     Condition
-      Error in `.parseExcelScenarios()`:
-      ! The Scenarios sheet is missing required column: "OutputPathsIds".
-      i Expected columns: "Scenario_name", "IndividualId", "PopulationId", "ModelParameterSheets", "ApplicationProtocol", "SimulationTime", "SimulationTimeUnit", "SteadyState", "SteadyStateTime", "SteadyStateTimeUnit", "ModelFile", and "OutputPathsIds".
+      Error:
+      x The "Scenarios" sheet is missing a required column: OutputPathsIds.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
 # .warnIncompleteObservedCurves names the affected combinations
 

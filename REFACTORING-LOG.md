@@ -949,3 +949,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-24 21:28: Removed an initProject() assertion on the sheets of Populations.xlsx, which the export tests already make. (#1513)
 - 2026-12-24 21:29: Three Excel tests get their copy of the fixture from localExcelProjectDir() instead of copying it themselves. (#1513)
 - 2026-12-24 21:32: The test of an empty Demographics sheet checks its columns against a snapshot, not against the output of the function it tests. (#1513)
+- 2026-12-24 21:34: A Scenarios sheet without a required column gets the same message as the other sheets. (#1513)
