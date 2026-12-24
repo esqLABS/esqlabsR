@@ -1,3 +1,23 @@
+# Populations: the `populations` section of a Project.
+#
+# A population entry carries an optional `type`. Absent means a demographics
+# spec; `csv` references a population table file.
+#
+# A population added with `addPopulationObject()` is a pending `csv` entry: its
+# entry is `{type: "csv", file: "<id>.csv"}` from the add on, and a copy of the
+# object is staged in a temporary CSV file, held on the Project's private slot
+# `.pendingPopulations` (id -> staged path). Every read of a pending population
+# reads the staged file, so a later change to the object never reaches the
+# project. `saveProject()` copies the staged file to `<populationsFolder>/<id>.csv`
+# and drops it once the whole save has succeeded; the entry never changes.
+# Observed data added as a `DataSet` works the same way (R/observed-data.R).
+#
+# Saving a pending population never overwrites a CSV file that is already in the
+# populations folder, except the file of the population it replaced
+# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
+# `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add and
+# dropped with the staged copy.
+
 # Parse ----
 #
 # Parse the `populations` JSON array into a named list keyed by
@@ -10,19 +30,6 @@
   if (is.null(populationsData) || length(populationsData) == 0L) {
     return(list())
   }
-  numericFields <- c(
-    "numberOfIndividuals",
-    "proportionOfFemales",
-    "weightMin",
-    "weightMax",
-    "heightMin",
-    "heightMax",
-    "ageMin",
-    "ageMax",
-    "BMIMin",
-    "BMIMax",
-    "seed"
-  )
   result <- list()
   for (entry in populationsData) {
     id <- .keyedTreeRecordId(entry, "id", "population")
@@ -36,7 +43,7 @@
       if (is.null(val)) {
         next
       }
-      if (field %in% numericFields) {
+      if (field %in% .populationNumericFields) {
         val <- as.double(val)
       } else if (field == "proteinOntogenies") {
         # A JSON array is read as a list; the field is authored as a character
@@ -81,36 +88,6 @@
 #' @noRd
 .populationsValidatorAdapter <- function(project) {
   .validatePopulations(project$definitions$populations)
-}
-
-# The optional `type` a population entry may carry. Absent means a demographics
-# spec (the default, unchanged shape); `csv` references a population table file.
-# A population added with `addPopulationObject()` is a `csv` entry too, from the
-# add on: until `saveProject()` writes its file, the Project's private slot
-# `.programmaticPopulations` holds the object, and every read of the population
-# uses that object instead of the file.
-#
-# Saving a population object never overwrites a CSV file that is already in the
-# populations folder, except the file of the population it replaced
-# (`overwrite = TRUE`). The files a save may overwrite are held on the private slot
-# `.programmaticPopulationsOwnedFiles` (id -> absolute paths), set by the add and
-# dropped with the object.
-#
-# @keywords internal
-# @noRd
-.populationSourceTypes <- "csv"
-
-# Required fields for a population entry, keyed by its `type`. A demographics
-# spec (no `type`) needs `species`; a `csv` source needs `file`.
-#
-# @keywords internal
-# @noRd
-.populationEntryRequiredFields <- function(type) {
-  switch(
-    type %||% "spec",
-    "spec" = "species",
-    "csv" = "file"
-  )
 }
 
 # The CSV file a population is read from: the entry's own `file` when it names
@@ -170,7 +147,7 @@
   for (id in names(populations)) {
     pop <- populations[[id]]
 
-    if (!is.null(pop$type) && !pop$type %in% .populationSourceTypes) {
+    if (!is.null(pop$type) && !pop$type %in% "csv") {
       result$addCriticalError(
         "Data",
         paste0(
@@ -178,9 +155,7 @@
           id,
           "' has invalid type '",
           pop$type,
-          "'. Must be '",
-          .populationSourceTypes,
-          "' (or omitted for a demographics spec)."
+          "'. Must be 'csv', or left out for a population defined by its demographics."
         ),
         definitions = .definitionsOf("populations", id)
       )
@@ -189,7 +164,7 @@
 
     result <- .checkRequiredFields(
       pop,
-      .populationEntryRequiredFields(pop$type),
+      if (is.null(pop$type)) "species" else "file",
       paste0("population '", id, "'"),
       result,
       definitions = .definitionsOf("populations", id)
@@ -592,8 +567,8 @@ addPopulation <- function(
   populations <- private$.getSection("populations") %||% list()
   populations[[id]] <- entry
   private$.setSection("populations", populations)
-  # A replaced population object must not stand in for the new demographics.
-  private$.dropPopulationObject(id)
+  # A replaced pending population must not stand in for the new demographics.
+  private$.dropPendingPopulation(id)
   invisible(self)
 }
 
@@ -601,8 +576,7 @@ addPopulation <- function(
 #'
 #' @description Adds a population whose individuals you built or changed in R,
 #'   for example with [ospsuite::createPopulation()] and
-#'   [extendPopulationByUserDefinedParams()]. A scenario that uses this
-#'   population runs with exactly these individuals; PK-Sim draws no new ones.
+#'   [extendPopulationByUserDefinedParams()].
 #'
 #'  [saveProject()] writes it to the file
 #'   `<id>.csv` in the populations folder.
@@ -635,8 +609,9 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 
 # Implementation behind `project$addPopulationObject()` /
 # `addPopulationObject()`. The entry is the `csv` source that `saveProject()`
-# writes the object to, `<id>.csv`; the object is kept in the runtime store until
-# then. The two are updated together (in memory only).
+# writes the population to, `<id>.csv`; until then a copy of the object is staged
+# in a temporary CSV file. Every check runs before the section changes, so an
+# abort changes nothing.
 #
 # @keywords internal
 # @noRd
@@ -652,11 +627,16 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   .assertSingleId(id, "addPopulationObject", "population")
   id <- .canonicalizeId(id)
   overwrite <- .validateOverwriteFlag(overwrite)
-  ospsuite.utils::validateIsOfType(population, "Population")
-  # A population definition of the project is classed "Population" too, but only
-  # an `ospsuite::Population` wraps a .NET object. Saving a definition would write
-  # an empty CSV file.
-  ospsuite.utils::validateIsOfType(population, "DotNetWrapper")
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` also accepts a list of populations and an empty list. Only an
+  # `ospsuite::Population` is an R6 object; saving anything else would write an
+  # empty CSV file.
+  if (
+    !R6::is.R6(population) ||
+      !ospsuite.utils::isOfType(population, "Population")
+  ) {
+    cli::cli_abort(messages$populationObjectNotPopulation())
+  }
 
   .assertNoOverwriteClash(
     id,
@@ -665,31 +645,35 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
     overwrite
   )
 
+  populationsFolder <- self$paths$populationsFolder
+  if (is.null(populationsFolder)) {
+    cli::cli_abort(messages$populationObjectNoPopulationsFolder(id))
+  }
   entry <- .asPopulationSource(list(type = "csv", file = paste0(id, ".csv")))
   populations <- private$.getSection("populations") %||% list()
-  populationsFolder <- self$paths$populationsFolder
-  # A replaced population object that is not saved yet passes on the files its
-  # own add was allowed to overwrite.
-  ownedFiles <- if (is.null(private$.programmaticPopulations[[id]])) {
+  # A replaced pending population passes on the files its own add was allowed to
+  # overwrite.
+  ownedFiles <- if (is.null(private$.pendingPopulations[[id]])) {
     .populationFilesRead(populations[[id]], populationsFolder)
   } else {
-    private$.programmaticPopulationsOwnedFiles[[id]]
+    private$.pendingPopulationsOwnedFiles[[id]]
   }
-  # Without a populations folder there is no file to protect yet;
-  # `saveProject()` asks for the folder and checks again.
-  if (!is.null(populationsFolder)) {
-    .assertPopulationFileFree(
-      id,
-      entry$file,
-      populationsFolder,
-      ownedFiles
-    )
-  }
+  .assertPopulationFileFree(
+    id,
+    entry$file,
+    populationsFolder,
+    ownedFiles,
+    atSave = FALSE
+  )
+
+  stagedPath <- tempfile(pattern = "population-", fileext = ".csv")
+  ospsuite::exportPopulationToCSV(population, stagedPath)
 
   populations[[id]] <- entry
   private$.setSection("populations", populations)
-  private$.programmaticPopulations[[id]] <- population
-  private$.programmaticPopulationsOwnedFiles[[id]] <- ownedFiles
+  private$.dropPendingPopulation(id)
+  private$.pendingPopulations[[id]] <- stagedPath
+  private$.pendingPopulationsOwnedFiles[[id]] <- ownedFiles
   invisible(self)
 }
 
@@ -701,7 +685,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 # @keywords internal
 # @noRd
 .populationFilesRead <- function(entry, populationsFolder) {
-  if (is.null(populationsFolder) || !.isNonEmptyString(entry$file)) {
+  if (!.isNonEmptyString(entry$file)) {
     return(character(0))
   }
   path <- .absoluteAgainstRoot(
@@ -716,8 +700,8 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 }
 
 # Abort when the populations folder already holds a file named `file` (ignoring
-# case), other than `ownedFiles`, which saving population object `id` would
-# overwrite.
+# case), other than `ownedFiles`, which saving the pending population `id` would
+# overwrite. `atSave` says whether the save or the add checks.
 #
 # @keywords internal
 # @noRd
@@ -726,13 +710,19 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   file,
   populationsFolder,
   ownedFiles,
+  atSave,
   call = rlang::caller_env()
 ) {
   path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
   existing <- setdiff(.existingDataFiles(path), ownedFiles)
   if (length(existing) > 0L) {
     cli::cli_abort(
-      messages$populationObjectFileExists(id, file, basename(existing)),
+      messages$populationObjectFileExists(
+        id,
+        file,
+        basename(existing),
+        atSave
+      ),
       call = call
     )
   }
@@ -829,8 +819,8 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   populations <- private$.getSection("populations") %||% list()
   populations[[id]] <- .asPopulationSource(list(type = "csv", file = file))
   private$.setSection("populations", populations)
-  # A replaced population object must not stand in for the file.
-  private$.dropPopulationObject(id)
+  # A replaced pending population must not stand in for the file.
+  private$.dropPendingPopulation(id)
   invisible(self)
 }
 
@@ -880,7 +870,9 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   substring(absFile, nchar(rootPrefix) + 1L)
 }
 
-.populationNumericFields <- c(
+# The numeric fields a demographics population may leave out. They share one rule:
+# a single finite number, or unset.
+.populationOptionalNumericFields <- c(
   "proportionOfFemales",
   "weightMin",
   "weightMax",
@@ -891,6 +883,13 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
   "BMIMin",
   "BMIMax",
   "seed"
+)
+
+# Every numeric field. `numberOfIndividuals` is required and must be a positive
+# whole number, so it is checked on its own.
+.populationNumericFields <- c(
+  "numberOfIndividuals",
+  .populationOptionalNumericFields
 )
 
 .populationStringFields <- c(
@@ -911,7 +910,6 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
 # the "Allowed: ..." part of an unknown-field error lists them in.
 .populationFields <- c(
   "species",
-  "numberOfIndividuals",
   .populationNumericFields,
   .populationStringFields
 )
@@ -959,7 +957,7 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
     )
   }
 
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
@@ -986,7 +984,7 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
     species = species,
     numberOfIndividuals = as.double(numberOfIndividuals)
   )
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     coerced <- .coerceNumericField(fields[[field]])
     if (!is.null(coerced)) entry[[field]] <- coerced
   }
@@ -1032,10 +1030,10 @@ removePopulation <- function(project, id) {
   populations <- private$.getSection("populations")
   populations[toRemove] <- NULL
   private$.setSection("populations", populations)
-  # Drop the object of a removed population object (a no-op for any other id),
-  # so the runtime store never outlives its section entry.
+  # Drop the staged copy of a removed pending population (a no-op for any other
+  # id), so it never outlives its section entry.
   for (one in toRemove) {
-    private$.dropPopulationObject(one)
+    private$.dropPendingPopulation(one)
   }
   invisible(self)
 }
@@ -1093,7 +1091,7 @@ setPopulation <- function(project, id, ...) {
         id,
         entry$type,
         entry$file,
-        isObject = !is.null(private$.programmaticPopulations[[id]])
+        isObject = !is.null(private$.pendingPopulations[[id]])
       )
     )
   }
@@ -1128,7 +1126,6 @@ setPopulation <- function(project, id, ...) {
 # @keywords internal
 # @noRd
 .setOnePopulation <- function(project, id, fields, call = rlang::caller_env()) {
-  numericFields <- c("numberOfIndividuals", .populationNumericFields)
   unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     cli::cli_abort(
@@ -1165,7 +1162,7 @@ setPopulation <- function(project, id, ...) {
   }
   # A NULL and a supplied `NA` are allowed here: both clear the field via
   # `.coerceNumericField()` below.
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
@@ -1180,7 +1177,7 @@ setPopulation <- function(project, id, ...) {
 
   entry <- project$definitions$populations[[id]]
   for (field in names(fields)) {
-    if (field %in% numericFields) {
+    if (field %in% .populationNumericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
       entry[[field]] <- fields[[field]]
@@ -1190,48 +1187,59 @@ setPopulation <- function(project, id, ...) {
   entry
 }
 
-# Write every population object in the runtime store to the file its `csv` entry
-# names, `<populationsFolder>/<id>.csv`, so it survives a reload. Called from the
-# save path before the tree is written. The entries do not change.
+# First half of writing the CSV file of every pending population: copy its staged
+# file to a temporary file next to the file its entry names,
+# `<populationsFolder>/<id>.csv`. Called from the save path before the tree is
+# written. No population file changes here, so a save that aborts later leaves
+# them as they were. `.commitPendingData()` moves the temporary files into
+# place once the tree is written.
 #
-# Returns the character vector of persisted ids; the caller drops these from the
-# runtime store only after the whole save commits, so an abort partway through
-# the tree write leaves the injected population recoverable (worst case is an
-# orphan CSV file, never lost data).
+# Returns a list of the pending `ids`, their `temporaryFiles` and their
+# `targetFiles`; the caller deletes the temporary files if the save aborts.
 #
-# Its own errors are attributed to `call`, so a save that aborts here reads as
+# Its errors are attributed to `call`, so a save that aborts here reads as
 # `Error in saveProject()`.
 #
 # @keywords internal
 # @noRd
-.persistProgrammaticPopulations <- function(
+.writePendingPopulations <- function(
   self,
   private,
   call = rlang::caller_env()
 ) {
   rlang::local_error_call(call)
   populations <- private$.getSection("populations")
-  toPersist <- names(private$.programmaticPopulations)
-  if (length(toPersist) == 0) {
-    return(character(0))
+  pendingIds <- names(private$.pendingPopulations)
+  written <- list(
+    ids = character(0),
+    temporaryFiles = character(0),
+    targetFiles = character(0)
+  )
+  if (length(pendingIds) == 0L) {
+    return(written)
   }
-
   populationsFolder <- self$paths$populationsFolder
   if (is.null(populationsFolder)) {
-    cli::cli_abort(messages$populationPersistNoPopulationsFolder(toPersist[[
-      1
-    ]]))
+    cli::cli_abort(
+      messages$populationPersistNoPopulationsFolder(pendingIds[[1]])
+    )
   }
 
-  # Check every write before the first one, so a save that aborts here overwrites
-  # no file. The add checks the files too, but the folder can change after it.
-  lapply(names(populations), .validateDefinitionTreeKey, "population")
-  for (id in toPersist) {
+  # Check every write before the first one. The add checks the files too, but the
+  # folder can change after it.
+  for (id in pendingIds) {
     .assertPopulationFileFree(
       id,
       populations[[id]]$file,
       populationsFolder,
-      private$.programmaticPopulationsOwnedFiles[[id]],
+      private$.pendingPopulationsOwnedFiles[[id]],
+      atSave = TRUE,
+      call = call
+    )
+    .assertStagedCopyExists(
+      "population",
+      id,
+      private$.pendingPopulations[[id]],
       call = call
     )
   }
@@ -1239,23 +1247,28 @@ setPopulation <- function(project, id, ...) {
   if (!dir.exists(populationsFolder)) {
     dir.create(populationsFolder, recursive = TRUE, showWarnings = FALSE)
   }
-  for (id in toPersist) {
-    filePath <- .resolveProjectPath(
+  for (id in pendingIds) {
+    targetFile <- .resolveProjectPath(
       populations[[id]]$file,
       populationsFolder,
       "file"
     )
-    ospsuite::exportPopulationToCSV(
-      population = private$.programmaticPopulations[[id]],
-      filePath = filePath
+    temporaryFile <- .copyNextToTarget(
+      private$.pendingPopulations[[id]],
+      targetFile,
+      id
     )
-    # If the save aborts later, the next one may overwrite the file this one
-    # wrote.
-    private$.programmaticPopulationsOwnedFiles[[id]] <- .populationFilesRead(
-      populations[[id]],
-      populationsFolder
-    )
+    if (is.null(temporaryFile)) {
+      unlink(written$temporaryFiles)
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        targetFile
+      ))
+    }
+    written$ids <- c(written$ids, id)
+    written$temporaryFiles <- c(written$temporaryFiles, temporaryFile)
+    written$targetFiles <- c(written$targetFiles, targetFile)
   }
-
-  toPersist
+  written
 }

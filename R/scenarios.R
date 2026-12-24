@@ -451,7 +451,7 @@ print.Scenario <- function(x, ...) {
     project$paths$populationsFolder,
     project$definitions$populations,
     unsavedPopulationIds = Filter(
-      function(id) !is.null(project$getProgrammaticPopulation(id)),
+      function(id) !is.null(project$getPendingPopulationPath(id)),
       names(project$definitions$populations)
     )
   )
@@ -599,9 +599,10 @@ print.Scenario <- function(x, ...) {
     # checks: the file is named by an id (or by the entry's `file`), not by a
     # path in the scenario, so an absent one surfaced only as a backend
     # exception at run time. The type resolution is the runtime's own
-    # (`.resolvePopulation()`): an entry's `type` wins, else the scenario flag
-    # decides. Graded like a missing `modelFile`: a warning, since the project
-    # still parses and one absent input file should not block every scenario.
+    # (`.resolveScenarioPopulation()`): an entry's `type` wins, else the
+    # scenario flag decides. Graded like a missing `modelFile`: a warning, since
+    # the project still parses and one absent input file should not block every
+    # scenario.
     if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
       readsCsv <- identical(

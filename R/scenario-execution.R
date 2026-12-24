@@ -390,10 +390,9 @@
 
 # Population resolution ----
 
-# Resolve the `ospsuite::Population` for a population scenario. A population
-# object not saved yet is used directly, since its file does not exist. Otherwise
-# dispatch on the population *entry's* `type`, not the scenario flag: a `csv`
-# entry loads its `file`; an entry with no
+# Resolve the `ospsuite::Population` for a population scenario, dispatching on
+# the population *entry's* `type`, not the scenario flag: a `csv` entry loads its
+# `file` (or, while it is not saved yet, its staged copy); an entry with no
 # `type` is a demographics spec built via `createPopulationCharacteristics`,
 # unless the scenario's `readPopulationFromCSV` flag is set (back-compat: that
 # still loads `<population>.csv`). Resolved objects are cached per run, keyed
@@ -406,11 +405,6 @@
     cli::cli_abort(messages$noPopulationIdForPopulationScenario(
       scenario$id
     ))
-  }
-
-  populationObject <- project$getProgrammaticPopulation(scenario$population)
-  if (!is.null(populationObject)) {
-    return(populationObject)
   }
 
   popData <- project$definitions$populations[[scenario$population]]
@@ -457,13 +451,20 @@
   population
 }
 
-# Load a population table from CSV. A `csv` entry names its own `file`; the
+# Load a population table from CSV. A population added with
+# `addPopulationObject()` and not saved yet is read from its staged copy.
+# Otherwise a `csv` entry names its own `file`; the
 # legacy scenario-flag path (no `file`) derives `<population>.csv`. Either way
 # the resolved path must stay under the populations folder (a shared project
 # cannot escape itself via a `../` id), which must be declared.
 # @keywords internal
 # @noRd
 .resolveCsvPopulation <- function(scenario, project, popData) {
+  stagedPath <- project$getPendingPopulationPath(scenario$population)
+  if (!is.null(stagedPath)) {
+    .assertStagedCopyExists("population", scenario$population, stagedPath)
+    return(ospsuite::loadPopulation(stagedPath))
+  }
   if (is.null(project$paths$populationsFolder)) {
     cli::cli_abort(messages$noPopulationsFolderForCSVPopulation(
       scenarioName = scenario$id,
