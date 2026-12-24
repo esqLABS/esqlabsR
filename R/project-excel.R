@@ -303,9 +303,9 @@
 #' `Populations.xlsx` lists the populations defined by their demographics in the
 #' `Demographics` sheet, and those read from a CSV file in the `CSVPopulations`
 #' sheet: the name of the population in `PopulationName` and the name of its file
-#' in the populations folder in `file`. The import stops when the workbook has no
-#' `CSVPopulations` sheet. Leave the sheet without rows when no population is read
-#' from a CSV file.
+#' in the populations folder in `file`. The import stops when one of the two sheets
+#' is missing. Leave a sheet without rows when the project has no population of its
+#' kind.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
@@ -3229,15 +3229,18 @@ projectStatus <- function(project, silent = FALSE) {
   individuals
 }
 
-# The sheet of `Populations.xlsx` that lists the populations read from a CSV
-# file, one row each.
+# The two sheets of `Populations.xlsx`, both required: the populations defined by
+# their demographics and those read from a CSV file, one row each. With the
+# columns each sheet must have.
+.demographicsSheet <- "Demographics"
 .csvPopulationsSheet <- "CSVPopulations"
+.demographicsRequiredColumns <- c("PopulationName", "species", "population")
+.csvPopulationsRequiredColumns <- c("PopulationName", "file")
 
 #' Parse the populations workbook into JSON structure
 #'
-#' The Demographics sheet is the first sheet of the workbook, whatever its name;
-#' the `CSVPopulations` sheet is found by its name, ignoring case as Excel does,
-#' and is required.
+#' Both sheets are required and found by their names, ignoring case as Excel does.
+#' Any other sheet is ignored.
 #'
 #' @param file Path to the populations workbook.
 #' @param populationsFolder Absolute path to the project's populations folder,
@@ -3247,24 +3250,21 @@ projectStatus <- function(project, silent = FALSE) {
 #' @noRd
 .parseExcelPopulationsWorkbook <- function(file, populationsFolder = NULL) {
   sheets <- readxl::excel_sheets(file)
-  csvSheet <- sheets[tolower(sheets) == tolower(.csvPopulationsSheet)]
-  if (length(csvSheet) == 0L) {
-    cli::cli_abort(
-      messages$excelCsvPopulationsSheetMissing(basename(file)),
-      call = NULL
-    )
-  }
-  # A project with only CSV populations has no Demographics sheet, or a blank one.
-  demographics <- list()
-  demographicsSheets <- setdiff(sheets, csvSheet)
-  if (length(demographicsSheets) > 0L) {
-    demographicsDf <- readExcel(file, sheet = demographicsSheets[[1]])
-    if (ncol(demographicsDf) > 0L) {
-      demographics <- .parseExcelPopulations(demographicsDf)
+  readSheet <- function(name, columns) {
+    sheet <- sheets[tolower(sheets) == tolower(name)]
+    if (length(sheet) == 0L) {
+      cli::cli_abort(
+        messages$excelPopulationsSheetMissing(basename(file), name, columns),
+        call = NULL
+      )
     }
+    readExcel(file, sheet = sheet)
   }
+  demographics <- .parseExcelPopulations(
+    readSheet(.demographicsSheet, .demographicsRequiredColumns)
+  )
   csvPopulations <- .parseExcelCsvPopulations(
-    readExcel(file, sheet = csvSheet),
+    readSheet(.csvPopulationsSheet, .csvPopulationsRequiredColumns),
     populationsFolder
   )
 
@@ -3309,7 +3309,7 @@ projectStatus <- function(project, silent = FALSE) {
 .parseExcelCsvPopulations <- function(csvDf, populationsFolder = NULL) {
   .requireExcelColumns(
     csvDf,
-    c("PopulationName", "file"),
+    .csvPopulationsRequiredColumns,
     .csvPopulationsSheet
   )
   ids <- as.character(csvDf[["PopulationName"]])
@@ -3344,8 +3344,8 @@ projectStatus <- function(project, silent = FALSE) {
 .parseExcelPopulations <- function(popDf) {
   .requireExcelColumns(
     popDf,
-    c("PopulationName", "species", "population"),
-    "Demographics"
+    .demographicsRequiredColumns,
+    .demographicsSheet
   )
   populations <- list()
   for (i in seq_len(nrow(popDf))) {
@@ -4789,9 +4789,7 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Convert the populations section to the sheets of the populations workbook
 #'
-#' The Demographics sheet is written only when the project has a population of its
-#' kind. It comes first, because the import takes the first sheet for it. The
-#' `CSVPopulations` sheet is always written, because the import requires it.
+#' Both sheets are always written, because the import requires them.
 #'
 #' @param populations Named list of population definitions.
 #' @returns Named list of data frames, one per sheet.
@@ -4801,9 +4799,7 @@ projectStatus <- function(project, silent = FALSE) {
   populations <- .unwrapDefinitionList(populations)
   isCsv <- vapply(populations, \(p) identical(p$type, "csv"), logical(1))
   sheets <- list()
-  if (!all(isCsv)) {
-    sheets$Demographics <- .populationsToExcelDf(populations[!isCsv])
-  }
+  sheets[[.demographicsSheet]] <- .populationsToExcelDf(populations[!isCsv])
   csvPopulations <- populations[isCsv]
   sheets[[.csvPopulationsSheet]] <- data.frame(
     PopulationName = as.character(names(csvPopulations)),
@@ -4820,10 +4816,15 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Convert the demographics populations to the Demographics sheet
 #' @param populations Named list of demographics populations.
-#' @returns A data frame
+#' @returns A data frame, with all columns and no rows without populations.
 #' @keywords internal
 #' @noRd
 .populationsToExcelDf <- function(populations) {
+  if (length(populations) == 0L) {
+    # The columns of a placeholder row, without the row.
+    placeholder <- list(placeholder = list(species = NA))
+    return(.populationsToExcelDf(placeholder)[0L, ])
+  }
   rows <- list()
   for (popId in names(populations)) {
     popData <- populations[[popId]]

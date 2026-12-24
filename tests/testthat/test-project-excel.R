@@ -5320,7 +5320,14 @@ test_that("a project with only CSV populations survives an Excel export and impo
   excelDir <- withr::local_tempdir()
 
   exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
-  expect_named(.populationSheets(excelDir), "CSVPopulations")
+  sheets <- .populationSheets(excelDir)
+  expect_named(sheets, c("Demographics", "CSVPopulations"))
+  expect_identical(nrow(sheets$Demographics), 0L)
+  # The same columns as with a population in the sheet.
+  withDemographics <- .populationsToExcelSheets(
+    testProject()$definitions$populations
+  )
+  expect_named(sheets$Demographics, names(withDemographics$Demographics))
 
   reimported <- suppressWarnings(excelRoundTrip(project))
   expect_identical(
@@ -5355,25 +5362,15 @@ test_that("a project without CSV populations gets an empty CSVPopulations sheet,
   ))
 })
 
-test_that("importProjectFromExcel stops when Populations.xlsx has no CSVPopulations sheet", {
+test_that("importProjectFromExcel stops when Populations.xlsx lacks one of its sheets", {
   expect_snapshot(error = TRUE, .importCsvPopulationsSheet(NULL))
-})
 
-test_that("the CSV populations import from a workbook without a filled Demographics sheet", {
-  file <- withr::local_tempfile(fileext = ".xlsx")
-  csvSheet <- data.frame(PopulationName = "PKSim_Adults", file = "Adults.csv")
-  expected <- list(
-    list(id = "PKSim_Adults", type = "csv", file = "Adults.csv")
+  projectDir <- localLegacyExcelProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) sheets[names(sheets) != "Demographics"]
   )
-
-  .writeExcel(list(CSVPopulations = csvSheet), file)
-  expect_identical(.parseExcelPopulationsWorkbook(file), expected)
-
-  .writeExcel(
-    list(CSVPopulations = csvSheet, Demographics = data.frame()),
-    file
-  )
-  expect_identical(.parseExcelPopulationsWorkbook(file), expected)
+  expect_snapshot(error = TRUE, importLegacyExcelProject(projectDir))
 })
 
 test_that("the import stores the file of a CSV population as addPopulationFromCSV does", {
@@ -5456,14 +5453,16 @@ test_that("importProjectFromExcel refuses a population listed twice in the CSVPo
   )
 })
 
-test_that("the CSVPopulations sheet is found whatever the case of its name", {
+test_that("the population sheets are found whatever their order and the case of their names", {
   file <- withr::local_tempfile(fileext = ".xlsx")
   .writeExcel(
     list(
       csvpopulations = data.frame(
         PopulationName = "Adults",
         file = "Adults.csv"
-      )
+      ),
+      Notes = data.frame(Note = "Not a population"),
+      demographics = .populationsToExcelDf(list())
     ),
     file
   )

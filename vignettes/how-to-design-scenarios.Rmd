@@ -420,7 +420,7 @@ The definitions of this article are in the Excel files in the project's `Configu
 
 The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 
-`Populations.xlsx` always has a `CSVPopulations` sheet, which has no rows when no population is read from a CSV file. Do not delete the sheet: the import stops without it. The export writes the `Demographics` sheet only when the project has a population of that kind. The example project, created with `initProject(type = "example")`, has a population in each sheet.
+`Populations.xlsx` always has both the `Demographics` and the `CSVPopulations` sheet. A sheet has no rows when the project has no population of that kind. Do not delete it: the import stops when one of the two sheets is missing. The example project, created with `initProject(type = "example")`, has a population in each sheet.
 
 A few rules apply to all these sheets:
 

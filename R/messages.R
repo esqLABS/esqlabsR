@@ -848,12 +848,11 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
 }
 
 # Raised from `.parseExcelPopulationsWorkbook()`.
-messages$excelCsvPopulationsSheetMissing <- function(fileName) {
+messages$excelPopulationsSheetMissing <- function(fileName, sheet, columns) {
   cliBullets(
-    "x" = "{.file {fileName}} has no {.val CSVPopulations} sheet.",
-    "i" = "Add the sheet with the columns {.field PopulationName} and \\
-    {.field file}. Leave it without rows when no population is read from a \\
-    CSV file."
+    "x" = "{.file {fileName}} has no {.val {sheet}} sheet.",
+    "i" = "Add the sheet with the columns {.field {columns}}. Leave it without \\
+    rows when the project has no population of this kind."
   )
 }
 
