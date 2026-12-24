@@ -30,7 +30,6 @@
   if (is.null(populationsData) || length(populationsData) == 0L) {
     return(list())
   }
-  numericFields <- c("numberOfIndividuals", .populationNumericFields)
   result <- list()
   for (entry in populationsData) {
     id <- .keyedTreeRecordId(entry, "id", "population")
@@ -44,7 +43,7 @@
       if (is.null(val)) {
         next
       }
-      if (field %in% numericFields) {
+      if (field %in% .populationNumericFields) {
         val <- as.double(val)
       } else if (field == "proteinOntogenies") {
         # A JSON array is read as a list; the field is authored as a character
@@ -575,8 +574,7 @@ addPopulation <- function(
 #'
 #' @description Adds a population whose individuals you built or changed in R,
 #'   for example with [ospsuite::createPopulation()] and
-#'   [extendPopulationByUserDefinedParams()]. A scenario that uses this
-#'   population runs with exactly these individuals; PK-Sim draws no new ones.
+#'   [extendPopulationByUserDefinedParams()].
 #'
 #'  [saveProject()] writes it to the file
 #'   `<id>.csv` in the populations folder.
@@ -728,7 +726,9 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   invisible(NULL)
 }
 
-.populationNumericFields <- c(
+# The numeric fields a demographics population may leave out. They share one rule:
+# a single finite number, or unset.
+.populationOptionalNumericFields <- c(
   "proportionOfFemales",
   "weightMin",
   "weightMax",
@@ -739,6 +739,13 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
   "BMIMin",
   "BMIMax",
   "seed"
+)
+
+# Every numeric field. `numberOfIndividuals` is required and must be a positive
+# whole number, so it is checked on its own.
+.populationNumericFields <- c(
+  "numberOfIndividuals",
+  .populationOptionalNumericFields
 )
 
 .populationStringFields <- c(
@@ -759,7 +766,6 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
 # the "Allowed: ..." part of an unknown-field error lists them in.
 .populationFields <- c(
   "species",
-  "numberOfIndividuals",
   .populationNumericFields,
   .populationStringFields
 )
@@ -807,7 +813,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
     )
   }
 
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
@@ -834,7 +840,7 @@ addPopulationObject <- function(project, id, population, overwrite = FALSE) {
     species = species,
     numberOfIndividuals = as.double(numberOfIndividuals)
   )
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     coerced <- .coerceNumericField(fields[[field]])
     if (!is.null(coerced)) entry[[field]] <- coerced
   }
@@ -976,7 +982,6 @@ setPopulation <- function(project, id, ...) {
 # @keywords internal
 # @noRd
 .setOnePopulation <- function(project, id, fields, call = rlang::caller_env()) {
-  numericFields <- c("numberOfIndividuals", .populationNumericFields)
   unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     cli::cli_abort(
@@ -1013,7 +1018,7 @@ setPopulation <- function(project, id, ...) {
   }
   # A NULL and a supplied `NA` are allowed here: both clear the field via
   # `.coerceNumericField()` below.
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
@@ -1028,7 +1033,7 @@ setPopulation <- function(project, id, ...) {
 
   entry <- project$definitions$populations[[id]]
   for (field in names(fields)) {
-    if (field %in% numericFields) {
+    if (field %in% .populationNumericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
       entry[[field]] <- fields[[field]]
