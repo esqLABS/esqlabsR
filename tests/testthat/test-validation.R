@@ -1978,12 +1978,12 @@ test_that("crossReferences warns on a path that looks like an undefined output p
 # Application parameter sets ----
 
 # An IV dose set as an application parameter set holds it.
-.ivDoseSet <- function(units = "mg") {
+.ivDoseSet <- function() {
   .asParameterSet(list(list(
     containerPath = "Events|IV 250mg|Application_1|ProtocolSchemaItem",
     parameterName = "Dose",
     value = 250,
-    units = units
+    units = "mg"
   )))
 }
 
