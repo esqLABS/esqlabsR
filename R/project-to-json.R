@@ -72,16 +72,15 @@
   sections <- if (containerOnly) {
     .emptyTreeSectionsJson()
   } else {
-    parameterSetSections <- .parameterSetSectionNames()
     c(
       list(
         observedDataSources = .observedDataToJson(project),
         outputPaths = .outputPathsToJson(project),
         scenarios = if (includeScenarios) .scenariosToJson(project) else list()
       ),
-      stats::setNames(
-        lapply(parameterSetSections, \(s) .parameterSetsToJson(project, s)),
-        parameterSetSections
+      lapply(
+        .parameterSetSectionNames(),
+        \(section) .parameterSetsToJson(project, section)
       ),
       list(
         initialConditions = .initialConditionsToJson(project),
@@ -145,17 +144,13 @@
 .emptyTreeSectionsJson <- function() {
   emptyArray <- list()
   emptyObject <- structure(list(), names = character(0L))
-  parameterSetSections <- .parameterSetSectionNames()
   c(
     list(
       observedDataSources = emptyArray,
       outputPaths = emptyObject,
       scenarios = emptyArray
     ),
-    stats::setNames(
-      rep(list(emptyObject), length(parameterSetSections)),
-      parameterSetSections
-    ),
+    lapply(.parameterSetSectionNames(), \(section) emptyObject),
     list(
       initialConditions = emptyObject,
       individuals = emptyArray,

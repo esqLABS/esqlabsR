@@ -603,7 +603,6 @@ validationSummary <- function(validationResults) {
       unlist(applications[[application]]$parameterSets)
     }
   )
-  setSections <- .parameterSetSectionNames()
   .mergeDefinitions(list(c(
     list(
       scenarios = scenarioId,
@@ -611,7 +610,7 @@ validationSummary <- function(validationResults) {
       populations = sc$population,
       applications = sc$application
     ),
-    stats::setNames(rep(list(setIds), length(setSections)), setSections),
+    lapply(.parameterSetSectionNames(), \(section) setIds),
     list(
       initialConditions = unlist(sc$initialConditions),
       outputPaths = names(sc$outputPaths)

@@ -235,7 +235,6 @@ loadProject <- function(path = ".") {
   }
   outputPaths <- loadSection("outputPaths")
   parameterSetSections <- .parameterSetSectionNames()
-  names(parameterSetSections) <- parameterSetSections
   parameterSets <- lapply(parameterSetSections, loadSection)
   # Whether each parameter-set section was read from its folder, the way
   # `.loadDefinitionTree()` decides it, so a duplicate id is reported in the

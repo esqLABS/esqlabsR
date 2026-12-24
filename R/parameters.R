@@ -86,12 +86,13 @@
   )
 )
 
-# The parameter-set section names, in lookup and print order.
+# The parameter-set section names, in lookup and print order. Named by
+# themselves, so `lapply()` over them gives a list keyed by section.
 #
 # @keywords internal
 # @noRd
 .parameterSetSectionNames <- function() {
-  names(.parameterSetSections)
+  stats::setNames(nm = names(.parameterSetSections))
 }
 
 # Every parameter set of `project`, from all parameter-set sections, as one
@@ -184,18 +185,6 @@
     }
   }
   invisible(NULL)
-}
-
-# The definition-tree specs of the parameter-set sections, for
-# `.definitionTreeSpecs()`, keyed by section name. Every section stores its sets
-# in the same file format; only the folder and the kind named in a file error
-# differ.
-#
-# @keywords internal
-# @noRd
-.parameterSetTreeSpecs <- function() {
-  sections <- .parameterSetSectionNames()
-  stats::setNames(lapply(sections, .parameterSetTreeSpec), sections)
 }
 
 # The definition-tree spec of one parameter-set section.

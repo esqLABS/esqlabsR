@@ -187,7 +187,7 @@
     # general section's inline fallback also merges the `modelParameterSets` /
     # `individualParameterSets` keys of an earlier `Project.json` layout into it
     # (a clash aborts).
-    .parameterSetTreeSpecs(),
+    lapply(.parameterSetSectionNames(), .parameterSetTreeSpec),
     list(
       initialConditions = list(
         kind = "initial-conditions",
