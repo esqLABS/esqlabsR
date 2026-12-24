@@ -1143,15 +1143,12 @@ removeParameterSet <- function(project, id) {
   for (one in toRemove) {
     .warnIfReferenced(self, "parameterSet", one)
   }
-  # Each set leaves the section that holds it; a section is written once, and
-  # only when it loses a set.
+  # Each set leaves the section that holds it; the other sections stay as they
+  # are.
   for (section in .parameterSetSectionNames()) {
-    inSection <- intersect(toRemove, names(self$definitions[[section]]))
-    if (length(inSection) > 0L) {
-      sets <- private$.getSection(section)
-      sets[inSection] <- NULL
-      private$.setSection(section, sets)
-    }
+    sets <- private$.getSection(section)
+    sets[toRemove] <- NULL
+    private$.setSection(section, sets)
   }
   invisible(self)
 }
