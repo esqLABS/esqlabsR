@@ -2656,9 +2656,7 @@ test_that("saveProject writes nothing when a DataSet's file appears after the ad
   state <- .projectSeam(project)
   dataFolder <- project$paths$dataFolder
   definitionsFolder <- file.path(project$info$projectDirPath, "definitions")
-  definitionsBefore <- tools::md5sum(
-    list.files(definitionsFolder, recursive = TRUE, full.names = TRUE)
-  )
+  definitionsBefore <- .fileChecksums(definitionsFolder)
   trial <- ospsuite::DataSet$new(name = "Trial A")
   trial$setValues(xValues = c(0, 1), yValues = c(1, 2))
   addObservedDataSource(project, trial, id = "trial")
@@ -2676,12 +2674,7 @@ test_that("saveProject writes nothing when a DataSet's file appears after the ad
     list.files(dataFolder, all.files = TRUE, recursive = TRUE),
     dataFilesBefore
   )
-  expect_identical(
-    tools::md5sum(
-      list.files(definitionsFolder, recursive = TRUE, full.names = TRUE)
-    ),
-    definitionsBefore
-  )
+  expect_identical(.fileChecksums(definitionsFolder), definitionsBefore)
   expect_named(state$.pendingObservedData, "trial")
 })
 

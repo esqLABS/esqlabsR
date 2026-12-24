@@ -924,6 +924,11 @@ cohortBPlasmaDataSet <- function() {
   scenarios
 }
 
+# The checksum of every file under `dir`, to show that a call changed none.
+.fileChecksums <- function(dir) {
+  tools::md5sum(list.files(dir, recursive = TRUE, full.names = TRUE))
+}
+
 # Population fixtures ----
 
 # A real ospsuite::Population of two adults sampled by PK-Sim from `population`.

@@ -5200,11 +5200,6 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
   list(project = project, object = object)
 }
 
-# The checksum of every file under `dir`, to show that a call changed none.
-.fileChecksums <- function(dir) {
-  tools::md5sum(list.files(dir, recursive = TRUE, full.names = TRUE))
-}
-
 # Every sheet of the populations workbook under `dir`, by sheet name.
 .populationSheets <- function(dir) {
   path <- file.path(dir, "Configurations", "Populations.xlsx")
