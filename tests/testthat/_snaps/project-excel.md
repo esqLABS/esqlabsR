@@ -193,9 +193,10 @@
     Code
       cat(renameWarning)
     Output
-      ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
+      ! 1 parameter set from 'Individuals.xlsx' was renamed, because its id is already used by another set:
       * "Global" -> "Global_2"
-      i All parameter sets share one list of ids, whichever workbook holds them, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
+      i In the project, everything from 'Individuals.xlsx' that used this set now uses the new id. The Excel file is not changed.
+      i To choose the id yourself, rename the sheet in Excel and import again.
 
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
 

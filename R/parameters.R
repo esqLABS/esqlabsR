@@ -174,13 +174,13 @@
         message <- if (all(fromFolder[both])) {
           messages$parameterSetIdInSeveralPlaces(
             id,
-            "folder",
+            "folders",
             vapply(both, \(s) .parameterSetSections[[s]]$kind, character(1))
           )
         } else {
           messages$parameterSetIdInSeveralPlaces(
             id,
-            "section of the project file",
+            "sections of the project file",
             both
           )
         }
@@ -252,7 +252,7 @@
         cli::cli_abort(
           messages$parameterSetIdInSeveralPlaces(
             id,
-            "section of the project file",
+            "sections of the project file",
             c(origin[[id]], source)
           ),
           call = NULL

@@ -27,9 +27,7 @@ print.Application <- function(x, ...) {
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application protocol.
 #' @param parameterSets Optional ids of the parameter sets the protocol uses, as
-#'   a character vector. They can be of any kind, usually application parameter
-#'   sets (see [addApplicationParameterSet()]); an unknown id stops with an
-#'   error. `NULL` (default), `character(0)` and an empty list all mean the
+#'   a character vector (see [addApplicationParameterSet()]). `NULL` (default), `character(0)` and an empty list all mean the
 #'   protocol uses no parameter sets.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing application protocol is

@@ -381,15 +381,15 @@ messages$importUncopiedAssetFiles <- function(files) {
 # to the singular no matter how many sets were renamed.
 messages$importRenamedDuplicateParameterSets <- function(bullets) {
   c(
-    "!" = "{renamedCount} parameter set{?s} in {.file {sourceLabel}} \\
-    {cli::qty(renamedCount)}reuse{?s/} an id that is already taken, so \\
-    {?it was/they were} renamed:",
+    "!" = "{renamedCount} parameter set{?s} from {.file {sourceLabel}} \\
+    {cli::qty(renamedCount)}{?was/were} renamed, because \\
+    {?its id is/their ids are} already used by another set:",
     bullets,
-    "i" = "All parameter sets share one list of ids, whichever workbook \\
-    holds them, so one sheet name cannot serve two sets. \\
-    References made in {.file {sourceLabel}} point at the \\
-    {cli::qty(renamedCount)}renamed set{?s}; rename the sheet in Excel to \\
-    choose the id yourself."
+    "i" = "In the project, everything from {.file {sourceLabel}} that used \\
+    {cli::qty(renamedCount)}{?this set/these sets} now uses the new \\
+    id{?s}. The Excel file is not changed.",
+    "i" = "To choose the id{cli::qty(renamedCount)}{?s} yourself, rename the \\
+    sheet{?s} in Excel and import again."
   )
 }
 
@@ -2222,20 +2222,31 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
 messages$parameterSetExistsInOtherSection <- function(id, label) {
   article <- if (grepl("^[aeiou]", label)) "an" else "a"
   cliBullets(
-    "Parameter set {.val {id}} already exists as {article} {label}. Remove it \\
-    first with {.fn removeParameterSet}, or choose another id."
+    "Parameter set {.val {id}} already exists as {article} {label}.",
+    "i" = "Choose another id, or add parameters to the existing set with \\
+    {.fn addParameterEntry}.",
+    "i" = "To replace the set, remove it first with {.fn removeParameterSet}. \\
+    This deletes its entries."
   )
 }
 
 # Raised by the project load when one set id is found in two places. `place`
-# says what they are ("folder", or "section of the project file" for a project
+# says what they are ("folders", or "sections of the project file" for a project
 # file that holds its sections itself) and `names` names them, e.g.
 # "parameter-sets" and "application-parameter-sets", or "parameterSets" and
 # "modelParameterSets".
 messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   cliBullets(
-    "Parameter set {.val {id}} is defined in more than one {place}: \\
-    {.val {names}}. Keep one of the two or rename one."
+    "Parameter set {.val {id}} is defined in two {place}: {.val {names}}.",
+    "i" = "All parameter sets share one list of ids, so each id can be used \\
+    only once.",
+    "i" = if (place == "folders") {
+      "Delete one of the two files, or give one set a new id: change its file \\
+      name and the {.field id} in the file."
+    } else {
+      "Delete one of the two sets, or give one a new id."
+    },
+    "i" = "After changing an id, also change it wherever that set is used."
   )
 }
 
