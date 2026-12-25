@@ -452,8 +452,6 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 #'     both `weightMin` and `weightMax` are required.
 #'   - `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit`: the units of these
 #'     ranges. Without them, the PK-Sim default units are used.
-#'   - `gender`, `diseaseState`: stored with the definition but not used yet: a
-#'     scenario whose population sets either one stops with an error.
 #'   - `seed`: a whole number given to the random number generator that PK-Sim
 #'     uses to draw the individuals of the population. With a seed, every run
 #'     draws the same individuals; without one, each run draws a new population,
@@ -849,13 +847,11 @@ addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
 )
 
 .populationStringFields <- c(
-  "gender",
   "weightUnit",
   "heightUnit",
   "ageUnit",
   "BMIUnit",
   "population",
-  "diseaseState",
   # The Excel importer writes `proteinOntogenies` on a population the same way
   # it does on an individual, so the authoring API must accept it too, else an
   # imported population cannot be re-authored or edited (#1158).
@@ -1012,8 +1008,8 @@ removePopulation <- function(project, id) {
 #' @param ... Named fields to change: `species`, `numberOfIndividuals`,
 #'   `population`, `proportionOfFemales`, `ageMin`, `ageMax`, `weightMin`,
 #'   `weightMax`, `heightMin`, `heightMax`, `BMIMin`, `BMIMax`, `ageUnit`,
-#'   `weightUnit`, `heightUnit`, `BMIUnit`, `gender`, `diseaseState`, `seed`,
-#'   `proteinOntogenies`. Set an optional field to `NULL` to remove it. Any other field is an error.
+#'   `weightUnit`, `heightUnit`, `BMIUnit`, `seed`, `proteinOntogenies`. Set an
+#'   optional field to `NULL` to remove it. Any other field is an error.
 #' @seealso [addPopulation()] for the meaning and accepted values of each field.
 #'
 #' @returns The `project` object, invisibly.

@@ -170,9 +170,7 @@ Fields of a demographics population:
 | `heightMin`, `heightMax` | no | numeric | Unconstrained. |
 | `BMIMin`, `BMIMax` | no | numeric | Unconstrained. |
 | `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit` | no | string | PK-Sim defaults. |
-| `gender` | no | string | Not set. |
 | `population` | **yes**, when `species` is `"Human"` | string | For Human, the scenario stops with an error when it runs. |
-| `diseaseState` | no | string | Healthy. |
 | `proteinOntogenies` | no | character vector | No ontogenies applied. |
 | `seed` | no | whole number | Each run draws a new population, so results differ from run to run. With a seed, every run draws the same individuals. `set.seed()` has no effect, because PK-Sim draws the population, not R. |
 

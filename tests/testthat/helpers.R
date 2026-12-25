@@ -191,6 +191,26 @@ pkmlInProject <- function(project) {
   .addTestModel(dest)
 }
 
+#' Load a throwaway copy of the canonical test `Project` whose definition file
+#' `definitions/<section>/<id>.json` carries `fields`, the way a hand-edited
+#' or older file does.
+#'
+#' `fields` is a named list: each element adds a field to the definition or
+#' replaces the one it has, before the project is loaded. The copy is removed
+#' when the calling test finishes.
+.projectWithDefinitionFields <- function(
+  section,
+  id,
+  fields,
+  envir = parent.frame()
+) {
+  projectDir <- .copyTestProjectDir(envir)
+  file <- file.path(projectDir, "definitions", section, paste0(id, ".json"))
+  definition <- utils::modifyList(jsonlite::read_json(file), fields)
+  jsonlite::write_json(definition, file, auto_unbox = TRUE, pretty = TRUE)
+  loadProject(file.path(projectDir, "Project.json"))
+}
+
 #' Load the bundled example `Project` from a throwaway copy.
 #'
 #' Like [testProject()], the bundled example is copied to a temporary

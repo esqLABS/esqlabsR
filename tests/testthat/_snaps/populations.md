@@ -444,7 +444,7 @@
       Error in `setPopulation()`:
       ! Cannot change population "testpopulation":
       x Unknown field: "numberOfIndividual".
-      i Allowed fields: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "gender", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", "diseaseState", and "proteinOntogenies".
+      i Allowed fields: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", and "proteinOntogenies".
 
 # setPopulation refuses an object given as species
 
@@ -500,7 +500,7 @@
     Condition
       Error in `addPopulation()`:
       ! Cannot add population "pediatric":
-      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, gender, weightUnit, heightUnit, ageUnit, BMIUnit, population, diseaseState, proteinOntogenies
+      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, weightUnit, heightUnit, ageUnit, BMIUnit, population, proteinOntogenies
 
 # addPopulation refuses a one-element list for a single-value field
 
