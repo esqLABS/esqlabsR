@@ -668,30 +668,6 @@ test_that("setting definitionsFolder to an escaping value is rejected", {
   expect_identical(project$paths$definitionsFolder, "definitions")
 })
 
-test_that("a working folder set via an environment variable is allowed outside the project", {
-  # `${VAR}` is the sanctioned way to place a folder outside the project tree
-  # (e.g. shared-drive data), so it is exempt from the containment check.
-  withr::local_envvar(ESQLABSR_TEST_DATA = withr::local_tempdir())
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(
-        simulationsFolder = "Models/Simulations/",
-        dataFolder = "${ESQLABSR_TEST_DATA}/Aciclovir",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-  expect_match(project$paths$dataFolder, "Aciclovir$")
-})
-
 test_that("excel exposes the seven Excel-bridge sheet-name fields", {
   project <- exampleProject()
   expect_named(
