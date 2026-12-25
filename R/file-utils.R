@@ -263,13 +263,14 @@ readExcel <- function(path, sheet = NULL, ...) {
 # value is resolved against `baseDir`; `""` names `baseDir` itself. The value
 # is not checked to stay inside the project: that is left to the caller.
 #
-# `NULL` when the value is not set (`NULL`, `NA`, not a single value), and when
-# it is relative and there is no `baseDir`: the R working directory is never
-# used in its place.
+# `NULL` when the value is not set (`NULL`, zero-length, `NA`), and when it is
+# relative and there is no `baseDir`: the R working directory is never used in
+# its place. A value with several elements is not a path value: the first check
+# stops on it with R's own error, so it never reads as a value that is not set.
 # @keywords internal
 # @noRd
 .resolvePathValue <- function(value, baseDir) {
-  if (length(value) != 1L || is.na(value)) {
+  if (length(value) == 0L || is.na(value)) {
     return(NULL)
   }
   expanded <- .replaceEnvVarPath(value)

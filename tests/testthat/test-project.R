@@ -154,6 +154,17 @@ test_that("an empty folder value reads as the project folder", {
   expect_identical(project$excel$configurationsFolder, projectDir)
 })
 
+# The error comes from R itself, so its text is not checked: what matters is that
+# the value does not read as a folder that is not set.
+test_that("a path field with several values stops when it is read", {
+  project <- testProject()
+  project$paths$dataFolder <- c("Data", "Other")
+  project$excel$scenariosFile <- c("Scenarios.xlsx", "Other.xlsx")
+
+  expect_error(project$paths$dataFolder)
+  expect_error(project$excel$scenariosFile)
+})
+
 test_that("an Excel file name reads as NULL without a configurations folder, unless it is absolute", {
   project <- testProject()
   plotsFile <- file.path(withr::local_tempdir(), "Plots.xlsx")
