@@ -991,3 +991,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 01:58: Removed the test that a misspelled population field in a definition file stops the run, which checks nothing this change touches. (#1506)
 - 2026-12-25 02:12: exportProjectToExcel() writes a working folder that is the project folder itself as ".", so the import does not read it as not set. (#1533)
 - 2026-12-25 02:14: Reading a folder or file field with several values stops instead of giving NULL. (#1533)
+- 2026-12-25 03:40: The help of exportProjectToExcel() says where the CSV file of an unsaved population is written. (#1533)
