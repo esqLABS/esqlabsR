@@ -2497,37 +2497,9 @@ projectStatus <- function(project, silent = FALSE) {
   list(jsonData = jsonData, renames = renames)
 }
 
-# The workbooks `exportProjectToExcel()` writes the parameter sets to, one sheet
-# per set, keyed by section: the general sets to `ModelParameters.xlsx`, the
-# individual and application parameter sets beside the workbook's own sheet
-# (`sheet`, which lists the individuals or the applications). The export takes
-# `workbook` and `sheet` from here (`.writeParameterSetWorkbook()`), and so do
-# the removal of a workbook an earlier export left
-# (`.removeUnwrittenParameterSetWorkbooks()`) and the guard that no set is named
-# like the own sheet (`.assertNoParameterSetNamedLikeSheet()`). The import reads
-# these workbooks from the files the project configuration names, and recognizes
-# their own sheets by name itself.
-#
-# @keywords internal
-# @noRd
-.parameterSetWorkbooks <- list(
-  parameterSets = list(
-    workbook = "ModelParameters.xlsx",
-    sheet = NULL
-  ),
-  individualParameterSets = list(
-    workbook = "Individuals.xlsx",
-    sheet = "IndividualBiometrics"
-  ),
-  applicationParameterSets = list(
-    workbook = "Applications.xlsx",
-    sheet = "ApplicationProtocols"
-  )
-)
-
 #' Write the workbook of one parameter-set section
 #'
-#' Writes the workbook `.parameterSetWorkbooks` lists for `section`: its own
+#' Writes the workbook `.parameterSetSections` lists for `section`: its own
 #' sheet (`ownSheet`, such as the `IndividualBiometrics` rows), if it has one,
 #' followed by one sheet per parameter set of `section`. The own sheet is
 #' written even when it has no row, as long as the section has sets, so
@@ -2535,7 +2507,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' written when both are empty.
 #'
 #' @param project The `Project` being exported.
-#' @param section A parameter-set section listed in `.parameterSetWorkbooks`.
+#' @param section A parameter-set section listed in `.parameterSetSections`.
 #' @param ownSheet The data frame of the workbook's own sheet, or `NULL` for a
 #'   workbook that has none (`ModelParameters.xlsx`).
 #' @param configDir The folder the workbook is written to.
@@ -2543,7 +2515,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .writeParameterSetWorkbook <- function(project, section, ownSheet, configDir) {
-  target <- .parameterSetWorkbooks[[section]]
+  target <- .parameterSetSections[[section]]
   sets <- project$definitions[[section]]
   if (NROW(ownSheet) == 0L && length(sets) == 0L) {
     return(NULL)
@@ -2580,7 +2552,7 @@ projectStatus <- function(project, silent = FALSE) {
   call = rlang::caller_env()
 ) {
   workbooks <- vapply(
-    .parameterSetWorkbooks,
+    .parameterSetSections,
     \(target) target$workbook,
     character(1),
     USE.NAMES = FALSE
@@ -2617,7 +2589,7 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Stop an export that would write a parameter set over a sheet of its workbook
 #'
-#' Checks the sets of every section in `.parameterSetWorkbooks` against the own
+#' Checks the sets of every section in `.parameterSetSections` against the own
 #' sheet of the workbook they are written to, letter case ignored.
 #'
 #' @param project The `Project` being exported.
@@ -2628,11 +2600,8 @@ projectStatus <- function(project, silent = FALSE) {
   project,
   call = rlang::caller_env()
 ) {
-  for (section in names(.parameterSetWorkbooks)) {
-    target <- .parameterSetWorkbooks[[section]]
-    if (is.null(target$sheet)) {
-      next
-    }
+  for (section in .parameterSetSectionNames()) {
+    target <- .parameterSetSections[[section]]
     ids <- names(project$definitions[[section]])
     clash <- ids[tolower(ids) == tolower(target$sheet)]
     if (length(clash) > 0L) {
@@ -2641,7 +2610,7 @@ projectStatus <- function(project, silent = FALSE) {
           clash[[1L]],
           target$sheet,
           target$workbook,
-          .parameterSetSections[[section]]$addFn
+          target$addFn
         ),
         call = call
       )

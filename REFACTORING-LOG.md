@@ -1042,3 +1042,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:58: Merged the application parameter-set branch with its review changes and v6; `addIndividualParameterSet()` adds one set per call, an individual parameter set without entries stays in the project, and tests that repeated others are gone. (#1316)
 - 2026-12-25 16:22: The Excel import links a 5.x parameter sheet to the individual of the same name right after reading the individuals. (#1316)
 - 2026-12-25 16:22: The Excel import also reports a parameter sheet of an individual without a biometrics row when the workbook has a ParameterSets column. (#1316)
+- 2026-12-25 16:22: The list of parameter-set sections also holds the workbook and sheet each section is exported to. (#1316)

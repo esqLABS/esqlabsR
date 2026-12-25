@@ -67,14 +67,18 @@
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
 #   - `printLabel`: the line `print(project)` counts the section under.
+#   - `workbook`: the workbook `exportProjectToExcel()` writes the sets to, one
+#     sheet per set. The import takes the file name from the project instead.
+#   - `sheet`: the workbook's own sheet, which lists the individuals or the
+#     applications. Left out for a workbook that holds nothing but sets.
 #   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
 #     sets load into this section.
 #
 # Besides its entry here, a new section needs what cannot be listed: a private
 # field `.<section>` in `Project` (R/project.R), an `add*` method and exported
 # function (R/parameters.R), a validation adapter registered in
-# `.validationAdapters` (R/validation.R), the workbook its sets go to in the
-# Excel import and export (R/project-excel.R), and the docs.
+# `.validationAdapters` (R/validation.R), the reading and writing of its
+# workbook (R/project-excel.R), and the docs.
 #
 # @keywords internal
 # @noRd
@@ -85,6 +89,7 @@
     label = "general parameter set",
     addFn = "addParameterSet",
     printLabel = "Parameter Sets",
+    workbook = "ModelParameters.xlsx",
     legacyInlineKeys = "modelParameterSets"
   ),
   individualParameterSets = list(
@@ -93,6 +98,8 @@
     label = "individual parameter set",
     addFn = "addIndividualParameterSet",
     printLabel = "Individual Parameter Sets",
+    workbook = "Individuals.xlsx",
+    sheet = "IndividualBiometrics",
     legacyInlineKeys = character()
   ),
   applicationParameterSets = list(
@@ -101,6 +108,8 @@
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
     printLabel = "Application Parameter Sets",
+    workbook = "Applications.xlsx",
+    sheet = "ApplicationProtocols",
     legacyInlineKeys = character()
   )
 )
