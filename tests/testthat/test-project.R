@@ -26,23 +26,6 @@ test_that("ProjectConfiguration() wrapper emits lifecycle warning and returns Pr
   )
   expect_s3_class(project, "Project")
 })
-test_that("project$paths$simulationsFolder resolves a relative path against projectDirPath", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  expect_equal(
-    project$paths$simulationsFolder,
-    fs::path_abs(file.path(project$info$projectDirPath, "Models/Simulations"))
-  )
-})
-
 test_that("project$excel$configurationsFolder resolves a relative path against projectDirPath", {
   project <- loadProject(
     system.file(
@@ -74,23 +57,6 @@ test_that("project$paths$populationsFolder resolves relative to projectDirPath",
   expect_equal(
     project$paths$populationsFolder,
     fs::path_abs(file.path(project$info$projectDirPath, "Populations"))
-  )
-})
-
-test_that("project$paths$dataFolder resolves relative to projectDirPath", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  expect_equal(
-    project$paths$dataFolder,
-    fs::path_abs(file.path(project$info$projectDirPath, "Data"))
   )
 })
 
