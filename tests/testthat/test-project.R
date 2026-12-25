@@ -26,23 +26,6 @@ test_that("ProjectConfiguration() wrapper emits lifecycle warning and returns Pr
   )
   expect_s3_class(project, "Project")
 })
-test_that("project$paths$simulationsFolder resolves a relative path against projectDirPath", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  expect_equal(
-    project$paths$simulationsFolder,
-    fs::path_abs(file.path(project$info$projectDirPath, "Models/Simulations"))
-  )
-})
-
 test_that("project$excel$configurationsFolder resolves a relative path against projectDirPath", {
   project <- loadProject(
     system.file(
@@ -77,23 +60,6 @@ test_that("project$paths$populationsFolder resolves relative to projectDirPath",
   )
 })
 
-test_that("project$paths$dataFolder resolves relative to projectDirPath", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  expect_equal(
-    project$paths$dataFolder,
-    fs::path_abs(file.path(project$info$projectDirPath, "Data"))
-  )
-})
-
 test_that("project$paths$dataFolder is NULL when filePaths.dataFolder is unset", {
   tmp <- withr::local_tempfile(fileext = ".json")
   jsonlite::write_json(
@@ -118,43 +84,62 @@ test_that("project path fields are writable after the merger", {
   expect_match(project$paths$simulationsFolder, "AnotherModels$")
 })
 
-test_that(".cleanPath expands env vars (other than PATH) and resolves to absolute", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
+test_that("project$paths and project$excel expand environment variables", {
+  project <- testProject()
+  sharedDir <- withr::local_tempdir()
+  withr::local_envvar(
+    ESQLABSR_TEST_ABS = sharedDir,
+    ESQLABSR_TEST_REL = "Shared"
   )
-  withr::local_envvar(MY_TEST_ROOT = tempdir())
-  resolved <- project$.__enclos_env__$private$.cleanPath(
-    "$MY_TEST_ROOT/sub",
-    parent = NULL
+  project$paths$dataFolder <- "${ESQLABSR_TEST_ABS}/Data"
+  project$excel$configurationsFolder <- "${ESQLABSR_TEST_REL}/Configurations"
+  project$excel$scenariosFile <- "Scenarios.xlsx"
+
+  expect_identical(
+    project$paths$dataFolder,
+    fs::path_abs(file.path(sharedDir, "Data"))
   )
-  expect_equal(
-    resolved,
-    fs::path_abs(file.path(tempdir(), "sub"))
+  expect_identical(
+    project$excel$scenariosFile,
+    fs::path_abs(file.path(
+      project$info$projectDirPath,
+      "Shared",
+      "Configurations",
+      "Scenarios.xlsx"
+    ))
   )
 })
 
-test_that(".cleanPath returns NULL on NULL/NA/zero-length input", {
-  project <- loadProject(
-    system.file(
-      "extdata",
-      "projects",
-      "Example",
-      "Project.json",
-      package = "esqlabsR",
-      mustWork = TRUE
-    )
-  )
-  cp <- project$.__enclos_env__$private$.cleanPath
-  expect_null(cp(NULL, parent = NULL))
-  expect_null(cp(NA_character_, parent = NULL))
-  expect_null(cp(character(0), parent = NULL))
+test_that("an empty folder value reads as the project folder", {
+  project <- testProject()
+  project$paths$dataFolder <- ""
+  project$excel$configurationsFolder <- ""
+
+  projectDir <- fs::path_abs(project$info$projectDirPath)
+  expect_identical(project$paths$dataFolder, projectDir)
+  expect_identical(project$excel$configurationsFolder, projectDir)
+})
+
+# The error comes from R itself, so its text is not checked: what matters is that
+# the value does not read as a folder that is not set.
+test_that("a path field with several values stops when it is read", {
+  project <- testProject()
+  project$paths$dataFolder <- c("Data", "Other")
+  project$excel$scenariosFile <- c("Scenarios.xlsx", "Other.xlsx")
+
+  expect_error(project$paths$dataFolder)
+  expect_error(project$excel$scenariosFile)
+})
+
+test_that("an Excel file name reads as NULL without a configurations folder, unless it is absolute", {
+  project <- testProject()
+  plotsFile <- file.path(withr::local_tempdir(), "Plots.xlsx")
+  project$excel$configurationsFolder <- NULL
+  project$excel$scenariosFile <- "Scenarios.xlsx"
+  project$excel$plotsFile <- plotsFile
+
+  expect_null(project$excel$scenariosFile)
+  expect_identical(project$excel$plotsFile, fs::path_abs(plotsFile))
 })
 
 test_that("loadProject() returns an internal Project from the bundled example", {
@@ -649,30 +634,6 @@ test_that("setting definitionsFolder to an escaping value is rejected", {
   expect_identical(project$paths$definitionsFolder, "definitions")
 })
 
-test_that("a working folder set via an environment variable is allowed outside the project", {
-  # `${VAR}` is the sanctioned way to place a folder outside the project tree
-  # (e.g. shared-drive data), so it is exempt from the containment check.
-  withr::local_envvar(ESQLABSR_TEST_DATA = withr::local_tempdir())
-  tmp <- withr::local_tempfile(fileext = ".json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      filePaths = list(
-        simulationsFolder = "Models/Simulations/",
-        dataFolder = "${ESQLABSR_TEST_DATA}/Aciclovir",
-        outputFolder = "Results/"
-      ),
-      outputPaths = structure(list(), names = character(0)),
-      scenarios = list()
-    ),
-    tmp,
-    auto_unbox = TRUE,
-    null = "null"
-  )
-  project <- loadProject(tmp)
-  expect_match(project$paths$dataFolder, "Aciclovir$")
-})
-
 test_that("excel exposes the seven Excel-bridge sheet-name fields", {
   project <- exampleProject()
   expect_named(
@@ -985,6 +946,7 @@ test_that("a project file's run options are reported and dropped", {
 
 test_that("an Excel-bridge file field write targets the excel block", {
   project <- localEmptyProject()
+  project$excel$configurationsFolder <- "Configurations"
   project$excel$modelParamsFile <- "X.xlsx"
   expect_match(project$excel$modelParamsFile, "X\\.xlsx$")
   expect_identical(project$rawExcel()$modelParamsFile$value, "X.xlsx")

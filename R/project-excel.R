@@ -597,8 +597,7 @@ importProjectFromExcel <- function(
   if (!is.null(configsFolder)) {
     # Containment is judged on the raw (pre-expansion) value: a `${VAR}` opts
     # into an out-of-project location and is exempt, everything else must stay
-    # under `pcDir`. Resolution then expands the variable and joins a relative
-    # value onto `pcDir`, matching `.cleanPath()`'s expand-then-resolve order.
+    # under `pcDir`.
     if (!.declaresEnvVarPath(configsFolderRaw)) {
       configsFolder <- .resolveProjectPath(
         configsFolder,
@@ -606,10 +605,7 @@ importProjectFromExcel <- function(
         "configurationsFolder"
       )
     } else {
-      configsFolder <- .replaceEnvVarPath(configsFolder)
-      if (!fs::is_absolute_path(configsFolder)) {
-        configsFolder <- file.path(pcDir, configsFolder)
-      }
+      configsFolder <- .resolvePathValue(configsFolder, pcDir)
     }
     configsFolder <- normalizePath(configsFolder, mustWork = FALSE)
   }
@@ -694,7 +690,7 @@ importProjectFromExcel <- function(
   # back further down.
   importState <- rlang::env(
     declaredObservedSheets = character(),
-    populationsFolder = .workingFolderIn(
+    populationsFolder = .resolvePathValue(
       filePathProps[["populationsFolder"]],
       pcDir
     )
@@ -898,12 +894,26 @@ exportProjectToExcel <- function(
   # File path property rows. Both container blocks are written into the single
   # `Project.xlsx` Property table: the live working folders (`filePaths`) and
   # the Excel-bridge sheet names (`excel`). Re-importing reads them back and
-  # re-splits them into the two blocks, so the round trip is lossless.
+  # re-splits them into the two blocks.
+  #
+  # An empty cell reads back as a value that is not set. A working folder stored
+  # as `""` is set: it is the project folder itself, so it is written as `"."`,
+  # which names the same folder.
+  workingFolders <- c(
+    "simulationsFolder",
+    "dataFolder",
+    "outputFolder",
+    "populationsFolder"
+  )
   pathPropsData <- c(.extractFilePathsData(project), .extractExcelData(project))
   pathPropsData <- .withDeclaredWorkbookProps(pathPropsData, project)
   for (propName in names(pathPropsData)) {
     props <- c(props, propName)
-    vals <- c(vals, pathPropsData[[propName]]$value %||% "")
+    value <- pathPropsData[[propName]]$value
+    if (propName %in% workingFolders && identical(value, "")) {
+      value <- "."
+    }
+    vals <- c(vals, value %||% "")
     descs <- c(descs, pathPropsData[[propName]]$description %||% "")
   }
   projConfigDf <- data.frame(
@@ -1101,9 +1111,9 @@ exportProjectToExcel <- function(
 #' Write the unsaved population objects to the CSV files of an Excel export
 #'
 #' The files go to the populations folder as the exported workbook names it,
-#' resolved against `outputDir`, so a project imported from there finds them.
-#' The objects stay unsaved. Each file is recorded as the population's own, so a
-#' later `saveProject()` or a second export may replace it.
+#' resolved against `outputDir`, so a project imported into `outputDir` finds
+#' them. The objects stay unsaved. Each file is recorded as the population's own,
+#' so a later `saveProject()` or a second export may replace it.
 #'
 #' Every check is made before anything is written. A file that another
 #' population reads stops the export into any folder, because the individuals of
@@ -1131,7 +1141,7 @@ exportProjectToExcel <- function(
   }
   # Read through `paths` first, which refuses a folder outside the project.
   ownFolder <- self$paths$populationsFolder
-  folder <- .workingFolderIn(
+  folder <- .resolvePathValue(
     private$.filePathsData$populationsFolder$value,
     outputDir
   )
@@ -3055,12 +3065,7 @@ projectStatus <- function(project, silent = FALSE) {
     # expanded again on every load: a relative expansion must therefore be
     # anchored to the project file, not to the Excel source it was read from, or
     # the folder found here would not be the folder found after the import.
-    expanded <- .replaceEnvVarPath(dataFolderRaw)
-    if (fs::is_absolute_path(expanded)) {
-      expanded
-    } else {
-      file.path(projectDir, expanded)
-    }
+    .resolvePathValue(dataFolderRaw, projectDir)
   } else if (.pathEscapesRoot(dataFolderRaw, pcDir)) {
     # An out-of-project `dataFolder` (typically a 5.x project whose observed
     # data was shared through a synced drive) leaves the data unavailable to the

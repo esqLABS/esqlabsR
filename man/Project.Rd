@@ -61,7 +61,9 @@ Read a field with \code{project$paths$simulationsFolder}: that returns the
 \strong{absolute} path, already resolved against \code{projectDirPath}, so it is
 ready to use as-is and must not be joined onto \code{projectDirPath} again
 (\code{project$print()} shows these folders relative to the project folder,
-which is a display choice, not the field's value). Write one with
+which is a display choice, not the field's value). An empty value (\code{""})
+means the project folder itself, except for \code{definitionsFolder}, which
+needs a name. Write one with
 \code{project$paths$simulationsFolder <- "Models"} (stored verbatim, and
 relative to the project folder, resolved on the next read). Assigning any
 field sets the dirty bit. Changing
@@ -75,10 +77,12 @@ writable field group: \code{configurationsFolder}, \code{modelParamsFile},
 \code{applicationsFile}, \code{plotsFile}, \code{parameterIdentificationFile},
 \code{initialConditionsFile}. Read a field with
 \code{project$excel$modelParamsFile} (returned resolved against
-\code{configurationsFolder}, itself resolved against \code{projectDirPath});
-write one with \code{project$excel$modelParamsFile <- "P.xlsx"} (stored
-verbatim). Assigning any field sets the dirty bit. Empty for a project
-created directly in the JSON format, without Excel files.}
+\code{configurationsFolder}, itself resolved against \code{projectDirPath}).
+While \code{configurationsFolder} is not set, an Excel file name reads as
+\code{NULL}, unless it is an absolute path. Write a field with
+\code{project$excel$modelParamsFile <- "P.xlsx"} (stored verbatim). Assigning
+any field sets the dirty bit. Empty for a project created directly in the
+JSON format, without Excel files.}
 
     \item{\code{defaultSolverSettings}}{How the solver behaves, as a named list of
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}

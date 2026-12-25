@@ -128,7 +128,9 @@ Project <- R6::R6Class(
     #'   **absolute** path, already resolved against `projectDirPath`, so it is
     #'   ready to use as-is and must not be joined onto `projectDirPath` again
     #'   (`project$print()` shows these folders relative to the project folder,
-    #'   which is a display choice, not the field's value). Write one with
+    #'   which is a display choice, not the field's value). An empty value (`""`)
+    #'   means the project folder itself, except for `definitionsFolder`, which
+    #'   needs a name. Write one with
     #'   `project$paths$simulationsFolder <- "Models"` (stored verbatim, and
     #'   relative to the project folder, resolved on the next read). Assigning any
     #'   field sets the dirty bit. Changing
@@ -148,10 +150,12 @@ Project <- R6::R6Class(
     #'   `applicationsFile`, `plotsFile`, `parameterIdentificationFile`,
     #'   `initialConditionsFile`. Read a field with
     #'   `project$excel$modelParamsFile` (returned resolved against
-    #'   `configurationsFolder`, itself resolved against `projectDirPath`);
-    #'   write one with `project$excel$modelParamsFile <- "P.xlsx"` (stored
-    #'   verbatim). Assigning any field sets the dirty bit. Empty for a project
-    #'   created directly in the JSON format, without Excel files.
+    #'   `configurationsFolder`, itself resolved against `projectDirPath`).
+    #'   While `configurationsFolder` is not set, an Excel file name reads as
+    #'   `NULL`, unless it is an absolute path. Write a field with
+    #'   `project$excel$modelParamsFile <- "P.xlsx"` (stored verbatim). Assigning
+    #'   any field sets the dirty bit. Empty for a project created directly in the
+    #'   JSON format, without Excel files.
     excel = function(value) {
       if (!missing(value)) {
         return(private$.acceptGroupWriteback(value, "excel"))
@@ -1165,10 +1169,11 @@ Project <- R6::R6Class(
     # `project$paths`: the working folders, shown relative to the project
     # directory. The absolute prefix is machine-specific (and, for a project
     # loaded from a temp copy, varies in length by OS), so printing it is both
-    # noisy and non-reproducible; the resolved value is kept for an in-memory
-    # project that has no directory to relativize against. `configurationsFolder`
-    # and the workbook file fields belong to the Excel block, not here. Unset
-    # (NULL) folders are dropped and the header is omitted when none is set.
+    # noisy and non-reproducible. Without a project directory, an absolute folder
+    # is shown resolved, and a relative one, which resolves to `NULL`, as the
+    # stored value. `configurationsFolder` and the workbook file fields belong to
+    # the Excel block, not here. Unset (NULL) folders are dropped and the header
+    # is omitted when none is set.
     .printPathsBlock = function() {
       relToProject <- function(path) {
         dir <- private$.projectDirPath
@@ -1491,34 +1496,12 @@ Project <- R6::R6Class(
       invisible(self)
     },
 
-    .replaceEnvVar = function(path) {
-      .replaceEnvVarPath(path)
-    },
-
-    .cleanPath = function(
-      path,
-      parent = NULL,
-      replaceEnvVars = TRUE
-    ) {
-      if (
-        is.null(path) ||
-          length(path) == 0L ||
-          (length(path) == 1L && is.na(path))
-      ) {
-        return(NULL)
-      }
-      if (replaceEnvVars) {
-        path <- private$.replaceEnvVar(path)
-      }
-      if (
-        is.null(parent) ||
-          (length(parent) == 1L && is.na(parent)) ||
-          fs::is_absolute_path(path)
-      ) {
-        fs::path_abs(path)
-      } else {
-        fs::path_abs(file.path(parent, path))
-      }
+    # Resolve the raw value of a path field against `parent` with
+    # `.resolvePathValue()`, as the `fs_path` that the fields of
+    # `project$paths` and `project$excel` return.
+    .cleanPath = function(path, parent) {
+      resolved <- .resolvePathValue(path, parent)
+      if (is.null(resolved)) NULL else fs::path(resolved)
     },
 
     # Resolve one working-folder value (`filePaths`) against `projectDirPath`
@@ -1541,21 +1524,14 @@ Project <- R6::R6Class(
       if (is.null(resolved)) {
         return(NULL)
       }
-      # A from-scratch in-memory project has no on-disk directory yet, so there
-      # is no project root to contain the folder against; skip the check (the
-      # containment boundary comes into being only once the project is loaded
-      # from / saved to a directory).
-      hasProjectDir <- !is.null(projectDir) &&
-        length(projectDir) == 1L &&
-        !is.na(projectDir) &&
-        nzchar(projectDir)
       # The resolved folder is already absolute; `.pathEscapesRoot()` compares
       # an absolute path to the root directly, so this rejects a folder value
       # that resolves outside the project directory. An explicit `${VAR}` opts
-      # into an out-of-project location and is exempt.
+      # into an out-of-project location and is exempt. A project without a
+      # directory has no root to contain the folder against, and
+      # `.pathEscapesRoot()` reports nothing as escaping then.
       if (
-        hasProjectDir &&
-          !.declaresEnvVarPath(raw) &&
+        !.declaresEnvVarPath(raw) &&
           .pathEscapesRoot(as.character(resolved), projectDir)
       ) {
         cli::cli_abort(messages$projectPathEscapesRoot(

@@ -230,9 +230,9 @@ readExcel <- function(path, sheet = NULL, ...) {
 
 # Expand every `${VAR}` / `$VAR` reference in `path` against the environment,
 # leaving an unset variable's reference in place and never touching `$PATH`.
-# The one place the package's env-var-in-path contract lives; the `Project`
-# working-folder resolver (`.replaceEnvVar`) and the Excel-import folder
-# resolution both call it so they cannot drift.
+# The one place the package's env-var-in-path contract lives, called by
+# `.resolvePathValue()` and by the asset copy of the Excel import
+# (`.copyExcelProjectAssets()`).
 # @keywords internal
 # @noRd
 .replaceEnvVarPath <- function(path) {
@@ -257,21 +257,27 @@ readExcel <- function(path, sheet = NULL, ...) {
   path
 }
 
-# The absolute folder that a raw working-folder value of a project (`filePaths`
-# in `Project.json`, a row of `Project.xlsx`) names when the project lies in
-# `projectDir`. `NULL` when the project names none. Unlike
-# `project$paths$...`, it answers for a project folder other than the loaded
-# project's own.
+# The absolute path that a raw folder or file value of a project (`filePaths`
+# or `excel` in `Project.json`, a row of `Project.xlsx`) names, as a plain
+# character string. Environment variables are expanded first, then a relative
+# value is resolved against `baseDir`; `""` names `baseDir` itself. The value
+# is not checked to stay inside the project: that is left to the caller.
+#
+# `NULL` when the value is not set (`NULL`, zero-length, `NA`), and when it is
+# relative and there is no `baseDir`: the R working directory is never used in
+# its place.
 # @keywords internal
 # @noRd
-.workingFolderIn <- function(value, projectDir) {
-  if (.isBlankCell(value)) {
+.resolvePathValue <- function(value, baseDir) {
+  if (length(value) == 0L || is.na(value)) {
     return(NULL)
   }
-  .absoluteAgainstRoot(
-    .replaceEnvVarPath(value),
-    as.character(fs::path_abs(projectDir))
-  )
+  expanded <- .replaceEnvVarPath(value)
+  hasBaseDir <- length(baseDir) == 1L && !is.na(baseDir) && nzchar(baseDir)
+  if (!hasBaseDir && !fs::is_absolute_path(expanded)) {
+    return(NULL)
+  }
+  .absoluteAgainstRoot(expanded, baseDir)
 }
 
 #' Write data to excel
