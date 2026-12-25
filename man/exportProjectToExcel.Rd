@@ -49,6 +49,17 @@ and the export warns naming the scenarios that carry one.
 
 Populations read from a CSV file are listed in the \code{CSVPopulations} sheet
 of \code{Populations.xlsx}.
+
+A population that you added with \code{\link[=addPopulationObject]{addPopulationObject()}} and have not saved
+yet is written to \verb{<id>.csv} in the populations folder inside \code{outputDir}. If
+the populations folder is set with an environment variable to a folder
+outside the project, the file is written there instead. An empty populations
+folder (\code{""}) means \code{outputDir} itself; the project workbook then names the
+folder as \code{.}, so a project that you import into \code{outputDir} finds the file.
+If the project has such a population but no populations folder is set, the
+export stops with an error that asks you to set
+\code{project$paths$populationsFolder}. The population stays unsaved in the project
+until you call \code{\link[=saveProject]{saveProject()}}.
 }
 \seealso{
 Other projectPersistence:
