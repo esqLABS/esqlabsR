@@ -1050,3 +1050,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 16:22: Removed three individual parameter-set tests that repeat the application parameter-set tests. (#1316)
 - 2026-12-25 23:04: The Excel export always writes all eight workbooks, with column headers for empty sections, and no longer deletes any. (#1535)
 - 2026-12-25 23:04: The vignettes and NEWS describe the always-written Excel workbooks and the empty DefaultSet sheet. (#1535)
+- 2026-12-25 23:09: NEWS says that the exported top-level workbook is named after the project file. (#1535)
