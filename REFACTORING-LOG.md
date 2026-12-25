@@ -1045,3 +1045,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 16:22: The list of parameter-set sections also holds the workbook and sheet each section is exported to. (#1316)
 - 2026-12-25 16:22: Shortened the test helper that lists the parameter sets of each section. (#1316)
 - 2026-12-25 16:22: The re-export test of a set that became an application set uses the helper of its two sibling tests. (#1316)
+- 2026-12-25 16:22: Removed the export test of an application set named like the protocols sheet, which the individual-set test covers. (#1316)
