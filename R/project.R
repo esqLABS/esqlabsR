@@ -1524,21 +1524,14 @@ Project <- R6::R6Class(
       if (is.null(resolved)) {
         return(NULL)
       }
-      # A from-scratch in-memory project has no on-disk directory yet, so there
-      # is no project root to contain the folder against; skip the check (the
-      # containment boundary comes into being only once the project is loaded
-      # from / saved to a directory).
-      hasProjectDir <- !is.null(projectDir) &&
-        length(projectDir) == 1L &&
-        !is.na(projectDir) &&
-        nzchar(projectDir)
       # The resolved folder is already absolute; `.pathEscapesRoot()` compares
       # an absolute path to the root directly, so this rejects a folder value
       # that resolves outside the project directory. An explicit `${VAR}` opts
-      # into an out-of-project location and is exempt.
+      # into an out-of-project location and is exempt. A project without a
+      # directory has no root to contain the folder against, and
+      # `.pathEscapesRoot()` reports nothing as escaping then.
       if (
-        hasProjectDir &&
-          !.declaresEnvVarPath(raw) &&
+        !.declaresEnvVarPath(raw) &&
           .pathEscapesRoot(as.character(resolved), projectDir)
       ) {
         cli::cli_abort(messages$projectPathEscapesRoot(

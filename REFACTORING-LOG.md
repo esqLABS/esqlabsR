@@ -995,3 +995,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 03:41: Regenerated the help pages of Project and exportProjectToExcel(). (#1533)
 - 2026-12-25 13:57: Removed the help paragraph of exportProjectToExcel() about where the CSV file of an unsaved population is written. (#1533)
 - 2026-12-25 14:23: Removed the test that a working folder with an environment variable may lie outside the project, which could not fail and which the test of project$paths with environment variables covers. (#1533)
+- 2026-12-25 14:25: Removed a check for a project folder in .resolveWorkingFolder() that .pathEscapesRoot() already makes. (#1533)
