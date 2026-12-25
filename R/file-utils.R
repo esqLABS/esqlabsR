@@ -274,13 +274,11 @@ readExcel <- function(path, sheet = NULL, ...) {
     return(NULL)
   }
   expanded <- .replaceEnvVarPath(value)
-  if (fs::is_absolute_path(expanded)) {
-    return(as.character(fs::path_abs(expanded)))
-  }
-  if (length(baseDir) != 1L || is.na(baseDir) || !nzchar(baseDir)) {
+  hasBaseDir <- length(baseDir) == 1L && !is.na(baseDir) && nzchar(baseDir)
+  if (!hasBaseDir && !fs::is_absolute_path(expanded)) {
     return(NULL)
   }
-  as.character(fs::path_abs(fs::path(baseDir, expanded)))
+  .absoluteAgainstRoot(expanded, baseDir)
 }
 
 #' Write data to excel
