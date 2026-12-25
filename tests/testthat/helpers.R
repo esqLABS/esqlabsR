@@ -926,11 +926,10 @@ cohortBPlasmaDataSet <- function() {
 
 # The sorted ids of each parameter-set section of `project`, keyed by section.
 parameterSetSectionIds <- function(project) {
-  ids <- lapply(
+  lapply(
     .parameterSetSectionNames(),
     \(section) sort(names(project$definitions[[section]]) %||% character())
   )
-  stats::setNames(ids, .parameterSetSectionNames())
 }
 
 # Make one scenario of `project` impossible to write and save: the save stops
