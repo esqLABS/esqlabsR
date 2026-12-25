@@ -5959,6 +5959,14 @@ test_that("an export names the workbooks it always writes, and the project stays
   expect_true(excelInSync(project))
 })
 
+test_that("a project without an excel block is in sync after its own export", {
+  project <- localEmptyProject()
+
+  exportProjectToExcel(project, silent = TRUE)
+
+  expect_true(excelInSync(project))
+})
+
 test_that("a project imported with a blank workbook name is in sync after its own export", {
   source <- blankExcelProject()
   exportProjectToExcel(source, silent = TRUE)
