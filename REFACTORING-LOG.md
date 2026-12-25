@@ -1044,3 +1044,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 16:22: The Excel import also reports a parameter sheet of an individual without a biometrics row when the workbook has a ParameterSets column. (#1316)
 - 2026-12-25 16:22: The list of parameter-set sections also holds the workbook and sheet each section is exported to. (#1316)
 - 2026-12-25 16:22: Shortened the test helper that lists the parameter sets of each section. (#1316)
+- 2026-12-25 16:22: The re-export test of a set that became an application set uses the helper of its two sibling tests. (#1316)

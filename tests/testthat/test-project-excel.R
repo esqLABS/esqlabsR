@@ -5424,81 +5424,6 @@ blankExcelProject <- function(envir = parent.frame()) {
   loadProject(file.path(projectDir, "Project.json"))
 }
 
-test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
-  project <- blankExcelProject()
-  doseContainer <- "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem"
-  addParameterSet(project, "iv_dose")
-  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 250, "mg")
-  addScenario(
-    project,
-    "iv",
-    modelFile = "Aciclovir.pkml",
-    parameterSets = "iv_dose"
-  )
-  out <- withr::local_tempdir()
-  exportProjectToExcel(project, outputDir = out, silent = TRUE)
-
-  # The set becomes an application set with a new dose.
-  suppressWarnings(removeParameterSet(project, "iv_dose"))
-  addApplicationParameterSet(project, "iv_dose")
-  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 500, "mg")
-  exportProjectToExcel(
-    project,
-    outputDir = out,
-    overwrite = TRUE,
-    silent = TRUE
-  )
-
-  jsonPath <- withCallingHandlers(
-    importProjectFromExcel(
-      file.path(out, "Project.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    esqlabsR_importMissingWorkbooks = function(w) {
-      invokeRestart("muffleWarning")
-    }
-  )
-  reimported <- loadProject(jsonPath)
-
-  expect_equal(
-    list(
-      configurations = sort(list.files(file.path(out, "Configurations"))),
-      applications = names(reimported$definitions$applications),
-      parameterSets = names(reimported$definitions$parameterSets),
-      applicationParameterSets = .unwrapDefinitionList(
-        reimported$definitions$applicationParameterSets
-      ),
-      scenarioParameterSets = reimported$definitions$scenarios[[
-        "iv"
-      ]]$parameterSets,
-      merged = .mergeScenarioParameters(
-        reimported$definitions$scenarios[["iv"]],
-        reimported
-      )
-    ),
-    list(
-      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
-      applications = character(),
-      parameterSets = character(),
-      applicationParameterSets = list(
-        iv_dose = .asParameterSet(list(list(
-          containerPath = doseContainer,
-          parameterName = "Dose",
-          value = 500,
-          units = "mg"
-        )))
-      ),
-      scenarioParameterSets = "iv_dose",
-      merged = list(
-        paths = paste0(doseContainer, "|Dose"),
-        values = 500,
-        units = "mg"
-      )
-    )
-  )
-})
-
 test_that("a re-export removes Applications.xlsx and says so when no application set is left", {
   project <- blankExcelProject()
   addApplicationParameterSet(project, "iv_dose")
@@ -5553,6 +5478,7 @@ reexportMovedRenalSet <- function(addBefore, addAfter, envir = parent.frame()) {
   reimported <- loadProject(jsonPath)
   list(
     configurations = sort(list.files(file.path(out, "Configurations"))),
+    applications = names(reimported$definitions$applications),
     parameterSets = parameterSetSectionIds(reimported),
     scenarioParameterSets = reimported$definitions$scenarios[[
       "iv"
@@ -5576,6 +5502,7 @@ test_that("a re-export removes the Individuals.xlsx of an individual set that be
     reexportMovedRenalSet(addIndividualParameterSet, addParameterSet),
     list(
       configurations = c("ModelParameters.xlsx", "Scenarios.xlsx"),
+      applications = character(),
       parameterSets = list(
         parameterSets = "renal",
         individualParameterSets = character(),
@@ -5592,10 +5519,28 @@ test_that("a re-export removes the ModelParameters.xlsx of a general set that be
     reexportMovedRenalSet(addParameterSet, addIndividualParameterSet),
     list(
       configurations = c("Individuals.xlsx", "Scenarios.xlsx"),
+      applications = character(),
       parameterSets = list(
         parameterSets = character(),
         individualParameterSets = "renal",
         applicationParameterSets = character()
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
+  expect_equal(
+    reexportMovedRenalSet(addParameterSet, addApplicationParameterSet),
+    list(
+      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
+      applications = character(),
+      parameterSets = list(
+        parameterSets = character(),
+        individualParameterSets = character(),
+        applicationParameterSets = "renal"
       ),
       scenarioParameterSets = "renal",
       merged = renalAt60
