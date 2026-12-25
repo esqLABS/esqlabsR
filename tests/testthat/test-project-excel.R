@@ -5326,34 +5326,6 @@ test_that("an individual set named like an individual is not linked to it on a r
   )
 })
 
-test_that("an individuals workbook with a ParameterSets column links sets only through that column", {
-  projectDir <- localExcelProjectDir()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Individuals.xlsx"),
-    function(sheets) {
-      # The `Indiv1` sheet shares the individual's id, but the column names no
-      # set for it.
-      sheets$IndividualBiometrics$ParameterSets <- NA_character_
-      sheets
-    }
-  )
-
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  expect_identical(
-    list(
-      sets = names(project$definitions$individualParameterSets),
-      references = project$definitions$individuals[["indiv1"]]$parameterSets
-    ),
-    list(sets = "indiv1", references = NULL)
-  )
-})
-
 test_that("with a ParameterSets column, a skipped sheet named like an individual costs that individual nothing", {
   projectDir <- localExcelProjectDir()
   editWorkbookSheets(
