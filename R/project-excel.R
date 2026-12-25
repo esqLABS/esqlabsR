@@ -894,12 +894,26 @@ exportProjectToExcel <- function(
   # File path property rows. Both container blocks are written into the single
   # `Project.xlsx` Property table: the live working folders (`filePaths`) and
   # the Excel-bridge sheet names (`excel`). Re-importing reads them back and
-  # re-splits them into the two blocks, so the round trip is lossless.
+  # re-splits them into the two blocks.
+  #
+  # An empty cell reads back as a value that is not set. A working folder stored
+  # as `""` is set: it is the project folder itself, so it is written as `"."`,
+  # which names the same folder.
+  workingFolders <- c(
+    "simulationsFolder",
+    "dataFolder",
+    "outputFolder",
+    "populationsFolder"
+  )
   pathPropsData <- c(.extractFilePathsData(project), .extractExcelData(project))
   pathPropsData <- .withDeclaredWorkbookProps(pathPropsData, project)
   for (propName in names(pathPropsData)) {
     props <- c(props, propName)
-    vals <- c(vals, pathPropsData[[propName]]$value %||% "")
+    value <- pathPropsData[[propName]]$value
+    if (propName %in% workingFolders && identical(value, "")) {
+      value <- "."
+    }
+    vals <- c(vals, value %||% "")
     descs <- c(descs, pathPropsData[[propName]]$description %||% "")
   }
   projConfigDf <- data.frame(
@@ -1097,9 +1111,9 @@ exportProjectToExcel <- function(
 #' Write the unsaved population objects to the CSV files of an Excel export
 #'
 #' The files go to the populations folder as the exported workbook names it,
-#' resolved against `outputDir`, so a project imported from there finds them.
-#' The objects stay unsaved. Each file is recorded as the population's own, so a
-#' later `saveProject()` or a second export may replace it.
+#' resolved against `outputDir`, so a project imported into `outputDir` finds
+#' them. The objects stay unsaved. Each file is recorded as the population's own,
+#' so a later `saveProject()` or a second export may replace it.
 #'
 #' Every check is made before anything is written. A file that another
 #' population reads stops the export into any folder, because the individuals of

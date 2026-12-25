@@ -5637,6 +5637,59 @@ test_that("an empty populations folder puts the CSV file into the root of the Ex
     )),
     ospsuite::populationToDataFrame(kinds$object)
   )
+
+  # The project imported from there reads the population from that file.
+  imported <- suppressWarnings(loadProject(suppressWarnings(
+    importProjectFromExcel(file.path(excelDir, "Project.xlsx"), silent = TRUE)
+  )))
+  expect_identical(
+    normalizePath(imported$paths$populationsFolder),
+    normalizePath(excelDir)
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(.resolveCsvPopulation(
+      list(id = "population_run", population = "extended_adults"),
+      imported,
+      imported$definitions$populations$extended_adults
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an Excel export tells a working folder that is the project folder from one that is not set", {
+  project <- testProject()
+  project$paths$simulationsFolder <- ""
+  project$paths$populationsFolder <- NULL
+  project$paths$dataFolder <- ""
+  project$paths$outputFolder <- NULL
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  workbook <- file.path(excelDir, "Project.xlsx")
+  properties <- readxl::read_excel(workbook)
+  folders <- c(
+    "simulationsFolder",
+    "populationsFolder",
+    "dataFolder",
+    "outputFolder"
+  )
+  expect_identical(
+    properties$Value[match(folders, properties$Property)],
+    c(".", NA, ".", NA)
+  )
+
+  imported <- suppressWarnings(loadProject(suppressWarnings(
+    importProjectFromExcel(workbook, silent = TRUE)
+  )))
+  expect_null(imported$paths$populationsFolder)
+  expect_null(imported$paths$outputFolder)
+  expect_identical(
+    normalizePath(c(
+      imported$paths$simulationsFolder,
+      imported$paths$dataFolder
+    )),
+    rep(normalizePath(excelDir), 2L)
+  )
 })
 
 test_that("exportProjectToExcel writes no workbook when a population CSV file cannot be written", {
