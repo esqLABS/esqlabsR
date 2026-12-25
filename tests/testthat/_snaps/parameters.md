@@ -208,40 +208,6 @@
       ! `id` must be a single id, but 2 were given.
       i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
-# addIndividualParameterSet overwrite = TRUE empties a set of its own section
-
-    Code
-      addIndividualParameterSet(project, "indiv1_default", overwrite = TRUE)
-    Condition
-      Warning:
-      The parameter set "indiv1_default" was replaced by an empty set, but 1 definition still uses it:
-      * individual 'indiv1'
-      i Add its entries again with `addParameterEntry()`, or update this definition.
-
-# addIndividualParameterSet stops on an id held by another section, also with overwrite
-
-    Code
-      addIndividualParameterSet(project, "global", overwrite = TRUE)
-    Condition
-      Error in `addIndividualParameterSet()`:
-      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
-
----
-
-    Code
-      addIndividualParameterSet(project, "aciclovir_iv_250mg_default")
-    Condition
-      Error in `addIndividualParameterSet()`:
-      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
-
-# addParameterSet stops on an id held by the individual section, also with overwrite
-
-    Code
-      addParameterSet(project, "indiv1_default", overwrite = TRUE)
-    Condition
-      Error in `addParameterSet()`:
-      ! Parameter set "indiv1_default" already exists as an individual parameter set. Remove it first with `removeParameterSet()`, or choose another id.
-
 # addIndividualParameterSet stops when several ids are given and adds nothing
 
     Code

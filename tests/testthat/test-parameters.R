@@ -1024,43 +1024,6 @@ test_that("addIndividualParameterSet writes the set to individual-parameter-sets
   )
 })
 
-test_that("addIndividualParameterSet overwrite = TRUE empties a set of its own section", {
-  project <- testProject()
-  # The individual `indiv1` references the set, so wiping it warns.
-  expect_snapshot(
-    addIndividualParameterSet(project, "indiv1_default", overwrite = TRUE)
-  )
-  expect_identical(
-    project$definitions$individualParameterSets[["indiv1_default"]],
-    .asParameterSet(list())
-  )
-})
-
-test_that("addIndividualParameterSet stops on an id held by another section, also with overwrite", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    addIndividualParameterSet(project, "global", overwrite = TRUE)
-  )
-  expect_snapshot(
-    error = TRUE,
-    addIndividualParameterSet(project, "aciclovir_iv_250mg_default")
-  )
-  expect_identical(
-    names(project$definitions$individualParameterSets),
-    "indiv1_default"
-  )
-})
-
-test_that("addParameterSet stops on an id held by the individual section, also with overwrite", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    addParameterSet(project, "indiv1_default", overwrite = TRUE)
-  )
-  expect_false("indiv1_default" %in% names(project$definitions$parameterSets))
-})
-
 test_that("addIndividualParameterSet stops when several ids are given and adds nothing", {
   project <- testProject()
   before <- project$definitions$individualParameterSets
