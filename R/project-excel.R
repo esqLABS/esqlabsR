@@ -811,17 +811,6 @@ importProjectFromExcel <- function(
 #'   Populations read from a CSV file are listed in the `CSVPopulations` sheet
 #'   of `Populations.xlsx`.
 #'
-#'   A population that you added with [addPopulationObject()] and have not saved
-#'   yet is written to `<id>.csv` in the populations folder inside `outputDir`. If
-#'   the populations folder is set with an environment variable to a folder
-#'   outside the project, the file is written there instead. An empty populations
-#'   folder (`""`) means `outputDir` itself; the project workbook then names the
-#'   folder as `.`, so a project that you import into `outputDir` finds the file.
-#'   If the project has such a population but no populations folder is set, the
-#'   export stops with an error that asks you to set
-#'   `project$paths$populationsFolder`. The population stays unsaved in the project
-#'   until you call [saveProject()].
-#'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
 #'   the directory of the source JSON file.
