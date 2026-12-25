@@ -5368,50 +5368,6 @@ test_that("an individuals workbook with a ParameterSets column links sets only t
   )
 })
 
-# The classes of the warnings `importProjectFromExcel()` raises for the Excel
-# project in `projectDir`.
-importWarningClasses <- function(projectDir) {
-  classes <- character()
-  withCallingHandlers(
-    importProjectFromExcel(
-      file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    warning = function(w) {
-      classes <<- c(classes, class(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-  unique(classes)
-}
-
-test_that("with a ParameterSets column, a sheet named like an undefined individual is not reported as that individual's", {
-  projectDir <- localExcelProjectDir()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Individuals.xlsx"),
-    function(sheets) {
-      sheets$IndividualBiometrics$ParameterSets <- "Indiv1"
-      # An individual set that shares its id with an individual a scenario
-      # names but the biometrics sheet does not define.
-      sheets$Ghost <- sheets$Indiv1
-      sheets
-    }
-  )
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Scenarios.xlsx"),
-    function(sheets) {
-      sheets$Scenarios$IndividualId[[2]] <- "Ghost"
-      sheets
-    }
-  )
-
-  expect_false(
-    "esqlabsR_importUndefinedIndividualSheets" %in%
-      importWarningClasses(projectDir)
-  )
-})
-
 test_that("with a ParameterSets column, a skipped sheet named like an individual costs that individual nothing", {
   projectDir <- localExcelProjectDir()
   editWorkbookSheets(
@@ -5425,7 +5381,18 @@ test_that("with a ParameterSets column, a skipped sheet named like an individual
     }
   )
 
-  classes <- importWarningClasses(projectDir)
+  classes <- character()
+  withCallingHandlers(
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    warning = function(w) {
+      classes <<- c(classes, class(w))
+      invokeRestart("muffleWarning")
+    }
+  )
 
   expect_identical(
     c(

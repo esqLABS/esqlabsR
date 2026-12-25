@@ -102,23 +102,21 @@
           # Only a sheet that parsed as a parameter set can be linked; a skipped
           # non-parameter sheet has no set for the individual to point at.
           setSheetNames <- names(parsedSets)
-          # Which individuals that costs, and (when sheets are linked by name)
-          # which individual a sheet describes without the biometrics sheet
-          # defining it. Reported before the references are dropped below,
-          # while it is still visible which individual pointed at what.
+          # Which individuals that costs, and which individual a sheet describes
+          # without the biometrics sheet defining it. Reported before the
+          # references are dropped below, while it is still visible which
+          # individual pointed at what.
           .warnUnparametrizedIndividuals(
             jsonData$individuals,
             setdiff(paramSheetNames, setSheetNames),
             file
           )
-          if (linkBySheetName) {
-            .warnUndefinedIndividualSheets(
-              jsonData$individuals,
-              setSheetNames,
-              jsonData$scenarios,
-              file
-            )
-          }
+          .warnUndefinedIndividualSheets(
+            jsonData$individuals,
+            setSheetNames,
+            jsonData$scenarios,
+            file
+          )
           jsonData$individuals <- .dropSkippedSheetRefs(
             jsonData$individuals,
             setdiff(paramSheetNames, setSheetNames)
