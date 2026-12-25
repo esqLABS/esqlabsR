@@ -1040,3 +1040,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:29: Removed two tests that the simulations and data folders of the example project resolve against the project folder, which the test of loadProject() covers. (#1533)
 - 2026-12-25 14:49: Merged v6; an application parameter set without entries stays in the project, like a general one. (#1316, #1522)
 - 2026-12-25 14:58: Merged the application parameter-set branch with its review changes and v6; `addIndividualParameterSet()` adds one set per call, an individual parameter set without entries stays in the project, and tests that repeated others are gone. (#1316)
+- 2026-12-25 16:22: The Excel import links a 5.x parameter sheet to the individual of the same name right after reading the individuals. (#1316)

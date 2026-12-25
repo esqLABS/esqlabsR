@@ -57,8 +57,8 @@
     #
     # An individual names its sets in the `ParameterSets` column of the
     # biometrics sheet. A 5.x workbook has no such column: there, the sheet
-    # named after an individual is that individual's set, so such a sheet is
-    # linked to its individual. A workbook with the column (as
+    # named after an individual is that individual's set, so the individual is
+    # read as if its cell named that sheet. A workbook with the column (as
     # `exportProjectToExcel()` writes it) links only what the column names, so
     # an individual set that happens to share an individual's id is not added
     # to that individual.
@@ -66,13 +66,27 @@
       property = "individualsFile",
       parse = function(file, jsonData) {
         sheets <- readxl::excel_sheets(file)
+        paramSheetNames <- setdiff(sheets, "IndividualBiometrics")
         linkBySheetName <- TRUE
         if ("IndividualBiometrics" %in% sheets) {
           indivDf <- readExcel(file, sheet = "IndividualBiometrics")
           jsonData$individuals <- .parseExcelIndividuals(indivDf)
           linkBySheetName <- !("ParameterSets" %in% names(indivDf))
         }
-        paramSheetNames <- setdiff(sheets, "IndividualBiometrics")
+        if (linkBySheetName) {
+          # Matched on the canonical id, so the sheet `Indiv1` is the set of the
+          # individual `indiv1`, whatever the case.
+          sheetIds <- vapply(paramSheetNames, .canonicalizeOneId, character(1))
+          jsonData$individuals <- lapply(jsonData$individuals, function(indiv) {
+            ownSheet <- paramSheetNames[
+              sheetIds %in% .canonicalizeOneId(indiv$id)
+            ]
+            if (length(ownSheet) > 0L) {
+              indiv$parameterSets <- as.list(ownSheet)
+            }
+            indiv
+          })
+        }
         if (length(paramSheetNames) > 0) {
           parsedSets <- .parseExcelParameterSheets(
             file,
@@ -86,9 +100,7 @@
           )
           jsonData <- appended$jsonData
           # Only a sheet that parsed as a parameter set can be linked; a skipped
-          # non-parameter sheet has no set for the individual to point at,
-          # neither through the `ParameterSets` column nor, when sheets are
-          # linked by name, as the individual's own same-named sheet below.
+          # non-parameter sheet has no set for the individual to point at.
           setSheetNames <- names(parsedSets)
           # Which individuals that costs, and (when sheets are linked by name)
           # which individual a sheet describes without the biometrics sheet
@@ -97,8 +109,7 @@
           .warnUnparametrizedIndividuals(
             jsonData$individuals,
             setdiff(paramSheetNames, setSheetNames),
-            file,
-            linkBySheetName
+            file
           )
           if (linkBySheetName) {
             .warnUndefinedIndividualSheets(
@@ -112,24 +123,13 @@
             jsonData$individuals,
             setdiff(paramSheetNames, setSheetNames)
           )
-          # In a 5.x workbook, a sheet named after an individual is that
-          # individual's own parameter override; link it so the override is
-          # applied. The match is on the canonical id, so `Indiv1` sheet links
-          # to the `Indiv1` individual regardless of case, and the sheet's set
-          # id is added to the individual's `parameterSets` (deduplicated).
-          sheetCanonical <- vapply(
-            setSheetNames,
-            .canonicalizeOneId,
-            character(1)
-          )
           jsonData$individuals <- lapply(jsonData$individuals, function(indiv) {
             # The references an individual carries name sheets of *this*
-            # workbook (the `ParameterSets` column and, when sheets are linked
-            # by name, its own same-named sheet), so a sheet the appender had to
-            # rename is followed to its new id rather than left pointing at the
-            # earlier workbook's set that took the plain id. Guarded on a rename
-            # having happened, so an individual that declares no sets keeps the
-            # field absent rather than gaining an empty one.
+            # workbook, so a sheet the appender had to rename is followed to its
+            # new id rather than left pointing at the earlier workbook's set that
+            # took the plain id. Guarded on a rename having happened, so an
+            # individual that declares no sets keeps the field absent rather than
+            # gaining an empty one.
             if (
               length(appended$renames) > 0L && !is.null(indiv$parameterSets)
             ) {
@@ -137,21 +137,6 @@
                 unlist(indiv$parameterSets),
                 appended$renames
               ))
-            }
-            indivCanonical <- .canonicalizeOneId(indiv$id)
-            # A blank/NA individual id (e.g. a trailing blank row) matches
-            # nothing: an `NA ==` comparison yields all-NA, and indexing by an
-            # all-NA logical returns a vector of NAs, not an empty one, so guard
-            # it explicitly rather than injecting NA into `parameterSets`.
-            if (!linkBySheetName || is.na(indivCanonical)) {
-              return(indiv)
-            }
-            match <- setSheetNames[indivCanonical == sheetCanonical]
-            if (length(match) > 0L) {
-              indiv$parameterSets <- as.list(unique(c(
-                unlist(indiv$parameterSets),
-                .applyIdRenames(match, appended$renames)
-              )))
             }
             indiv
           })
@@ -2798,20 +2783,17 @@ projectStatus <- function(project, silent = FALSE) {
 #' it lost.
 #'
 #' @param individuals The parsed individuals, before their skipped-sheet
-#'   references are dropped.
+#'   references are dropped. In a workbook without a `ParameterSets` column,
+#'   `parameterSets` holds the sheet named after the individual.
 #' @param skippedSheets The sheets of this workbook that produced no parameter set.
 #' @param file The workbook, named in the warning.
-#' @param linkBySheetName Whether the workbook links a sheet to the individual
-#'   of the same name (a workbook without a `ParameterSets` column). Otherwise
-#'   only the sheets the `ParameterSets` cell names are the individual's.
 #' @returns Nothing, called for its warning.
 #' @keywords internal
 #' @noRd
 .warnUnparametrizedIndividuals <- function(
   individuals,
   skippedSheets,
-  file,
-  linkBySheetName
+  file
 ) {
   if (length(individuals) == 0L || length(skippedSheets) == 0L) {
     return(invisible(NULL))
@@ -2820,19 +2802,13 @@ projectStatus <- function(project, silent = FALSE) {
   ids <- character()
   sheets <- character()
   for (individual in individuals) {
-    id <- .canonicalizeOneId(as.character(individual$id))
-    if (is.na(id)) {
+    if (is.na(.canonicalizeOneId(as.character(individual$id)))) {
       next
     }
-    # The ways an individual reaches a sheet of this workbook: the sheets its
-    # `ParameterSets` cell names and, when sheets are linked by name, its own
-    # same-named sheet.
-    declared <- unlist(individual$parameterSets)
-    referenced <- c(
-      if (linkBySheetName) id,
-      if (length(declared) > 0L) {
-        vapply(as.character(declared), .canonicalizeOneId, character(1))
-      }
+    referenced <- vapply(
+      as.character(unlist(individual$parameterSets)),
+      .canonicalizeOneId,
+      character(1)
     )
     lost <- skippedSheets[skipped %in% referenced]
     if (length(lost) == 0L) {
