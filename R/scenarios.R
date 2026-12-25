@@ -78,7 +78,7 @@
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters during
 #'   steady-state.
 #' @param parameterSets Character vector. Ids of parameter sets of any kind
-#'   (general or application parameter sets).
+#'   (general, individual or application parameter sets).
 #' @param initialConditions Character vector. Initial-condition set ids
 #'   referencing `initialConditions` definitions.
 #' @param solverSettings How the solver behaves, as a named list of
@@ -1000,9 +1000,9 @@ buildSimulations <- function(
 #' @param application Character scalar or `NULL` (default). Id of an application
 #'   protocol from the project's `applications` definitions.
 #' @param parameterSets The ids of the scenario's parameter sets, as a
-#'   character vector. They can be of any kind (general or application
-#'   parameter sets). `NULL` (default), `character(0)` and an empty list all
-#'   mean none.
+#'   character vector. They can be of any kind (general, individual or
+#'   application parameter sets). `NULL` (default), `character(0)` and an empty
+#'   list all mean none.
 #' @param initialConditions The ids of the scenario's initial-condition sets,
 #'   from the project's `initialConditions` definitions.
 #' @param outputPaths The ids of the scenario's output paths, from the project's

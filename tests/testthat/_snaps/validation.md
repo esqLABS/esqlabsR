@@ -134,7 +134,7 @@
       crossReferences
         x [Invalid Reference] DataCombined 'profile' references undefined data set 'Laskin 1983.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
         x [Invalid Reference] DataCombined 'profile' references undefined data set 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
-      12 sections OK.
+      13 sections OK.
 
 # a missing observed-data file leaves dataCombined data sets unchecked
 
@@ -144,7 +144,7 @@
       Validation report: 0 critical errors, 1 warning.
       observedDataSources
         ! [File Not Found] Observed-data source 1 references non-existent file: Aciclovir_TimeValuesData.xlsx
-      12 sections OK.
+      13 sections OK.
 
 # a data set name in two sources leaves dataCombined data sets unchecked
 
@@ -154,7 +154,7 @@
       Validation report: 0 critical errors, 1 warning.
       crossReferences
         ! [Unchecked Reference] The observed data could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
-      12 sections OK.
+      13 sections OK.
 
 # an unchecked-data warning leaves out a source the section reports
 
@@ -166,7 +166,7 @@
         ! [File Not Found] Observed-data source 2 references non-existent file: cohort_b.pkml
       crossReferences
         ! [Unchecked Reference] Observed-data source 'aciclovir_timevaluesdata' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
-      11 sections OK.
+      12 sections OK.
 
 # an added DataSet whose temporary copy is gone leaves data sets unchecked
 
@@ -176,7 +176,7 @@
       Validation report: 0 critical errors, 1 warning.
       crossReferences
         ! [Unchecked Reference] Observed-data source 'trial' could not be loaded, so the observed data sets named by dataCombined entries and PI output mappings were not checked; run loadObservedData(project) to see the error
-      12 sections OK.
+      13 sections OK.
 
 # createPlots() stops at validation on an undefined observed data set
 
@@ -196,7 +196,7 @@
       Validation report: 1 critical error, 0 warnings.
       crossReferences
         x [Invalid Reference] PI task 'aciclovirsimple', outputMapping 'pvb' references undefined observed data 'laskin 1982.group a_aciclovir_1_human_male_peripheralvenousblood_plasma_2.5 mg/kg_iv_' (did you mean 'Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_'?)
-      12 sections OK.
+      13 sections OK.
 
 # print.ValidationResults renders a grouped summary with glyphs
 
@@ -229,5 +229,15 @@
       Error in `buildSimulations()`:
       ! Cannot buildSimulations: project has 1 critical validation error.
       x [applicationParameterSets] Set 'iv_250mg_default' in applicationParameterSets contains empty parameter paths
+      i Run `validateProject(project)` for a full report.
+
+# the run gate validates the individual parameter sets a scenario applies
+
+    Code
+      buildSimulations(project)
+    Condition
+      Error in `buildSimulations()`:
+      ! Cannot buildSimulations: project has 1 critical validation error.
+      x [individualParameterSets] Set 'adult_male_default' in individualParameterSets contains empty parameter paths
       i Run `validateProject(project)` for a full report.
 

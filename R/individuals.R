@@ -212,8 +212,10 @@ print.Individual <- function(x, ...) {
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
 #'     name must be one of [ospsuite::StandardOntogeny].
 #'   - `parameterSets`: the ids of the parameter sets applied to this
-#'     individual, in the order they are applied, as a character vector .
-#' `NULL`, `character(0)` and an empty list all mean the individual uses no parameter sets.
+#'     individual, in the order they are applied, as a character vector. They
+#'     can be of any kind (usually individual parameter sets, see
+#'     [addIndividualParameterSet()]). `NULL`, `character(0)` and an empty list
+#'     all mean the individual uses no parameter sets.
 #'   - `overwrite`: logical. `FALSE` (default): an id that already
 #'     exists stops with an error. `TRUE`: the existing individual is
 #'     replaced.

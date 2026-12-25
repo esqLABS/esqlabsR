@@ -672,11 +672,17 @@ test_that("removeParameterEntry keeps a parameter set without entries", {
   ))
 
   expected <- structure(list(), class = c("ParameterSet", "list"))
-  expect_identical(project$definitions$parameterSets$indiv1_default, expected)
+  expect_identical(
+    project$definitions$individualParameterSets$indiv1_default,
+    expected
+  )
 
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(reloaded$definitions$parameterSets$indiv1_default, expected)
+  expect_identical(
+    reloaded$definitions$individualParameterSets$indiv1_default,
+    expected
+  )
 })
 
 # On-disk delete / nested-record-update write-through ----
@@ -958,24 +964,74 @@ test_that("removeParameterSet removes sets from every section in one call", {
   project <- testProject()
   addParameterSet(project, "fed_state")
   addParameterSet(project, "fasted_state")
+  addIndividualParameterSet(project, "adult_female_default")
   addApplicationParameterSet(project, "oral_500mg_fed")
 
-  removeParameterSet(project, c("fed_state", "fasted_state", "oral_500mg_fed"))
+  removeParameterSet(
+    project,
+    c("fed_state", "fasted_state", "adult_female_default", "oral_500mg_fed")
+  )
   saveProject(project)
   project <- loadProject(project$info$projectFilePath)
 
   expect_identical(
+    parameterSetSectionIds(project),
     list(
-      parameterSets = sort(names(project$definitions$parameterSets)),
-      applicationParameterSets = names(
-        project$definitions$applicationParameterSets
-      )
-    ),
-    list(
-      parameterSets = c("aciclovir", "global", "indiv1_default"),
+      parameterSets = c("aciclovir", "global"),
+      individualParameterSets = "indiv1_default",
       applicationParameterSets = "aciclovir_iv_250mg_default"
     )
   )
+})
+
+# Individual parameter sets ----
+
+test_that("addIndividualParameterSet writes the set to individual-parameter-sets/ on save", {
+  project <- testProject()
+  addIndividualParameterSet(project, "adult_female_default")
+  addParameterEntry(
+    project,
+    "adult_female_default",
+    "Organism|Kidney",
+    "GFR",
+    100,
+    "ml/min"
+  )
+  saveProject(project)
+
+  setFile <- file.path(
+    project$info$projectDirPath,
+    "definitions",
+    "individual-parameter-sets",
+    "adult_female_default.json"
+  )
+  expect_identical(
+    jsonlite::read_json(setFile),
+    list(
+      id = "adult_female_default",
+      parameters = list(list(
+        containerPath = "Organism|Kidney",
+        parameterName = "GFR",
+        value = 100L,
+        units = "ml/min"
+      ))
+    )
+  )
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$individualParameterSets[["adult_female_default"]],
+    project$definitions$individualParameterSets[["adult_female_default"]]
+  )
+})
+
+test_that("addIndividualParameterSet stops when several ids are given and adds nothing", {
+  project <- testProject()
+  before <- project$definitions$individualParameterSets
+  expect_snapshot(
+    error = TRUE,
+    addIndividualParameterSet(project, c("adult_male_ckd", "adult_female_ckd"))
+  )
+  expect_identical(project$definitions$individualParameterSets, before)
 })
 
 # removeParameterSet ----
@@ -994,7 +1050,7 @@ test_that("removeParameterSet warns when still referenced by an individual, remo
   # `indiv1_default` is a `parameterSets` entry of individual `indiv1`, so this
   # exercises the individual-holder branch of the still-referenced scan.
   expect_snapshot(removeParameterSet(project, "indiv1_default"))
-  expect_false("indiv1_default" %in% names(project$definitions$parameterSets))
+  expect_false("indiv1_default" %in% .parameterSetIds(project))
 })
 
 # Print method ----

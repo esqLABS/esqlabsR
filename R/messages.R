@@ -2216,9 +2216,9 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
 
 # Raised by `add*ParameterSet()` when the id is already a set of another
 # parameter-set section; `label` names that section's kind ("general parameter
-# set", "application parameter set"). All sections share one set of ids, so the
-# set cannot be replaced from here, `overwrite` or not. Built with
-# `cliBullets()`, since an id may hold `{` or `}`.
+# set", "individual parameter set", "application parameter set"). All sections
+# share one set of ids, so the set cannot be replaced from here, `overwrite` or
+# not. Built with `cliBullets()`, since an id may hold `{` or `}`.
 messages$parameterSetExistsInOtherSection <- function(id, label) {
   article <- if (grepl("^[aeiou]", label)) "an" else "a"
   cliBullets(
@@ -2239,15 +2239,22 @@ messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   )
 }
 
-# Raised by `exportProjectToExcel()` when an application parameter set would be
-# written as a sheet of Applications.xlsx under the name of its protocols sheet.
-# Excel compares sheet names without regard to case.
-messages$exportParameterSetNamedLikeSheet <- function(id, sheet, workbook) {
+# Raised by `exportProjectToExcel()` when an individual or application
+# parameter set would be written as a sheet of its workbook (Individuals.xlsx,
+# Applications.xlsx) under the name of the workbook's own sheet
+# (`IndividualBiometrics`, `ApplicationProtocols`). Excel compares sheet names
+# without regard to case. `addFn` creates a set of the same kind.
+messages$exportParameterSetNamedLikeSheet <- function(
+  id,
+  sheet,
+  workbook,
+  addFn
+) {
   cliBullets(
     "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
     "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
     not tell sheet names apart by case.",
-    "i" = "Create a set with another id ({.fn addApplicationParameterSet}, \\
+    "i" = "Create a set with another id ({.fn {addFn}}, \\
     {.fn addParameterEntry}), name it wherever this one is used, and remove \\
     this one ({.fn removeParameterSet}). Or move its file to the \\
     {.file parameter-sets} folder, which exports it to \\

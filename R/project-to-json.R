@@ -31,15 +31,15 @@
 #'   when `containerOnly` is `TRUE` (every section is emptied then).
 #' @param containerOnly Logical. When `TRUE`, every tree-owned section
 #'   (scenarios, individuals, populations, parameterSets,
-#'   applicationParameterSets, initialConditions, applications, outputPaths,
-#'   observedDataSources, dataCombined, plots, plotGrids,
-#'   parameterIdentification) is emitted in its canonical empty shape rather
-#'   than serialized, leaving only the container itself (metadata, filePaths,
-#'   defaultSolverSettings, excel). This is the on-disk `Project.json`
-#'   container shape: the `definitions/<kind>/` tree owns every section and
-#'   wins on reload, so re-serializing the sections here is wasted work. When
-#'   `FALSE` (default) the sections are serialized (the self-contained inline
-#'   project file shape).
+#'   individualParameterSets, applicationParameterSets, initialConditions,
+#'   applications, outputPaths, observedDataSources, dataCombined, plots,
+#'   plotGrids, parameterIdentification) is emitted in its canonical empty
+#'   shape rather than serialized, leaving only the container itself
+#'   (metadata, filePaths, defaultSolverSettings, excel). This is the on-disk
+#'   `Project.json` container shape: the `definitions/<kind>/` tree owns every
+#'   section and wins on reload, so re-serializing the sections here is wasted
+#'   work. When `FALSE` (default) the sections are serialized (the
+#'   self-contained inline project file shape).
 #'
 #' @return A nested list shaped exactly the v2.0 JSON schema, ready for
 #'   `jsonlite::write_json(..., auto_unbox = TRUE, null = "null")`.
@@ -389,7 +389,8 @@
 
 # JSON object (map of set id → array of entries) of one section that holds sets
 # of entries: a parameter-set section (`parameterSets`,
-# `applicationParameterSets`) or `initialConditions`.
+# `individualParameterSets`, `applicationParameterSets`) or
+# `initialConditions`.
 .parameterSetsToJson <- function(project, section) {
   sets <- project$definitions[[section]]
   # Strip the `ParameterSet` / `InitialConditionSet` class wrapper from each

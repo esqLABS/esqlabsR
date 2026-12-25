@@ -744,7 +744,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 3 (1 unsaved)
-        * Parameter Sets: 3
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1

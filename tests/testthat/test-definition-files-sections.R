@@ -167,9 +167,9 @@ test_that("adding parameter sets one at a time serializes nothing until saveProj
   )
 
   # The counters do see serialization: saving writes each parameter-set section
-  # (general and application) once, through the same functions.
+  # (general, individual and application) once, through the same functions.
   saveProject(project)
-  expect_identical(calls[["section"]], 2L)
+  expect_identical(calls[["section"]], 3L)
 })
 
 test_that("addPITask writes a per-task definition file; removePITask deletes it", {
@@ -604,14 +604,15 @@ test_that("a PI task whose $id differs from its map key aborts", {
   )
 })
 
-# Application parameter sets ----
+# Parameter-set folders ----
 #
-# Application parameter sets live in their own folder,
+# Individual and application parameter sets live in their own folders,
+# `definitions/individual-parameter-sets/` and
 # `definitions/application-parameter-sets/`, beside the general
-# `definitions/parameter-sets/`. Both folders hold the same file format and
+# `definitions/parameter-sets/`. All three folders hold the same file format and
 # share one set of ids, so a reference resolves whichever folder holds the set.
 
-test_that("moving a set file between the two folders keeps every scenario's parameters", {
+test_that("moving set files between the folders keeps every scenario's parameters", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")
   mergedParameters <- function(p) {
@@ -621,9 +622,9 @@ test_that("moving a set file between the two folders keeps every scenario's para
   }
   before <- mergedParameters(project)
 
-  # The application set goes to the general folder. The general `global` set,
-  # which every scenario references, and the set of the individual `indiv1` go
-  # to the application folder.
+  # The application set goes to the general folder, the general `global` set,
+  # which every scenario references, to the individual folder, and the set of
+  # the individual `indiv1` to the application folder.
   file.rename(
     file.path(
       defs,
@@ -634,10 +635,10 @@ test_that("moving a set file between the two folders keeps every scenario's para
   )
   file.rename(
     file.path(defs, "parameter-sets", "global.json"),
-    file.path(defs, "application-parameter-sets", "global.json")
+    file.path(defs, "individual-parameter-sets", "global.json")
   )
   file.rename(
-    file.path(defs, "parameter-sets", "indiv1_default.json"),
+    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
     file.path(defs, "application-parameter-sets", "indiv1_default.json")
   )
   moved <- loadProject(project$info$projectFilePath)
@@ -645,13 +646,17 @@ test_that("moving a set file between the two folders keeps every scenario's para
   expect_identical(
     list(
       parameterSets = sort(names(moved$definitions$parameterSets)),
+      individualParameterSets = names(
+        moved$definitions$individualParameterSets
+      ),
       applicationParameterSets = names(
         moved$definitions$applicationParameterSets
       )
     ),
     list(
       parameterSets = c("aciclovir", "aciclovir_iv_250mg_default"),
-      applicationParameterSets = c("global", "indiv1_default")
+      individualParameterSets = "global",
+      applicationParameterSets = "indiv1_default"
     )
   )
   expect_identical(mergedParameters(moved), before)
@@ -673,7 +678,11 @@ test_that("saveProject() keeps each set's file in the folder of its section", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")
   addApplicationParameterSet(project, "iv_500mg_default")
-  suppressWarnings(removeParameterSet(project, "aciclovir_iv_250mg_default"))
+  addIndividualParameterSet(project, "adult_female_default")
+  suppressWarnings(removeParameterSet(
+    project,
+    c("aciclovir_iv_250mg_default", "indiv1_default")
+  ))
   addParameterSet(project, "fed_state")
 
   saveProject(project)
@@ -681,15 +690,12 @@ test_that("saveProject() keeps each set's file in the folder of its section", {
   expect_identical(
     list(
       general = sort(list.files(file.path(defs, "parameter-sets"))),
+      individual = list.files(file.path(defs, "individual-parameter-sets")),
       application = list.files(file.path(defs, "application-parameter-sets"))
     ),
     list(
-      general = c(
-        "aciclovir.json",
-        "fed_state.json",
-        "global.json",
-        "indiv1_default.json"
-      ),
+      general = c("aciclovir.json", "fed_state.json", "global.json"),
+      individual = "adult_female_default.json",
       application = "iv_500mg_default.json"
     )
   )
@@ -706,7 +712,7 @@ test_that("the same set id in two folders stops loadProject()", {
   expect_snapshot(loadProject(project$info$projectFilePath), error = TRUE)
 })
 
-test_that("an inline project file loads applicationParameterSets into its own section", {
+test_that("an inline project file loads each parameter-set key into its own section", {
   jsonPath <- file.path(withr::local_tempdir(), "Project.json")
   doseEntry <- list(
     containerPath = "Events|IV 250mg|Application_1|ProtocolSchemaItem",
@@ -741,9 +747,13 @@ test_that("an inline project file loads applicationParameterSets into its own se
 
   project <- loadProject(jsonPath)
 
+  # `modelParameterSets`, the key of an earlier layout, joins the general sets.
   expect_equal(
     list(
       parameterSets = .unwrapDefinitionList(project$definitions$parameterSets),
+      individualParameterSets = .unwrapDefinitionList(
+        project$definitions$individualParameterSets
+      ),
       applicationParameterSets = .unwrapDefinitionList(
         project$definitions$applicationParameterSets
       )
@@ -751,7 +761,9 @@ test_that("an inline project file loads applicationParameterSets into its own se
     list(
       parameterSets = list(
         global = .asParameterSet(list(liverEntry)),
-        aciclovir = .asParameterSet(list(liverEntry)),
+        aciclovir = .asParameterSet(list(liverEntry))
+      ),
+      individualParameterSets = list(
         adult_male_default = .asParameterSet(list(gfrEntry))
       ),
       applicationParameterSets = list(

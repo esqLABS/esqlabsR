@@ -42,7 +42,7 @@ test_that("Excel round-trip preserves parameter set values, paths, and units", {
 
   reimported <- excelRoundTrip(project)
 
-  # Both sections must survive byte-equivalent: every set keeps its full list
+  # Every section must survive byte-equivalent: every set keeps its full list
   # of records (containerPath / parameterName / value / units), not just
   # the sheet names. A regression here would silently empty every sheet.
   # `.unwrapDefinitionList()` peels the read-only accessor wrapper so the stored
@@ -50,6 +50,10 @@ test_that("Excel round-trip preserves parameter set values, paths, and units", {
   expect_equal(
     .unwrapDefinitionList(reimported$definitions$parameterSets),
     .unwrapDefinitionList(project$definitions$parameterSets)
+  )
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$individualParameterSets),
+    .unwrapDefinitionList(project$definitions$individualParameterSets)
   )
   expect_equal(
     .unwrapDefinitionList(reimported$definitions$applicationParameterSets),
@@ -2035,7 +2039,7 @@ test_that("the Excel import links an individual to its own override parameter se
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_true("indiv1" %in% names(project$definitions$parameterSets))
+  expect_true("indiv1" %in% names(project$definitions$individualParameterSets))
   indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
   expect_true("indiv1" %in% unlist(indiv$parameterSets))
 })
@@ -2245,7 +2249,7 @@ test_that("a skipped sheet named after an individual is not linked to that indiv
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_false("indiv1" %in% names(project$definitions$parameterSets))
+  expect_false("indiv1" %in% .parameterSetIds(project))
   indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
   expect_false("indiv1" %in% unlist(indiv$parameterSets))
 })
@@ -2769,7 +2773,7 @@ test_that("importProjectFromExcel re-points a case-differing parameter-set refer
     lapply(indivSheets, function(s) readExcel(individualsFile, sheet = s)),
     indivSheets
   )
-  contents$IndividualBiometrics$`Individual Parameter Sets` <- "indiv1"
+  contents$IndividualBiometrics$ParameterSets <- "indiv1"
   .writeExcel(contents, individualsFile)
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
@@ -2984,7 +2988,11 @@ test_that("importProjectFromExcel renames a duplicate parameter-set id and re-po
   # workbook's sheet gets the suffixed one, in the section of its workbook.
   expect_contains(
     names(project$definitions$parameterSets),
-    c("indiv1", "indiv1_2", "protocol_250mg")
+    c("indiv1", "protocol_250mg")
+  )
+  expect_identical(
+    names(project$definitions$individualParameterSets),
+    "indiv1_2"
   )
   expect_contains(
     names(project$definitions$applicationParameterSets),
@@ -4702,7 +4710,7 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
     "adult"
   )
   expect_null(imported$project$definitions$individuals[["child"]]$parameterSets)
-  expect_false("child" %in% names(imported$project$definitions$parameterSets))
+  expect_false("child" %in% .parameterSetIds(imported$project))
 
   # Two warnings: the sheet that was skipped, and the individual it left
   # unparametrized.
@@ -4734,7 +4742,9 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
   expect_named(imported$project$definitions$individuals, "adult")
 
   # The orphaned sheet survives as a parameter set with no individual.
-  expect_true("child" %in% names(imported$project$definitions$parameterSets))
+  expect_true(
+    "child" %in% names(imported$project$definitions$individualParameterSets)
+  )
 
   # The scenario keeps pointing at the individual that no longer exists.
   expect_identical(
@@ -5209,32 +5219,23 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
   )
 })
 
-# Application parameter sets ----
+# Individual and application parameter sets ----
 #
-# Application parameter sets travel as the parameter sheets of Applications.xlsx,
-# beside its `ApplicationProtocols` sheet; general sets stay in
-# ModelParameters.xlsx. Import routes each sheet back to the section of the
-# workbook it came from.
+# Individual parameter sets travel as the parameter sheets of Individuals.xlsx,
+# beside its `IndividualBiometrics` sheet, and application parameter sets as
+# the parameter sheets of Applications.xlsx, beside its `ApplicationProtocols`
+# sheet; general sets stay in ModelParameters.xlsx. Import routes each sheet
+# back to the section of the workbook it came from.
 
 # An export and re-import of `project`. The export writes no workbook for an
 # empty section, so the import notes each workbook the exported property sheet
 # names but that is not there; that note is not about parameter sets.
-applicationSetsRoundTrip <- function(project, envir = parent.frame()) {
+parameterSetsRoundTrip <- function(project, envir = parent.frame()) {
   withCallingHandlers(
     excelRoundTrip(project, envir = envir),
     esqlabsR_importMissingWorkbooks = function(w) {
       invokeRestart("muffleWarning")
     }
-  )
-}
-
-# The names of the general and the application parameter sets of `project`.
-parameterSetSectionIds <- function(project) {
-  list(
-    parameterSets = sort(names(project$definitions$parameterSets)),
-    applicationParameterSets = sort(names(
-      project$definitions$applicationParameterSets
-    ))
   )
 }
 
@@ -5249,9 +5250,13 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
     ),
     file.path(defs, "parameter-sets", "aciclovir_iv_250mg_default.json")
   )
+  file.rename(
+    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
+    file.path(defs, "parameter-sets", "indiv1_default.json")
+  )
   project <- loadProject(project$info$projectFilePath)
 
-  reimported <- applicationSetsRoundTrip(project)
+  reimported <- parameterSetsRoundTrip(project)
 
   expect_identical(
     parameterSetSectionIds(reimported),
@@ -5262,28 +5267,16 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
         "global",
         "indiv1_default"
       ),
+      individualParameterSets = character(),
       applicationParameterSets = character()
     )
   )
 })
 
-test_that("exportProjectToExcel() stops on an application set named like the protocols sheet", {
-  project <- localEmptyProject()
-  addApplicationParameterSet(project, "applicationprotocols")
-
-  expect_snapshot(
-    exportProjectToExcel(
-      project,
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    error = TRUE
-  )
-})
-
-test_that("the import summary does not name an empty application parameter-set section", {
-  # A project without application parameter sets is normal, so the summary's
-  # list of sections that imported nothing leaves that section out.
+test_that("the import summary does not name an empty individual or application parameter-set section", {
+  # A project without individual or application parameter sets is normal, so
+  # the summary's list of sections that imported nothing leaves those sections
+  # out.
   expect_identical(
     .emptyProjectSections(.fakeProject()),
     c(
@@ -5300,6 +5293,71 @@ test_that("the import summary does not name an empty application parameter-set s
       "populations",
       "scenarios"
     )
+  )
+})
+
+test_that("exportProjectToExcel() stops on an individual set named like the biometrics sheet", {
+  project <- localEmptyProject()
+  addIndividualParameterSet(project, "individualbiometrics")
+  out <- withr::local_tempdir()
+
+  expect_snapshot(
+    exportProjectToExcel(project, outputDir = out, silent = TRUE),
+    error = TRUE
+  )
+  expect_identical(list.files(out, recursive = TRUE), character())
+})
+
+test_that("an individual set named like an individual is not linked to it on a round trip", {
+  project <- testProject()
+  # `indiv1` applies only `indiv1_default`; a set that shares the individual's
+  # id is not one of its sets.
+  addIndividualParameterSet(project, "indiv1")
+  addParameterEntry(project, "indiv1", "Organism|Liver", "Volume", 1.8, "l")
+
+  reimported <- parameterSetsRoundTrip(project)
+
+  expect_identical(
+    list(
+      sets = parameterSetSectionIds(reimported)$individualParameterSets,
+      references = reimported$definitions$individuals[["indiv1"]]$parameterSets
+    ),
+    list(sets = c("indiv1", "indiv1_default"), references = "indiv1_default")
+  )
+})
+
+test_that("with a ParameterSets column, a skipped sheet named like an individual costs that individual nothing", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Individuals.xlsx"),
+    function(sheets) {
+      # `Indiv1` applies no set, so its same-named sheet, which is not a
+      # parameter sheet, is not one of its sets.
+      sheets$IndividualBiometrics$ParameterSets <- NA_character_
+      sheets$Indiv1 <- data.frame(Note = "scratch, not a parameter sheet")
+      sheets
+    }
+  )
+
+  classes <- character()
+  withCallingHandlers(
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    ),
+    warning = function(w) {
+      classes <<- c(classes, class(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_identical(
+    c(
+      skipped = "esqlabsR_importSkippedNonParameterSheets" %in% classes,
+      unparametrized = "esqlabsR_importUnparametrizedIndividuals" %in% classes
+    ),
+    c(skipped = TRUE, unparametrized = FALSE)
   )
 })
 
@@ -5324,81 +5382,6 @@ blankExcelProject <- function(envir = parent.frame()) {
   loadProject(file.path(projectDir, "Project.json"))
 }
 
-test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
-  project <- blankExcelProject()
-  doseContainer <- "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem"
-  addParameterSet(project, "iv_dose")
-  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 250, "mg")
-  addScenario(
-    project,
-    "iv",
-    modelFile = "Aciclovir.pkml",
-    parameterSets = "iv_dose"
-  )
-  out <- withr::local_tempdir()
-  exportProjectToExcel(project, outputDir = out, silent = TRUE)
-
-  # The set becomes an application set with a new dose.
-  suppressWarnings(removeParameterSet(project, "iv_dose"))
-  addApplicationParameterSet(project, "iv_dose")
-  addParameterEntry(project, "iv_dose", doseContainer, "Dose", 500, "mg")
-  exportProjectToExcel(
-    project,
-    outputDir = out,
-    overwrite = TRUE,
-    silent = TRUE
-  )
-
-  jsonPath <- withCallingHandlers(
-    importProjectFromExcel(
-      file.path(out, "Project.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    esqlabsR_importMissingWorkbooks = function(w) {
-      invokeRestart("muffleWarning")
-    }
-  )
-  reimported <- loadProject(jsonPath)
-
-  expect_equal(
-    list(
-      configurations = sort(list.files(file.path(out, "Configurations"))),
-      applications = names(reimported$definitions$applications),
-      parameterSets = names(reimported$definitions$parameterSets),
-      applicationParameterSets = .unwrapDefinitionList(
-        reimported$definitions$applicationParameterSets
-      ),
-      scenarioParameterSets = reimported$definitions$scenarios[[
-        "iv"
-      ]]$parameterSets,
-      merged = .mergeScenarioParameters(
-        reimported$definitions$scenarios[["iv"]],
-        reimported
-      )
-    ),
-    list(
-      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
-      applications = character(),
-      parameterSets = character(),
-      applicationParameterSets = list(
-        iv_dose = .asParameterSet(list(list(
-          containerPath = doseContainer,
-          parameterName = "Dose",
-          value = 500,
-          units = "mg"
-        )))
-      ),
-      scenarioParameterSets = "iv_dose",
-      merged = list(
-        paths = paste0(doseContainer, "|Dose"),
-        values = 500,
-        units = "mg"
-      )
-    )
-  )
-})
-
 test_that("a re-export removes Applications.xlsx and says so when no application set is left", {
   project <- blankExcelProject()
   addApplicationParameterSet(project, "iv_dose")
@@ -5411,6 +5394,151 @@ test_that("a re-export removes Applications.xlsx and says so when no application
   )
 
   expect_identical(list.files(file.path(out, "Configurations")), character())
+})
+
+# The kidney set `renal`, applied by scenario `iv`, is exported, then moved to
+# another kind of parameter set with a new GFR and exported again into the same
+# folder. Returns the files of `Configurations/` after the second export and
+# what a re-import of it holds.
+reexportMovedRenalSet <- function(addBefore, addAfter, envir = parent.frame()) {
+  project <- blankExcelProject(envir = envir)
+  addBefore(project, "renal")
+  addParameterEntry(project, "renal", "Organism|Kidney", "GFR", 30, "ml/min")
+  addScenario(
+    project,
+    "iv",
+    modelFile = "Aciclovir.pkml",
+    parameterSets = "renal"
+  )
+  out <- withr::local_tempdir(.local_envir = envir)
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  suppressWarnings(removeParameterSet(project, "renal"))
+  addAfter(project, "renal")
+  addParameterEntry(project, "renal", "Organism|Kidney", "GFR", 60, "ml/min")
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  jsonPath <- withCallingHandlers(
+    importProjectFromExcel(
+      file.path(out, "Project.xlsx"),
+      outputDir = withr::local_tempdir(.local_envir = envir),
+      silent = TRUE
+    ),
+    esqlabsR_importMissingWorkbooks = function(w) {
+      invokeRestart("muffleWarning")
+    }
+  )
+  reimported <- loadProject(jsonPath)
+  list(
+    configurations = sort(list.files(file.path(out, "Configurations"))),
+    applications = names(reimported$definitions$applications),
+    parameterSets = parameterSetSectionIds(reimported),
+    scenarioParameterSets = reimported$definitions$scenarios[[
+      "iv"
+    ]]$parameterSets,
+    merged = .mergeScenarioParameters(
+      reimported$definitions$scenarios[["iv"]],
+      reimported
+    )
+  )
+}
+
+# The parameters scenario `iv` applies with `renal` at its second GFR.
+renalAt60 <- list(
+  paths = "Organism|Kidney|GFR",
+  values = 60,
+  units = "ml/min"
+)
+
+test_that("a re-export removes the Individuals.xlsx of an individual set that became a general set", {
+  expect_equal(
+    reexportMovedRenalSet(addIndividualParameterSet, addParameterSet),
+    list(
+      configurations = c("ModelParameters.xlsx", "Scenarios.xlsx"),
+      applications = character(),
+      parameterSets = list(
+        parameterSets = "renal",
+        individualParameterSets = character(),
+        applicationParameterSets = character()
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an individual set", {
+  expect_equal(
+    reexportMovedRenalSet(addParameterSet, addIndividualParameterSet),
+    list(
+      configurations = c("Individuals.xlsx", "Scenarios.xlsx"),
+      applications = character(),
+      parameterSets = list(
+        parameterSets = character(),
+        individualParameterSets = "renal",
+        applicationParameterSets = character()
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export removes the ModelParameters.xlsx of a general set that became an application set", {
+  expect_equal(
+    reexportMovedRenalSet(addParameterSet, addApplicationParameterSet),
+    list(
+      configurations = c("Applications.xlsx", "Scenarios.xlsx"),
+      applications = character(),
+      parameterSets = list(
+        parameterSets = character(),
+        individualParameterSets = character(),
+        applicationParameterSets = "renal"
+      ),
+      scenarioParameterSets = "renal",
+      merged = renalAt60
+    )
+  )
+})
+
+test_that("a re-export keeps Individuals.xlsx while the project has individuals", {
+  project <- blankExcelProject()
+  addIndividualParameterSet(project, "renal")
+  addIndividual(
+    project,
+    "adult_male",
+    species = "Human",
+    gender = "MALE",
+    parameterSets = "renal"
+  )
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  suppressWarnings(removeParameterSet(project, "renal"))
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  expect_identical(
+    list(
+      configurations = list.files(file.path(out, "Configurations")),
+      sheets = readxl::excel_sheets(
+        file.path(out, "Configurations", "Individuals.xlsx")
+      )
+    ),
+    list(
+      configurations = "Individuals.xlsx",
+      sheets = "IndividualBiometrics"
+    )
+  )
 })
 
 test_that("a re-export stops when a workbook it should remove cannot be deleted", {

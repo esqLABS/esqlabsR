@@ -35,8 +35,9 @@ the sets of an existing application with \code{\link[=setApplicationParameterSet
 scenario or an individual can name it in its \code{parameterSets} too.
 
 All parameter sets share one list of ids, so an id can be used only once
-across them. Moving a set's file between \verb{definitions/parameter-sets/} and
-\verb{definitions/application-parameter-sets/} keeps the project working.
+across them. Moving a set's file between the parameter-set folders
+(\verb{definitions/parameter-sets/}, \verb{definitions/individual-parameter-sets/} and
+\verb{definitions/application-parameter-sets/}) keeps the project working.
 }
 \examples{
 project <- loadProject(exampleProjectPath())
@@ -58,6 +59,7 @@ project$definitions$applicationParameterSets
 }
 \seealso{
 Other parameters:
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

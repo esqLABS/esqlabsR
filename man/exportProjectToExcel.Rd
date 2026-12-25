@@ -22,12 +22,16 @@ workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
 project's own workbook or any \verb{Configurations/} workbook already exists in
 \code{outputDir}, because the export replaces each workbook wholesale and would
 discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks. With \code{overwrite = TRUE}, a \code{ModelParameters.xlsx} or
-\code{Applications.xlsx} left by an earlier export is removed when the project
-no longer has parameter sets for it (for example after its last general
-set became an application parameter set), so the folder holds what a
-fresh export would and a re-import does not read sets the project no
-longer has. A message names each removed workbook unless \code{silent = TRUE}.}
+existing workbooks. With \code{overwrite = TRUE}, a \code{ModelParameters.xlsx},
+\code{Individuals.xlsx} or \code{Applications.xlsx} left by an earlier export is
+removed when the project has nothing left to write to it: no general
+parameter set for \code{ModelParameters.xlsx} (for example after its last
+general set became an individual parameter set), neither individuals nor
+individual parameter sets for \code{Individuals.xlsx}, neither applications nor
+application parameter sets for \code{Applications.xlsx}. The folder then holds
+what a fresh export would, and a re-import does not read definitions the
+project no longer has. A message names each removed workbook unless
+\code{silent = TRUE}.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -57,13 +61,18 @@ of \code{Populations.xlsx}.
 
 Each parameter set is a sheet of the workbook of its kind, named by its id:
 the general parameter sets (\code{project$definitions$parameterSets}) are the
-sheets of \code{ModelParameters.xlsx}, and the application parameter sets
-(\code{project$definitions$applicationParameterSets}) are the sheets of
+sheets of \code{ModelParameters.xlsx}; the individual parameter sets
+(\code{project$definitions$individualParameterSets}) are sheets of
+\code{Individuals.xlsx}, beside its \code{IndividualBiometrics} sheet, which lists
+the individuals and the sets each applies; the application parameter sets
+(\code{project$definitions$applicationParameterSets}) are sheets of
 \code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
-the applications. \code{ApplicationProtocols} is written whenever the project
-has applications or application parameter sets, so
+the applications. \code{IndividualBiometrics} is written whenever the project
+has individuals or individual parameter sets, and \code{ApplicationProtocols}
+whenever it has applications or application parameter sets, so
 \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind. Because
-of that sheet, an application parameter set cannot be named
+of these sheets, an individual parameter set cannot be named
+\code{IndividualBiometrics}, nor an application parameter set
 \code{ApplicationProtocols} (in any letter case): the export stops before
 writing anything and says what to do.
 }

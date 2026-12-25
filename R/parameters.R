@@ -28,6 +28,16 @@
 
 #' @keywords internal
 #' @noRd
+.individualParameterSetsValidatorAdapter <- function(project) {
+  .validateParameterSets(
+    project$definitions$individualParameterSets,
+    "individualParameterSets",
+    warnIfEmpty = FALSE
+  )
+}
+
+#' @keywords internal
+#' @noRd
 .applicationParameterSetsValidatorAdapter <- function(project) {
   .validateParameterSets(
     project$definitions$applicationParameterSets,
@@ -40,7 +50,8 @@
 #
 # Parameter sets are kept in several project sections, one folder each: the
 # general `parameterSets` (`definitions/parameter-sets/`) and the sections that
-# group the sets of one kind of definition, such as `applicationParameterSets`
+# group the sets of one kind of definition: `individualParameterSets`
+# (`definitions/individual-parameter-sets/`) and `applicationParameterSets`
 # (`definitions/application-parameter-sets/`). The sections hold the same
 # `ParameterSet` records in the same file format and share one set of ids: a
 # reference (a scenario's, an individual's or an application's `parameterSets`)
@@ -56,14 +67,18 @@
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
 #   - `printLabel`: the line `print(project)` counts the section under.
+#   - `workbook`: the workbook `exportProjectToExcel()` writes the sets to, one
+#     sheet per set. The import takes the file name from the project instead.
+#   - `sheet`: the workbook's own sheet, which lists the individuals or the
+#     applications. Left out for a workbook that holds nothing but sets.
 #   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
 #     sets load into this section.
 #
 # Besides its entry here, a new section needs what cannot be listed: a private
 # field `.<section>` in `Project` (R/project.R), an `add*` method and exported
 # function (R/parameters.R), a validation adapter registered in
-# `.validationAdapters` (R/validation.R), the workbook its sets go to in the
-# Excel import and export (R/project-excel.R), and the docs.
+# `.validationAdapters` (R/validation.R), the reading and writing of its
+# workbook (R/project-excel.R), and the docs.
 #
 # @keywords internal
 # @noRd
@@ -74,7 +89,18 @@
     label = "general parameter set",
     addFn = "addParameterSet",
     printLabel = "Parameter Sets",
-    legacyInlineKeys = c("modelParameterSets", "individualParameterSets")
+    workbook = "ModelParameters.xlsx",
+    legacyInlineKeys = "modelParameterSets"
+  ),
+  individualParameterSets = list(
+    kind = "individual-parameter-sets",
+    definitionLabel = "individualParameterSet",
+    label = "individual parameter set",
+    addFn = "addIndividualParameterSet",
+    printLabel = "Individual Parameter Sets",
+    workbook = "Individuals.xlsx",
+    sheet = "IndividualBiometrics",
+    legacyInlineKeys = character()
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
@@ -82,6 +108,8 @@
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
     printLabel = "Application Parameter Sets",
+    workbook = "Applications.xlsx",
+    sheet = "ApplicationProtocols",
     legacyInlineKeys = character()
   )
 )
@@ -953,6 +981,7 @@ print.InitialConditionSet <- function(x, ...) {
 #' with [addParameterEntry()].
 #'
 #' Parameter sets can also be kept with the definitions they belong to: use
+#' [addIndividualParameterSet()] for the sets of an individual and
 #' [addApplicationParameterSet()] for the sets of an application. All parameter
 #' sets share one list of ids, so an id can be used only once across them, and
 #' every `parameterSets` field can name a set of any kind.
@@ -969,6 +998,65 @@ print.InitialConditionSet <- function(x, ...) {
 addParameterSet <- function(project, id, overwrite = FALSE) {
   ospsuite.utils::validateIsOfType(project, "Project")
   project$addParameterSet(id, overwrite)
+}
+
+#' Add an individual parameter set definition to a Project
+#'
+#' @description
+#' Adds one empty parameter set for an individual to the project. It is listed
+#' under `project$definitions$individualParameterSets` and saved in
+#' `definitions/individual-parameter-sets/`, apart from the general sets of
+#' [addParameterSet()], so the parameters that describe each individual are
+#' easy to find, even when an individual changes only one or two of them.
+#'
+#' An individual parameter set works like any other parameter set. Fill it
+#' with [addParameterEntry()], take entries out with [removeParameterEntry()],
+#' and remove the whole set with [removeParameterSet()]. An individual applies
+#' it when the set's id is among the individual's `parameterSets`: name it when
+#' you create the individual with [addIndividual()], or choose the sets of an
+#' existing individual with [setIndividual()]. A scenario or an application can
+#' name it in its `parameterSets` too.
+#'
+#' All parameter sets share one list of ids, so an id can be used only once
+#' across them. Moving a set's file between the parameter-set folders
+#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
+#' `definitions/application-parameter-sets/`) keeps the project working.
+#'
+#' @param project A `Project` object.
+#' @param id Character, the id of the new individual parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing individual parameter set is replaced
+#'   with an empty one. A set of another kind (for example a general parameter
+#'   set) is never replaced: its id always stops with an error.
+#' @returns The `project` object, invisibly.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' addIndividualParameterSet(project, "adult_male_ckd")
+#' addParameterEntry(
+#'   project,
+#'   "adult_male_ckd",
+#'   containerPath = "Organism|Kidney",
+#'   parameterName = "GFR",
+#'   value = 30,
+#'   units = "ml/min"
+#' )
+#' addIndividual(
+#'   project,
+#'   "adult_male_ckd",
+#'   species = "Human",
+#'   population = "European_ICRP_2002",
+#'   gender = "MALE",
+#'   weight = 73,
+#'   height = 176,
+#'   age = 30,
+#'   parameterSets = "adult_male_ckd"
+#' )
+#' project$definitions$individualParameterSets
+#' @export
+#' @family parameters
+addIndividualParameterSet <- function(project, id, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addIndividualParameterSet(id, overwrite)
 }
 
 #' Add an application parameter set definition to a Project
@@ -989,8 +1077,9 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' scenario or an individual can name it in its `parameterSets` too.
 #'
 #' All parameter sets share one list of ids, so an id can be used only once
-#' across them. Moving a set's file between `definitions/parameter-sets/` and
-#' `definitions/application-parameter-sets/` keeps the project working.
+#' across them. Moving a set's file between the parameter-set folders
+#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
+#' `definitions/application-parameter-sets/`) keeps the project working.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application parameter set.
@@ -1023,7 +1112,8 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
   project$addApplicationParameterSet(id, overwrite)
 }
 
-# Implementation behind `project$addParameterSet()` / `addParameterSet()` and
+# Implementation behind `project$addParameterSet()` / `addParameterSet()`,
+# `project$addIndividualParameterSet()` / `addIndividualParameterSet()` and
 # `project$addApplicationParameterSet()` / `addApplicationParameterSet()`.
 # `section` is the parameter-set section the set goes to; an id held by any other
 # parameter-set section aborts, `overwrite` or not.
@@ -1063,7 +1153,8 @@ addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
 #' Remove one or more parameter sets
 #'
 #' Removes the parameter sets with these ids, whatever their kind: a general
-#' set ([addParameterSet()]) or an application parameter set
+#' set ([addParameterSet()]), an individual parameter set
+#' ([addIndividualParameterSet()]) or an application parameter set
 #' ([addApplicationParameterSet()]). An id that is not in the project is
 #' skipped with a warning.
 #'
@@ -1103,15 +1194,16 @@ removeParameterSet <- function(project, id) {
 #' Add one or many parameter entries to a named parameter set
 #'
 #' Adds parameter entries to the named parameter set, whatever its kind: a
-#' general set ([addParameterSet()]) or an application parameter set
+#' general set ([addParameterSet()]), an individual parameter set
+#' ([addIndividualParameterSet()]) or an application parameter set
 #' ([addApplicationParameterSet()]). `containerPath`, `parameterName`, `value`,
 #' and `units` accept vectors of equal length N to add all N entries in a single
 #' call. If the specified parameter set does not exist yet, it is created on
-#' demand as a general set; to start an application parameter set, create it
-#' first with [addApplicationParameterSet()]. A duplicate
-#' `(containerPath, parameterName)` pair (already in the set, or repeated within
-#' one call) aborts unless `overwrite = TRUE`, in which case the last value
-#' wins.
+#' demand as a general set; to start an individual or application parameter
+#' set, create it first with [addIndividualParameterSet()] or
+#' [addApplicationParameterSet()]. A duplicate `(containerPath, parameterName)`
+#' pair (already in the set, or repeated within one call) aborts unless
+#' `overwrite = TRUE`, in which case the last value wins.
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Created if not present.
@@ -1208,7 +1300,8 @@ addParameterEntry <- function(
 #'
 #' `containerPath` and `parameterName` accept vectors of equal length N to
 #' remove all N entries in a single call. The set can be of any kind: a general
-#' set ([addParameterSet()]) or an application parameter set
+#' set ([addParameterSet()]), an individual parameter set
+#' ([addIndividualParameterSet()]) or an application parameter set
 #' ([addApplicationParameterSet()]).
 #'
 #' @param project A `Project` object.

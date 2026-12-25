@@ -16,13 +16,15 @@ The \code{project} object, invisibly.
 }
 \description{
 Removes the parameter sets with these ids, whatever their kind: a general
-set (\code{\link[=addParameterSet]{addParameterSet()}}) or an application parameter set
+set (\code{\link[=addParameterSet]{addParameterSet()}}), an individual parameter set
+(\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}) or an application parameter set
 (\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). An id that is not in the project is
 skipped with a warning.
 }
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

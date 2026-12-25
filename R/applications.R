@@ -122,7 +122,7 @@ removeApplication <- function(project, id) {
 #' @param id Character, the id of the application to change. The application must already
 #'   exist.
 #' @param parameterSets Ids of the parameter sets the application uses,
-#'   replacing its current ones. They can be of any kind (general or
+#'   replacing its current ones. They can be of any kind (general, individual or
 #'   application parameter sets). `NULL`, `character(0)` and an empty list
 #'   remove all its parameter sets.
 #' @returns The `project` object, invisibly.

@@ -13,7 +13,7 @@ setApplicationParameterSets(project, id, parameterSets)
 exist.}
 
 \item{parameterSets}{Ids of the parameter sets the application uses,
-replacing its current ones. They can be of any kind (general or
+replacing its current ones. They can be of any kind (general, individual or
 application parameter sets). \code{NULL}, \code{character(0)} and an empty list
 remove all its parameter sets.}
 }

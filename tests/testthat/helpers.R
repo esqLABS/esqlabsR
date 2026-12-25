@@ -924,6 +924,14 @@ cohortBPlasmaDataSet <- function() {
   ds
 }
 
+# The sorted ids of each parameter-set section of `project`, keyed by section.
+parameterSetSectionIds <- function(project) {
+  lapply(
+    .parameterSetSectionNames(),
+    \(section) sort(names(project$definitions[[section]]) %||% character())
+  )
+}
+
 # Make one scenario of `project` impossible to write and save: the save stops
 # while it writes the definitions, after it has copied each unsaved DataSet and
 # population next to its data file. Expects that the save leaves the listing of

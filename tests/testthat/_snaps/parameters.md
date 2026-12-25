@@ -208,6 +208,15 @@
       ! `id` must be a single id, but 2 were given.
       i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
+# addIndividualParameterSet stops when several ids are given and adds nothing
+
+    Code
+      addIndividualParameterSet(project, c("adult_male_ckd", "adult_female_ckd"))
+    Condition
+      Error in `addIndividualParameterSet()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addIndividualParameterSet()` adds one parameter set per call. Call it once for each parameter set.
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code

@@ -1936,7 +1936,7 @@ test_that("crossReferences warns on a path that looks like an undefined output p
   )))
 }
 
-test_that("an empty application parameter-set section gives no warning", {
+test_that("an empty individual or application parameter-set section gives no warning", {
   project <- .fakeProject()
   warningsOf <- function(result) {
     vapply(result$warnings, \(w) w$message, character(1))
@@ -1944,11 +1944,18 @@ test_that("an empty application parameter-set section gives no warning", {
   expect_identical(
     list(
       general = warningsOf(.parameterSetsValidatorAdapter(project)),
+      individual = warningsOf(
+        .individualParameterSetsValidatorAdapter(project)
+      ),
       application = warningsOf(
         .applicationParameterSetsValidatorAdapter(project)
       )
     ),
-    list(general = "No parameterSets defined", application = character())
+    list(
+      general = "No parameterSets defined",
+      individual = character(),
+      application = character()
+    )
   )
 })
 
@@ -1988,6 +1995,7 @@ test_that("a scenario lists the parameter sets it uses under every parameter-set
       populations = character(),
       applications = "iv_250mg",
       parameterSets = setIds,
+      individualParameterSets = setIds,
       applicationParameterSets = setIds,
       initialConditions = character(),
       outputPaths = character()
@@ -2007,6 +2015,38 @@ test_that("the run gate validates the application parameter sets a scenario appl
       iv_250mg = list(parameterSets = "iv_250mg_default")
     ),
     applicationParameterSets = list(iv_250mg_default = brokenSet)
+  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
+})
+
+# Individual parameter sets ----
+
+# A kidney function set as an individual parameter set holds it.
+.renalSet <- function() {
+  .asParameterSet(list(list(
+    containerPath = "Organism|Kidney",
+    parameterName = "GFR",
+    value = 90,
+    units = "ml/min"
+  )))
+}
+
+test_that("the run gate validates the individual parameter sets a scenario applies", {
+  sc <- Scenario(id = "adult_male_iv")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$individual <- "adult_male"
+  brokenSet <- .renalSet()
+  brokenSet[[1]]$containerPath <- ""
+  project <- .fakeProject(
+    scenarios = list(adult_male_iv = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "adult_male_default"
+      )
+    ),
+    individualParameterSets = list(adult_male_default = brokenSet)
   )
   expect_snapshot(error = TRUE, buildSimulations(project))
 })
