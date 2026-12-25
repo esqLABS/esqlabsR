@@ -30,25 +30,6 @@
       Error:
       ! `id` must be a non-empty character vector with no NA or empty element.
 
-# .recycleField aborts on a length that is neither 1 nor N
-
-    Code
-      .recycleField(c("a", "b"), 3L, "weight")
-    Condition
-      Error:
-      ! `weight` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
-
-# .alignAuthoringArgs propagates a length error naming the field
-
-    Code
-      .alignAuthoringArgs(id = c("a", "b", "c"), scalarFields = list(weight = c(60,
-        70)))
-    Condition
-      Error:
-      ! `weight` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
-
 # .assertAuthoringFieldsNamed names the unnamed positions
 
     Code
@@ -68,6 +49,30 @@
       ! Every field must be named.
       x No name on field 2.
       i Pass each field as `name = value`.
+
+# .assertSingleId says what an id must be for a value that is not one
+
+    Code
+      .assertSingleId(character(0), "addScenario", "scenario")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
+---
+
+    Code
+      .assertSingleId(notAnId, "addIndividual", "individual")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
+
+---
+
+    Code
+      .assertSingleId(record, "addScenario", "scenario")
+    Condition
+      Error:
+      ! `id` must be a non-empty character vector with no NA or empty element.
 
 # .assertSingleId names the function and the definition for several ids
 

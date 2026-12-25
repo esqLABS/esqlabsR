@@ -29,7 +29,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 3
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 2
         * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
@@ -184,7 +184,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 2
         * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
@@ -224,7 +224,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 2
         * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
@@ -264,7 +264,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 2
         * Individual Parameter Sets: 1
         * Application Parameter Sets: 1

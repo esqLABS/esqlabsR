@@ -7,9 +7,10 @@
 # so every section shares one existence guard rather than repeating it. The
 # closures keep each section's own (heterogeneous) sheet handling explicit.
 #
-# The parameter-identification closure records the observed-data sheets its
-# workbook names into `state`, an environment the caller owns, because the
-# check they feed runs after the whole loop, once the observed data is parsed.
+# `state` is an environment the caller owns. The parameter-identification closure
+# records the observed-data sheets its workbook names into it, because the check
+# they feed runs after the whole loop, once the observed data is parsed. The
+# populations closure reads the project's populations folder from it.
 #
 # @keywords internal
 # @noRd
@@ -43,14 +44,12 @@
     list(
       property = "modelParamsFile",
       parse = function(file, jsonData) {
-        appended <- .appendParameterSets(
+        .appendParameterSets(
           jsonData,
           "parameterSets",
           .parseExcelParameterSheets(file),
           file
-        )
-        jsonData <- appended$jsonData
-        jsonData
+        )$jsonData
       }
     ),
     # Individuals: the biometrics sheet is the individuals section; every other
@@ -163,8 +162,10 @@
     list(
       property = "populationsFile",
       parse = function(file, jsonData) {
-        popDf <- readExcel(file, sheet = 1)
-        jsonData$populations <- .parseExcelPopulations(popDf)
+        jsonData$populations <- .parseExcelPopulationsWorkbook(
+          file,
+          state$populationsFolder
+        )
         jsonData
       }
     ),
@@ -295,62 +296,67 @@
 #' Import project configuration from Excel files
 #'
 #' @description Reads all Excel configuration files in an esqlabsR project and
-#' converts them to the JSON project format: a `Project.json` project file plus
-#' one file per definition in the `definitions/` folder. The result is a
-#' ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
-#' directly. This is the migration path from Excel-based projects to the
-#' JSON-primary workflow.
+#'   converts them to the JSON project format: a `Project.json` project file
+#'   plus one file per definition in the `definitions/` folder. The result is a
+#'   ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
+#'   directly. This is the migration path from Excel-based projects to the
+#'   JSON-primary workflow.
 #'
-#' The `configurationsFolder` and the per-section workbook filenames are read
-#' from the Excel file and must stay under the project folder: a value that
-#' escapes it (a `../` climb or an absolute path) aborts naming the field. A
-#' folder deliberately placed outside the project with the `${VAR}`
-#' environment-variable form is still allowed.
+#'   The `configurationsFolder` and the per-section workbook filenames are read
+#'   from the Excel file and must stay under the project folder: a value that
+#'   escapes it (a `../` climb or an absolute path) aborts naming the field. A
+#'   folder deliberately placed outside the project with the `${VAR}`
+#'   environment-variable form is still allowed.
 #'
-#' The `DefaultSolverSettings` sheet of the workbook, when there is one, becomes
-#' the project's `defaultSolverSettings`. It is checked the way [loadProject()]
-#' checks `Project.json`: an unknown setting, a value of the wrong type, a
-#' setting named in two rows, or a value with no setting beside it stops the
-#' import and names the sheet. A workbook without the sheet gives a project
-#' without `defaultSolverSettings`.
+#'   The `DefaultSolverSettings` sheet of the workbook, when there is one,
+#'   becomes the project's `defaultSolverSettings`. It is checked the way
+#'   [loadProject()] checks `Project.json`: an unknown setting, a value of the
+#'   wrong type, a setting named in two rows, or a value with no setting beside
+#'   it stops the import and names the sheet. A workbook without the sheet gives
+#'   a project without `defaultSolverSettings`.
 #'
-#' Each parameter sheet becomes a parameter set of the kind its workbook holds:
-#' every sheet of `ModelParameters.xlsx` becomes a general parameter set
-#' (`project$definitions$parameterSets`); every sheet of `Individuals.xlsx`
-#' other than `IndividualBiometrics` becomes an individual parameter set
-#' (`project$definitions$individualParameterSets`); every sheet of
-#' `Applications.xlsx` other than `ApplicationProtocols` becomes an application
-#' parameter set (`project$definitions$applicationParameterSets`). An
-#' individual applies the sets its `ParameterSets` cell in `IndividualBiometrics`
-#' names. When that sheet has no `ParameterSets` column, as in workbooks of
-#' esqlabsR 5.x, a sheet named after an individual is linked to that individual
-#' instead. The `ApplicationProtocols` sheet is optional: without it, as in
-#' workbooks of esqlabsR 5.x, each parameter sheet is read as an application
-#' parameter set and also becomes an application of the same name. All
-#' parameter sets share one list of ids, so
-#' when two workbooks use the same sheet name, the sheet read later is renamed
-#' (`Indiv1` becomes `Indiv1_2`) and a warning names it.
+#'   `Populations.xlsx` lists the populations defined by their demographics in
+#'   the `Demographics` sheet, and those read from a CSV file in the
+#'   `CSVPopulations` sheet: the name of the population in `PopulationName` and
+#'   the name of its file in the populations folder in `file`.
+#'
+#'   Each parameter sheet becomes a parameter set of the kind its workbook
+#'   holds: every sheet of `ModelParameters.xlsx` becomes a general parameter
+#'   set (`project$definitions$parameterSets`); every sheet of
+#'   `Individuals.xlsx` other than `IndividualBiometrics` becomes an individual
+#'   parameter set (`project$definitions$individualParameterSets`); every sheet
+#'   of `Applications.xlsx` other than `ApplicationProtocols` becomes an
+#'   application parameter set (`project$definitions$applicationParameterSets`).
+#'   An individual applies the sets named in its `ParameterSets` cell in
+#'   `IndividualBiometrics`. When that sheet has no `ParameterSets` column, as
+#'   in workbooks of esqlabsR 5.x, a sheet named after an individual is linked
+#'   to that individual instead. The `ApplicationProtocols` sheet is optional:
+#'   without it, as in workbooks of esqlabsR 5.x, each parameter sheet is read
+#'   as an application parameter set and also becomes an application of the same
+#'   name. All parameter sets share one list of ids, so when two workbooks use
+#'   the same sheet name, the sheet read later is renamed (`Indiv1` becomes
+#'   `Indiv1_2`) and a warning names it.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
-#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5 esqlabsR). Defaults to `"Project.xlsx"`.
+#'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5
+#'   esqlabsR). Defaults to `"Project.xlsx"`.
 #' @param outputDir Directory where the JSON project is created. If `NULL`
 #'   (default), it is created in the same directory as the Excel file.
 #' @param overwrite Logical. Guards against silently replacing an existing JSON
 #'   project. With `overwrite = FALSE` (default), the import aborts when a
 #'   project file or a non-empty `definitions/` tree already exists in
-#'   `outputDir`. Pass `overwrite = TRUE`
-#'   to replace the existing JSON project.
+#'   `outputDir`. Pass `overwrite = TRUE` to replace the existing JSON project.
 #' @param silent Logical. If `TRUE`, suppresses the import summary (the project
-#'   written, its per-section definition counts, and the folders and files
-#'   that could not be copied). Defaults to `FALSE`.
+#'   written, its per-section definition counts, and the folders and files that
+#'   could not be copied). Defaults to `FALSE`.
 #' @param copyAssets Logical. Whether to copy the input folders the project
 #'   references (models, data, csv populations) into `outputDir`, which is what
 #'   makes the imported project runnable where it was written. Defaults to
 #'   `TRUE`. From a data folder that is the project folder itself (`dataFolder`
 #'   is `"."`), only the data workbook and its importer configuration are
-#'   copied, and nothing else in that folder. Set it to `FALSE` when only
-#'   the definitions are wanted and the assets would be wasted work, as when
-#'   the import is only used for a comparison.
+#'   copied, and nothing else in that folder. Set it to `FALSE` when only the
+#'   definitions are wanted and the assets would be wasted work, as when the
+#'   import is only used for a comparison.
 #' @param projectFileName Name of the project file the import writes in
 #'   `outputDir`. Defaults to `"Project.json"`, the same name [initProject()]
 #'   and [loadProject()] use, so an imported project opens like any other. Pass
@@ -623,8 +629,7 @@ importProjectFromExcel <- function(
   if (!is.null(configsFolder)) {
     # Containment is judged on the raw (pre-expansion) value: a `${VAR}` opts
     # into an out-of-project location and is exempt, everything else must stay
-    # under `pcDir`. Resolution then expands the variable and joins a relative
-    # value onto `pcDir`, matching `.cleanPath()`'s expand-then-resolve order.
+    # under `pcDir`.
     if (!.declaresEnvVarPath(configsFolderRaw)) {
       configsFolder <- .resolveProjectPath(
         configsFolder,
@@ -632,10 +637,7 @@ importProjectFromExcel <- function(
         "configurationsFolder"
       )
     } else {
-      configsFolder <- .replaceEnvVarPath(configsFolder)
-      if (!fs::is_absolute_path(configsFolder)) {
-        configsFolder <- file.path(pcDir, configsFolder)
-      }
+      configsFolder <- .resolvePathValue(configsFolder, pcDir)
     }
     configsFolder <- normalizePath(configsFolder, mustWork = FALSE)
   }
@@ -722,7 +724,13 @@ importProjectFromExcel <- function(
   # Checked against the observed data actually imported, which is parsed after
   # the loop below, so the section closure writes them here and they are read
   # back further down.
-  importState <- rlang::env(declaredObservedSheets = character())
+  importState <- rlang::env(
+    declaredObservedSheets = character(),
+    populationsFolder = .resolvePathValue(
+      filePathProps[["populationsFolder"]],
+      pcDir
+    )
+  )
   sections <- .excelImportSections(importState)
 
   # What the loop below read, and what it could not: a workbook the property sheet
@@ -820,42 +828,45 @@ importProjectFromExcel <- function(
 
 #' Export a Project to Excel files
 #'
-#' @description Writes Excel configuration files from a `Project`
-#' object (typically loaded from JSON). This is the reverse of
-#' `importProjectFromExcel()`.
+#' @description Writes Excel configuration files from a `Project` object
+#'   (typically loaded from JSON). This is the reverse of
+#'   `importProjectFromExcel()`.
 #'
-#' The top-level workbook is named after the project file, so a project loaded
-#' from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
-#' canonical `Project.json` exports `Project.xlsx`). That is the pairing
-#' [projectStatus()] reads back, so the workbook this writes is the one the
-#' status check then compares the project against.
+#'   The top-level workbook is named after the project file, so a project loaded
+#'   from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
+#'   canonical `Project.json` exports `Project.xlsx`). That is the pairing
+#'   [projectStatus()] reads back, so the workbook this writes is the one the
+#'   status check then compares the project against.
 #'
-#' The project's `defaultSolverSettings` are written to a `DefaultSolverSettings`
-#' sheet of that workbook, one row per setting, and [importProjectFromExcel()]
-#' reads them back. A scenario's own `solverSettings` has no column in the
-#' scenario sheet, so it is not written, and the export warns naming the
-#' scenarios that carry one.
+#'   The project's `defaultSolverSettings` are written to a
+#'   `DefaultSolverSettings` sheet of that workbook, one row per setting, and
+#'   [importProjectFromExcel()] reads them back. A scenario's own
+#'   `solverSettings` has no column in the scenario sheet, so it is not written,
+#'   and the export warns naming the scenarios that carry one.
 #'
-#' Each parameter set is a sheet of the workbook of its kind, named by its id:
-#' the general parameter sets (`project$definitions$parameterSets`) are the
-#' sheets of `ModelParameters.xlsx`; the individual parameter sets
-#' (`project$definitions$individualParameterSets`) are sheets of
-#' `Individuals.xlsx`, beside its `IndividualBiometrics` sheet, which lists the
-#' individuals and the sets each applies; the application parameter sets
-#' (`project$definitions$applicationParameterSets`) are sheets of
-#' `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
-#' the applications. `IndividualBiometrics` is written whenever the project has
-#' individuals or individual parameter sets, and `ApplicationProtocols`
-#' whenever it has applications or application parameter sets, so
-#' [importProjectFromExcel()] reads every set back into its own kind. Because
-#' of these sheets, an individual parameter set cannot be named
-#' `IndividualBiometrics`, nor an application parameter set
-#' `ApplicationProtocols` (in any letter case): the export stops before writing
-#' anything and says what to do.
+#'   Populations read from a CSV file are listed in the `CSVPopulations` sheet
+#'   of `Populations.xlsx`.
+#'
+#'   Each parameter set is a sheet of the workbook of its kind, named by its id:
+#'   the general parameter sets (`project$definitions$parameterSets`) are the
+#'   sheets of `ModelParameters.xlsx`; the individual parameter sets
+#'   (`project$definitions$individualParameterSets`) are sheets of
+#'   `Individuals.xlsx`, beside its `IndividualBiometrics` sheet, which lists
+#'   the individuals and the sets each applies; the application parameter sets
+#'   (`project$definitions$applicationParameterSets`) are sheets of
+#'   `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
+#'   the applications. `IndividualBiometrics` is written whenever the project
+#'   has individuals or individual parameter sets, and `ApplicationProtocols`
+#'   whenever it has applications or application parameter sets, so
+#'   [importProjectFromExcel()] reads every set back into its own kind. Because
+#'   of these sheets, an individual parameter set cannot be named
+#'   `IndividualBiometrics`, nor an application parameter set
+#'   `ApplicationProtocols` (in any letter case): the export stops before
+#'   writing anything and says what to do.
 #'
 #' @param project A `Project` object.
-#' @param outputDir Directory where the Excel files will be created. Defaults
-#'   to the directory of the source JSON file.
+#' @param outputDir Directory where the Excel files will be created. Defaults to
+#'   the directory of the source JSON file.
 #' @param overwrite Logical. Guards against silently overwriting existing Excel
 #'   workbooks. With `overwrite = FALSE` (default), the export aborts when the
 #'   project's own workbook or any `Configurations/` workbook already exists in
@@ -871,8 +882,8 @@ importProjectFromExcel <- function(
 #'   what a fresh export would, and a re-import does not read definitions the
 #'   project no longer has. A message names each removed workbook unless
 #'   `silent = TRUE`.
-#' @param silent Logical. If `TRUE`, suppresses informational messages.
-#'   Defaults to `FALSE`.
+#' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
+#'   to `FALSE`.
 #'
 #' @returns Invisibly returns the path to the created workbook.
 #' @export
@@ -916,9 +927,13 @@ exportProjectToExcel <- function(
 
   # An individual or application parameter set is a sheet of its workbook,
   # beside the workbook's own sheet. Excel does not tell sheet names apart by
-  # case, so a set with that name would replace that sheet on re-import.
+  # case, so writing a set with that name would stop with an unclear error.
   # Checked before anything is written.
   .assertNoParameterSetNamedLikeSheet(project)
+
+  # Written before the workbooks, so a CSV file that cannot be written (open in
+  # Excel, for instance) leaves them as they were.
+  populationObjectFiles <- project$exportPopulationObjects(outputDir, overwrite)
 
   if (!dir.exists(outputDir)) {
     dir.create(outputDir, recursive = TRUE)
@@ -947,12 +962,26 @@ exportProjectToExcel <- function(
   # File path property rows. Both container blocks are written into the single
   # `Project.xlsx` Property table: the live working folders (`filePaths`) and
   # the Excel-bridge sheet names (`excel`). Re-importing reads them back and
-  # re-splits them into the two blocks, so the round trip is lossless.
+  # re-splits them into the two blocks.
+  #
+  # An empty cell reads back as a value that is not set. A working folder stored
+  # as `""` is set: it is the project folder itself, so it is written as `"."`,
+  # which names the same folder.
+  workingFolders <- c(
+    "simulationsFolder",
+    "dataFolder",
+    "outputFolder",
+    "populationsFolder"
+  )
   pathPropsData <- c(.extractFilePathsData(project), .extractExcelData(project))
   pathPropsData <- .withDeclaredWorkbookProps(pathPropsData, project)
   for (propName in names(pathPropsData)) {
     props <- c(props, propName)
-    vals <- c(vals, pathPropsData[[propName]]$value %||% "")
+    value <- pathPropsData[[propName]]$value
+    if (propName %in% workingFolders && identical(value, "")) {
+      value <- "."
+    }
+    vals <- c(vals, value %||% "")
     descs <- c(descs, pathPropsData[[propName]]$description %||% "")
   }
   projConfigDf <- data.frame(
@@ -1021,8 +1050,10 @@ exportProjectToExcel <- function(
     !is.null(project$definitions$populations) &&
       length(project$definitions$populations) > 0
   ) {
-    popDf <- .populationsToExcelDf(project$definitions$populations)
-    .writeExcel(popDf, file.path(configDir, "Populations.xlsx"))
+    .writeExcel(
+      .populationsToExcelSheets(project$definitions$populations),
+      file.path(configDir, "Populations.xlsx")
+    )
   }
 
   # --- Scenarios.xlsx ---
@@ -1142,8 +1173,114 @@ exportProjectToExcel <- function(
     )
     cli::cli_inform("{msg}")
   }
+  # Not tied to an interactive session: these are data files beside the
+  # workbooks, which the caller has no other sign of.
+  if (!silent && length(populationObjectFiles) > 0L) {
+    cli::cli_inform(messages$exportedPopulationFiles(
+      basename(populationObjectFiles),
+      .readablePath(dirname(populationObjectFiles[[1]]))
+    ))
+  }
 
   invisible(projConfigPath)
+}
+
+#' Write the unsaved population objects to the CSV files of an Excel export
+#'
+#' The files go to the populations folder as the exported workbook names it,
+#' resolved against `outputDir`, so a project imported into `outputDir` finds
+#' them. The objects stay unsaved. Each file is recorded as the population's own,
+#' so a later `saveProject()` or a second export may replace it.
+#'
+#' Every check is made before anything is written. A file that another
+#' population reads stops the export into any folder, because the individuals of
+#' that population would change. In the populations folder of the project itself
+#' the rule of `saveProject()` holds as well: a file that is not the
+#' population's own is never replaced, whatever `overwrite` is.
+#'
+#' @param outputDir Directory the project is exported to.
+#' @param overwrite Whether the export may replace existing files.
+#' @returns Character vector of the absolute paths written, named by population
+#'   id.
+#' @keywords internal
+#' @noRd
+.exportPopulationObjects <- function(
+  self,
+  private,
+  outputDir,
+  overwrite,
+  .call
+) {
+  rlang::local_error_call(.call)
+  ids <- names(private$.pendingPopulations)
+  if (length(ids) == 0L) {
+    return(character())
+  }
+  # Read through `paths` first, which refuses a folder outside the project.
+  ownFolder <- self$paths$populationsFolder
+  folder <- .resolvePathValue(
+    private$.filePathsData$populationsFolder$value,
+    outputDir
+  )
+  if (is.null(folder)) {
+    cli::cli_abort(messages$unsavedDataNoFolder("population", ids))
+  }
+  isOwnFolder <- .samePath(folder, ownFolder)
+
+  populations <- private$.getSection("populations")
+  files <- vapply(
+    ids,
+    \(id) .resolveProjectPath(populations[[id]]$file, folder, "file"),
+    character(1)
+  )
+  for (id in ids) {
+    .assertStagedCopyExists("population", id, private$.pendingPopulations[[id]])
+    # In another folder, `overwrite` decides below whether an existing file may be
+    # replaced.
+    .assertPopulationFileFree(
+      id,
+      populations[[id]]$file,
+      populations,
+      folder,
+      ownedFiles = if (isOwnFolder) {
+        private$.pendingPopulationsOwnedFiles[[id]]
+      } else {
+        .existingDataFiles(files[[id]])
+      },
+      atSave = TRUE
+    )
+  }
+  existing <- unlist(lapply(files, .existingDataFiles), use.names = FALSE)
+  if (!overwrite && length(existing) > 0L) {
+    cli::cli_abort(messages$exportWouldOverwritePopulationFiles(
+      basename(existing),
+      folder
+    ))
+  }
+
+  for (id in ids) {
+    fileFolder <- dirname(files[[id]])
+    dir.create(fileFolder, recursive = TRUE, showWarnings = FALSE)
+    temporaryFile <- .copyNextToTarget(
+      private$.pendingPopulations[[id]],
+      files[[id]],
+      id
+    )
+    if (
+      is.null(temporaryFile) || !.moveOverTarget(temporaryFile, files[[id]])
+    ) {
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        files[[id]]
+      ))
+    }
+    private$.pendingPopulationsOwnedFiles[[id]] <- union(
+      private$.pendingPopulationsOwnedFiles[[id]],
+      .populationFilesRead(populations[[id]], fileFolder)
+    )
+  }
+  files
 }
 
 #' Add the workbook-naming properties a project's containers leave unset
@@ -2325,7 +2462,7 @@ projectStatus <- function(project, silent = FALSE) {
   # carried back onto the raw sheet name so the renamed set keeps its readable
   # spelling.
   taken <- vapply(
-    as.character(accumulated),
+    accumulated,
     .canonicalizeOneId,
     character(1),
     USE.NAMES = FALSE
@@ -2384,10 +2521,9 @@ projectStatus <- function(project, silent = FALSE) {
 # `workbook` and `sheet` from here (`.writeParameterSetWorkbook()`), and so do
 # the removal of a workbook an earlier export left
 # (`.removeUnwrittenParameterSetWorkbooks()`) and the guard that no set is named
-# like the own sheet (`.assertNoParameterSetNamedLikeSheet()`); `addFn`, `users`
-# and `setFn` say, in the message that guard raises, how to give such a set
-# another id. The import reads these workbooks from the files the project
-# configuration names, and recognizes their own sheets by name itself.
+# like the own sheet (`.assertNoParameterSetNamedLikeSheet()`). The import reads
+# these workbooks from the files the project configuration names, and recognizes
+# their own sheets by name itself.
 #
 # @keywords internal
 # @noRd
@@ -2398,17 +2534,11 @@ projectStatus <- function(project, silent = FALSE) {
   ),
   individualParameterSets = list(
     workbook = "Individuals.xlsx",
-    sheet = "IndividualBiometrics",
-    addFn = "addIndividualParameterSet",
-    users = "individuals",
-    setFn = "setIndividual"
+    sheet = "IndividualBiometrics"
   ),
   applicationParameterSets = list(
     workbook = "Applications.xlsx",
-    sheet = "ApplicationProtocols",
-    addFn = "addApplicationParameterSet",
-    users = "applications",
-    setFn = "setApplicationParameterSets"
+    sheet = "ApplicationProtocols"
   )
 )
 
@@ -2474,9 +2604,6 @@ projectStatus <- function(project, silent = FALSE) {
   )
   stale <- setdiff(workbooks, written)
   stale <- stale[file.exists(file.path(configDir, stale))]
-  if (length(stale) == 0L) {
-    return(invisible(stale))
-  }
   removed <- .removeFiles(file.path(configDir, stale))
   if (any(removed) && !silent) {
     cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale[removed]))
@@ -2531,9 +2658,7 @@ projectStatus <- function(project, silent = FALSE) {
           clash[[1L]],
           target$sheet,
           target$workbook,
-          target$addFn,
-          target$users,
-          target$setFn
+          .parameterSetSections[[section]]$addFn
         ),
         call = call
       )
@@ -2946,7 +3071,6 @@ projectStatus <- function(project, silent = FALSE) {
   "Scenario_name",
   "IndividualId",
   "PopulationId",
-  "ReadPopulationFromCSV",
   "ModelParameterSheets",
   "ApplicationProtocol",
   "SimulationTime",
@@ -3032,15 +3156,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .parseExcelScenarios <- function(scenarioDf) {
-  requiredColumns <- .scenarioSheetRequiredColumns
-  missingColumns <- setdiff(requiredColumns, names(scenarioDf))
-  if (length(missingColumns) > 0L) {
-    cli::cli_abort(c(
-      "The {.field Scenarios} sheet is missing required \\
-      column{?s}: {.val {missingColumns}}.",
-      "i" = "Expected column{?s}: {.val {requiredColumns}}."
-    ))
-  }
+  .requireExcelColumns(scenarioDf, .scenarioSheetRequiredColumns, "Scenarios")
 
   scenarios <- list()
   for (i in seq_len(nrow(scenarioDf))) {
@@ -3054,9 +3170,6 @@ projectStatus <- function(project, silent = FALSE) {
       },
       individual = .naToNull(as.character(row[["IndividualId"]])),
       population = .naToNull(as.character(row[["PopulationId"]])),
-      readPopulationFromCSV = .naToNull(
-        .toLogical(row[["ReadPopulationFromCSV"]], "ReadPopulationFromCSV")
-      ),
       parameterSets = .parseCommaListToArray(row[["ModelParameterSheets"]]),
       # `InitialConditions` is a newer column; an older Scenarios sheet omits it,
       # so guard the lookup rather than abort on its absence.
@@ -3212,12 +3325,7 @@ projectStatus <- function(project, silent = FALSE) {
     # expanded again on every load: a relative expansion must therefore be
     # anchored to the project file, not to the Excel source it was read from, or
     # the folder found here would not be the folder found after the import.
-    expanded <- .replaceEnvVarPath(dataFolderRaw)
-    if (fs::is_absolute_path(expanded)) {
-      expanded
-    } else {
-      file.path(projectDir, expanded)
-    }
+    .resolvePathValue(dataFolderRaw, projectDir)
   } else if (.pathEscapesRoot(dataFolderRaw, pcDir)) {
     # An out-of-project `dataFolder` (typically a 5.x project whose observed
     # data was shared through a synced drive) leaves the data unavailable to the
@@ -3350,6 +3458,113 @@ projectStatus <- function(project, silent = FALSE) {
   individuals
 }
 
+# The two sheets of `Populations.xlsx`, both required: the populations defined by
+# their demographics and those read from a CSV file, one row each. With the
+# columns each sheet must have.
+.demographicsSheet <- "Demographics"
+.csvPopulationsSheet <- "CSVPopulations"
+.demographicsRequiredColumns <- c("PopulationName", "species", "population")
+.csvPopulationsRequiredColumns <- c("PopulationName", "file")
+
+#' Parse the populations workbook into JSON structure
+#'
+#' Both sheets are required and found by their names, ignoring case as Excel
+#' does. Any other sheet is ignored.
+#'
+#' @param file Path to the populations workbook.
+#' @param populationsFolder Absolute path to the project's populations folder,
+#'   or `NULL` when the project names none.
+#' @returns List of population objects, the demographics populations first.
+#' @keywords internal
+#' @noRd
+.parseExcelPopulationsWorkbook <- function(file, populationsFolder = NULL) {
+  sheets <- readxl::excel_sheets(file)
+  readSheet <- function(name, columns) {
+    sheet <- sheets[tolower(sheets) == tolower(name)]
+    if (length(sheet) == 0L) {
+      cli::cli_abort(
+        messages$excelPopulationsSheetMissing(basename(file), name, columns),
+        call = NULL
+      )
+    }
+    readExcel(file, sheet = sheet)
+  }
+  demographics <- .parseExcelPopulations(
+    readSheet(.demographicsSheet, .demographicsRequiredColumns)
+  )
+  csvPopulations <- .parseExcelCsvPopulations(
+    readSheet(.csvPopulationsSheet, .csvPopulationsRequiredColumns),
+    populationsFolder
+  )
+
+  # The project keeps one population per id, so an id in both sheets would drop
+  # one of the two without a word. So would two rows of the CSV sheet.
+  idsOf <- function(records) {
+    vapply(records, \(record) record$id, character(1))
+  }
+  storedId <- function(id) .canonicalizeOneId(.stripWrappingQuotes(id))
+  csvIds <- idsOf(csvPopulations)
+  storedCsvIds <- vapply(csvIds, storedId, character(1))
+  repeated <- duplicated(storedCsvIds) & !is.na(csvIds)
+  if (any(repeated)) {
+    cli::cli_abort(
+      messages$excelCsvPopulationRepeated(unique(csvIds[repeated])),
+      call = NULL
+    )
+  }
+  inBoth <- storedCsvIds %in%
+    vapply(idsOf(demographics), storedId, character(1)) &
+    !is.na(csvIds)
+  if (any(inBoth)) {
+    cli::cli_abort(
+      messages$excelPopulationInBothSheets(csvIds[inBoth]),
+      call = NULL
+    )
+  }
+  c(demographics, csvPopulations)
+}
+
+#' Parse the `CSVPopulations` sheet into JSON structure
+#'
+#' `file` is stored the way `addPopulationFromCSV()` stores it, and refused
+#' where that function refuses it.
+#'
+#' @param csvDf Data frame from the `CSVPopulations` sheet.
+#' @param populationsFolder Absolute path to the project's populations folder,
+#'   or `NULL` when the project names none.
+#' @returns List of population objects.
+#' @keywords internal
+#' @noRd
+.parseExcelCsvPopulations <- function(csvDf, populationsFolder = NULL) {
+  .requireExcelColumns(
+    csvDf,
+    .csvPopulationsRequiredColumns,
+    .csvPopulationsSheet
+  )
+  ids <- as.character(csvDf[["PopulationName"]])
+  files <- as.character(csvDf[["file"]])
+  withoutFile <- !is.na(ids) & is.na(files)
+  if (any(withoutFile)) {
+    cli::cli_abort(
+      messages$excelCsvPopulationWithoutFile(ids[withoutFile]),
+      call = NULL
+    )
+  }
+  lapply(seq_along(ids), function(i) {
+    file <- tryCatch(
+      .populationFileToStore(files[[i]], populationsFolder, call = NULL),
+      error = function(e) {
+        cli::cli_abort(
+          messages$excelCsvPopulationFileRefused(ids[[i]]),
+          parent = e,
+          call = NULL
+        )
+      }
+    )
+    list(id = ids[[i]], type = "csv", file = file)
+  })
+}
+
 #' Parse Populations Excel sheet into JSON structure
 #' @param popDf Data frame from the Demographics sheet
 #' @returns List of population objects
@@ -3358,8 +3573,8 @@ projectStatus <- function(project, silent = FALSE) {
 .parseExcelPopulations <- function(popDf) {
   .requireExcelColumns(
     popDf,
-    c("PopulationName", "species", "population"),
-    "Demographics"
+    .demographicsRequiredColumns,
+    .demographicsSheet
   )
   populations <- list()
   for (i in seq_len(nrow(popDf))) {
@@ -4820,12 +5035,43 @@ projectStatus <- function(project, silent = FALSE) {
   do.call(rbind, rows)
 }
 
-#' Convert populations data to an Excel data frame
-#' @param populations Named list of PopulationCharacteristics objects
-#' @returns A data frame
+#' Convert the populations section to the sheets of the populations workbook
+#'
+#' Both sheets are always written, because the import requires them.
+#'
+#' @param populations Named list of population definitions.
+#' @returns Named list of data frames, one per sheet.
+#' @keywords internal
+#' @noRd
+.populationsToExcelSheets <- function(populations) {
+  isCsv <- vapply(populations, \(p) identical(p$type, "csv"), logical(1))
+  sheets <- list()
+  sheets[[.demographicsSheet]] <- .populationsToExcelDf(populations[!isCsv])
+  csvPopulations <- populations[isCsv]
+  sheets[[.csvPopulationsSheet]] <- data.frame(
+    PopulationName = names(csvPopulations),
+    file = vapply(
+      csvPopulations,
+      \(p) as.character(p$file %||% NA),
+      character(1),
+      USE.NAMES = FALSE
+    ),
+    stringsAsFactors = FALSE
+  )
+  sheets
+}
+
+#' Convert the demographics populations to the Demographics sheet
+#' @param populations Named list of demographics populations.
+#' @returns A data frame, with all columns and no rows without populations.
 #' @keywords internal
 #' @noRd
 .populationsToExcelDf <- function(populations) {
+  if (length(populations) == 0L) {
+    # The columns of a placeholder row, without the row.
+    placeholder <- list(placeholder = list(species = NA))
+    return(.populationsToExcelDf(placeholder)[0L, ])
+  }
   rows <- list()
   for (popId in names(populations)) {
     popData <- populations[[popId]]
@@ -4941,7 +5187,6 @@ projectStatus <- function(project, silent = FALSE) {
       } else {
         NA
       },
-      ReadPopulationFromCSV = sc$readPopulationFromCSV %||% FALSE,
       ModelParameterSheets = paramSetsStr,
       InitialConditions = initialConditionsStr,
       ApplicationProtocol = sc$application %||% NA,

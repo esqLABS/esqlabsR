@@ -43,7 +43,7 @@
     Code
       project$ensureValid(sections = c("scenarios"), opName = "runScenarios")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error:
       ! Cannot runScenarios: project has 1 critical validation error.
       x [scenarios] Scenario 's1' has no modelFile
       i Run `validateProject(project)` for a full report.
@@ -61,7 +61,7 @@
     Code
       buildSimulations(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `buildSimulations()`:
       ! Cannot buildSimulations: project has 1 critical validation error.
       x [initialConditions] Set 'presysset' in initialConditions contains entries without a unit
       i Run `validateProject(project)` for a full report.
@@ -71,7 +71,7 @@
     Code
       createPlots(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createPlots()`:
       ! Cannot createPlots: project has 1 critical validation error.
       x [plots] Plot 'p1' draws from a DataCombined the project does not define: Ghost
       i Run `validateProject(project)` for a full report.
@@ -81,7 +81,7 @@
     Code
       buildSimulations(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `buildSimulations()`:
       ! Cannot buildSimulations: project has 1 critical validation error.
       x [crossReferences] Scenario 's1' references undefined individual 'ghost_individual'
       i Run `validateProject(project)` for a full report.
@@ -91,7 +91,7 @@
     Code
       .abortValidationErrors(results, "runScenarios")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error:
       ! Cannot runScenarios: project has 2 critical validation errors.
       x [scenarios] Scenario "Dose {mg}" is broken
       x [scenarios] Scenario S{1} also broken
@@ -183,7 +183,7 @@
     Code
       createPlots(project, plots = "profile_plot")
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `createPlots()`:
       ! Cannot createPlots: project has 1 critical validation error.
       x [crossReferences] DataCombined 'profile' references undefined data set 'Laskin 1982'
       i Run `validateProject(project)` for a full report.
@@ -226,7 +226,7 @@
     Code
       buildSimulations(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `buildSimulations()`:
       ! Cannot buildSimulations: project has 1 critical validation error.
       x [applicationParameterSets] Set 'iv_250mg_default' in applicationParameterSets contains empty parameter paths
       i Run `validateProject(project)` for a full report.
@@ -236,7 +236,7 @@
     Code
       buildSimulations(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `buildSimulations()`:
       ! Cannot buildSimulations: project has 1 critical validation error.
       x [individualParameterSets] Set 'adult_male_default' in individualParameterSets contains empty parameter paths
       i Run `validateProject(project)` for a full report.

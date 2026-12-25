@@ -1,3 +1,24 @@
+# Populations: the `populations` section of a Project.
+#
+# A population entry carries an optional `type`. Absent means a demographics
+# spec; `csv` references a population table file.
+#
+# A population added with `addPopulationObject()` is a pending `csv` entry: its
+# entry is `{type: "csv", file: "<id>.csv"}` from the add on, and a copy of the
+# object is staged in a temporary CSV file, held on the Project's private slot
+# `.pendingPopulations` (id -> staged path). Every read of a pending population
+# reads the staged file, so a later change to the object never reaches the
+# project. `saveProject()` copies the staged file to `<populationsFolder>/<id>.csv`
+# and drops it once the whole save has succeeded; the entry never changes.
+# Observed data added as a `DataSet` works the same way (R/observed-data.R).
+#
+# Saving a pending population never overwrites a CSV file that is already in the
+# populations folder, except the file of the population it replaced
+# (`overwrite = TRUE`), and that one only when no other population reads it. The
+# files a save may overwrite are held on the private slot
+# `.pendingPopulationsOwnedFiles` (id -> absolute paths), set by the add,
+# extended by an Excel export, and dropped with the staged copy.
+
 # Parse ----
 #
 # Parse the `populations` JSON array into a named list keyed by
@@ -10,19 +31,6 @@
   if (is.null(populationsData) || length(populationsData) == 0L) {
     return(list())
   }
-  numericFields <- c(
-    "numberOfIndividuals",
-    "proportionOfFemales",
-    "weightMin",
-    "weightMax",
-    "heightMin",
-    "heightMax",
-    "ageMin",
-    "ageMax",
-    "BMIMin",
-    "BMIMax",
-    "seed"
-  )
   result <- list()
   for (entry in populationsData) {
     id <- .keyedTreeRecordId(entry, "id", "population")
@@ -36,7 +44,7 @@
       if (is.null(val)) {
         next
       }
-      if (field %in% numericFields) {
+      if (field %in% .populationNumericFields) {
         val <- as.double(val)
       } else if (field == "proteinOntogenies") {
         # A JSON array is read as a list; the field is authored as a character
@@ -45,10 +53,10 @@
       }
       popData[[field]] <- val
     }
-    # A `type` field marks a non-demographics source (a `programmatic` runtime
-    # sentinel or a `csv` file reference); those carry no species/age/weight, so
-    # stamp them a source class that prints their source instead of empty
-    # demographics. An entry with no `type` is the demographics spec, unchanged.
+    # A `type` field marks a non-demographics source (a `csv` file reference);
+    # it carries no species/age/weight, so stamp it a source class that prints
+    # its source instead of empty demographics. An entry with no `type` is the
+    # demographics spec, unchanged.
     popData <- if (is.null(popData$type)) {
       class(popData) <- c("Population", "list")
       popData
@@ -60,8 +68,8 @@
   result
 }
 
-# Stamp a non-demographics population entry (a `programmatic` sentinel or a
-# `csv` file reference) with `c("PopulationSource", "Population", "list")`.
+# Stamp a non-demographics population entry (a `csv` file reference) with
+# `c("PopulationSource", "Population", "list")`.
 # `"Population"` stays in the chain so `inherits(x, "Population")` still holds,
 # while the leading `"PopulationSource"` selects the source-aware print method.
 #
@@ -83,68 +91,9 @@
   .validatePopulations(project$definitions$populations)
 }
 
-# The optional `type` a population entry may carry. Absent means a demographics
-# spec (the default, unchanged shape). `programmatic` is a runtime sentinel for
-# an injected `ospsuite::Population`; `csv` references a population table file.
-#
-# @keywords internal
-# @noRd
-.populationSourceTypes <- c("programmatic", "csv")
-
-# Required fields for a population entry, keyed by its `type`. A demographics
-# spec (no `type`) needs `species`; a `csv` source needs `file`; a
-# `programmatic` sentinel needs nothing (its object lives in the runtime store).
-#
-# @keywords internal
-# @noRd
-.populationEntryRequiredFields <- function(type) {
-  switch(
-    type %||% "spec",
-    "spec" = "species",
-    "csv" = "file",
-    character(0)
-  )
-}
-
-# The CSV file a population is read from: the entry's own `file` when it names
-# one, otherwise the `<id>.csv` the legacy scenario-flag path derives. Shared by
-# the runtime and by the scenarios validator, so the file the validator checks is
-# the file the run opens.
-#
-# The derived name is matched against the folder listing case-insensitively: an
-# id is canonicalized to lowercase while the CSV file keeps the case its author
-# gave it (`TestPopulation.csv`), so a literal `<id>.csv` would resolve only on a
-# case-insensitive filesystem and fail on Linux. An exact match wins, so a folder
-# holding both spellings resolves to the one named. With nothing matching, the
-# derived name is returned unchanged, so the caller reports the name the author
-# would look for.
-#
-# @keywords internal
-# @noRd
-.populationCsvFileName <- function(id, populationsFolder, file = NULL) {
-  if (!is.null(file)) {
-    return(file)
-  }
-  derived <- paste0(id, ".csv")
-  if (is.null(populationsFolder) || !dir.exists(populationsFolder)) {
-    return(derived)
-  }
-  present <- list.files(
-    populationsFolder,
-    pattern = "\\.csv$",
-    ignore.case = TRUE
-  )
-  if (derived %in% present) {
-    return(derived)
-  }
-  matched <- present[tolower(present) == tolower(derived)]
-  if (length(matched) > 0L) matched[[1]] else derived
-}
-
 #' Validate the `populations` section of a Project
 #'
-#' Per-entry checks: an optional `type` (`programmatic` / `csv`) must be
-#' recognized; the type's required fields are present (`species` for a
+#' Per-entry checks: an optional `type` (`csv`) must be recognized; the type's required fields are present (`species` for a
 #' demographics spec, `file` for a `csv` source); warns on out-of-range
 #' `proportionOfFemales` or inverted Min/Max ranges (age, weight, height,
 #' BMI) for demographics specs.
@@ -164,7 +113,7 @@
   for (id in names(populations)) {
     pop <- populations[[id]]
 
-    if (!is.null(pop$type) && !pop$type %in% .populationSourceTypes) {
+    if (!is.null(pop$type) && !pop$type %in% "csv") {
       result$addCriticalError(
         "Data",
         paste0(
@@ -172,9 +121,7 @@
           id,
           "' has invalid type '",
           pop$type,
-          "'. Must be one of: ",
-          paste(.populationSourceTypes, collapse = ", "),
-          " (or omitted for a demographics spec)."
+          "'. Must be 'csv', or left out for a population defined by its demographics."
         ),
         definitions = .definitionsOf("populations", id)
       )
@@ -183,7 +130,7 @@
 
     result <- .checkRequiredFields(
       pop,
-      .populationEntryRequiredFields(pop$type),
+      if (is.null(pop$type)) "species" else "file",
       paste0("population '", id, "'"),
       result,
       definitions = .definitionsOf("populations", id)
@@ -274,12 +221,7 @@ print.PopulationSource <- function(x, ...) {
   ospsuite.utils::ospPrintItems(
     list(
       "Type" = x$type %||% "",
-      "File" = x$file %||%
-        (if (identical(x$type, "programmatic")) {
-          "resolved from the runtime store at run time"
-        } else {
-          ""
-        })
+      "File" = x$file %||% ""
     ),
     print_empty = TRUE
   )
@@ -484,68 +426,53 @@ sampleRandomValue <- function(distribution, mean, sd, n) {
 
 # Public CRUD: populations ----
 
-#' Add one or more populations to a Project
+#' Add a population definition to a Project
 #'
-#' @description Add populations to `populations` definitions. Two forms:
+#' @description Adds a population defined by its demographics: a species, a
+#'   number of individuals and optional ranges of age, weight, height and BMI.
+#'   PK-Sim draws the individuals from these demographics when the scenario
+#'   runs.
 #'
-#' - A **demographics spec**: pass `species` and `numberOfIndividuals` (plus
-#'   optional `...` fields). This vectorizes over a vector of ids (see the
-#'   recycling rule under Details); `species`, `numberOfIndividuals`, and the
-#'   `...` fields are scalar-per-definition (recycle/align), except
-#'   `proteinOntogenies`, which is vector-valued-per-definition (applied whole to
-#'   every population, or one vector per population via a length-`id` list).
-#' - An **injected object**: pass a single id and an [ospsuite::Population]
-#'   object in the `species` position. The object is stored in the R session
-#'   and the scenario runs against it directly (a mutated or programmatically
-#'   built population). `numberOfIndividuals` and `...` fields are not accepted
-#'   for this form. It survives to disk only after [saveProject()], which
-#'   freezes the sampled population to a `<id>.csv` file under the populations
-#'   folder; rerun the code that built it to reproduce it in a new session.
-#'
-#' @inherit vectorizedAuthoring details
+#'   To add a population you built or changed in R, use [addPopulationObject()];
+#'   to add one read from a CSV file, use [addPopulationFromCSV()].
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique ids (the number of populations to add).
-#'   Each is canonicalized to a safe, lowercase id (a warning names the result
-#'   if it changed). For an injected [ospsuite::Population] object the id must
-#'   be a single value.
-#' @param species Character scalar (recycled) or the same length as `id`; or an
-#'   [ospsuite::Population] object to inject (single id only).
-#' @param numberOfIndividuals Positive number, scalar (recycled) or the same
-#'   length as `id`. Omit when injecting a `Population` object.
+#' @param id Character, the id of the new population.
+#' @param species Character, the species name, one of `ospsuite::Species`. When
+#'   "Human", the `population` field is required.
+#' @param numberOfIndividuals Positive whole number, the number of individuals
+#'   to draw.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population to draw from, e.g.
-#'     `"European_ICRP_2002"`.
+#'   - `population`: the PK-Sim population to draw from, one of
+#'     `ospsuite::HumanPopulation`. Required when `species` is `"Human"`.
 #'   - `proportionOfFemales`: the percentage of women, from 0 to 100.
 #'   - `ageMin`, `ageMax`, `weightMin`, `weightMax`, `heightMin`, `heightMax`,
 #'     `BMIMin`, `BMIMax`: the ranges the individuals are drawn from. A range
-#'     you leave out is not restricted.
+#'     you leave out is not restricted. For every species other than `"Human"`,
+#'     both `weightMin` and `weightMax` are required.
 #'   - `ageUnit`, `weightUnit`, `heightUnit`, `BMIUnit`: the units of these
 #'     ranges. Without them, the PK-Sim default units are used.
-#'   - `gender`, `diseaseState`: stored with the definition but not used yet:
-#'     a scenario whose population sets either one stops with an error.
 #'   - `seed`: a whole number given to the random number generator that PK-Sim
 #'     uses to draw the individuals of the population. With a seed, every run
-#'     draws the same individuals; without one, each run draws a new
-#'     population, so results differ slightly from run to run. `set.seed()` has
-#'     no effect on this draw, because PK-Sim draws the population, not R.
+#'     draws the same individuals; without one, each run draws a new population,
+#'     so results differ slightly from run to run.
 #'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
 #'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
-#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
-#'     the scenario runs.
-#'   - `overwrite`: `TRUE` to replace a population with the same id. By
-#'     default (`FALSE`), adding an id that already exists is an error.
-#'
-#'   Any other field is an error.
+#'     name must be one of [ospsuite::StandardOntogeny].
+#'   - `overwrite`: logical. `FALSE` (default): an id that already exists stops
+#'     with an error. `TRUE`: the existing population is replaced.
 #' @returns The `project` object, invisibly.
+#' @seealso [addPopulationObject()] to add a population from an
+#'   [ospsuite::Population] object, [addPopulationFromCSV()] to add a population
+#'   from a CSV file.
 #' @export
 #' @family population
 addPopulation <- function(
   project,
   id,
   species,
-  numberOfIndividuals = NULL,
+  numberOfIndividuals,
   ...
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
@@ -561,53 +488,35 @@ addPopulation <- function(
   private,
   id,
   species,
-  numberOfIndividuals = NULL,
+  numberOfIndividuals,
   ...,
   .call
 ) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "addPopulation", "population")
   id <- .canonicalizeId(id)
-  n <- length(id)
 
   dots <- list(...)
-  # `overwrite` arrives through `...`; pull it out (validated) before aligning
-  # so it is not mistaken for a per-definition field.
+  # `overwrite` arrives through `...`; pull it out (validated) so it is not
+  # mistaken for a field of the population.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
 
-  # Injected-object form: an `ospsuite::Population` in the `species` position.
-  # A real Population object is classed both "Population" and "DotNetWrapper";
-  # require both so a plain demographics-spec list (also classed "Population")
-  # and any other .NET object (a Simulation, an Individual) are excluded.
-  if (inherits(species, "Population") && inherits(species, "DotNetWrapper")) {
-    return(.addProgrammaticPopulation_impl(
-      self,
-      private,
-      id,
-      population = species,
-      numberOfIndividuals = numberOfIndividuals,
-      dots = dots,
-      overwrite = overwrite,
-      .call = .call
-    ))
-  }
-  if (is.null(numberOfIndividuals)) {
-    cli::cli_abort(
-      "{.arg numberOfIndividuals} is required when adding a demographics-spec population."
+  fields <- c(
+    list(species = species, numberOfIndividuals = numberOfIndividuals),
+    dots
+  )
+  # An unknown field is left to the unknown-field error in
+  # `.buildPopulationEntry()`, which lists the allowed fields, and an object
+  # in the `species` position (a Simulation, a data frame) to its
+  # "non-empty string" error, which names the actual problem.
+  fields <- .assertSingleValueFields(
+    fields,
+    except = c(
+      .populationSeveralValueFields,
+      setdiff(names(fields), .populationFields),
+      if (is.object(species)) "species"
     )
-  }
-  # `proteinOntogenies` is the one vector-valued-per-definition field (a whole
-  # vector of ontogenies belongs to one population, never split across ids);
-  # every other field is scalar-per-definition.
-  wholeNames <- intersect("proteinOntogenies", names(dots))
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = c(
-      list(species = species, numberOfIndividuals = numberOfIndividuals),
-      dots[setdiff(names(dots), wholeNames)]
-    ),
-    wholeFields = dots[wholeNames]
   )
 
   .assertNoOverwriteClash(
@@ -616,58 +525,80 @@ addPopulation <- function(
     "population",
     overwrite
   )
-  call <- .call
-  entries <- lapply(seq_len(n), function(i) {
-    .buildPopulationEntry(id[[i]], perDefinition[[i]], call = call)
-  })
+  entry <- .buildPopulationEntry(id, fields, call = .call)
 
   populations <- private$.getSection("populations") %||% list()
-  for (i in seq_len(n)) {
-    populations[[id[[i]]]] <- entries[[i]]
-  }
+  populations[[id]] <- entry
   private$.setSection("populations", populations)
+  # A replaced pending population must not stand in for the new demographics.
+  private$.dropPendingPopulation(id)
   invisible(self)
 }
 
-# Add a session-injected `ospsuite::Population`, keyed by a single id. Writes a
-# `{type: "programmatic"}` sentinel into the `populations` section and stores
-# the live object in the runtime store; the two are updated together (in-memory
-# only). Aborts on stray demographics fields, which have no meaning for an
-# already-built population object.
+#' Add a population from an `ospsuite::Population` object to a Project
+#'
+#' @description Adds a population whose individuals you built or changed in R,
+#'   for example with [ospsuite::createPopulation()] and
+#'   [extendPopulationByUserDefinedParams()].
+#'
+#'  [saveProject()] writes it to the file
+#'   `<id>.csv` in the populations folder.
+#'
+#'   [setPopulation()] does not change a population added this way. To change
+#'   it, change the object in R and add it again with `overwrite = TRUE`.
+#'
+#' @param project A `Project` object.
+#' @param id Character, the id of the new population.
+#' @param population An [ospsuite::Population] object, for example from
+#'   [ospsuite::createPopulation()] or [ospsuite::loadPopulation()].
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing population is replaced.
+#' @returns The `project` object, invisibly.
+#' @seealso [addPopulation()] to add a population from demographics,
+#'   [addPopulationFromCSV()] to add a population from a CSV file.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' population <- ospsuite::loadPopulation(
+#'   system.file("extdata", "pop.csv", package = "ospsuite")
+#' )
+#' addPopulationObject(project, "my_population", population)
+#' setScenario(project, "aciclovir_iv_population", population = "my_population")
+#' @export
+#' @family population
+addPopulationObject <- function(project, id, population, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addPopulationObject(id, population, overwrite)
+}
+
+# Implementation behind `project$addPopulationObject()` /
+# `addPopulationObject()`. The entry is the `csv` source that `saveProject()`
+# writes the population to, `<id>.csv`; until then a copy of the object is staged
+# in a temporary CSV file. Every check runs before the section changes, so an
+# abort changes nothing.
 #
 # @keywords internal
 # @noRd
-.addProgrammaticPopulation_impl <- function(
+.addPopulationObject_impl <- function(
   self,
   private,
   id,
   population,
-  numberOfIndividuals,
-  dots,
-  overwrite,
+  overwrite = FALSE,
   .call
 ) {
   rlang::local_error_call(.call)
-  if (length(id) != 1L) {
-    cli::cli_abort(
-      "A programmatic population is added one id at a time; {.arg id} must be a single value."
-    )
-  }
-  stray <- names(dots)
-  if (!is.null(numberOfIndividuals) || length(stray) > 0L) {
-    drop <- if (length(stray)) {
-      "{.arg numberOfIndividuals} and the other fields"
-    } else {
-      "{.arg numberOfIndividuals}"
-    }
-    cli::cli_abort(c(
-      "Extra fields are not accepted when injecting a {.cls Population} object.",
-      "i" = paste0(
-        "An injected population already carries its own individuals; drop ",
-        drop,
-        "."
-      )
-    ))
+  .assertSingleId(id, "addPopulationObject", "population")
+  id <- .canonicalizeId(id)
+  overwrite <- .validateOverwriteFlag(overwrite)
+  # A population definition of the project is classed "Population" too, and
+  # `isOfType()` also accepts a list of populations and an empty list. Only an
+  # `ospsuite::Population` is an R6 object; saving anything else would write an
+  # empty CSV file.
+  if (
+    !R6::is.R6(population) ||
+      !ospsuite.utils::isOfType(population, "Population")
+  ) {
+    cli::cli_abort(messages$populationObjectNotPopulation())
   }
 
   .assertNoOverwriteClash(
@@ -677,15 +608,225 @@ addPopulation <- function(
     overwrite
   )
 
-  sentinel <- .asPopulationSource(list(type = "programmatic"))
+  populationsFolder <- self$paths$populationsFolder
+  if (is.null(populationsFolder)) {
+    cli::cli_abort(messages$unsavedDataNoFolder("population", id))
+  }
+  entry <- .asPopulationSource(list(type = "csv", file = paste0(id, ".csv")))
   populations <- private$.getSection("populations") %||% list()
-  populations[[id]] <- sentinel
+  # A replaced pending population passes on the files its own add was allowed to
+  # overwrite.
+  ownedFiles <- if (is.null(private$.pendingPopulations[[id]])) {
+    .populationFilesRead(populations[[id]], populationsFolder)
+  } else {
+    private$.pendingPopulationsOwnedFiles[[id]]
+  }
+  .assertPopulationFileFree(
+    id,
+    entry$file,
+    populations,
+    populationsFolder,
+    ownedFiles,
+    atSave = FALSE
+  )
+
+  stagedPath <- tempfile(pattern = "population-", fileext = ".csv")
+  ospsuite::exportPopulationToCSV(population, stagedPath)
+
+  populations[[id]] <- entry
   private$.setSection("populations", populations)
-  private$.programmaticPopulations[[id]] <- population
+  private$.dropPendingPopulation(id)
+  private$.pendingPopulations[[id]] <- stagedPath
+  private$.pendingPopulationsOwnedFiles[[id]] <- ownedFiles
   invisible(self)
 }
 
-.populationNumericFields <- c(
+# The files on disk that the `csv` entry `entry` reads, as absolute paths; none
+# for a demographics entry or a missing file. The listed spelling is returned: on
+# a file system that ignores case, `adults.csv` reads a file listed as
+# `Adults.csv`.
+#
+# @keywords internal
+# @noRd
+.populationFilesRead <- function(entry, populationsFolder) {
+  if (!.isNonEmptyString(entry$file)) {
+    return(character(0))
+  }
+  path <- .absoluteAgainstRoot(
+    entry$file,
+    as.character(fs::path_abs(populationsFolder))
+  )
+  listed <- .existingDataFiles(path)
+  if (path %in% listed) {
+    return(path)
+  }
+  if (file.exists(path)) listed else character(0)
+}
+
+# Abort when saving the pending population `id` to `file` would change data it does
+# not own: when another population of `populations` reads that file, whether it is
+# on disk yet or not, or when the populations folder already holds a file of that
+# name other than `ownedFiles`. Names are compared ignoring case. `atSave` says
+# whether the save or the add checks.
+#
+# @keywords internal
+# @noRd
+.assertPopulationFileFree <- function(
+  id,
+  file,
+  populations,
+  populationsFolder,
+  ownedFiles,
+  atSave,
+  call = rlang::caller_env()
+) {
+  path <- .resolveProjectPath(file, populationsFolder, "file", call = call)
+  otherIds <- setdiff(names(populations), id)
+  readers <- otherIds[
+    .observedDataResolvedFiles(
+      .observedDataSourceFiles(populations[otherIds]),
+      populationsFolder
+    ) %in%
+      .observedDataResolvedFiles(file, populationsFolder)
+  ]
+  if (length(readers) > 0L) {
+    cli::cli_abort(
+      messages$populationObjectFileShared(id, file, readers, atSave),
+      call = call
+    )
+  }
+  existing <- setdiff(.existingDataFiles(path), ownedFiles)
+  if (length(existing) > 0L) {
+    cli::cli_abort(
+      messages$populationObjectFileExists(
+        id,
+        file,
+        basename(existing),
+        atSave
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' Add a population from a CSV file to a Project
+#'
+#' @description Adds a population whose individuals are read from a population
+#'   table (a CSV file) in the project's populations folder
+#'   (`project$paths$populationsFolder`), for example a population exported from
+#'   PK-Sim or written with [ospsuite::exportPopulationToCSV()].
+#'
+#'   The file is read when a scenario that uses the population runs.
+#'
+#' @param project A `Project` object.
+#' @param id Character, the id of the new population.
+#' @param file Character, the name of the CSV file, relative to the populations
+#'   folder, for example `"Adults.csv"`. The file must be in that folder or in
+#'   one of its subfolders.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing population is replaced.
+#' @returns The `project` object, invisibly.
+#' @seealso [addPopulation()] to add a population from demographics,
+#'   [addPopulationObject()] to add a population from an [ospsuite::Population]
+#'   object.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' addPopulationFromCSV(project, "my_population", "TestPopulation.csv")
+#' setScenario(project, "aciclovir_iv_population", population = "my_population")
+#' @export
+#' @family population
+addPopulationFromCSV <- function(project, id, file, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addPopulationFromCSV(id, file, overwrite)
+}
+
+# Implementation behind `project$addPopulationFromCSV()` /
+# `addPopulationFromCSV()`. Writes a `{type: "csv", file}` entry into the
+# `populations` section. The file is not read here: the run path loads it and
+# reports a missing one (`.resolveCsvPopulation()`), as for a csv entry read
+# from disk.
+#
+# @keywords internal
+# @noRd
+.addPopulationFromCSV_impl <- function(
+  self,
+  private,
+  id,
+  file,
+  overwrite = FALSE,
+  .call
+) {
+  rlang::local_error_call(.call)
+  .assertSingleId(id, "addPopulationFromCSV", "population")
+  id <- .canonicalizeId(id)
+  overwrite <- .validateOverwriteFlag(overwrite)
+  file <- unname(.assertNonEmptyString(file, "file"))
+  file <- .populationFileToStore(
+    file,
+    self$paths$populationsFolder,
+    call = .call
+  )
+
+  .assertNoOverwriteClash(
+    id,
+    names(self$definitions$populations),
+    "population",
+    overwrite
+  )
+
+  populations <- private$.getSection("populations") %||% list()
+  populations[[id]] <- .asPopulationSource(list(type = "csv", file = file))
+  private$.setSection("populations", populations)
+  # A replaced pending population must not stand in for the file.
+  private$.dropPendingPopulation(id)
+  invisible(self)
+}
+
+# The `file` a csv population entry stores, from the `file` the user typed.
+#
+# Backslashes become forward slashes, so a definition saved on Windows reads on
+# every system; `fs`, which resolves the path when a scenario runs, already
+# treats both as separators.
+#
+# A file outside the populations folder can never be read (the run path refuses
+# it), so it is refused here, where it was typed, and so is the folder itself.
+# An absolute path inside the folder is stored relative to it, so the saved
+# definition does not depend on where the project lies on disk. A leading `~`
+# is expanded first, because `fs::path_abs()` keeps it and the check would read
+# a path in the folder as outside it. A relative path is kept as typed.
+#
+# Without a populations folder there is nothing to check against or to be
+# relative to; the run reports the missing folder.
+#
+# @keywords internal
+# @noRd
+.populationFileToStore <- function(file, populationsFolder, call) {
+  file <- gsub("\\", "/", file, fixed = TRUE)
+  if (is.null(populationsFolder)) {
+    return(file)
+  }
+  isAbsolute <- fs::is_absolute_path(file)
+  expanded <- if (isAbsolute) as.character(fs::path_expand(file)) else file
+  absRoot <- as.character(fs::path_abs(populationsFolder))
+  absFile <- .absoluteAgainstRoot(expanded, absRoot)
+  # The folder itself is not outside the folder, but a run cannot load a folder
+  # as a population.
+  if (.pathEscapesRoot(expanded, populationsFolder) || absFile == absRoot) {
+    cli::cli_abort(
+      messages$populationCsvFileNotInFolder(file, populationsFolder),
+      call = call
+    )
+  }
+  if (!isAbsolute) {
+    return(file)
+  }
+  as.character(fs::path_rel(absFile, start = absRoot))
+}
+
+# The numeric fields a demographics population may leave out. They share one rule:
+# a single finite number, or unset.
+.populationOptionalNumericFields <- c(
   "proportionOfFemales",
   "weightMin",
   "weightMax",
@@ -698,23 +839,39 @@ addPopulation <- function(
   "seed"
 )
 
+# Every numeric field. `numberOfIndividuals` is required and must be a positive
+# whole number, so it is checked on its own.
+.populationNumericFields <- c(
+  "numberOfIndividuals",
+  .populationOptionalNumericFields
+)
+
 .populationStringFields <- c(
-  "gender",
   "weightUnit",
   "heightUnit",
   "ageUnit",
   "BMIUnit",
   "population",
-  "diseaseState",
   # The Excel importer writes `proteinOntogenies` on a population the same way
   # it does on an individual, so the authoring API must accept it too, else an
   # imported population cannot be re-authored or edited (#1158).
   "proteinOntogenies"
 )
 
-# Build one classed `Population` entry from its id and per-definition field list,
-# validating the same way the scalar path always has (`species` non-empty,
-# `numberOfIndividuals` positive). Aborts naming the population on a problem.
+# Every field a demographics-spec population may carry. The order is the order
+# the "Allowed: ..." part of an unknown-field error lists them in.
+.populationFields <- c(
+  "species",
+  .populationNumericFields,
+  .populationStringFields
+)
+
+# The population fields that hold several values; every other field holds one.
+.populationSeveralValueFields <- "proteinOntogenies"
+
+# Build one classed `Population` entry from its id and field list (`species`
+# non-empty, `numberOfIndividuals` a positive whole number). Aborts naming the
+# population on a problem.
 #
 # @keywords internal
 # @noRd
@@ -736,13 +893,7 @@ addPopulation <- function(
     errors <- c(errors, "numberOfIndividuals must be a positive whole number")
   }
 
-  allowed <- c(
-    "species",
-    "numberOfIndividuals",
-    .populationNumericFields,
-    .populationStringFields
-  )
-  unknown <- setdiff(names(fields), allowed)
+  unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     errors <- c(
       errors,
@@ -751,14 +902,14 @@ addPopulation <- function(
         paste(unknown, collapse = ", "),
         ". Allowed: ",
         paste(
-          setdiff(allowed, c("species", "numberOfIndividuals")),
+          setdiff(.populationFields, c("species", "numberOfIndividuals")),
           collapse = ", "
         )
       )
     )
   }
 
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       errors <- c(errors, paste0(field, " must be a single finite number"))
     }
@@ -785,7 +936,7 @@ addPopulation <- function(
     species = species,
     numberOfIndividuals = as.double(numberOfIndividuals)
   )
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     coerced <- .coerceNumericField(fields[[field]])
     if (!is.null(coerced)) entry[[field]] <- coerced
   }
@@ -798,13 +949,11 @@ addPopulation <- function(
 
 #' Remove one or more populations from a Project
 #'
-#' Drop the populations with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed population is still
-#' referenced.
+#' Removes the populations with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of population ids to remove. Each is
-#'   canonicalized the same way [addPopulation()] canonicalizes it.
+#' @param id Character vector of population ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family population
@@ -819,14 +968,11 @@ removePopulation <- function(project, id) {
 # @noRd
 .removePopulation_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("population {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$populations))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$populations),
+    "population"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -836,35 +982,35 @@ removePopulation <- function(project, id) {
   populations <- private$.getSection("populations")
   populations[toRemove] <- NULL
   private$.setSection("populations", populations)
-  # Drop any injected object under a removed id (a no-op for a non-programmatic
-  # id), so the runtime store never outlives its section sentinel.
+  # Drop the staged copy of a removed pending population (a no-op for any other
+  # id), so it never outlives its section entry.
   for (one in toRemove) {
-    private$.programmaticPopulations[[one]] <- NULL
+    private$.dropPendingPopulation(one)
   }
   invisible(self)
 }
 
-#' Modify fields of an existing population
+#' Change a population of a Project
 #'
-#' @description Changes one or more fields of the population identified by
-#'   `id`, in memory; write the change to the population's definition file with
-#'   [saveProject()]. The `populations` definitions accessor is read-only, so this
-#'   is the way to revise an existing population in place.
+#' @description Changes fields of an existing population. Only the fields you
+#'   pass in `...` change; every other field keeps its value.
 #'
-#'   Only the arguments you pass via `...` are changed; every other field
-#'   keeps its current value. The values are checked as in
-#'   [addPopulation()].
-#'
-#' @inherit vectorizedAuthoring details
+#'   It changes only populations defined by their demographics, added with
+#'   [addPopulation()]. It stops with an error for:
+#'   - a population added with [addPopulationObject()]: change the object in R
+#'     and add it again with `addPopulationObject(..., overwrite = TRUE)`.
+#'   - a population read from a CSV file: change the file, or add the
+#'     population again with `addPopulationFromCSV(..., overwrite = TRUE)`.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector. Ids of the populations to modify. Each is
-#'   canonicalized the same way [addPopulation()] canonicalizes it, and must
-#'   already exist in `populations` definitions.
-#' @param ... Named fields to change: `species`, `numberOfIndividuals`, and
-#'   the optional fields of [addPopulation()], with the same meaning. Set an
-#'   optional field to `NULL` to remove it; for `seed`, each run then draws a
-#'   new population again. Any other field is an error.
+#' @param id Character, the id of the population to change. The population must already
+#'   exist.
+#' @param ... Named fields to change: `species`, `numberOfIndividuals`,
+#'   `population`, `proportionOfFemales`, `ageMin`, `ageMax`, `weightMin`,
+#'   `weightMax`, `heightMin`, `heightMax`, `BMIMin`, `BMIMax`, `ageUnit`,
+#'   `weightUnit`, `heightUnit`, `BMIUnit`, `seed`, `proteinOntogenies`. Set an
+#'   optional field to `NULL` to remove it. Any other field is an error.
+#' @seealso [addPopulation()] for the meaning and accepted values of each field.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -880,41 +1026,47 @@ setPopulation <- function(project, id, ...) {
 # @noRd
 .setPopulation_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "setPopulation", "population")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$populations))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort(c(
-      "Cannot modify population {.val {missingIds}}: it does not exist.",
-      "i" = "Use {.fn addPopulation} to create it first."
-    ))
+  if (!id %in% names(self$definitions$populations)) {
+    cli::cli_abort(
+      messages$definitionsNotInProject("population", id, "addPopulation")
+    )
+  }
+  # A `type` marks a population that is not defined by its demographics (an
+  # object population or a CSV file), which has none of the fields this
+  # function changes.
+  entry <- self$definitions$populations[[id]]
+  if (!is.null(entry$type)) {
+    cli::cli_abort(
+      messages$populationNotDemographics(
+        id,
+        entry$type,
+        entry$file,
+        isObject = !is.null(private$.pendingPopulations[[id]])
+      )
+    )
   }
 
   dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  wholeNames <- intersect("proteinOntogenies", names(dots))
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = dots[setdiff(names(dots), wholeNames)],
-    wholeFields = dots[wholeNames]
-  )
-  suppliedNames <- names(dots)
-
-  call <- .call
-  entries <- lapply(seq_len(n), function(i) {
-    .setOnePopulation(
-      self,
-      id[[i]],
-      perDefinition[[i]][suppliedNames],
-      call = call
+  # An unknown field is left to the unknown-field error in `.setOnePopulation()`,
+  # which lists the allowed fields, and an object given as `species` (a
+  # Simulation, a data frame) to its "non-empty string" error, which names the
+  # actual problem.
+  dots <- .assertSingleValueFields(
+    dots,
+    except = c(
+      .populationSeveralValueFields,
+      setdiff(names(dots), .populationFields),
+      if (is.object(dots$species)) "species"
     )
-  })
+  )
+
+  # Only the fields the caller supplied are changed (partial update).
+  entry <- .setOnePopulation(self, id, dots, call = .call)
 
   populations <- private$.getSection("populations")
-  for (i in seq_len(n)) {
-    populations[[id[[i]]]] <- entries[[i]]
-  }
+  populations[[id]] <- entry
   private$.setSection("populations", populations)
   invisible(self)
 }
@@ -926,15 +1078,14 @@ setPopulation <- function(project, id, ...) {
 # @keywords internal
 # @noRd
 .setOnePopulation <- function(project, id, fields, call = rlang::caller_env()) {
-  numericFields <- c("numberOfIndividuals", .populationNumericFields)
-  stringFields <- c("species", .populationStringFields)
-  allowed <- c(numericFields, stringFields)
-  unknown <- setdiff(names(fields), allowed)
+  unknown <- setdiff(names(fields), .populationFields)
   if (length(unknown) > 0L) {
     cli::cli_abort(
-      c(
-        "Cannot modify population {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {allowed}}."
+      messages$unknownFieldsToChange(
+        "population",
+        id,
+        unknown,
+        .populationFields
       ),
       call = call
     )
@@ -963,7 +1114,7 @@ setPopulation <- function(project, id, ...) {
   }
   # A NULL and a supplied `NA` are allowed here: both clear the field via
   # `.coerceNumericField()` below.
-  for (field in .populationNumericFields) {
+  for (field in .populationOptionalNumericFields) {
     if (.isInvalidNumericField(fields[[field]])) {
       cli::cli_abort("{field} must be a single finite number", call = call)
     }
@@ -978,7 +1129,7 @@ setPopulation <- function(project, id, ...) {
 
   entry <- project$definitions$populations[[id]]
   for (field in names(fields)) {
-    if (field %in% numericFields) {
+    if (field %in% .populationNumericFields) {
       entry[[field]] <- .coerceNumericField(fields[[field]])
     } else {
       entry[[field]] <- fields[[field]]
@@ -988,90 +1139,87 @@ setPopulation <- function(project, id, ...) {
   entry
 }
 
-# Persist every session-injected `Population` to a CSV file next to the project,
-# so it survives a reload. Called from the save path before the tree is written:
-# for each `programmatic` entry whose object is in the runtime store, write
-# `<populationsFolder>/<id>.csv` and rewrite the section entry to a `csv` source
-# pointing at that file. A programmatic sentinel with no object in the store (an
-# orphan read from disk) is left untouched.
+# First half of writing the CSV file of every pending population: copy its staged
+# file to a temporary file next to the file its entry names,
+# `<populationsFolder>/<id>.csv`. Called from the save path before the tree is
+# written. No population file changes here, so a save that aborts later leaves
+# them as they were. `.commitPendingData()` moves the temporary files into
+# place once the tree is written.
 #
-# Returns the character vector of persisted ids; the caller drops these from the
-# runtime store only after the whole save commits, so an abort partway through
-# the tree write leaves the injected population recoverable (worst case is an
-# orphan CSV file, never lost data).
+# Returns a list of the pending `ids`, their `temporaryFiles` and their
+# `targetFiles`; the caller deletes the temporary files if the save aborts.
 #
-# Its own errors are attributed to `call`, so a save that aborts here reads as
+# Its errors are attributed to `call`, so a save that aborts here reads as
 # `Error in saveProject()`.
 #
 # @keywords internal
 # @noRd
-.persistProgrammaticPopulations <- function(
+.writePendingPopulations <- function(
   self,
   private,
   call = rlang::caller_env()
 ) {
   rlang::local_error_call(call)
   populations <- private$.getSection("populations")
-  toPersist <- names(which(vapply(
-    populations,
-    function(e) {
-      identical(e$type, "programmatic")
-    },
-    logical(1)
-  )))
-  # Keep only sentinels that actually have a backing object in the runtime store.
-  toPersist <- Filter(
-    function(id) !is.null(private$.programmaticPopulations[[id]]),
-    toPersist
+  pendingIds <- names(private$.pendingPopulations)
+  written <- list(
+    ids = character(0),
+    temporaryFiles = character(0),
+    targetFiles = character(0)
   )
-  if (length(toPersist) == 0) {
-    return(character(0))
+  if (length(pendingIds) == 0L) {
+    return(written)
   }
-
   populationsFolder <- self$paths$populationsFolder
   if (is.null(populationsFolder)) {
-    cli::cli_abort(messages$populationPersistNoPopulationsFolder(toPersist[[
-      1
-    ]]))
+    cli::cli_abort(messages$unsavedDataNoFolder("population", pendingIds))
   }
 
-  # Rewrite the section in memory BEFORE writing any CSV, so a save that aborts
-  # (an unsafe id, or a file basename that collides with an existing population
-  # file) never overwrites a file: every write below lands on a known-safe path.
-  fileNames <- stats::setNames(paste0(toPersist, ".csv"), toPersist)
-  for (id in toPersist) {
-    populations[[id]] <- .asPopulationSource(list(
-      type = "csv",
-      file = fileNames[[id]]
-    ))
-  }
-  # Same checks the serializer runs, up front: each id a safe filename segment,
-  # and no `<id>.csv` colliding with an existing population file's basename.
-  lapply(names(populations), .validateDefinitionTreeKey, "population")
-  existingFiles <- vapply(
-    populations,
-    function(e) if (is.null(e$file)) NA_character_ else basename(e$file),
-    character(1)
-  )
-  collisions <- intersect(
-    fileNames,
-    existingFiles[setdiff(names(populations), toPersist)]
-  )
-  if (length(collisions) > 0) {
-    cli::cli_abort(messages$populationPersistIdCollision(collisions))
+  # Check every write before the first one. The add checks the files too, but the
+  # folder can change after it.
+  for (id in pendingIds) {
+    .assertPopulationFileFree(
+      id,
+      populations[[id]]$file,
+      populations,
+      populationsFolder,
+      private$.pendingPopulationsOwnedFiles[[id]],
+      atSave = TRUE,
+      call = call
+    )
+    .assertStagedCopyExists(
+      "population",
+      id,
+      private$.pendingPopulations[[id]],
+      call = call
+    )
   }
 
   if (!dir.exists(populationsFolder)) {
     dir.create(populationsFolder, recursive = TRUE, showWarnings = FALSE)
   }
-  for (id in toPersist) {
-    filePath <- .resolveProjectPath(fileNames[[id]], populationsFolder, "file")
-    ospsuite::exportPopulationToCSV(
-      population = private$.programmaticPopulations[[id]],
-      filePath = filePath
+  for (id in pendingIds) {
+    targetFile <- .resolveProjectPath(
+      populations[[id]]$file,
+      populationsFolder,
+      "file"
     )
+    temporaryFile <- .copyNextToTarget(
+      private$.pendingPopulations[[id]],
+      targetFile,
+      id
+    )
+    if (is.null(temporaryFile)) {
+      unlink(written$temporaryFiles)
+      cli::cli_abort(messages$unsavedDataWriteFailed(
+        "population",
+        id,
+        targetFile
+      ))
+    }
+    written$ids <- c(written$ids, id)
+    written$temporaryFiles <- c(written$temporaryFiles, temporaryFile)
+    written$targetFiles <- c(written$targetFiles, targetFile)
   }
-
-  private$.setSection("populations", populations)
-  toPersist
+  written
 }

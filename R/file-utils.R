@@ -230,9 +230,9 @@ readExcel <- function(path, sheet = NULL, ...) {
 
 # Expand every `${VAR}` / `$VAR` reference in `path` against the environment,
 # leaving an unset variable's reference in place and never touching `$PATH`.
-# The one place the package's env-var-in-path contract lives; the `Project`
-# working-folder resolver (`.replaceEnvVar`) and the Excel-import folder
-# resolution both call it so they cannot drift.
+# The one place the package's env-var-in-path contract lives, called by
+# `.resolvePathValue()` and by the asset copy of the Excel import
+# (`.copyExcelProjectAssets()`).
 # @keywords internal
 # @noRd
 .replaceEnvVarPath <- function(path) {
@@ -255,6 +255,29 @@ readExcel <- function(path, sheet = NULL, ...) {
     )
   })
   path
+}
+
+# The absolute path that a raw folder or file value of a project (`filePaths`
+# or `excel` in `Project.json`, a row of `Project.xlsx`) names, as a plain
+# character string. Environment variables are expanded first, then a relative
+# value is resolved against `baseDir`; `""` names `baseDir` itself. The value
+# is not checked to stay inside the project: that is left to the caller.
+#
+# `NULL` when the value is not set (`NULL`, zero-length, `NA`), and when it is
+# relative and there is no `baseDir`: the R working directory is never used in
+# its place.
+# @keywords internal
+# @noRd
+.resolvePathValue <- function(value, baseDir) {
+  if (length(value) == 0L || is.na(value)) {
+    return(NULL)
+  }
+  expanded <- .replaceEnvVarPath(value)
+  hasBaseDir <- length(baseDir) == 1L && !is.na(baseDir) && nzchar(baseDir)
+  if (!hasBaseDir && !fs::is_absolute_path(expanded)) {
+    return(NULL)
+  }
+  .absoluteAgainstRoot(expanded, baseDir)
 }
 
 #' Write data to excel
@@ -365,4 +388,91 @@ readExcel <- function(path, sheet = NULL, ...) {
 # @noRd
 .samePath <- function(a, b) {
   normalizePath(a, mustWork = FALSE) == normalizePath(b, mustWork = FALSE)
+}
+
+# Abort when the staged copy of the unsaved `kind` ("observed-data source",
+# "population") `id` was deleted. The staged copy is a temporary file, which the
+# operating system can delete when the R session stays open for days. Say so,
+# instead of a file error from ospsuite.
+#
+# @keywords internal
+# @noRd
+.assertStagedCopyExists <- function(
+  kind,
+  id,
+  stagedPath,
+  call = rlang::caller_env()
+) {
+  if (!file.exists(stagedPath)) {
+    cli::cli_abort(messages$unsavedDataStagedCopyMissing(kind, id), call = call)
+  }
+  invisible(TRUE)
+}
+
+# Copy `stagedFile` to a temporary file in the folder of `targetFile`, so
+# `.moveOverTarget()` can later replace the target in one step. `id` is part of
+# the temporary file's name. Returns the temporary file, or `NULL` when it could
+# not be written.
+#
+# @keywords internal
+# @noRd
+.copyNextToTarget <- function(stagedFile, targetFile, id) {
+  # A folder with the name of the target cannot be replaced by the file.
+  if (dir.exists(targetFile)) {
+    return(NULL)
+  }
+  temporaryFile <- tempfile(
+    pattern = paste0(".", id, "-"),
+    tmpdir = dirname(targetFile),
+    fileext = paste0(".", tools::file_ext(targetFile), ".tmp")
+  )
+  if (!isTRUE(file.copy(stagedFile, temporaryFile))) {
+    unlink(temporaryFile)
+    return(NULL)
+  }
+  temporaryFile
+}
+
+# Move `temporaryFile` over `targetFile`. A move within one folder replaces the
+# target in one step; where it fails, the file is copied instead. The temporary
+# file is gone afterwards. Returns whether the target is written.
+#
+# @keywords internal
+# @noRd
+.moveOverTarget <- function(temporaryFile, targetFile) {
+  moved <- !dir.exists(targetFile) &&
+    isTRUE(suppressWarnings(file.rename(temporaryFile, targetFile)))
+  if (!moved && !dir.exists(targetFile)) {
+    moved <- isTRUE(file.copy(temporaryFile, targetFile, overwrite = TRUE))
+  }
+  unlink(temporaryFile)
+  moved && file.exists(targetFile) && !dir.exists(targetFile)
+}
+
+# Second half of writing the data files of the unsaved definitions of one
+# `kind` ("observed-data source", "population"): move each temporary file in
+# `written` (the result of `.writePendingObservedData()` or
+# `.writePendingPopulations()`) over its target, then call `drop(id)`, which
+# drops the staged copy, so the definition reads its file from now on. Called
+# once the tree is written. The staged copy is dropped only when the target is
+# written (`.moveOverTarget()`). Errors are attributed to `call`.
+#
+# @keywords internal
+# @noRd
+.commitPendingData <- function(
+  written,
+  kind,
+  drop,
+  call = rlang::caller_env()
+) {
+  rlang::local_error_call(call)
+  for (i in seq_along(written$ids)) {
+    id <- written$ids[[i]]
+    targetFile <- written$targetFiles[[i]]
+    if (!.moveOverTarget(written$temporaryFiles[[i]], targetFile)) {
+      cli::cli_abort(messages$unsavedDataWriteFailed(kind, id, targetFile))
+    }
+    drop(id)
+  }
+  invisible(NULL)
 }

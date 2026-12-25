@@ -19,7 +19,6 @@
   "population",
   "outputPaths",
   "simulationType",
-  "readPopulationFromCSV",
   "steadyState",
   "simulationTime",
   "simulationTimeUnit",
@@ -33,13 +32,13 @@
 
 #' Create a Scenario
 #'
-#' @description Builds a plain-data `Scenario` record holding the
-#'   configuration fields of a v2.0 `Project.json` scenario entry. It does
-#'   not create or hold ospsuite runtime objects; the runtime is built by
-#'   [runScenarios()] at execution time.
+#' @description Builds a plain-data `Scenario` record holding the configuration
+#'   fields of a v2.0 `Project.json` scenario entry. It does not create or hold
+#'   ospsuite runtime objects; the runtime is built by [runScenarios()] at
+#'   execution time.
 #'
-#'   A `Scenario` is a named list with copy semantics: an entry extracted
-#'   from `scenarios` definitions is an independent copy. The section accessor is
+#'   A `Scenario` is a named list with copy semantics: an entry extracted from
+#'   `scenarios` definitions is an independent copy. The section accessor is
 #'   read-only, so to apply a change you edit the record and pass it to an
 #'   authoring function (`addScenario()` / `setScenario()`), which validates it
 #'   and puts it back into the project; [saveProject()] then writes it to disk.
@@ -47,42 +46,37 @@
 #' @param id Character. Id of the scenario. Required.
 #' @param label Character or `NULL`. Free-text name of the scenario, kept
 #'   exactly as typed. `NULL` when the scenario has none.
-#' @param modelFile Character. Name of the `.pkml` model file (relative to
-#'   the model folder).
+#' @param modelFile Character. Name of the `.pkml` model file (relative to the
+#'   model folder).
 #' @param application Character or `NULL`. Id referencing `applications`
 #'   definitions.
-#' @param individual Character or `NULL`. Id referencing
-#'   `individuals` definitions.
-#' @param population Character or `NULL`. Id referencing
-#'   `populations` definitions.
-#' @param outputPaths Named character vector of literal output paths.
-#'   Names are the ids referencing `outputPaths` definitions; values are the
-#'   literal paths. `NULL` when the scenario declares no outputs.
-#'   Round-trip serialization reads `names(outputPaths)` to rebuild the
-#'   `outputPaths` id array, so the named-vector invariant must be preserved.
-#'   The project keeps only the ids: a scenario read from `scenarios`
-#'   definitions shows the path each id has in `outputPaths` definitions at
-#'   that moment, and a record passed to [addScenario()] contributes its ids,
-#'   not its paths.
-#' @param simulationType Character. `"Individual"` or `"Population"`.
-#'   Defaults to `"Population"` when `population` is set,
-#'   `"Individual"` otherwise.
-#' @param readPopulationFromCSV Logical. If `TRUE`, load population from
-#'   CSV.
-#' @param steadyState Logical. If `TRUE`, run steady-state before
-#'   the main simulation.
+#' @param individual Character or `NULL`. Id referencing `individuals`
+#'   definitions.
+#' @param population Character or `NULL`. Id referencing `populations`
+#'   definitions.
+#' @param outputPaths Named character vector of literal output paths. Names are
+#'   the ids referencing `outputPaths` definitions; values are the literal
+#'   paths. `NULL` when the scenario declares no outputs. Round-trip
+#'   serialization reads `names(outputPaths)` to rebuild the `outputPaths` id
+#'   array, so the named-vector invariant must be preserved. The project keeps
+#'   only the ids: a scenario read from `scenarios` definitions shows the path
+#'   each id has in `outputPaths` definitions at that moment, and a record
+#'   passed to [addScenario()] contributes its ids, not its paths.
+#' @param simulationType Character. `"Individual"` or `"Population"`. Defaults
+#'   to `"Population"` when `population` is set, `"Individual"` otherwise.
+#' @param steadyState Logical. If `TRUE`, run steady-state before the main
+#'   simulation.
 #' @param simulationTime The parsed time grid: a list of length-3 numeric
 #'   vectors `c(start, end, resolution)`, one per interval. This is the stored
 #'   form; [addScenario()] and [setScenario()] also take a single interval as
 #'   `c(start, end, resolution)` or a `"start, end, resolution"` string and
 #'   parse it to this shape.
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
-#' @param steadyStateTime Numeric. Steady-state time **in base unit
-#'   (minutes)**.
-#' @param steadyStateTimeUnit Character. Original unit for
-#'   `steadyStateTime`, preserved for round-trip serialization.
-#' @param overwriteFormulasInSS Logical. Overwrite formula parameters
-#'   during steady-state.
+#' @param steadyStateTime Numeric. Steady-state time **in base unit (minutes)**.
+#' @param steadyStateTimeUnit Character. Original unit for `steadyStateTime`,
+#'   preserved for round-trip serialization.
+#' @param overwriteFormulasInSS Logical. Overwrite formula parameters during
+#'   steady-state.
 #' @param parameterSets Character vector. Ids of parameter sets of any kind
 #'   (general, individual or application parameter sets).
 #' @param initialConditions Character vector. Initial-condition set ids
@@ -91,14 +85,12 @@
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
 #'   `useJacobian` and `checkForNegativeValues`, for example
-#'   `list(relTol = 1e-6)`.
-#'   A setting given here wins over the project's `defaultSolverSettings`. A
-#'   setting you leave out keeps the project's value, or the value stored in
-#'   the model file where the project gives none. `NULL` (default) leaves every
-#'   setting to those two.
+#'   `list(relTol = 1e-6)`. A setting given here wins over the project's
+#'   `defaultSolverSettings`. A setting you leave out keeps the project's value,
+#'   or the value stored in the model file where the project gives none. `NULL`
+#'   (default) leaves every setting to those two.
 #'
-#' @returns A `Scenario` object: a named list carrying exactly the fields
-#'   above.
+#' @returns A `Scenario` object: a named list carrying exactly the fields above.
 #' @export
 Scenario <- function(
   id,
@@ -109,7 +101,6 @@ Scenario <- function(
   population = NULL,
   outputPaths = NULL,
   simulationType = if (is.null(population)) "Individual" else "Population",
-  readPopulationFromCSV = FALSE,
   steadyState = FALSE,
   simulationTime = NULL,
   simulationTimeUnit = NULL,
@@ -326,7 +317,6 @@ print.Scenario <- function(x, ...) {
       individual = entry[["individual"]],
       population = entry[["population"]],
       outputPaths = scenarioOutputPaths,
-      readPopulationFromCSV = entry[["readPopulationFromCSV"]] %||% FALSE,
       steadyState = isTRUE(entry[["steadyState"]]),
       simulationTime = simulationTime,
       simulationTimeUnit = simulationTimeUnit,
@@ -448,7 +438,11 @@ print.Scenario <- function(x, ...) {
     project$definitions$scenarios,
     project$paths$simulationsFolder,
     project$paths$populationsFolder,
-    project$definitions$populations
+    project$definitions$populations,
+    unsavedPopulationIds = Filter(
+      function(id) !is.null(project$getPendingPopulationPath(id)),
+      names(project$definitions$populations)
+    )
   )
 }
 
@@ -461,26 +455,27 @@ print.Scenario <- function(x, ...) {
 #' Validate the `scenarios` section of a Project
 #'
 #' Per-entry checks: `modelFile` is set and non-empty, resolves on disk
-#' (warning), `simulationType` is one of the supported values,
-#' population-typed scenarios declare a `population`, and a scenario the
-#' runtime would read from a csv file has that file on disk (warning).
+#' (warning), `simulationType` is one of the supported values, population-typed
+#' scenarios declare a `population`, and a scenario the runtime would read from
+#' a csv file has that file on disk (warning).
 #'
-#' Cross-section reference checks (individual, parameterSets, application,
-#' …) live in `.validateCrossReferences()`.
+#' Cross-section reference checks (individual, parameterSets, application, …)
+#' live in `.validateCrossReferences()`.
 #'
-#' @param scenarios Named list of `Scenario` objects from
-#'   `scenarios` definitions.
+#' @param scenarios Named list of `Scenario` objects from `scenarios`
+#'   definitions.
 #' @param simulationsFolder Character. Absolute path to the project's
 #'   simulations folder, used to resolve relative `modelFile` paths. May be
 #'   `NULL`.
 #' @param populationsFolder Character. Absolute path to the project's
-#'   populations folder, used to resolve the csv file a population-from-csv
-#'   scenario reads. May be `NULL`.
-#' @param populations Named list from `populations` definitions. Read only to
-#'   apply the runtime's own rule for *which* file a scenario reads (a `csv`
-#'   entry names its own `file`; the scenario flag derives one), so the file
-#'   checked here is the file the run opens. Whether the referenced population
-#'   exists at all is `.validateCrossReferences()`'s check, not this one.
+#'   populations folder, used to resolve the csv file of a csv population. May
+#'   be `NULL`.
+#' @param populations Named list from `populations` definitions. Read only for
+#'   the `file` of a csv population. Whether the referenced population exists at
+#'   all is `.validateCrossReferences()`'s check, not this one.
+#' @param unsavedPopulationIds Ids of the population objects `saveProject()` has
+#'   not written yet. A scenario runs with the object, so its file is not
+#'   checked.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -488,7 +483,8 @@ print.Scenario <- function(x, ...) {
   scenarios,
   simulationsFolder = NULL,
   populationsFolder = NULL,
-  populations = NULL
+  populations = NULL,
+  unsavedPopulationIds = character()
 ) {
   result <- validationResult$new()
 
@@ -587,26 +583,18 @@ print.Scenario <- function(x, ...) {
       )
     }
 
-    # A population read from a csv file is the one scenario input nothing else
-    # checks: the file is named by an id (or by the entry's `file`), not by a
-    # path in the scenario, so an absent one surfaced only as a backend
-    # exception at run time. The type resolution is the runtime's own
-    # (`.resolvePopulation()`): an entry's `type` wins, else the scenario flag
-    # decides. Graded like a missing `modelFile`: a warning, since the project
-    # still parses and one absent input file should not block every scenario.
-    if (hasPopulationId) {
+    # The csv file of a csv population is an input of the scenario that uses it.
+    # Graded like a missing `modelFile`: a warning, since the project still
+    # parses and one absent input file should not block every scenario. An entry
+    # with no usable `file` is reported by `.validatePopulations()`.
+    if (hasPopulationId && !sc$population %in% unsavedPopulationIds) {
       popData <- populations[[sc$population]]
-      readsCsv <- identical(
-        popData$type %||%
-          (if (isTRUE(sc$readPopulationFromCSV)) "csv" else "spec"),
-        "csv"
-      )
-      if (readsCsv && !is.null(populationsFolder)) {
-        fileName <- .populationCsvFileName(
-          sc$population,
-          populationsFolder,
-          popData$file
-        )
+      fileName <- popData$file
+      if (
+        identical(popData$type, "csv") &&
+          .isNonEmptyString(fileName) &&
+          !is.null(populationsFolder)
+      ) {
         if (.pathEscapesRoot(fileName, populationsFolder)) {
           result$addCriticalError(
             "Path Containment",
@@ -618,7 +606,13 @@ print.Scenario <- function(x, ...) {
             ),
             definitions = .definitionsOf("scenarios", name)
           )
-        } else if (!file.exists(file.path(populationsFolder, fileName))) {
+        } else if (
+          !file.exists(.resolveProjectPath(
+            fileName,
+            populationsFolder,
+            "population"
+          ))
+        ) {
           result$addWarning(
             "File Not Found",
             paste0(
@@ -971,29 +965,14 @@ buildSimulations <- function(
 
 # Public CRUD: scenarios ----
 
-#' Add one or more scenarios programmatically to a Project
-#'
-#' Creates new `Scenario` records and adds them to `scenarios` definitions after
-#' validating all references. The call vectorizes over a vector of ids (see
-#' the recycling rule under Details). Scalar-per-definition fields (`modelFile`,
-#' `individual`, `population`, `application`, `simulationTime`,
-#' `simulationTimeUnit`, `steadyState`, `steadyStateTime`,
-#' `steadyStateTimeUnit`, `overwriteFormulasInSS`, `readPopulationFromCSV`,
-#' `label`)
-#' follow the recycle/align rule. The vector-valued-per-definition fields
-#' `parameterSets` and `outputPaths` are applied whole to every
-#' scenario; to give a different set per scenario, pass a list of the same
-#' length as `id` (one character vector per scenario). `initialConditions`
-#' follows the same whole-vector rule.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add a scenario to a Project
 #'
 #' @section Passing a scenario back:
 #'   `id` also takes a `Scenario` record read out of a project
-#'   (`project$definitions$scenarios[["sc"]]`), in which case the record supplies
-#'   every field and no other field argument may be given. That is how a scenario
-#'   is copied to another project, or revised by editing the record's own field
-#'   and passing it back:
+#'   (`project$definitions$scenarios[["sc"]]`), in which case the record
+#'   supplies every field and no other field argument may be given. That is how
+#'   a scenario is copied to another project, or revised by editing the record's
+#'   own field and passing it back:
 #'
 #'   ```
 #'   sc <- project$definitions$scenarios[["aciclovir_iv"]]
@@ -1006,69 +985,57 @@ buildSimulations <- function(
 #'   empty reference vector) is empty in the scenario too, so
 #'   `sc$individual <- NULL; setScenario(project, sc)` removes the individual. A
 #'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
-#'   is left to this function's default.
+#'   is left to `addScenario()`'s default; `setScenario()` keeps the scenario's
+#'   current unit.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of ids (names) for the new scenarios (the number
-#'   of scenarios to add). Each is canonicalized to a safe, lowercase,
-#'   single-path-segment id (a warning names the result if it changed); each
-#'   canonical id must not already exist in `scenarios` definitions. A
-#'   `Scenario` record is also accepted; see the section below.
-#' @param modelFile Character. Name of the `.pkml` model file (relative
-#'   to model folder).
-#' @param individual Character or `NULL`. Id referencing
-#'   `individuals` definitions.
-#' @param population Character or `NULL`. Id referencing
-#'   `populations` definitions.
-#' @param application Character or `NULL`. Id of the application protocol
-#'   referencing `applications` definitions.
-#' @param parameterSets Character vector or `NULL`. Ids of parameter sets of
-#'   any kind (general, individual or application parameter sets). Applied
-#'   whole to every scenario.
-#' @param initialConditions Character vector or `NULL`. Initial-condition set
-#'   ids referencing `initialConditions` definitions. Applied whole to every
-#'   scenario.
-#' @param outputPaths Character vector or `NULL`. Output-path ids referencing
-#'   `outputPaths` definitions. Applied whole to every scenario.
+#' @param id Character, the id of the new scenario. A `Scenario` record is also
+#'   accepted; see the section below.
+#' @param modelFile Character, name of the `.pkml` model file (relative to model
+#'   folder).
+#' @param individual Character scalar or `NULL` (default). Id of an individual
+#'   from the project's `individuals` definitions.
+#' @param population Character scalar or `NULL` (default). Id of a population
+#'   from the project's `populations` definitions.
+#' @param application Character scalar or `NULL` (default). Id of an application
+#'   protocol from the project's `applications` definitions.
+#' @param parameterSets The ids of the scenario's parameter sets, as a
+#'   character vector. They can be of any kind (general, individual or
+#'   application parameter sets). `NULL` (default), `character(0)` and an empty
+#'   list all mean none.
+#' @param initialConditions The ids of the scenario's initial-condition sets,
+#'   from the project's `initialConditions` definitions.
+#' @param outputPaths The ids of the scenario's output paths, from the project's
+#'   `outputPaths` definitions.
 #' @param simulationTime The simulation time grid, or `NULL` (default) to keep
 #'   the one the model file carries. One interval is a length-3 numeric vector
 #'   `c(start, end, resolution)` or the same grid written as a string,
 #'   `"start, end, resolution"`. Several intervals go in one string,
 #'   `"start, end, resolution; start, end, resolution"`, or in a list of
 #'   length-3 numeric vectors, which is the shape a scenario's parsed
-#'   `simulationTime` carries. To give a different grid per scenario, pass a list
-#'   with one element (in any of those forms) per id.
-#' @param simulationTimeUnit Character. Time unit string. Default `"h"`.
-#' @param steadyState Logical. Whether to simulate steady state. Default
+#'   `simulationTime` carries.
+#' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
+#'   Default `"h"`.
+#' @param steadyState Logical scalar. Whether to simulate steady state. Default
 #'   `FALSE`.
-#' @param steadyStateTime Numeric. Steady-state time in
+#' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
-#' @param steadyStateTimeUnit Character. Unit for `steadyStateTime`.
+#' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
 #'   Default `"min"`.
-#' @param overwriteFormulasInSS Logical. Overwrite formulas during
-#'   steady state. Default `FALSE`.
-#' @param readPopulationFromCSV Logical. Load population from CSV.
-#'   Default `FALSE`.
+#' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during steady
+#'   state. Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
 #'   [SolverSettings](https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html)
 #'   values: any of `absTol`, `relTol`, `h0`, `hMin`, `hMax`, `mxStep`,
 #'   `useJacobian` and `checkForNegativeValues`, for example
-#'   `list(relTol = 1e-6)`.
-#'   A setting given here wins over the project's `defaultSolverSettings`. A
-#'   setting you leave out keeps the project's value, or the value stored in
-#'   the model file where the project gives none. `NULL` (default) leaves every
-#'   setting to those two.
-#'   The list counts as one value per scenario, so an `id` naming several
-#'   scenarios gives each of them the same settings.
-#' @param label Character or `NULL` (default). A free-text name for the
-#'   scenario, kept exactly as typed, for example `"Aciclovir IV 2.5 mg/kg"`.
-#'   Unlike `id`, it is not changed to lowercase, so it keeps the spelling the
-#'   id loses. It shows when you print the scenario or the scenarios of a
-#'   project. Results and messages still name the scenario by its id.
-#' @param overwrite Logical. When `FALSE` (default), an id that already exists
-#'   aborts. When `TRUE`, the existing scenario is replaced (last-write-wins).
-#'   Distinct from `overwriteFormulasInSS`, which is a steady-state model
-#'   option unrelated to duplicate handling.
+#'   `list(relTol = 1e-6)`. A setting given here wins over the project's
+#'   `defaultSolverSettings`. A setting you leave out keeps the project's value,
+#'   or the value stored in the model file where the project gives none. `NULL`
+#'   (default) leaves every setting to those two.
+#' @param label Character scalar or `NULL` (default). A free-text name for the
+#'   scenario.
+#' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
+#'   stops with an error. `TRUE`: the existing scenario is replaced.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1089,7 +1056,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE
@@ -1119,7 +1085,6 @@ addScenario <- function(
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV,
     solverSettings = solverSettings,
     label = label,
     overwrite = overwrite
@@ -1149,7 +1114,6 @@ addScenario <- function(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE,
@@ -1157,35 +1121,31 @@ addScenario <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  .assertIdVector(id)
+  .assertSingleId(id, "addScenario", "scenario")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  simulationTime <- .asSimulationTimeString(simulationTime, n = n)
+  simulationTime <- .asSimulationTimeString(simulationTime)
 
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = list(
-      modelFile = modelFile,
-      label = label,
-      individual = individual,
-      population = population,
-      application = application,
-      simulationTime = simulationTime,
-      simulationTimeUnit = simulationTimeUnit,
-      steadyState = steadyState,
-      steadyStateTime = steadyStateTime,
-      steadyStateTimeUnit = steadyStateTimeUnit,
-      overwriteFormulasInSS = overwriteFormulasInSS,
-      readPopulationFromCSV = readPopulationFromCSV
-    ),
-    wholeFields = list(
-      parameterSets = parameterSets,
-      initialConditions = initialConditions,
-      outputPaths = outputPaths,
-      # Wrapped so `.wholeField()` cannot read one block of N settings in an
-      # N-id call as one setting per id: each id gets the whole block.
-      solverSettings = rep(list(solverSettings), n)
-    )
+  fields <- list(
+    modelFile = modelFile,
+    label = label,
+    individual = individual,
+    population = population,
+    application = application,
+    simulationTime = simulationTime,
+    simulationTimeUnit = simulationTimeUnit,
+    steadyState = steadyState,
+    steadyStateTime = steadyStateTime,
+    steadyStateTimeUnit = steadyStateTimeUnit,
+    overwriteFormulasInSS = overwriteFormulasInSS,
+    parameterSets = parameterSets,
+    initialConditions = initialConditions,
+    outputPaths = outputPaths,
+    solverSettings = solverSettings
+  )
+  fields <- .assertSingleValueFields(
+    fields,
+    except = .scenarioSeveralValueFields,
+    keepNames = "solverSettings"
   )
 
   .assertNoOverwriteClash(
@@ -1194,23 +1154,17 @@ addScenario <- function(
     "scenario",
     overwrite
   )
-  call <- .call
-  scenarios <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .buildScenarioEntry(self, id[[i]], perDefinition[[i]], call = call)
-  }))
+  scenario <- .buildScenarioEntry(self, id, fields, call = .call)
 
-  newScenarios <- private$.getSection("scenarios") %||% list()
-  for (i in seq_len(n)) {
-    newScenarios[[id[[i]]]] <- scenarios[[i]]
-  }
-  private$.setSection("scenarios", newScenarios)
+  scenarios <- private$.getSection("scenarios") %||% list()
+  scenarios[[id]] <- scenario
+  private$.setSection("scenarios", scenarios)
   invisible(self)
 }
 
-# Build one `Scenario` record from its id and per-definition field list, running
-# the same foreign-key + structural checks `addScenario()` always has. Aborts
-# naming the scenario on a problem. `call` attributes the abort to the public
-# caller.
+# Build one `Scenario` record from its id and field list, running the
+# foreign-key and structural checks of `addScenario()`. Aborts naming the
+# scenario on a problem. `call` attributes the abort to the public caller.
 #
 # @keywords internal
 # @noRd
@@ -1304,7 +1258,6 @@ addScenario <- function(
     individual = individual,
     population = population,
     outputPaths = outputPaths,
-    readPopulationFromCSV = fields$readPopulationFromCSV,
     steadyState = fields$steadyState,
     simulationTime = if (!is.null(fields$simulationTime)) {
       .parseSimulationTimeIntervals(fields$simulationTime)
@@ -1327,11 +1280,12 @@ addScenario <- function(
 }
 
 #' Remove one or more scenarios from a Project
+#'
+#' Removes the scenarios with these ids. An id that is not in the project is
+#' skipped with a warning.
+#'
 #' @param project A `Project` object.
-#' @param id Character vector of scenario ids to remove in one in-memory edit.
-#'   Each is canonicalized the same way [addScenario()] canonicalizes it, so
-#'   the same typed id removes what it created. A not-found id warns and is
-#'   skipped.
+#' @param id Character vector of scenario ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family scenario
@@ -1346,14 +1300,7 @@ removeScenario <- function(project, id) {
 # @noRd
 .removeScenario_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("scenario {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$scenarios))
+  toRemove <- .idsToRemove(id, names(self$definitions$scenarios), "scenario")
   for (one in toRemove) {
     .warnIfReferenced(self, "scenario", one)
   }
@@ -1366,59 +1313,21 @@ removeScenario <- function(project, id) {
   invisible(self)
 }
 
-#' Modify fields of an existing scenario
+#' Change a scenario of a Project
 #'
-#' @description Changes one or more fields of the scenario identified by
-#'   `id`, in memory, the same way [addScenario()] does; write the change to the
-#'   scenario's definition file with [saveProject()]. The section accessor
-#'   `project$definitions$scenarios` is read-only, so this is the way to revise
-#'   an existing scenario: read it if you need the current values
-#'   (`sc <- project$definitions$scenarios[[name]]`), then pass the changes here
-#'   (`setScenario(project, name, ...)`).
+#' @description Changes fields of an existing scenario. Only the fields you pass
+#'   in `...` change; every other field keeps its value.
 #'
-#'   Only the arguments you pass are changed; every other field keeps its
-#'   current value (partial update). For an optional field, passing `NULL`
-#'   clears it (e.g. `individual = NULL` detaches the individual), whereas
-#'   omitting the argument leaves it untouched. The required `modelFile`
-#'   cannot be cleared.
-#'
-#'   References are validated exactly as in [addScenario()]: every supplied
-#'   foreign-key argument (`individual`, `population`, `application`,
-#'   `parameterSets`, `initialConditions`, `outputPaths`) must resolve in the
-#'   project, and the changed scenario must pass structural validation before it
-#'   is written, so an invalid change touches neither memory nor disk. A
-#'   dangling reference is rejected eagerly with an immediate error, not
-#'   deferred to [validateProject()].
-#'
-#'   The call vectorizes over a vector of ids (see the recycling rule under
-#'   Details): a supplied scalar-per-definition field is recycled or aligned
-#'   across `id`, and the whole-vector fields `parameterSets` /
-#'   `initialConditions` / `outputPaths` are applied whole to every scenario. A
-#'   field left unsupplied is untouched on every scenario.
-#'
-#'   There is no `overwrite` argument: `setScenario()` always updates the
-#'   scenario named by `id`, and passing the name is an error. Use
-#'   [addScenario()] for the `overwrite` that replaces a definition, and spell
-#'   `overwriteFormulasInSS` out in full for the steady-state model option.
-#'
-#' @inherit vectorizedAuthoring details
 #' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character vector. Ids of the scenarios to modify. Each is
-#'   canonicalized the same way [addScenario()] canonicalizes it, and must
-#'   already exist in `scenarios` definitions. A `Scenario` record is also
-#'   accepted, and then supplies every field; see the section below.
+#' @param id Character. The scenario must already exist. A `Scenario` record is
+#'   also accepted, and then supplies every field; see the section below.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `readPopulationFromCSV`, `solverSettings`, `label`. Each takes the value
-#'   [addScenario()] documents for it, but has no default here: an omitted
-#'   field is left untouched, a field passed as `NULL` is cleared.
-#'   Scalar-per-definition fields recycle/align across `id`; `parameterSets`,
-#'   `initialConditions`, `outputPaths` and `solverSettings` are applied whole,
-#'   so `solverSettings` replaces the scenario's block rather than merging into
-#'   it. An unknown or unnamed field triggers an error.
+#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other
+#'   field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1427,7 +1336,7 @@ setScenario <- function(project, id, ...) {
   ospsuite.utils::validateIsOfType(project, "Project")
   dots <- list(...)
   # `overwrite` reaches the impl as an unknown field, which would name it in the
-  # generic "cannot set" message. Say what it is instead: `addScenario()` is the
+  # generic "unknown field" message. Say what it is instead: `addScenario()` is the
   # one with an `overwrite`, and this scenario also has an argument whose name
   # starts the same way.
   if ("overwrite" %in% names(dots)) {
@@ -1444,6 +1353,19 @@ setScenario <- function(project, id, ...) {
 
   project$setScenario(id, ...)
 }
+
+# The scenario fields that hold several values: the reference lists hold
+# several ids and `solverSettings` several settings, whose names are the
+# settings themselves. Every other field holds one value.
+#
+# @keywords internal
+# @noRd
+.scenarioSeveralValueFields <- c(
+  "parameterSets",
+  "initialConditions",
+  "outputPaths",
+  "solverSettings"
+)
 
 # The scenario fields `setScenario()` can change, in the spelling its arguments
 # use (`id` names the scenario and is not one of them).
@@ -1465,7 +1387,6 @@ setScenario <- function(project, id, ...) {
   "steadyStateTime",
   "steadyStateTimeUnit",
   "overwriteFormulasInSS",
-  "readPopulationFromCSV",
   "solverSettings"
 )
 
@@ -1477,80 +1398,52 @@ setScenario <- function(project, id, ...) {
 # @noRd
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "setScenario", "scenario")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$scenarios))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort(c(
-      "Cannot modify scenario {.val {missingIds}}: it does not exist.",
-      "i" = "Use {.fn addScenario} to create it first."
-    ))
+  if (!id %in% names(self$definitions$scenarios)) {
+    cli::cli_abort(
+      messages$definitionsNotInProject("scenario", id, "addScenario")
+    )
   }
 
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A name that is not a scenario field would otherwise be aligned as a
-  # per-definition field and then quietly dropped when nothing applies it.
-  unknownFields <- setdiff(names(dots), .settableScenarioFields)
+  fields <- list(...)
+  .assertAuthoringFieldsNamed(fields)
+  # A name that is not a scenario field would otherwise be quietly dropped,
+  # since nothing applies it.
+  unknownFields <- setdiff(names(fields), .settableScenarioFields)
   if (length(unknownFields) > 0L) {
-    cli::cli_abort(messages$setScenarioUnknownFields(
+    cli::cli_abort(messages$unknownFieldsToChange(
+      "scenario",
+      id,
       unknownFields,
       .settableScenarioFields
     ))
   }
-  if ("simulationTime" %in% names(dots)) {
+  if ("simulationTime" %in% names(fields)) {
+    # With one scenario, a list is always that scenario's intervals.
     # `x[name] <- list(value)` keeps a supplied NULL (which clears the field) as
     # a present-but-NULL element, where `x$name <- NULL` would drop the name and
     # turn "clear it" into "leave it untouched".
-    dots["simulationTime"] <- list(
-      .asSimulationTimeString(dots$simulationTime, n = n)
+    fields["simulationTime"] <- list(
+      .asSimulationTimeString(fields$simulationTime)
     )
   }
-  wholeNames <- intersect(
-    c("parameterSets", "initialConditions", "outputPaths", "solverSettings"),
-    names(dots)
+  fields <- .assertSingleValueFields(
+    fields,
+    except = .scenarioSeveralValueFields,
+    keepNames = "solverSettings"
   )
-  scalarSupplied <- dots[setdiff(names(dots), wholeNames)]
-  wholeSupplied <- dots[wholeNames]
-  if ("solverSettings" %in% wholeNames) {
-    # Wrapped so `.wholeField()` cannot read one block of N settings in an
-    # N-id call as one setting per id: each id gets the whole block. The
-    # `[` form keeps a supplied NULL, which clears the block.
-    wholeSupplied["solverSettings"] <- list(
-      rep(list(dots[["solverSettings"]]), n)
-    )
-  }
-
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = scalarSupplied,
-    wholeFields = wholeSupplied
-  )
-  suppliedNames <- names(dots)
-
-  call <- .call
-  updated <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .setOneScenario(
-      self,
-      id[[i]],
-      perDefinition[[i]][suppliedNames],
-      call = call
-    )
-  }))
 
   scenarios <- private$.getSection("scenarios")
-  for (i in seq_len(n)) {
-    scenarios[[id[[i]]]] <- updated[[i]]
-  }
+  scenarios[[id]] <- .setOneScenario(self, id, fields, call = .call)
   private$.setSection("scenarios", scenarios)
   invisible(self)
 }
 
 # Apply a partial-update field set to one existing scenario, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
-# supplied (a present-but-NULL field clears it). Runs the same FK + apply
-# logic the scalar `setScenario()` always has. Aborts naming the scenario.
+# supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
+# `addScenario()` on the supplied references. Aborts naming the scenario.
 #
 # @keywords internal
 # @noRd
@@ -1678,7 +1571,7 @@ setScenario <- function(project, id, ...) {
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
-        "Cannot modify scenario {.val {id}}:",
+        messages$scenarioChangeProblems(id),
         stats::setNames(errors, rep("x", length(errors)))
       ),
       call = call
@@ -1764,9 +1657,6 @@ setScenario <- function(project, id, ...) {
   }
   if ("overwriteFormulasInSS" %in% supplied) {
     sc$overwriteFormulasInSS <- fields$overwriteFormulasInSS
-  }
-  if ("readPopulationFromCSV" %in% supplied) {
-    sc$readPopulationFromCSV <- fields$readPopulationFromCSV
   }
   if ("solverSettings" %in% supplied) {
     # The block is replaced, not merged into: a supplied NULL clears it, which
@@ -2039,27 +1929,25 @@ duplicateScenario <- function(project, id, newId) {
 }
 
 # Bring a `simulationTime` authoring argument to the one string form the rest of
-# the pipeline reads, so `addScenario()` and `setScenario()` accept the numeric
-# time grid as readily as the string. A length-3 numeric vector
-# `c(start, end, resolution)` is one interval, and a character value passes
-# through untouched, which is how several intervals stay expressible in one
-# string ("0, 42, 48; 48, 96, 24"). Converting here, ahead of
-# `.alignAuthoringArgs()`, is what keeps a length-3 numeric from being read as
-# three per-definition values.
+# the pipeline reads, so `addScenario()`, `setScenario()` and
+# `createScenariosFromPKML()` accept the numeric time grid as readily as the
+# string. A length-3 numeric vector `c(start, end, resolution)` is one interval,
+# and a character value passes through untouched, which is how several
+# intervals stay expressible in one string ("0, 42, 48; 48, 96, 24").
 #
-# A list is read two ways, and `n` (the id count) decides which: one element per
-# id is the documented per-definition form, and any other length is one
-# multi-interval grid applied to every id. That second reading is the shape a
-# parsed scenario's own `simulationTime` carries, so a scenario's time grid can
-# be handed straight back. `n = NULL` means the caller does not know the id count
-# yet because it derives it from these very lengths
-# (`createScenariosFromPKML()`), so there every list is one element per id.
+# A list is read two ways, and `perScenario` decides which. For the one
+# scenario of `addScenario()` / `setScenario()` (`perScenario = FALSE`) a list
+# holds that scenario's intervals, the shape a parsed scenario's own
+# `simulationTime` carries, so a scenario's time grid can be handed straight
+# back. `createScenariosFromPKML()` creates several scenarios and passes
+# `perScenario = TRUE`: there a list holds one grid per scenario, and the result
+# has one string per scenario.
 #
 # @keywords internal
 # @noRd
 .asSimulationTimeString <- function(
   simulationTime,
-  n = NULL,
+  perScenario = FALSE,
   call = rlang::caller_env()
 ) {
   if (is.null(simulationTime) || is.character(simulationTime)) {
@@ -2068,17 +1956,20 @@ duplicateScenario <- function(project, id, newId) {
   if (length(simulationTime) == 0L) {
     return(NULL)
   }
-  perId <- is.list(simulationTime) &&
-    (is.null(n) || length(simulationTime) == n)
-  if (perId) {
+  if (perScenario && is.list(simulationTime)) {
     return(vapply(
       simulationTime,
       .simulationTimeIntervalString,
       character(1),
+      perScenario = TRUE,
       call = call
     ))
   }
-  .simulationTimeIntervalString(simulationTime, call = call)
+  .simulationTimeIntervalString(
+    simulationTime,
+    perScenario = perScenario,
+    call = call
+  )
 }
 
 # One scenario's time grid as a string. Accepts the string form verbatim, turns
@@ -2086,22 +1977,36 @@ duplicateScenario <- function(project, id, newId) {
 # intervals (the parsed record's shape) into "a, b, c; d, e, f"; anything else
 # aborts naming the accepted forms. The intervals themselves (positive
 # resolution, start before end) are checked later, by
-# `.parseSimulationTimeIntervals()`.
+# `.parseSimulationTimeIntervals()`. `perScenario` only picks the hint of the
+# error message (see `.asSimulationTimeString()`).
 #
 # @keywords internal
 # @noRd
-.simulationTimeIntervalString <- function(value, call = rlang::caller_env()) {
+.simulationTimeIntervalString <- function(
+  value,
+  perScenario = FALSE,
+  call = rlang::caller_env()
+) {
   if (is.character(value) && length(value) == 1L && !is.na(value)) {
     return(value)
   }
   if (is.list(value)) {
     return(paste(
-      vapply(value, .simulationTimeIntervalString, character(1), call = call),
+      vapply(
+        value,
+        .simulationTimeIntervalString,
+        character(1),
+        perScenario = perScenario,
+        call = call
+      ),
       collapse = "; "
     ))
   }
   if (!is.numeric(value) || length(value) != 3L || anyNA(value)) {
-    cli::cli_abort(messages$invalidSimulationTimeArgument(), call = call)
+    cli::cli_abort(
+      messages$invalidSimulationTimeArgument(perScenario),
+      call = call
+    )
   }
   paste(value, collapse = ", ")
 }
@@ -2150,16 +2055,8 @@ duplicateScenario <- function(project, id, newId) {
   if (is.null(value)) {
     return(character())
   }
-  if (
-    !is.character(value) ||
-      length(value) == 0L ||
-      any(is.na(value)) ||
-      any(nchar(value) == 0)
-  ) {
-    return(paste0(
-      argName,
-      " must be a non-empty character vector with no NA or empty entries"
-    ))
+  if (!.isIdVector(value)) {
+    return(messages$scenarioReferenceListInvalid(argName))
   }
   bad <- setdiff(value, names(lookup))
   if (length(bad) > 0L) {

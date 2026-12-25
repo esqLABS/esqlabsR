@@ -121,7 +121,7 @@ project$definitions$parameterSets[["aciclovir_lipophilic"]]
 
 A set made with `addParameterSet()` is a general parameter set: it is listed under `project$definitions$parameterSets` and saved in `definitions/parameter-sets/`. The parameter sets of individuals and of applications have their own lists, described under [Individuals](#individuals) and [Applications](#applications) below. Scenarios, individuals, and applications can use a set of any kind, so a set such as `global` can be shared by many scenarios. All parameter sets share one list of ids: an id can be used only once, whichever kind of set it names. `addParameterEntry()` creates the set if it does not exist yet, and stops with an error if the set already has an entry for the same parameter (the same `containerPath` and `parameterName`), unless you pass `overwrite = TRUE`.
 
-To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. If that was the last entry, the set itself is removed too, and anything that still names the set is left with a broken reference (you get a warning naming them). `removeParameterSet()` removes a whole set from the project.
+To change a value in an existing set, call `addParameterEntry()` again with `overwrite = TRUE`. To take an entry out of a set, use `removeParameterEntry()`. `removeParameterSet()` removes a whole set from the project.
 
 ### Initial conditions
 
@@ -160,7 +160,7 @@ addParameterEntry(
 project$definitions$individualParameterSets[["ckd"]]
 ```
 
-For the definition of an individual, only `species` is required; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease, who applies the example project's `adult_male_default` set and the new `ckd` set:
+For the definition of an individual, only `species` is required, and for a human also `population`; every other field is optional, and an omitted biometric is taken from the PK-Sim defaults for that species (`vignette("reference-definition-fields")` lists the defaults). Here we add a patient with chronic kidney disease, who applies the example project's `adult_male_default` set and the new `ckd` set:
 
 ```{r}
 addIndividual(
@@ -183,16 +183,26 @@ The `parameterSets` argument is a character vector of ids referencing the projec
 
 `proteinOntogenies` sets how the amount of an enzyme or transporter changes with age. Each entry pairs a protein in the model with one of PK-Sim's standard ontogenies, written `"Protein:Ontogeny"`; `ospsuite::StandardOntogeny` lists them. A protein you do not list keeps the ontogeny stored in the model file. Above, the model's CYP3A4 gets PK-Sim's CYP3A4 ontogeny, as in the example project's `adult_male`. Here that changes nothing: the Aciclovir model already carries this ontogeny, and a 60-year-old has the full adult amount. You need the field when a protein in the model has no ontogeny, or when you want a different one, and it matters most for children.
 
-To add several individuals in one call, pass a vector of ids. The id sets the count, and the other arguments are recycled or aligned against it; `vignette("reference-definition-fields")` gives the exact rules. If any one definition fails validation, none is applied.
+Each call to `addIndividual()` adds one individual. To add several, call it once for each:
 
 ```{r}
 addIndividual(
   project,
-  c("teen_male", "teen_female"),
+  "teen_male",
   species = "Human",
   population = "European_ICRP_2002",
-  gender = c("MALE", "FEMALE"),
-  weight = c(50, 48),
+  gender = "MALE",
+  weight = 50,
+  height = 160,
+  age = 14
+)
+addIndividual(
+  project,
+  "teen_female",
+  species = "Human",
+  population = "European_ICRP_2002",
+  gender = "FEMALE",
+  weight = 48,
   height = 160,
   age = 14
 )
@@ -201,7 +211,7 @@ names(project$definitions$individuals)
 
 ### Populations
 
-A **Population** describes a virtual population to sample: a species, a number of individuals, and optional demographic ranges (age, weight, height, BMI) and their units. A scenario that references a population becomes a population simulation:
+A **Population** describes a virtual population to sample: a species, a number of individuals, and optional demographic ranges (age, weight, height, BMI) and their units. A human species also needs `population`, the PK-Sim population to draw from, and an animal species needs a weight range (`weightMin` and `weightMax`). A scenario that references a population becomes a population simulation:
 
 ```{r}
 addPopulation(
@@ -223,6 +233,15 @@ Like an individual, a population takes `proteinOntogenies`; each virtual individ
 The `seed` makes the population reproducible. PK-Sim draws the virtual individuals at random each time the scenario runs, so without a seed two runs of the same project give slightly different results. With a seed, every run draws the same individuals.
 
 An individual takes a `seed` as well. When PK-Sim creates an individual, it varies some organ parameters (for example organ volumes) very slightly at random. The differences are tiny, but a seed makes the individual identical on every run.
+
+A population you built or changed in R, for example with `extendPopulationByUserDefinedParams()`, is added with `addPopulationObject(project, id, population)`. The population is written to `<id>.csv` in the populations folder on `saveProject()`.
+
+A population stored as a CSV file, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`, is added with `addPopulationFromCSV(project, id, file)`.
+
+```{r, eval = FALSE}
+addPopulationFromCSV(project, id = "pksim_adults", file = "Adults_PK-Sim.csv")
+setScenario(project, "aciclovir_iv_population", population = "pksim_adults")
+```
 
 ### Applications
 
@@ -291,8 +310,6 @@ Like every other edit, the new scenario exists only in your R session until you 
 ### Population scenarios
 
 To run a population scenario, pass a `population` id during scenario creation, or add one later with `setScenario(project, "scenario_name", population = "population_id")`; the scenario type changes automatically. If you also keep an `individual`, its parameter sets still apply.
-
-`readPopulationFromCSV = TRUE` makes a population scenario read its population from a CSV file in the project's populations folder instead of sampling it. The CSV file must be named as the `population` id defined in the scenario.
 
 ### Simulating a steady-state
 
@@ -413,7 +430,8 @@ The definitions of this article are in the Excel files in the project's `Configu
 | `InitialConditions.xlsx` | one sheet per initial-condition set, named by its id | One row per molecule, in the columns `Container Path`, `Molecule Name`, `Is Present`, `Value`, `Units`, `Scale Divisor`, and `Neg. Values Allowed`. |
 | `Individuals.xlsx` | `IndividualBiometrics` | One row per individual: its id in `IndividualId`, its biometrics, and its parameter sets in `ParameterSets`. |
 | `Individuals.xlsx` | one sheet per individual parameter set, named by its id | The same columns as a sheet of `ModelParameters.xlsx`. |
-| `Populations.xlsx` | the first sheet | One row per population. |
+| `Populations.xlsx` | `Demographics` | One row per population defined by its demographics. |
+| `Populations.xlsx` | `CSVPopulations` | One row per population read from a CSV file: its id in `PopulationName` and the name of the file in the populations folder in `file`. |
 | `Applications.xlsx` | `ApplicationProtocols` | One row per application: its id in `ApplicationId` and its parameter sets in `ParameterSets`. |
 | `Applications.xlsx` | one sheet per application parameter set, named by its id | The same columns as a sheet of `ModelParameters.xlsx`. |
 

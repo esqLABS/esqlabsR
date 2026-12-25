@@ -89,8 +89,8 @@ if (isAnyCriticalErrors(results)) {
 `validateProject()` prints a report grouped by section and separates blocking **critical errors** from non-blocking **warnings**; the article on validating a project (`vignette("how-to-validate-a-project")`) covers reading that report in full. After a migration the most useful part is the **"did you mean"** suggestion the validator attaches to an unresolved reference, which is exactly the clue you need after canonicalization. For instance, if a scenario references a parameter set written as `Global` in Excel but the canonical id is `global`, the report reads something like:
 
 ```
-[crossReferences] Scenario 'myscenario' references undefined model parameter
-sets: Global (did you mean 'global'?)
+[crossReferences] Scenario 'myscenario' references undefined parameterSets:
+Global (did you mean 'global'?)
 ```
 
 `isAnyCriticalErrors()` gives a single pass/fail check. Once the project validates with no critical errors, the migration is complete and you can run scenarios (`vignette("how-to-run-simulations")`) and create plots (`vignette("how-to-plot-results")`) from the JSON project as normal.

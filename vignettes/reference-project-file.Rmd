@@ -93,7 +93,7 @@ Every section is a named list keyed by id, so one definition is `project$definit
 
 ### `filePaths`
 
-Four folders, each a path relative to the project folder unless written as an absolute path.
+Four folders, each a path relative to the project folder unless written as an absolute path. An empty value (`""`) means the project folder itself.
 
 | Field | Holds | Conventional value |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ These are defaults, so a scenario or a single run can still say otherwise. For e
 
 ### `excel`
 
-Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder.
+Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder. While `configurationsFolder` is not set, a file name read through `project$excel` is `NULL`, unless it is an absolute path.
 
 `configurationsFolder`, `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile`.
 

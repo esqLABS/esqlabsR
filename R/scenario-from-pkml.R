@@ -3,59 +3,57 @@
 #' Create scenarios from PKML files
 #'
 #' @description
-#' Reads scenarios from PKML files, extracting output paths and simulation
-#' time settings, and adds them to a `Project` in place. Output paths are
-#' registered in `outputPaths` definitions (reusing an existing id when the
-#' literal path is already registered, otherwise generating a readable one),
-#' and scenario names are made unique against the scenarios already on the
-#' project. The function mutates `project` directly and returns it invisibly,
-#' like the other `add*` mutators; the created scenario names are reported in
-#' a message.
+#' Reads scenarios from PKML files, extracting output paths and simulation time
+#' settings, and adds them to a `Project` in place. Output paths are registered
+#' in `outputPaths` definitions (reusing an existing id when the literal path is
+#' already registered, otherwise generating a readable one), and scenario names
+#' are made unique against the scenarios already on the project. The function
+#' mutates `project` directly and returns it invisibly, like the other `add*`
+#' mutators; the created scenario names are reported in a message.
 #'
 #' @param pkmlFilePaths Character vector of paths to PKML files to create
-#'   scenarios from. Can be a single string (recycled for all scenarios) or
-#'   a vector with the same length as the number of scenarios being created
+#'   scenarios from. Can be a single string (recycled for all scenarios) or a
+#'   vector with the same length as the number of scenarios being created
 #'   (determined by the longest vector argument).
 #' @param project A `Project` object holding base information.
-#' @param scenarios Character vector. Optional custom names for the
-#'   scenarios. If `NULL` (default), scenario names will be extracted from
-#'   the simulation names in the PKML files. If provided, must have the same
-#'   length as `pkmlFilePaths`. Each name is canonicalized to a safe,
-#'   lowercase, single-path-segment id the way [addScenario()] canonicalizes
-#'   its `id`, with a warning naming the result if it changed. A name taken
-#'   from a simulation is canonicalized without a warning.
+#' @param scenarios Character vector. Optional custom names for the scenarios.
+#'   If `NULL` (default), scenario names will be extracted from the simulation
+#'   names in the PKML files. If provided, must have the same length as
+#'   `pkmlFilePaths`. Each name is canonicalized to a safe, lowercase,
+#'   single-path-segment id the way [addScenario()] canonicalizes its `id`, with
+#'   a warning naming the result if it changed. A name taken from a simulation
+#'   is canonicalized without a warning.
 #' @param individual Character vector. Optional individual ids to use for
-#'   scenarios. If `NULL` (default), no individual will be specified. Can be
-#'   a single string (recycled for all scenarios) or a vector with the same
-#'   length as `pkmlFilePaths`.
+#'   scenarios. If `NULL` (default), no individual will be specified. Can be a
+#'   single string (recycled for all scenarios) or a vector with the same length
+#'   as `pkmlFilePaths`.
 #' @param population Character vector. Optional population ids to use for
 #'   scenarios. If `NULL` (default), no population will be specified. If
 #'   provided, sets simulation type to "Population". Can be a single string
 #'   (recycled for all scenarios) or a vector with the same length as
 #'   `pkmlFilePaths`.
-#' @param application Character vector. Optional application protocol
-#'   ids to use for scenarios, each referencing `applications` definitions. If
-#'   `NULL` (default), the scenario has no application protocol (the PKML file
-#'   already embeds its own application). Values are used verbatim and are
-#'   validated against `applications` definitions. Can be a single string
-#'   (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`.
-#' @param parameterSets Character vector. Optional parameter set
-#'   ids to apply to scenarios (referencing `parameterSets` definitions).
-#'   If `NULL` (default), no parameter sets will be applied. Can be a
-#'   single string (recycled for all scenarios) or a vector with the same
-#'   length as `pkmlFilePaths`. If providing multiple set ids per scenario,
-#'   separate them with commas in the string.
-#' @param outputPaths Character vector or named vector. Optional output paths
-#'   to use for scenarios. If `NULL` (default), output paths will be
-#'   extracted from the PKML files' output selections. Can be a single string
-#'   (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`. If providing multiple paths per scenario, separate them
-#'   with commas in the string. Named vectors are supported where the names
-#'   become the registered output-path ids, e.g.,
+#' @param application Character vector. Optional application protocol ids to use
+#'   for scenarios, each referencing `applications` definitions. If `NULL`
+#'   (default), the scenario has no application protocol (the PKML file already
+#'   embeds its own application). Values are used verbatim and are validated
+#'   against `applications` definitions. Can be a single string (recycled for
+#'   all scenarios) or a vector with the same length as `pkmlFilePaths`.
+#' @param parameterSets Character vector. Optional parameter set ids to apply to
+#'   scenarios (referencing `parameterSets` definitions). If `NULL` (default),
+#'   no parameter sets will be applied. Can be a single string (recycled for all
+#'   scenarios) or a vector with the same length as `pkmlFilePaths`. If
+#'   providing multiple set ids per scenario, separate them with commas in the
+#'   string.
+#' @param outputPaths Character vector or named vector. Optional output paths to
+#'   use for scenarios. If `NULL` (default), output paths will be extracted from
+#'   the PKML files' output selections. Can be a single string (recycled for all
+#'   scenarios) or a vector with the same length as `pkmlFilePaths`. If
+#'   providing multiple paths per scenario, separate them with commas in the
+#'   string. Named vectors are supported where the names become the registered
+#'   output-path ids, e.g.,
 #'   `c("plasma" = "Organism|VenousBlood|Plasma|Drug|Concentration")`. When a
-#'   literal path is already registered in `outputPaths` definitions, its existing
-#'   id is reused; unnamed new paths receive a readable generated id.
+#'   literal path is already registered in `outputPaths` definitions, its
+#'   existing id is reused; unnamed new paths receive a readable generated id.
 #' @param simulationTime Optional simulation time to use for scenarios. One
 #'   interval is a length-3 numeric vector `c(start, end, resolution)` or the
 #'   same triplet as a string `"start, end, resolution"`, where `resolution` is
@@ -65,39 +63,34 @@
 #'   files' output schema intervals. Can be a single value (recycled for all
 #'   scenarios) or, as a list or character vector, one value per entry of
 #'   `pkmlFilePaths`.
-#' @param simulationTimeUnit Character vector. Optional simulation time unit.
-#'   It is the unit `simulationTime` is given in, and, when `simulationTime` is
+#' @param simulationTimeUnit Character vector. Optional simulation time unit. It
+#'   is the unit `simulationTime` is given in, and, when `simulationTime` is
 #'   left to PKML extraction, the unit the extracted intervals are converted to:
-#'   their start and end to this unit, their resolution to points per this
-#'   unit. If `NULL` (default), it is taken from the PKML file's output schema
+#'   their start and end to this unit, their resolution to points per this unit.
+#'   If `NULL` (default), it is taken from the PKML file's output schema
 #'   intervals, or set to `"min"` (minutes) if not available. Can be a single
 #'   string (recycled for all scenarios) or a vector with the same length as
 #'   `pkmlFilePaths`.
-#' @param steadyState Logical vector. Whether to simulate steady-state for
-#'   each scenario. Default is `FALSE`. Can be a single logical value
-#'   (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`.
+#' @param steadyState Logical vector. Whether to simulate steady-state for each
+#'   scenario. Default is `FALSE`. Can be a single logical value (recycled for
+#'   all scenarios) or a vector with the same length as `pkmlFilePaths`.
 #' @param steadyStateTime Numeric vector. Steady-state times in
 #'   `steadyStateTimeUnit`. If `NULL` (default), `1000` is used (matching
 #'   [addScenario()]). The value is stored in base units (minutes) on the
 #'   scenario. Can be a single numeric value (recycled for all scenarios) or a
 #'   vector with the same length as `pkmlFilePaths`.
 #' @param steadyStateTimeUnit Character vector. Steady-state time units. Only
-#'   used when `steadyState = TRUE` and `steadyStateTime` is provided. If
-#'   `NULL` (default), `"min"` will be used. Can be a single string (recycled
-#'   for all scenarios) or a vector with the same length as `pkmlFilePaths`.
+#'   used when `steadyState = TRUE` and `steadyStateTime` is provided. If `NULL`
+#'   (default), `"min"` will be used. Can be a single string (recycled for all
+#'   scenarios) or a vector with the same length as `pkmlFilePaths`.
 #' @param overwriteFormulasInSS Logical vector. Whether to overwrite
 #'   formula-defined parameters with their steady-state values. When `TRUE`,
 #'   corresponds to `ignoreIfFormula = FALSE` in `ospsuite::getSteadyState()`
-#'   (formulas are overwritten). Default is `FALSE` (formula-defined
-#'   parameters are kept unchanged). Can be a single logical value (recycled
-#'   for all scenarios) or a vector with the same length as `pkmlFilePaths`.
-#' @param readPopulationFromCSV Logical vector. Whether to read population
-#'   from CSV for each scenario. Default is `FALSE`. Can be a single logical
-#'   value (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`.
-#' @param paramSheets `r lifecycle::badge("deprecated")` Use
-#'   `parameterSets` instead.
+#'   (formulas are overwritten). Default is `FALSE` (formula-defined parameters
+#'   are kept unchanged). Can be a single logical value (recycled for all
+#'   scenarios) or a vector with the same length as `pkmlFilePaths`.
+#' @param paramSheets `r lifecycle::badge("deprecated")` Use `parameterSets`
+#'   instead.
 #'
 #' @details
 #' This function extracts the following information from PKML files:
@@ -105,8 +98,8 @@
 #'   `outputSelections$allOutputs`.
 #' * **Simulation time**: Time intervals with start time, end time, and
 #'   resolution from `outputSchema$intervals`.
-#' * **Simulation time unit**: Time unit from the output schema intervals
-#'   (e.g., `"h"` for hours).
+#' * **Simulation time unit**: Time unit from the output schema intervals (e.g.,
+#'   `"h"` for hours).
 #'
 #' ## Vector arguments and recycling
 #'
@@ -115,20 +108,20 @@
 #' * **Length 1**: The value is recycled (applied to all scenarios).
 #' * **Length > 1**: All vector arguments must have the same length, which
 #'   determines the number of scenarios.
-#' * **Mixed lengths**: An error is thrown if vector arguments have
-#'   inconsistent lengths.
+#' * **Mixed lengths**: An error is thrown if vector arguments have inconsistent
+#'   lengths.
 #'
-#' The number of scenarios created is determined by the longest vector
-#' argument. All shorter vectors (including `pkmlFilePaths`) are recycled to
-#' match this length.
+#' The number of scenarios created is determined by the longest vector argument.
+#' All shorter vectors (including `pkmlFilePaths`) are recycled to match this
+#' length.
 #'
 #' This allows you to efficiently create multiple scenarios in several ways:
-#' * **Same PKML, different settings**: Use a single PKML file with vectors
-#'   of different parameter values.
+#' * **Same PKML, different settings**: Use a single PKML file with vectors of
+#'   different parameter values.
 #' * **Different PKMLs, same settings**: Use multiple PKML files with single
 #'   parameter values.
-#' * **Different PKMLs, different settings**: Use vectors of both PKML files
-#'   and parameter values.
+#' * **Different PKMLs, different settings**: Use vectors of both PKML files and
+#'   parameter values.
 #'
 #' The function handles duplicate scenario names, both against each other and
 #' against the scenarios already on the project, by appending indices (e.g.,
@@ -188,7 +181,6 @@ createScenariosFromPKML <- function(
   steadyStateTime = NULL,
   steadyStateTimeUnit = NULL,
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   paramSheets = lifecycle::deprecated()
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
@@ -219,8 +211,7 @@ createScenariosFromPKML <- function(
     steadyState = steadyState,
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
-    overwriteFormulasInSS = overwriteFormulasInSS,
-    readPopulationFromCSV = readPopulationFromCSV
+    overwriteFormulasInSS = overwriteFormulasInSS
   )
 }
 
@@ -247,7 +238,6 @@ createScenariosFromPKML <- function(
   steadyStateTime = NULL,
   steadyStateTimeUnit = NULL,
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   paramSheets = lifecycle::deprecated(),
   .call
 ) {
@@ -280,13 +270,10 @@ createScenariosFromPKML <- function(
   if (!is.null(outputPaths)) {
     ospsuite.utils::validateIsCharacter(outputPaths)
   }
-  # Take the numeric time grid too, as `addScenario()` does. Converting before
-  # the count below matters: a length-3 numeric left as-is would be read there
-  # as three scenarios.
-  simulationTime <- .asSimulationTimeString(simulationTime)
-  if (!is.null(simulationTime)) {
-    ospsuite.utils::validateIsCharacter(simulationTime)
-  }
+  # Take the numeric time grid too, as `addScenario()` does, and a list as one
+  # grid per scenario. Converting before the count below matters: a length-3
+  # numeric left as-is would be read there as three scenarios.
+  simulationTime <- .asSimulationTimeString(simulationTime, perScenario = TRUE)
   if (!is.null(simulationTimeUnit)) {
     ospsuite.utils::validateIsCharacter(simulationTimeUnit)
   }
@@ -298,7 +285,6 @@ createScenariosFromPKML <- function(
     ospsuite.utils::validateIsCharacter(steadyStateTimeUnit)
   }
   ospsuite.utils::validateIsLogical(overwriteFormulasInSS)
-  ospsuite.utils::validateIsLogical(readPopulationFromCSV)
 
   # Get the number of scenarios to create based on vector arguments.
   # Note: project is excluded as it should always be a single object.
@@ -315,8 +301,7 @@ createScenariosFromPKML <- function(
     steadyState,
     steadyStateTime,
     steadyStateTimeUnit,
-    overwriteFormulasInSS,
-    readPopulationFromCSV
+    overwriteFormulasInSS
   )
 
   # Recycle or validate all vector arguments (including pkmlFilePaths)
@@ -415,11 +400,6 @@ createScenariosFromPKML <- function(
   overwriteFormulasInSS <- .recycleOrValidateVector(
     overwriteFormulasInSS,
     "overwriteFormulasInSS",
-    nScenarios
-  )
-  readPopulationFromCSV <- .recycleOrValidateVector(
-    readPopulationFromCSV,
-    "readPopulationFromCSV",
     nScenarios
   )
 
@@ -605,8 +585,7 @@ createScenariosFromPKML <- function(
       steadyState = steadyState[[i]],
       steadyStateTime = scenarioSteadyStateTime,
       steadyStateTimeUnit = scenarioSteadyStateTimeUnit,
-      overwriteFormulasInSS = overwriteFormulasInSS[[i]],
-      readPopulationFromCSV = readPopulationFromCSV[[i]]
+      overwriteFormulasInSS = overwriteFormulasInSS[[i]]
     )
   }
 
@@ -621,20 +600,35 @@ createScenariosFromPKML <- function(
 
   tryCatch(
     {
-      if (length(pending) > 0) {
-        # Reentrant call: this reaches the sibling `_impl` directly, not through
-        # `self$addOutputPath()` / `private$.impl()`, so it threads the
-        # attribution call itself. `caller_env(2)` here is the same frame the
-        # callee's own dispatch would have resolved: one up is this `_impl`'s
-        # caller (`private$.impl`), two up is the `createScenariosFromPKML`
-        # method, so an abort still reads `Error in
-        # \`project$createScenariosFromPKML()\`:`, as before the shared helper.
+      # The reentrant calls below reach the sibling `_impl`s directly, not
+      # through `private$.impl()`, so they pass on the attribution call
+      # themselves. Evaluated here, inside the `tryCatch()` expression,
+      # `caller_env(2)` is the `createScenariosFromPKML` method's frame (the
+      # one `.addScenario_impl()` below also gets), so every abort of this call
+      # reads `Error in \`project$createScenariosFromPKML()\`:`.
+      reentrantCall <- rlang::caller_env(2)
+      # Check the new output-path ids together before registering any, so the
+      # error names every id that differs from another only by letter case, or
+      # every id that is already taken.
+      newOutputPathIds <- .canonicalizeId(
+        names(pending) %||% character(),
+        call = reentrantCall
+      )
+      .assertNoOverwriteClash(
+        newOutputPathIds,
+        names(self$definitions$outputPaths),
+        "output path",
+        overwrite = FALSE,
+        canOverwrite = FALSE,
+        call = reentrantCall
+      )
+      for (i in seq_along(pending)) {
         .addOutputPath_impl(
           self,
           private,
-          id = names(pending),
-          path = unname(pending),
-          .call = rlang::caller_env(2)
+          id = newOutputPathIds[[i]],
+          path = pending[[i]],
+          .call = reentrantCall
         )
       }
       for (spec in specs) {
@@ -654,7 +648,6 @@ createScenariosFromPKML <- function(
           steadyStateTime = spec$steadyStateTime,
           steadyStateTimeUnit = spec$steadyStateTimeUnit,
           overwriteFormulasInSS = spec$overwriteFormulasInSS,
-          readPopulationFromCSV = spec$readPopulationFromCSV,
           .call = rlang::caller_env(2)
         )
       }

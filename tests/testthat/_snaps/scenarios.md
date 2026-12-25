@@ -70,7 +70,7 @@
         0, 42))
     Condition
       Error in `addScenario()`:
-      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give a different grid per id, pass a list with one element per id.
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). Several intervals can also be given as a list of length-3 numeric vectors.
 
 # setScenario aborts eagerly on a dangling initialConditions ref
 
@@ -78,7 +78,7 @@
       setScenario(project, "sc", initialConditions = "ghostset")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "sc":
+      ! Cannot change scenario "sc":
       x initialConditions not found in project$definitions$initialConditions: ghostset
 
 # addScenario rejects NA-valued FK args
@@ -105,7 +105,7 @@
       * "Output1" -> "output1"
       Error in `addScenario()`:
       ! Cannot add scenario "s":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
 
 # addScenario keeps rejecting a reference list holding a non-string
 
@@ -115,7 +115,15 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "badlist":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
+
+# removeScenario skips an id holding braces with a warning
+
+    Code
+      removeScenario(project, "ghost{x}")
+    Condition
+      Warning:
+      Skipped "ghost{x}": no scenario with this id in the project.
 
 # addScenario aborts on an existing id, replaces it with overwrite
 
@@ -123,7 +131,7 @@
       addScenario(project, id = existing, modelFile = "Aciclovir.pkml")
     Condition
       Error in `addScenario()`:
-      ! scenario "populationscenario" already exists.
+      ! Scenario "populationscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # setScenario rejects `overwrite` instead of quietly setting a different field
@@ -142,8 +150,19 @@
       project$setScenario("testscenario", simulationType = "Population")
     Condition
       Error:
-      ! `setScenario()` cannot set simulationType.
-      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+      ! Cannot change scenario "testscenario":
+      x Unknown field: "simulationType".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
+
+# setScenario requires its fields to be named
+
+    Code
+      setScenario(project, "testscenario", "Aciclovir.pkml")
+    Condition
+      Error in `setScenario()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
 
 # addScenario rejects an unsound solverSettings block
 
@@ -162,7 +181,7 @@
       setScenario(project, "testscenario", solverSettings = list(hMax = "big"))
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x solverSettings$hMax must be a single non-negative number
 
 # a scenario record passed with field arguments alongside it aborts
@@ -203,7 +222,64 @@
       x No name on field 2.
       i Pass each field as `name = value`.
 
-# setScenario aborts on a non-existent scenario, no file written
+# addScenario() refuses a one-element list for a single-value field
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = list("Aciclovir.pkml"))
+    Condition
+      Error in `addScenario()`:
+      ! `modelFile` must be a single value.
+      x It is a list.
+
+# addScenario() refuses a reference list wrapped in a list
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml",
+        parameterSets = list(c("global", "aciclovir")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x parameterSets must be a character vector or a list of ids, with no NA or empty id
+
+---
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml", outputPaths = list(
+        c("aciclovir_pvb", "aciclovir_fat_cell")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
+
+---
+
+    Code
+      addScenario(project, "aciclovir_iv", modelFile = "Aciclovir.pkml",
+        initialConditions = list(c("testinitialset", "testinitialset")))
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_iv":
+      x initialConditions must be a character vector or a list of ids, with no NA or empty id
+
+# addScenario() stops when given several ids and adds nothing
+
+    Code
+      addScenario(project, c("aciclovir_iv", "aciclovir_po"), modelFile = "Aciclovir.pkml")
+    Condition
+      Error in `addScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addScenario()` adds one scenario per call. Call it once for each scenario.
+
+# addScenario() stops when given a list of several scenario records
+
+    Code
+      addScenario(project, records, overwrite = TRUE)
+    Condition
+      Error in `addScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addScenario()` adds one scenario per call. Call it once for each scenario.
+
+# setScenario aborts on a non-existent scenario
 
     Code
       setScenario(project, "Ghost", simulationTimeUnit = "min")
@@ -212,8 +288,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot modify scenario "ghost": it does not exist.
-      i Use `addScenario()` to create it first.
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 # setScenario refuses to clear the required modelFile
 
@@ -221,7 +297,7 @@
       setScenario(project, "testscenario", modelFile = NULL)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
 ---
@@ -230,7 +306,7 @@
       setScenario(project, "testscenario", modelFile = NA)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
 ---
@@ -239,39 +315,96 @@
       setScenario(project, "testscenario", modelFile = "")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
-# setScenario leaves every scenario unchanged when one of several ids gets an empty modelFile
+# setScenario names a scenario whose id holds braces when a change is refused
 
     Code
-      setScenario(project, c("testscenario", "populationscenario"), modelFile = c(
-        "Aciclovir.pkml", ""))
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "populationscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
-
----
-
-    Code
-      setScenario(project, c("testscenario", "populationscenario"), modelFile = NULL)
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
-
-# setScenario rejects an unknown foreign key like addScenario
-
-    Code
-      setScenario(project, "testscenario", individual = "Ghost")
+      setScenario(project, "aciclovir{iv}", individual = "Ghost")
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "aciclovir{iv}":
       x individual 'ghost' not found in individuals
+
+# setScenario() stops when given several ids and changes nothing
+
+    Code
+      setScenario(project, c("testscenario", "populationscenario"),
+      simulationTimeUnit = "min")
+    Condition
+      Error in `setScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setScenario()` changes one scenario per call. Call it once for each scenario.
+
+# setScenario() stops when given a list of several scenario records
+
+    Code
+      setScenario(project, records)
+    Condition
+      Error in `setScenario()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setScenario()` changes one scenario per call. Call it once for each scenario.
+
+# setScenario() stops when a field holds several values
+
+    Code
+      setScenario(project, "testscenario", simulationTimeUnit = c("h", "min"))
+    Condition
+      Error in `setScenario()`:
+      ! `simulationTimeUnit` must be a single value.
+      x It has 2 values.
+
+---
+
+    Code
+      setScenario(project, "testscenario", modelFile = list("Aciclovir.pkml"))
+    Condition
+      Error in `setScenario()`:
+      ! `modelFile` must be a single value.
+      x It is a list.
+
+---
+
+    Code
+      setScenario(project, "testscenario", individual = list("indiv1"))
+    Condition
+      Error in `setScenario()`:
+      ! `individual` must be a single value.
+      x It is a list.
+
+# setScenario() refuses a reference list wrapped in a list
+
+    Code
+      setScenario(project, "testscenario", parameterSets = list(c("global",
+        "aciclovir")))
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario":
+      x parameterSets must be a character vector or a list of ids, with no NA or empty id
+
+---
+
+    Code
+      setScenario(project, "testscenario", outputPaths = list(c("aciclovir_pvb",
+        "aciclovir_fat_cell")))
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario":
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
+
+---
+
+    Code
+      setScenario(project, "testscenario", initialConditions = list(c(
+        "testinitialset", "testinitialset")))
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario":
+      x initialConditions must be a character vector or a list of ids, with no NA or empty id
 
 # renameScenario errors clearly on a non-existent id
 
@@ -332,15 +465,6 @@
       Error in `duplicateScenario()`:
       ! Cannot use "populationscenario": a scenario with that id already exists.
 
-# addScenario aborts on a duplicate id in the batch
-
-    Code
-      addScenario(project, c("s1", "s1"), modelFile = "Aciclovir.pkml", individual = "indiv1",
-      outputPaths = "aciclovir_pvb")
-    Condition
-      Error in `addScenario()`:
-      ! duplicate scenario id in the batch: "s1"
-
 # removeScenario warns when a dataCombined still references it
 
     Code
@@ -351,14 +475,24 @@
       * dc_ref
       i Update or remove this dataCombined definition.
 
-# addScenario aborts on a mismatched scalar field length
+# addScenario() stops when a field holds several values
 
     Code
-      addScenario(project, c("s1", "s2", "s3"), modelFile = c("A.pkml", "B.pkml"))
+      addScenario(project, "s1", modelFile = c("A.pkml", "B.pkml"))
     Condition
       Error in `addScenario()`:
-      ! `modelFile` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      ! `modelFile` must be a single value.
+      x It has 2 values.
+
+---
+
+    Code
+      addScenario(project, "s1", modelFile = "Aciclovir.pkml", simulationTime = c(
+        "0, 24, 60", "24, 48, 1"))
+    Condition
+      Error in `addScenario()`:
+      ! `simulationTime` must be a single value.
+      x It has 2 values.
 
 # print.Scenario renders the configured fields
 
@@ -433,7 +567,7 @@
       setScenario(project, "testscenario", label = NA)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x label must be a single non-empty string or `NULL`; set it to `NULL` to remove it
 
 ---
@@ -442,7 +576,7 @@
       setScenario(project, "testscenario", label = "")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x label must be a single non-empty string or `NULL`; set it to `NULL` to remove it
 
 # print shows a scenario's label after its id, and the section lists it

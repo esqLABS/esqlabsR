@@ -227,9 +227,9 @@
     Code
       .parseExcelScenarios(scenarioDf)
     Condition
-      Error in `.parseExcelScenarios()`:
-      ! The Scenarios sheet is missing required column: "OutputPathsIds".
-      i Expected columns: "Scenario_name", "IndividualId", "PopulationId", "ReadPopulationFromCSV", "ModelParameterSheets", "ApplicationProtocol", "SimulationTime", "SimulationTimeUnit", "SteadyState", "SteadyStateTime", "SteadyStateTimeUnit", "ModelFile", and "OutputPathsIds".
+      Error:
+      x The "Scenarios" sheet is missing a required column: OutputPathsIds.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
 # .warnIncompleteObservedCurves names the affected combinations
 
@@ -244,17 +244,6 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
-# an application sheet named like a general set is renamed on import
-
-    Code
-      jsonPath <- importProjectFromExcel(file.path(projectDir,
-        "ProjectConfiguration.xlsx"), outputDir = out, silent = TRUE)
-    Condition
-      Warning:
-      ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
-      * "Global" -> "Global_2"
-      i All parameter sets share one list of ids, whichever workbook holds them, so one sheet name cannot serve two sets. References made in 'Applications.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
-
 # exportProjectToExcel() stops on an application set named like the protocols sheet
 
     Code
@@ -263,7 +252,7 @@
       Error in `exportProjectToExcel()`:
       ! Cannot export parameter set "applicationprotocols" as a sheet of 'Applications.xlsx':
       x The workbook already has the sheet "ApplicationProtocols", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it in the applications that use this one (`setApplicationParameterSets()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
+      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
 # exportProjectToExcel() stops on an individual set named like the biometrics sheet
 
@@ -273,26 +262,147 @@
       Error in `exportProjectToExcel()`:
       ! Cannot export parameter set "individualbiometrics" as a sheet of 'Individuals.xlsx':
       x The workbook already has the sheet "IndividualBiometrics", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it in the individuals that use this one (`setIndividual()`), and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
+      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
 # a re-export removes Applications.xlsx and says so when no application set is left
 
     Code
       exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
     Message
-      i Removed 1 workbook of an earlier export that this project no longer fills: 'Applications.xlsx'.
-        Its content is no longer in the project, so a re-import must not read it.
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'Applications.xlsx'.
 
 # a re-export stops when a workbook it should remove cannot be deleted
 
     Code
       exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
     Message
-      i Removed 1 workbook of an earlier export that this project no longer fills: 'ModelParameters.xlsx'.
-        Its content is no longer in the project, so a re-import must not read it.
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'ModelParameters.xlsx'.
     Condition
       Error in `exportProjectToExcel()`:
       ! Failed to delete 1 workbook of an earlier export from the 'Configurations' folder.
       x 'Applications.xlsx'
       i The project no longer fills it, and a re-import would read its parameter sets. Delete it manually, or close the program that has it open, then export again.
+
+# a project with only CSV populations survives an Excel export and import
+
+    Code
+      names(sheets$Demographics)
+    Output
+       [1] "PopulationName"      "species"             "population"         
+       [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
+       [7] "weightMax"           "weightUnit"          "heightMin"          
+      [10] "heightMax"           "heightUnit"          "ageMin"             
+      [13] "ageMax"              "BMIMin"              "BMIMax"             
+      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
+
+# importProjectFromExcel stops when Populations.xlsx lacks one of its sheets
+
+    Code
+      .importCsvPopulationsSheet(NULL)
+    Condition
+      Error:
+      x 'Populations.xlsx' has no "CSVPopulations" sheet.
+      i Add the sheet with the columns PopulationName and file. Leave it without rows when the project has no population of this kind.
+
+---
+
+    Code
+      importLegacyExcelProject(projectDir)
+    Condition
+      Error:
+      x 'Populations.xlsx' has no "Demographics" sheet.
+      i Add the sheet with the columns PopulationName, species, and population. Leave it without rows when the project has no population of this kind.
+
+# importProjectFromExcel refuses a CSVPopulations sheet it cannot read
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults"))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet is missing a required column: file.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children"),
+      file = c("Adults.csv", NA)))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet names no CSV file for population "Children".
+      i Enter the name of the CSV file in the file column, relative to the populations folder, for example 'Adults.csv'.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults", file = "../Adults.csv"))
+    Condition
+      Error:
+      x Cannot read population "Adults" from the file given in the "CSVPopulations" sheet.
+      Caused by error:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../Adults.csv' is not a file in '<tmp-path>'.
+
+# importProjectFromExcel refuses a population that is in both sheets
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "adultpop", file = "Adults.csv"))
+    Condition
+      Error:
+      x Population "adultpop" is in both the "Demographics" sheet and the "CSVPopulations" sheet.
+      i Enter another PopulationName in the "CSVPopulations" sheet, and use it as PopulationId of the scenarios that read the CSV file.
+
+# importProjectFromExcel refuses a population listed twice in the CSVPopulations sheet
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children",
+        "adults"), file = c("Adults.csv", "Children.csv", "Adults_2.csv")))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet lists population "adults" more than once.
+      i Give each row its own PopulationName.
+
+# exportProjectToExcel names the CSV files it wrote
+
+    Code
+      invisible(exportProjectToExcel(project, outputDir = withr::local_tempdir()))
+    Message
+      i Wrote the population added with `addPopulationObject()` to 'extended_adults.csv' in '<tmp-path>'.
+      i The project itself is not saved. Use `saveProject()` to keep the population in it.
+
+# exporting into another folder replaces a population CSV file only with overwrite
+
+    Code
+      exportProjectToExcel(kinds$project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x The CSV file 'extended_adults.csv' already exists in '<tmp-path>'.
+      i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
+
+# an export never replaces a file in the project that the population does not own
+
+    Code
+      exportProjectToExcel(project, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but the populations folder already holds 'extended_adults.csv'.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
+
+# an export stops when another population reads the CSV file of a population object
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Remove population "extended_adults" with `removePopulation()` and add the <Population> object again under another `id`.
+
+# exporting a population object asks for a populations folder
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Cannot write population "extended_adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 

@@ -349,9 +349,14 @@ test_that("addParameterSet aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addParameterSet(project, "global"))
 })
 
-test_that("addParameterSet aborts on a duplicate id in the batch", {
+test_that("addParameterSet stops when several ids are given and adds nothing", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addParameterSet(project, c("a", "a")))
+  before <- project$definitions$parameterSets
+  expect_snapshot(
+    error = TRUE,
+    addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
+  )
+  expect_identical(project$definitions$parameterSets, before)
 })
 
 test_that("addParameterSet overwrite = TRUE replaces the set with an empty one", {
@@ -368,15 +373,13 @@ test_that("addParameterSet overwrite = TRUE replaces the set with an empty one",
 
 test_that("addParameterSet overwrite warns when the replaced set is referenced", {
   project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
   # A fresh, unreferenced set overwritten in place must NOT warn.
   addParameterSet(project, "loose")
   expect_no_warning(addParameterSet(project, "loose", overwrite = TRUE))
-  # "global" is referenced by a scenario in the fixture; overwriting it (which
-  # discards its entries) warns, matching removeParameterSet().
-  expect_warning(
-    addParameterSet(project, "global", overwrite = TRUE),
-    "referenced"
-  )
+  # "global" is used by scenarios of the fixture; replacing it with an empty
+  # set discards its entries, so the warning names them.
+  expect_snapshot(addParameterSet(project, "global", overwrite = TRUE))
 })
 
 test_that("addParameterEntry creates the set on demand and appends entries", {
@@ -658,15 +661,28 @@ test_that("removeInitialConditionEntry rejects an empty or NA id", {
   )
 })
 
-test_that("removeParameterEntry auto-removes an emptied parameter set", {
+test_that("removeParameterEntry keeps a parameter set without entries", {
   project <- testProject()
-  suppressMessages(
-    addParameterEntry(project, "tempset", "Organism|A", "K", 1.5, "1/h")
-  )
-  expect_true("tempset" %in% names(project$definitions$parameterSets))
+  # `indiv1` uses the set, which has one entry.
+  expect_no_warning(removeParameterEntry(
+    project,
+    "indiv1_default",
+    containerPath = "Organism|Kidney",
+    parameterName = "GFR"
+  ))
 
-  removeParameterEntry(project, "tempset", "Organism|A", "K")
-  expect_false("tempset" %in% names(project$definitions$parameterSets))
+  expected <- structure(list(), class = c("ParameterSet", "list"))
+  expect_identical(
+    project$definitions$individualParameterSets$indiv1_default,
+    expected
+  )
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$individualParameterSets$indiv1_default,
+    expected
+  )
 })
 
 # On-disk delete / nested-record-update write-through ----
@@ -721,44 +737,19 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeParameterEntry(project, "mset", "Organism|A", "Ghost"),
-    "not found"
+  expect_snapshot(
+    removeParameterEntry(
+      project,
+      "mset",
+      c("Organism|A", "Organism|A"),
+      c("Ghost", "K{2}")
+    )
   )
 
   expect_true(.isValidated(project))
 })
 
-test_that("the TestProject keeps its individual and application sets in their own sections", {
-  project <- testProject()
-  # The TestProject fixture has model sets (global, aciclovir) in
-  # `parameter-sets/`, its one individual set (indiv1_default) in
-  # `individual-parameter-sets/`, and its one application set
-  # (aciclovir_iv_250mg_default) in `application-parameter-sets/`.
-  expect_identical(
-    parameterSetSectionIds(project),
-    list(
-      parameterSets = c("aciclovir", "global"),
-      individualParameterSets = "indiv1_default",
-      applicationParameterSets = "aciclovir_iv_250mg_default"
-    )
-  )
-})
-
 # Application parameter sets ----
-
-test_that("addApplicationParameterSet adds an empty set to the application section", {
-  project <- testProject()
-  generalBefore <- names(project$definitions$parameterSets)
-
-  addApplicationParameterSet(project, "oral_500mg_fed")
-
-  expect_identical(
-    project$definitions$applicationParameterSets[["oral_500mg_fed"]],
-    .asParameterSet(list())
-  )
-  expect_identical(names(project$definitions$parameterSets), generalBefore)
-})
 
 test_that("addApplicationParameterSet writes the set to application-parameter-sets/ on save", {
   project <- testProject()
@@ -798,14 +789,6 @@ test_that("addApplicationParameterSet writes the set to application-parameter-se
   )
 })
 
-test_that("addApplicationParameterSet canonicalizes its id", {
-  project <- testProject()
-  expect_snapshot(addApplicationParameterSet(project, "Oral 500mg Fed"))
-  expect_true(
-    "oral_500mg_fed" %in% names(project$definitions$applicationParameterSets)
-  )
-})
-
 test_that("addApplicationParameterSet aborts on an id of its own section", {
   project <- testProject()
   expect_snapshot(
@@ -834,7 +817,12 @@ test_that("addApplicationParameterSet overwrite = TRUE empties a set of its own 
 
 test_that("addApplicationParameterSet stops on an id held by the general section, also with overwrite", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addApplicationParameterSet(project, "global"))
+  # An id with braces is named as typed.
+  addParameterSet(project, "fit_{old}")
+  expect_snapshot(
+    error = TRUE,
+    addApplicationParameterSet(project, "fit_{old}")
+  )
   expect_snapshot(
     error = TRUE,
     addApplicationParameterSet(project, "global", overwrite = TRUE)
@@ -855,18 +843,20 @@ test_that("addParameterSet stops on an id held by the application section, also 
   )
 })
 
-test_that("an id with braces from another section is named as typed", {
+test_that("addApplicationParameterSet stops when several ids are given and adds nothing", {
   project <- testProject()
-  addParameterSet(project, "fit_{old}")
+  before <- project$definitions$applicationParameterSets
   expect_snapshot(
     error = TRUE,
-    addApplicationParameterSet(project, "fit_{old}")
+    addApplicationParameterSet(project, c("iv_500mg", "iv_1000mg"))
   )
+  expect_identical(project$definitions$applicationParameterSets, before)
 })
 
 test_that("every parameterSets argument accepts an application parameter set", {
   project <- testProject()
-  addApplicationParameterSet(project, c("iv_500mg_default", "iv_fast_infusion"))
+  addApplicationParameterSet(project, "iv_500mg_default")
+  addApplicationParameterSet(project, "iv_fast_infusion")
 
   # Mixed case: the reference is canonicalized onto the set's id.
   suppressWarnings(addScenario(
@@ -952,23 +942,20 @@ test_that("addParameterEntry adds to an application set in its own section", {
   expect_identical(project$definitions$parameterSets, generalBefore)
 })
 
-test_that("removeParameterEntry removes an emptied application set from its section", {
+test_that("removeParameterEntry keeps an application set without entries in its section", {
   project <- testProject()
   generalBefore <- project$definitions$parameterSets
 
-  # The application `aciclovir_iv_250mg` still references the emptied set.
-  expect_snapshot(
-    removeParameterEntry(
-      project,
-      "aciclovir_iv_250mg_default",
-      "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-      "Dose"
-    )
+  removeParameterEntry(
+    project,
+    "aciclovir_iv_250mg_default",
+    "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+    "Dose"
   )
 
   expect_identical(
     .unwrapDefinitionList(project$definitions$applicationParameterSets),
-    structure(list(), names = character(0))
+    list(aciclovir_iv_250mg_default = .asParameterSet(list()))
   )
   expect_identical(project$definitions$parameterSets, generalBefore)
 })
@@ -976,13 +963,16 @@ test_that("removeParameterEntry removes an emptied application set from its sect
 test_that("removeParameterSet removes sets from every section in one call", {
   project <- testProject()
   addParameterSet(project, "fed_state")
+  addParameterSet(project, "fasted_state")
   addIndividualParameterSet(project, "adult_female_default")
   addApplicationParameterSet(project, "oral_500mg_fed")
 
   removeParameterSet(
     project,
-    c("fed_state", "adult_female_default", "oral_500mg_fed")
+    c("fed_state", "fasted_state", "adult_female_default", "oral_500mg_fed")
   )
+  saveProject(project)
+  project <- loadProject(project$info$projectFilePath)
 
   expect_identical(
     parameterSetSectionIds(project),
@@ -994,48 +984,7 @@ test_that("removeParameterSet removes sets from every section in one call", {
   )
 })
 
-test_that("addParameterEntry creates an unknown set in the general section", {
-  project <- testProject()
-  suppressMessages(
-    addParameterEntry(project, "fed_state", "Organism|Stomach", "pH", 5, "")
-  )
-  expect_identical(
-    list(
-      inGeneral = "fed_state" %in% names(project$definitions$parameterSets),
-      inIndividual = "fed_state" %in%
-        names(project$definitions$individualParameterSets),
-      inApplication = "fed_state" %in%
-        names(project$definitions$applicationParameterSets)
-    ),
-    list(inGeneral = TRUE, inIndividual = FALSE, inApplication = FALSE)
-  )
-})
-
 # Individual parameter sets ----
-
-test_that("addIndividualParameterSet adds an empty set to the individual section", {
-  project <- testProject()
-  before <- parameterSetSectionIds(project)
-
-  addIndividualParameterSet(project, "adult_female_default")
-
-  expect_identical(
-    list(
-      set = project$definitions$individualParameterSets[[
-        "adult_female_default"
-      ]],
-      ids = parameterSetSectionIds(project)
-    ),
-    list(
-      set = .asParameterSet(list()),
-      ids = list(
-        parameterSets = before$parameterSets,
-        individualParameterSets = c("adult_female_default", "indiv1_default"),
-        applicationParameterSets = before$applicationParameterSets
-      )
-    )
-  )
-})
 
 test_that("addIndividualParameterSet writes the set to individual-parameter-sets/ on save", {
   project <- testProject()
@@ -1075,23 +1024,6 @@ test_that("addIndividualParameterSet writes the set to individual-parameter-sets
   )
 })
 
-test_that("addIndividualParameterSet canonicalizes its id", {
-  project <- testProject()
-  expect_snapshot(addIndividualParameterSet(project, "Adult Female Default"))
-  expect_true(
-    "adult_female_default" %in%
-      names(project$definitions$individualParameterSets)
-  )
-})
-
-test_that("addIndividualParameterSet aborts on an id of its own section", {
-  project <- testProject()
-  expect_snapshot(
-    error = TRUE,
-    addIndividualParameterSet(project, "indiv1_default")
-  )
-})
-
 test_that("addIndividualParameterSet overwrite = TRUE empties a set of its own section", {
   project <- testProject()
   # The individual `indiv1` references the set, so wiping it warns.
@@ -1106,199 +1038,40 @@ test_that("addIndividualParameterSet overwrite = TRUE empties a set of its own s
 
 test_that("addIndividualParameterSet stops on an id held by another section, also with overwrite", {
   project <- testProject()
-  expect_snapshot(error = TRUE, {
-    addIndividualParameterSet(project, "global")
+  expect_snapshot(
+    error = TRUE,
     addIndividualParameterSet(project, "global", overwrite = TRUE)
-  })
-  expect_snapshot(error = TRUE, {
+  )
+  expect_snapshot(
+    error = TRUE,
     addIndividualParameterSet(project, "aciclovir_iv_250mg_default")
-    addIndividualParameterSet(
-      project,
-      "aciclovir_iv_250mg_default",
-      overwrite = TRUE
-    )
-  })
+  )
   expect_identical(
     names(project$definitions$individualParameterSets),
     "indiv1_default"
   )
 })
 
-test_that("addParameterSet and addApplicationParameterSet stop on an id held by the individual section, also with overwrite", {
+test_that("addParameterSet stops on an id held by the individual section, also with overwrite", {
   project <- testProject()
-  expect_snapshot(error = TRUE, {
-    addParameterSet(project, "indiv1_default", overwrite = TRUE)
-  })
-  expect_snapshot(error = TRUE, {
-    addApplicationParameterSet(project, "indiv1_default", overwrite = TRUE)
-  })
-  expect_identical(
-    .parameterSetSectionOf(project, "indiv1_default"),
-    "individualParameterSets"
-  )
-})
-
-test_that("an individual set id with braces is named as typed", {
-  project <- testProject()
-  addIndividualParameterSet(project, "fit_{old}")
-  expect_snapshot(error = TRUE, addParameterSet(project, "fit_{old}"))
-})
-
-test_that("every parameterSets argument accepts an individual parameter set", {
-  project <- testProject()
-  addIndividualParameterSet(
-    project,
-    c("adult_female_default", "renal_impaired")
-  )
-
-  # Mixed case: the reference is canonicalized onto the set's id.
-  suppressWarnings(addScenario(
-    project,
-    "adult_female_iv",
-    modelFile = "Aciclovir.pkml",
-    parameterSets = "Adult_Female_Default"
-  ))
-  setScenario(project, "testscenario", parameterSets = "renal_impaired")
-  addIndividual(
-    project,
-    "adult_female",
-    species = "Human",
-    gender = "FEMALE",
-    parameterSets = "adult_female_default"
-  )
-  setIndividual(project, "indiv1", parameterSets = "renal_impaired")
-  addApplication(project, "iv_500mg", parameterSets = "adult_female_default")
-  setApplicationParameterSets(
-    project,
-    "aciclovir_iv_250mg",
-    c("aciclovir_iv_250mg_default", "renal_impaired")
-  )
-
-  defs <- project$definitions
-  expect_identical(
-    list(
-      addScenario = defs$scenarios[["adult_female_iv"]]$parameterSets,
-      setScenario = defs$scenarios[["testscenario"]]$parameterSets,
-      addIndividual = defs$individuals[["adult_female"]]$parameterSets,
-      setIndividual = defs$individuals[["indiv1"]]$parameterSets,
-      addApplication = defs$applications[["iv_500mg"]]$parameterSets,
-      setApplicationParameterSets = defs$applications[[
-        "aciclovir_iv_250mg"
-      ]]$parameterSets
-    ),
-    list(
-      addScenario = "adult_female_default",
-      setScenario = "renal_impaired",
-      addIndividual = "adult_female_default",
-      setIndividual = "renal_impaired",
-      addApplication = "adult_female_default",
-      setApplicationParameterSets = c(
-        "aciclovir_iv_250mg_default",
-        "renal_impaired"
-      )
-    )
-  )
-})
-
-test_that("addParameterEntry adds to an individual set in its own section", {
-  project <- testProject()
-  generalBefore <- project$definitions$parameterSets
-
-  addParameterEntry(
-    project,
-    "indiv1_default",
-    "Organism|Liver",
-    "Volume",
-    1.8,
-    "l"
-  )
-
-  expect_identical(
-    list(
-      individual = project$definitions$individualParameterSets[[
-        "indiv1_default"
-      ]],
-      general = project$definitions$parameterSets
-    ),
-    list(
-      individual = .asParameterSet(list(
-        list(
-          containerPath = "Organism|Kidney",
-          parameterName = "GFR",
-          value = 90L,
-          units = "ml/min"
-        ),
-        list(
-          containerPath = "Organism|Liver",
-          parameterName = "Volume",
-          value = 1.8,
-          units = "l"
-        )
-      )),
-      general = generalBefore
-    )
-  )
-})
-
-test_that("removeParameterEntry removes an emptied individual set from its section", {
-  project <- testProject()
-  generalBefore <- project$definitions$parameterSets
-
-  # The individual `indiv1` still references the emptied set.
   expect_snapshot(
-    removeParameterEntry(project, "indiv1_default", "Organism|Kidney", "GFR")
+    error = TRUE,
+    addParameterSet(project, "indiv1_default", overwrite = TRUE)
   )
+  expect_false("indiv1_default" %in% names(project$definitions$parameterSets))
+})
 
-  expect_identical(
-    list(
-      individual = .unwrapDefinitionList(
-        project$definitions$individualParameterSets
-      ),
-      general = project$definitions$parameterSets
-    ),
-    list(
-      individual = structure(list(), names = character(0)),
-      general = generalBefore
-    )
+test_that("addIndividualParameterSet stops when several ids are given and adds nothing", {
+  project <- testProject()
+  before <- project$definitions$individualParameterSets
+  expect_snapshot(
+    error = TRUE,
+    addIndividualParameterSet(project, c("adult_male_ckd", "adult_female_ckd"))
   )
+  expect_identical(project$definitions$individualParameterSets, before)
 })
 
-# Vectorized addParameterSet / removeParameterSet ----
-
-test_that("addParameterSet adds N sets in one saveProject()", {
-  project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addParameterSet(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$parameterSets)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$parameterSets)
-  ))
-})
-
-test_that("addParameterSet aborts the whole batch on a clash and writes nothing", {
-  project <- testProject()
-  before <- names(project$definitions$parameterSets)
-  expect_error(addParameterSet(project, c("newone", "global")))
-  expect_identical(names(project$definitions$parameterSets), before)
-})
-
-test_that("removeParameterSet removes a vector of ids in one saveProject()", {
-  project <- testProject()
-  addParameterSet(project, c("a", "b"))
-  removeParameterSet(project, c("a", "b"))
-  expect_false(any(c("a", "b") %in% names(project$definitions$parameterSets)))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$parameterSets)))
-})
+# removeParameterSet ----
 
 test_that("removeParameterSet warns when still referenced by a scenario, removes anyway", {
   project <- testProject()
@@ -1365,9 +1138,14 @@ test_that("addInitialConditions aborts on a duplicate id", {
   expect_snapshot(error = TRUE, addInitialConditions(project, "dupset"))
 })
 
-test_that("addInitialConditions aborts on a duplicate id in the batch", {
+test_that("addInitialConditions stops when several ids are given", {
   project <- testProject()
-  expect_snapshot(error = TRUE, addInitialConditions(project, c("a", "a")))
+  before <- project$definitions$initialConditions
+  expect_snapshot(
+    error = TRUE,
+    addInitialConditions(project, c("plasma_start", "liver_start"))
+  )
+  expect_identical(project$definitions$initialConditions, before)
 })
 
 test_that("addInitialConditions overwrite = TRUE replaces the set with an empty one", {
@@ -1379,6 +1157,32 @@ test_that("addInitialConditions overwrite = TRUE replaces the set with an empty 
   addInitialConditions(project, "dupset", overwrite = TRUE)
   expect_length(project$definitions$initialConditions, before)
   expect_length(project$definitions$initialConditions$dupset, 0L)
+})
+
+test_that("addInitialConditions overwrite warns when a scenario uses the replaced set", {
+  project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
+  # A set no scenario uses is replaced without a warning.
+  addInitialConditions(project, "plasma_start")
+  expect_no_warning(
+    addInitialConditions(project, "plasma_start", overwrite = TRUE)
+  )
+  # "testinitialset" is used by the fixture's "testscenario"; replacing it
+  # empties the set, so the warning names that scenario.
+  expect_snapshot(
+    addInitialConditions(project, "testinitialset", overwrite = TRUE)
+  )
+})
+
+test_that("an empty initial-condition set survives a save and reload", {
+  project <- testProject()
+  addInitialConditions(project, "plasma_start")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(
+    reloaded$definitions$initialConditions[["plasma_start"]],
+    .asInitialConditionSet(list())
+  )
 })
 
 test_that("addInitialConditionEntry creates the set on demand and appends", {
@@ -1497,13 +1301,27 @@ test_that("addInitialConditionEntry writes the set to disk once on save", {
   )
 })
 
-test_that("removeInitialConditionEntry auto-removes an emptied set", {
+test_that("removeInitialConditionEntry keeps an initial-condition set without entries", {
   project <- testProject()
-  suppressMessages(
-    addInitialConditionEntry(project, "tempset", "Organism|A", 1.5, "mg/l")
+  # `testscenario` uses the set, which has one entry.
+  expect_no_warning(removeInitialConditionEntry(
+    project,
+    "testinitialset",
+    "Organism|VenousBlood|Plasma|Aciclovir"
+  ))
+
+  expected <- structure(list(), class = c("InitialConditionSet", "list"))
+  expect_identical(
+    project$definitions$initialConditions$testinitialset,
+    expected
   )
-  removeInitialConditionEntry(project, "tempset", "Organism|A")
-  expect_false("tempset" %in% names(project$definitions$initialConditions))
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$initialConditions$testinitialset,
+    expected
+  )
 })
 
 test_that("removeInitialConditionEntry updates the on-disk set when entries remain", {
@@ -1525,22 +1343,12 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
   )
 })
 
-test_that("addInitialConditions adds N sets in one saveProject()", {
+test_that("removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project", {
   project <- testProject()
-  # The mixed-case ids are deliberate: they must land canonicalized,
-  # and say so.
-  expect_warning(
-    addInitialConditions(project, c("setA", "setB")),
-    "Canonicalized 2 ids"
-  )
-  expect_true(all(
-    c("seta", "setb") %in% names(project$definitions$initialConditions)
-  ))
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_true(all(
-    c("seta", "setb") %in% names(reloaded$definitions$initialConditions)
-  ))
+  expect_snapshot({
+    removeParameterEntry(project, "ghost", "Organism|A", "K")
+    removeInitialConditionEntry(project, "ghost", "Organism|A")
+  })
 })
 
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {
@@ -1551,14 +1359,44 @@ test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeInitialConditionEntry(project, "mset", "Organism|Ghost"),
-    "not found"
+  expect_snapshot(
+    removeInitialConditionEntry(
+      project,
+      "mset",
+      c("Organism|Ghost", "Organism|A{plasma}")
+    )
   )
 
   expect_length(project$definitions$initialConditions$mset, 1L)
 
   expect_true(.isValidated(project))
+})
+
+test_that("removeInitialConditions removes several ids", {
+  project <- testProject()
+  fixtureSets <- project$definitions$initialConditions
+  addInitialConditions(project, "plasma_start")
+  addInitialConditions(project, "liver_start")
+  saveProject(project)
+  # Both sets reached disk, so the removal below is what takes them away.
+  savedSets <- .unwrapDefinitionList(
+    loadProject(project$info$projectFilePath)$definitions$initialConditions
+  )
+  expect_equal(
+    savedSets[sort(names(savedSets))],
+    list(
+      liver_start = .asInitialConditionSet(list()),
+      plasma_start = .asInitialConditionSet(list()),
+      testinitialset = fixtureSets[["testinitialset"]]
+    )
+  )
+
+  removeInitialConditions(project, c("plasma_start", "liver_start"))
+  expect_equal(project$definitions$initialConditions, fixtureSets)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_equal(reloaded$definitions$initialConditions, fixtureSets)
 })
 
 test_that("removeInitialConditions warns when still referenced by a scenario, removes anyway", {

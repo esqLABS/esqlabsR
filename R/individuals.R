@@ -11,6 +11,9 @@
   "parameterSets"
 )
 
+# The individual fields that hold several values; every other field holds one.
+.individualSeveralValueFields <- c("proteinOntogenies", "parameterSets")
+
 # Parse ----
 #
 # Parse the `individuals` JSON array into a named list keyed by
@@ -187,26 +190,14 @@ print.Individual <- function(x, ...) {
 
 # Public CRUD: individuals ----
 
-#' Add one or more individuals to a Project
-#'
-#' Add individuals to `individuals` definitions, vectorizing over a vector of ids
-#' (see the recycling rule under Details). Scalar-per-definition fields (`species`
-#' and the `...` fields `population`, `gender`, `weight`, `height`, `age`,
-#' `seed`) follow the recycle/align rule; `parameterSets` and
-#' `proteinOntogenies` are vector-valued-per-definition (applied whole to every
-#' individual, or one vector per individual via a length-`id` list).
-#'
-#' @inherit vectorizedAuthoring details
+#' Add an individual definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of unique ids for the individuals (the number of
-#'   individuals to add). Each is canonicalized to a safe, lowercase id (a
-#'   warning names the result if it changed).
-#' @param species Character scalar (recycled) or the same length as `id`,
-#'   species name.
+#' @param id Character, the id of the new individual.
+#' @param species Character, the species name. One of `ospsuite::Species`. When "Human", the `population` field is required.
 #' @param ... Optional named fields:
-#'   - `population`: the PK-Sim population the individual belongs to, e.g.
-#'     `"European_ICRP_2002"`.
+#'   - `population`: the PK-Sim population the individual belongs to, one of
+#'     `ospsuite::HumanPopulation`. Required when `species` is `"Human"`.
 #'   - `gender`: one of [ospsuite::Gender]. Without it, the gender is
 #'     `"UNKNOWN"`, the only valid gender for some animal species.
 #'   - `weight`, `height`, `age`: numbers, in kg, cm and years. Without them,
@@ -219,15 +210,15 @@ print.Individual <- function(x, ...) {
 #'   - `proteinOntogenies`: the ontogenies to apply, one `"Protein:Ontogeny"`
 #'     entry each (e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`), or the same
 #'     pairs as one comma-separated string, as in the Excel sheets. The ontogeny
-#'     name must be one of [ospsuite::StandardOntogeny]; this is checked when
-#'     the scenario runs.
+#'     name must be one of [ospsuite::StandardOntogeny].
 #'   - `parameterSets`: the ids of the parameter sets applied to this
-#'     individual, of any kind (usually individual parameter sets, see
-#'     [addIndividualParameterSet()]).
-#'   - `overwrite`: `TRUE` to replace an individual with the same id. By
-#'     default (`FALSE`), adding an id that already exists is an error.
-#'
-#'   Any other field is an error.
+#'     individual, in the order they are applied, as a character vector. They
+#'     can be of any kind (usually individual parameter sets, see
+#'     [addIndividualParameterSet()]). `NULL`, `character(0)` and an empty list
+#'     all mean the individual uses no parameter sets.
+#'   - `overwrite`: logical. `FALSE` (default): an id that already
+#'     exists stops with an error. `TRUE`: the existing individual is
+#'     replaced.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
@@ -242,59 +233,46 @@ addIndividual <- function(project, id, species, ...) {
 # @noRd
 .addIndividual_impl <- function(self, private, id, species, ..., .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "addIndividual", "individual")
   id <- .canonicalizeId(id)
-  n <- length(id)
 
   dots <- list(...)
-  # `overwrite` arrives through `...`; pull it out (validated) before aligning
-  # so it is not mistaken for a per-definition field.
+  # `overwrite` arrives through `...`; pull it out (validated) so it is not
+  # mistaken for a field of the individual.
   overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
   dots[["overwrite"]] <- NULL
-  # `parameterSets` and `proteinOntogenies` are the vector-valued-per-definition
-  # fields (a whole vector belongs to one individual, never split across ids);
-  # everything else is scalar-per-definition. `species` is a positional formal,
-  # not a `...` field.
-  wholeNames <- intersect(
-    c("parameterSets", "proteinOntogenies"),
-    names(dots)
-  )
-  scalarDots <- dots[setdiff(names(dots), wholeNames)]
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = c(list(species = species), scalarDots),
-    wholeFields = dots[wholeNames]
+  fields <- c(list(species = species), dots)
+  # An unknown field is left to the unknown-field error in
+  # `.buildIndividualEntry()`, which lists the allowed fields.
+  fields <- .assertSingleValueFields(
+    fields,
+    except = c(
+      .individualSeveralValueFields,
+      setdiff(names(fields), .individualFields)
+    )
   )
 
-  # Validate all N first (all-or-nothing): build every entry before folding any,
-  # so an invalid definition in the batch writes nothing. A within-batch
-  # duplicate id aborts unless overwriting, in which case the last one wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$individuals),
     "individual",
     overwrite
   )
-  call <- .call
-  entries <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .buildIndividualEntry(self, id[[i]], perDefinition[[i]], call = call)
-  }))
+  entry <- .buildIndividualEntry(self, id, fields, call = .call)
 
-  # Fold all N into the section in memory, then ONE assignment triggers one
-  # write-through.
   individuals <- private$.getSection("individuals") %||% list()
-  for (i in seq_len(n)) {
-    individuals[[id[[i]]]] <- entries[[i]]
-  }
+  individuals[[id]] <- entry
   private$.setSection("individuals", individuals)
   invisible(self)
 }
 
-# Build one classed `Individual` entry from its id and per-definition field list,
-# validating the same way the scalar path always has (`species` required
-# non-empty; `gender` optional, defaulting to `UNKNOWN`; `parameterSets` a
-# resolvable character vector). Aborts naming the individual on the first
-# problem.
+# Build one classed `Individual` entry from its id and field list (`species`
+# required non-empty; `gender` optional, defaulting to `UNKNOWN`;
+# `parameterSets` ids of existing sets, as a character vector or the list a
+# definition file's id array reads as, with no field stored when there are
+# none). Every problem with the fields themselves is listed in one error naming
+# the individual; only then are the ontogenies and the parameter sets checked,
+# each aborting on its own.
 #
 # @keywords internal
 # @noRd
@@ -374,39 +352,22 @@ addIndividual <- function(project, id, species, ...) {
       entry[[field]] <- coerced
     }
   }
-  if (!is.null(fields$parameterSets)) {
-    if (!is.character(fields$parameterSets)) {
-      cli::cli_abort(
-        "{.arg parameterSets} must be a character vector of set ids",
-        call = call
-      )
-    }
-    sets <- .canonicalizeIdRef(fields$parameterSets)
-    bad <- setdiff(sets, .parameterSetIds(project))
-    if (length(bad) > 0L) {
-      cli::cli_abort(
-        c(
-          "{.arg parameterSets} references undefined parameter sets:",
-          "x" = "{.val {bad}}"
-        ),
-        call = call
-      )
-    }
-    entry$parameterSets <- sets
-  }
+  entry$parameterSets <- .resolveParameterSetRefs(
+    project,
+    fields$parameterSets,
+    call = call
+  )
   class(entry) <- c("Individual", "list")
   entry
 }
 
 #' Remove one or more individuals from a Project
 #'
-#' Drop the individuals with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed individual is still
-#' referenced.
+#' Removes the individuals with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of individual ids to remove. Each is
-#'   canonicalized the same way [addIndividual()] canonicalizes it.
+#' @param id Character vector of individual ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family individual
@@ -421,14 +382,11 @@ removeIndividual <- function(project, id) {
 # @noRd
 .removeIndividual_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$individuals))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("individual {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$individuals))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$individuals),
+    "individual"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -441,28 +399,16 @@ removeIndividual <- function(project, id) {
   invisible(self)
 }
 
-#' Modify fields of an existing individual
+#' Change an individual definition of a Project
 #'
-#' @description Changes one or more fields of the individual identified by
-#'   `id`, in memory; write the change to the individual's definition file with
-#'   [saveProject()]. The `individuals` definitions accessor is read-only, so this
-#'   is the way to revise an existing individual in place.
-#'
-#'   Only the arguments you pass via `...` are changed; every other field
-#'   keeps its current value. The values are checked as in
-#'   [addIndividual()].
-#'
-#' @inherit vectorizedAuthoring details
+#' @description Changes fields of an existing individual. Only the fields you
+#'   pass in `...` change; every other field keeps its value.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector. Ids of the individuals to modify. Each is
-#'   canonicalized the same way [addIndividual()] canonicalizes it, and must
-#'   already exist in `individuals` definitions.
-#' @param ... Named fields to change: `species`, and the optional fields of
-#'   [addIndividual()] (`population`, `gender`, `weight`, `height`, `age`,
-#'   `seed`, `proteinOntogenies`, `parameterSets`), with the same meaning.
-#'   Set an optional field to `NULL` to remove it; for `seed`, the individual
-#'   then varies slightly from run to run again. Any other field is an error.
+#' @param id Character, the id of the individual to change. The individual must already exist.
+#' @param ... Named fields to change: `species`, `population`, `gender`, `weight`, `height`, `age`,
+#'   `seed`, `proteinOntogenies`, `parameterSets`. Any other field is an error.
+#' @seealso [addIndividual()] for the meaning and accepted values of each field.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -478,54 +424,38 @@ setIndividual <- function(project, id, ...) {
 # @noRd
 .setIndividual_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "setIndividual", "individual")
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$individuals))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort(c(
-      "Cannot modify individual {.val {missingIds}}: it does not exist.",
-      "i" = "Use {.fn addIndividual} to create it first."
-    ))
+  if (!id %in% names(self$definitions$individuals)) {
+    cli::cli_abort(
+      messages$definitionsNotInProject("individual", id, "addIndividual")
+    )
   }
 
   dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  wholeNames <- intersect(
-    c("parameterSets", "proteinOntogenies"),
-    names(dots)
-  )
-  scalarDots <- dots[setdiff(names(dots), wholeNames)]
-  perDefinition <- .alignAuthoringArgs(
-    id,
-    scalarFields = scalarDots,
-    wholeFields = dots[wholeNames]
-  )
-  # Only the field names the caller actually supplied are applied (partial
-  # update); the engine carries every supplied field for each definition.
-  suppliedNames <- names(dots)
-
-  call <- .call
-  entries <- .collectCanonicalizedRefs(lapply(seq_len(n), function(i) {
-    .setOneIndividual(
-      self,
-      id[[i]],
-      perDefinition[[i]][suppliedNames],
-      call = call
+  # An unknown field is not checked here, whatever it holds, so a misspelled
+  # field always gets the unknown-field error of `.setOneIndividual()`, which
+  # lists the allowed fields.
+  dots <- .assertSingleValueFields(
+    dots,
+    except = c(
+      .individualSeveralValueFields,
+      setdiff(names(dots), .individualFields)
     )
-  }))
+  )
+
+  # Only the fields the caller supplied are changed (partial update).
+  entry <- .setOneIndividual(self, id, dots, call = .call)
 
   individuals <- private$.getSection("individuals")
-  for (i in seq_len(n)) {
-    individuals[[id[[i]]]] <- entries[[i]]
-  }
+  individuals[[id]] <- entry
   private$.setSection("individuals", individuals)
   invisible(self)
 }
 
 # Apply a partial-update field set to one existing individual, returning the
-# updated classed entry. Validates only the supplied fields, matching the
-# scalar partial-update contract. Aborts naming the individual on a problem.
+# updated classed entry. Validates only the supplied fields. Aborts naming the
+# individual on a problem.
 #
 # @keywords internal
 # @noRd
@@ -533,9 +463,11 @@ setIndividual <- function(project, id, ...) {
   unknown <- setdiff(names(fields), .individualFields)
   if (length(unknown) > 0L) {
     cli::cli_abort(
-      c(
-        "Cannot modify individual {.val {id}}:",
-        "x" = "unknown fields: {.val {unknown}}. Allowed: {.val {.individualFields}}."
+      messages$unknownFieldsToChange(
+        "individual",
+        id,
+        unknown,
+        .individualFields
       ),
       call = call
     )
@@ -576,23 +508,13 @@ setIndividual <- function(project, id, ...) {
     .assertProteinOntogenies(fields$proteinOntogenies, call = call)
   }
   if ("parameterSets" %in% names(fields)) {
-    if (!is.character(fields$parameterSets)) {
-      cli::cli_abort(
-        "{.arg parameterSets} must be a character vector of set ids",
-        call = call
-      )
-    }
-    fields$parameterSets <- .canonicalizeIdRef(fields$parameterSets)
-    bad <- setdiff(fields$parameterSets, .parameterSetIds(project))
-    if (length(bad) > 0L) {
-      cli::cli_abort(
-        c(
-          "{.arg parameterSets} references undefined parameter sets:",
-          "x" = "{.val {bad}}"
-        ),
-        call = call
-      )
-    }
+    # Assigned with `[` so a resolved `NULL` (no sets: `NULL`, `character(0)`
+    # or an empty list) stays in `fields` and clears the field below.
+    fields["parameterSets"] <- list(.resolveParameterSetRefs(
+      project,
+      fields$parameterSets,
+      call = call
+    ))
   }
 
   entry <- project$definitions$individuals[[id]]

@@ -80,7 +80,7 @@
 # a public authoring call aborts on a case-differing id collision
 
     Code
-      addIndividual(project, c("Foo", "foo"), species = "Human", gender = "MALE")
+      removeIndividual(project, c("Foo", "foo"))
     Condition
       Warning:
       Canonicalized 1 id to a safe form:

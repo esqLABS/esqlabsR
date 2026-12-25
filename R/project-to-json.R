@@ -72,19 +72,18 @@
   sections <- if (containerOnly) {
     .emptyTreeSectionsJson()
   } else {
-    parameterSetSections <- .parameterSetSectionNames()
     c(
       list(
         observedDataSources = .observedDataToJson(project),
         outputPaths = .outputPathsToJson(project),
         scenarios = if (includeScenarios) .scenariosToJson(project) else list()
       ),
-      stats::setNames(
-        lapply(parameterSetSections, \(s) .parameterSetsToJson(project, s)),
-        parameterSetSections
+      lapply(
+        .parameterSetSectionNames(),
+        \(section) .parameterSetsToJson(project, section)
       ),
       list(
-        initialConditions = .initialConditionsToJson(project),
+        initialConditions = .parameterSetsToJson(project, "initialConditions"),
         individuals = .individualsToJson(project),
         populations = .populationsToJson(project),
         applications = .applicationsToJson(project),
@@ -145,17 +144,13 @@
 .emptyTreeSectionsJson <- function() {
   emptyArray <- list()
   emptyObject <- structure(list(), names = character(0L))
-  parameterSetSections <- .parameterSetSectionNames()
   c(
     list(
       observedDataSources = emptyArray,
       outputPaths = emptyObject,
       scenarios = emptyArray
     ),
-    stats::setNames(
-      rep(list(emptyObject), length(parameterSetSections)),
-      parameterSetSections
-    ),
+    lapply(.parameterSetSectionNames(), \(section) emptyObject),
     list(
       initialConditions = emptyObject,
       individuals = emptyArray,
@@ -353,7 +348,6 @@
     # `simulationType`, so a drifted record (population set while the
     # type reads "Individual") does not silently lose its population.
     population = sc$population,
-    readPopulationFromCSV = sc$readPopulationFromCSV,
     # `as.list(NULL)` -> `list()`; this collapses both "key absent" and
     # "empty array" in the parsed scenario to JSON `[]`. Matches the
     # end-state serializer in `json-as-primary-input-v2`.
@@ -393,26 +387,15 @@
   entry
 }
 
-# JSON object (map of parameter-set id → array of parameter entries) of one
-# parameter-set section (`parameterSets`, `individualParameterSets`,
-# `applicationParameterSets`). A scenario / individual / application references
-# sets of any of them.
-.parameterSetsToJson <- function(project, section = "parameterSets") {
+# JSON object (map of set id → array of entries) of one section that holds sets
+# of entries: a parameter-set section (`parameterSets`,
+# `individualParameterSets`, `applicationParameterSets`) or
+# `initialConditions`.
+.parameterSetsToJson <- function(project, section) {
   sets <- project$definitions[[section]]
-  # Strip the `ParameterSet` class wrapper from each set's array-of-entries so
-  # it never reaches JSON (the wrapper exists only for the print method).
-  sets <- lapply(sets, unclass)
-  .asJsonObject(sets)
-}
-
-# JSON object (map of initial-condition set id → array of `{path, value, unit}`
-# records). Applied to a scenario's simulation via its `initialConditions`
-# field.
-.initialConditionsToJson <- function(project) {
-  sets <- project$definitions$initialConditions
-  # Strip the `InitialConditionSet` class wrapper from each set's array-of-
-  # entries so it never reaches JSON (the wrapper exists only for the print
-  # method).
+  # Strip the `ParameterSet` / `InitialConditionSet` class wrapper from each
+  # set's array-of-entries so it never reaches JSON (the wrapper exists only for
+  # the print method).
   sets <- lapply(sets, unclass)
   .asJsonObject(sets)
 }

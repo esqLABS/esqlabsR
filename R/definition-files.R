@@ -187,7 +187,7 @@
     # specs come from the list `.parameterSetSections` in `R/parameters.R`. The
     # general section's inline fallback also merges the `modelParameterSets` key
     # of an earlier `Project.json` layout into it (a clash aborts).
-    .parameterSetTreeSpecs(),
+    lapply(.parameterSetSectionNames(), .parameterSetTreeSpec),
     list(
       initialConditions = list(
         kind = "initial-conditions",
@@ -566,11 +566,6 @@
   for (id in names(populations)) {
     .validateDefinitionTreeKey(id, "population")
     pop <- unclass(populations[[id]])
-    # A `programmatic` sentinel with a live object is frozen to CSV and rewritten
-    # before this runs (see `.persistProgrammaticPopulations`). One that reaches
-    # here is an orphan (read from disk with no backing object this session), so
-    # write it back verbatim; the run path aborts with an actionable message if a
-    # scenario tries to use it.
     out[[id]] <- c(list(id = id), pop)
   }
   out
@@ -693,7 +688,7 @@
 # `c("InitialConditionSet", "list")` so a single set read from
 # `project$definitions$initialConditions[[id]]` dispatches its print method. The class is a
 # transparent list wrapper; the serializers strip it
-# (`.serializeInitialConditionSet` / `.initialConditionsToJson`) so it never
+# (`.serializeInitialConditionSet` / `.parameterSetsToJson`) so it never
 # reaches JSON.
 #
 # @keywords internal

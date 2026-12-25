@@ -178,6 +178,17 @@ test_that("validateProject() returns sections in canonical order", {
   )
 })
 
+test_that("no section validator reports a critical error on an empty project", {
+  # Every section is optional, so each validator, and the cross-reference
+  # phase, must accept a project that defines nothing.
+  results <- validateProject(.fakeProject())
+  sections <- c(names(.validationAdapters), "crossReferences")
+  expect_equal(
+    vapply(results, function(r) r$hasCriticalErrors(), logical(1)),
+    setNames(rep(FALSE, length(sections)), sections)
+  )
+})
+
 test_that("validateProject() flips the validation flag when clean", {
   project <- testProject()
   expect_false(.isValidated(project))
@@ -323,81 +334,30 @@ test_that(".validateScenarios flags a modelFile that escapes the simulations fol
   expect_length(containment, 1)
 })
 
-# A population read from a csv file used to be the one scenario input nothing
-# validated: the report showed 0 critical errors and the scenario then died at
-# run time on a backend exception (#1213).
-test_that(".validateScenarios warns when a scenario's population csv is absent", {
-  dir <- withr::local_tempdir()
-  file.create(file.path(dir, "model.pkml"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-  sc$readPopulationFromCSV <- TRUE
-
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = withr::local_tempdir(),
-    # A demographics-spec entry: the scenario's own flag is what makes it a csv
-    # read, which is the shape every imported legacy project has.
-    populations = list(testpopulation = list(species = "Human"))
-  )
-
-  msgs <- vapply(result$warnings, \(w) w$message, character(1))
-  expect_match(msgs, "testpopulation\\.csv", all = FALSE)
-})
-
-test_that(".validateScenarios passes when the population csv is on disk", {
+# The run reads all of these spellings of a file in the populations folder, so
+# the report must not call the file missing.
+test_that(".validateScenarios finds a population csv however its path is written", {
   dir <- withr::local_tempdir()
   file.create(file.path(dir, "model.pkml"))
   populations <- withr::local_tempdir()
-  # Mixed case, as an author spells it, against the canonical lowercase id.
-  file.create(file.path(populations, "TestPopulation.csv"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "testpopulation"
-  )
-  sc$readPopulationFromCSV <- TRUE
+  dir.create(file.path(populations, "cohorts"))
+  file.create(file.path(populations, "cohorts", "Adults.csv"))
+  sc <- Scenario(id = "s1", modelFile = "model.pkml", population = "adults")
 
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = populations,
-    populations = list(testpopulation = list(species = "Human"))
-  )
-
-  expect_length(
-    Filter(\(w) w$category == "File Not Found", result$warnings),
-    0
-  )
-})
-
-test_that(".validateScenarios checks the file a csv population entry names", {
-  dir <- withr::local_tempdir()
-  file.create(file.path(dir, "model.pkml"))
-  sc <- Scenario(
-    id = "s1",
-    modelFile = "model.pkml",
-    simulationType = "Population",
-    population = "frozen"
-  )
-
-  # No scenario flag: the entry's own `type` is what makes this a csv read, and
-  # the file it names is the one checked (not a derived `<id>.csv`).
-  result <- .validateScenarios(
-    list(s1 = sc),
-    simulationsFolder = dir,
-    populationsFolder = withr::local_tempdir(),
-    populations = list(frozen = list(type = "csv", file = "frozen.csv"))
-  )
-
-  msgs <- vapply(result$warnings, \(w) w$message, character(1))
-  expect_match(msgs, "frozen\\.csv", all = FALSE)
+  for (file in c(
+    "cohorts/Adults.csv",
+    "cohorts\\Adults.csv",
+    file.path(populations, "cohorts", "Adults.csv")
+  )) {
+    result <- .validateScenarios(
+      list(s1 = sc),
+      simulationsFolder = dir,
+      populationsFolder = populations,
+      populations = list(adults = list(type = "csv", file = file))
+    )
+    expect_identical(result$warnings, list(), info = file)
+    expect_identical(result$critical_errors, list(), info = file)
+  }
 })
 
 test_that(".validateIndividuals warns on empty section", {
@@ -473,15 +433,23 @@ test_that(".validateParameterSets flags empty paths in a real set", {
   expect_match(msgs, "empty parameter paths", all = FALSE)
 })
 
-test_that(".validateParameterSets flags empty containerPath with valid parameterName", {
+test_that(".validateParameterSets flags an empty containerPath or parameterName in any set", {
   parameterSets <- list(
-    global = list(
+    no_container = list(
       list(containerPath = "", parameterName = "BMI", value = 1, units = NULL)
+    ),
+    no_name = list(
+      list(
+        containerPath = "Organism",
+        parameterName = "",
+        value = 1,
+        units = NULL
+      )
     )
   )
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "empty parameter paths", all = FALSE)
+  expect_length(grep("empty parameter paths", msgs), 2L)
 })
 
 test_that(".validateParameterSets flags non-numeric values in a real set", {
@@ -498,26 +466,6 @@ test_that(".validateParameterSets flags non-numeric values in a real set", {
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$warnings, \(w) w$message, character(1))
   expect_match(msgs, "non-numeric value", all = FALSE)
-})
-
-test_that(".validateParameterSets flags a bad set in the unified section", {
-  # The three former parameter-set kinds (model / individual / application)
-  # now live in one `parameterSets` map; one bad set anywhere is flagged.
-  badEntry <- list(
-    list(
-      containerPath = "Organism",
-      parameterName = "",
-      value = 1,
-      units = NULL
-    )
-  )
-  parameterSets <- list(
-    global = badEntry,
-    indiv1_default = badEntry,
-    aciclovir_iv_250mg_default = badEntry
-  )
-  result <- .validateParameterSets(parameterSets, "parameterSets")
-  expect_gte(length(result$critical_errors), 1)
 })
 
 test_that(".validateParameterSets reports a non-scalar path field rather than aborting", {
@@ -1534,7 +1482,7 @@ test_that("validateProject() flags a scenario referencing a removed model set", 
     \(e) e$message,
     character(1)
   )
-  expect_match(msgs, "model parameter sets", all = FALSE)
+  expect_match(msgs, "Scenario.*undefined parameterSets", all = FALSE)
 })
 
 test_that("validateProject() flags a scenario referencing a removed application", {
@@ -1979,16 +1927,16 @@ test_that("crossReferences warns on a path that looks like an undefined output p
 # Application parameter sets ----
 
 # An IV dose set as an application parameter set holds it.
-.ivDoseSet <- function(units = "mg") {
+.ivDoseSet <- function() {
   .asParameterSet(list(list(
     containerPath = "Events|IV 250mg|Application_1|ProtocolSchemaItem",
     parameterName = "Dose",
     value = 250,
-    units = units
+    units = "mg"
   )))
 }
 
-test_that("an empty application parameter-set section gives no warning", {
+test_that("an empty individual or application parameter-set section gives no warning", {
   project <- .fakeProject()
   warningsOf <- function(result) {
     vapply(result$warnings, \(w) w$message, character(1))
@@ -1996,11 +1944,18 @@ test_that("an empty application parameter-set section gives no warning", {
   expect_identical(
     list(
       general = warningsOf(.parameterSetsValidatorAdapter(project)),
+      individual = warningsOf(
+        .individualParameterSetsValidatorAdapter(project)
+      ),
       application = warningsOf(
         .applicationParameterSetsValidatorAdapter(project)
       )
     ),
-    list(general = "No parameterSets defined", application = character())
+    list(
+      general = "No parameterSets defined",
+      individual = character(),
+      application = character()
+    )
   )
 })
 
@@ -2018,34 +1973,10 @@ test_that("a project whose sets are all application sets gives no empty-section 
   )
 })
 
-test_that("a set in the application section resolves for a scenario, an individual and an application", {
+test_that("a scenario lists the parameter sets it uses under every parameter-set section", {
   sc <- Scenario(id = "iv_250mg")
   sc$modelFile <- "Aciclovir.pkml"
-  sc$parameterSets <- "iv_250mg_default"
-  project <- .fakeProject(
-    scenarios = list(iv_250mg = sc),
-    individuals = list(
-      adult_male = list(
-        species = "Human",
-        gender = "MALE",
-        parameterSets = "iv_250mg_default"
-      )
-    ),
-    applications = list(
-      iv_250mg = list(parameterSets = "iv_250mg_default")
-    ),
-    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
-  )
-  result <- .validateCrossReferences(project)
-  expect_identical(result$critical_errors, list())
-})
-
-test_that("a scenario uses each parameter set under the section that holds it", {
-  sc <- Scenario(id = "iv_250mg")
-  sc$modelFile <- "Aciclovir.pkml"
-  # A hand-edited file may spell a reference in another case; it still belongs
-  # to the section of the set it resolves to.
-  sc$parameterSets <- c("global", "IV_250mg_Default", "missing_set")
+  sc$parameterSets <- c("global", "missing_set")
   sc$application <- "iv_250mg"
   project <- .fakeProject(
     scenarios = list(iv_250mg = sc),
@@ -2055,6 +1986,7 @@ test_that("a scenario uses each parameter set under the section that holds it", 
     parameterSets = list(global = .asParameterSet(list())),
     applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
   )
+  setIds <- c("global", "missing_set", "iv_250mg_default")
   expect_identical(
     .scenarioUses(project, "iv_250mg"),
     list(
@@ -2062,9 +1994,9 @@ test_that("a scenario uses each parameter set under the section that holds it", 
       individuals = character(),
       populations = character(),
       applications = "iv_250mg",
-      parameterSets = c("global", "missing_set"),
-      individualParameterSets = character(),
-      applicationParameterSets = c("IV_250mg_Default", "iv_250mg_default"),
+      parameterSets = setIds,
+      individualParameterSets = setIds,
+      applicationParameterSets = setIds,
       initialConditions = character(),
       outputPaths = character()
     )
@@ -2098,94 +2030,6 @@ test_that("the run gate validates the application parameter sets a scenario appl
     units = "ml/min"
   )))
 }
-
-test_that("an empty individual parameter-set section gives no warning", {
-  project <- .fakeProject(parameterSets = list(global = .renalSet()))
-  expect_identical(
-    validateProject(project)$individualParameterSets$warnings,
-    list()
-  )
-})
-
-test_that("a project whose sets are all individual sets gives no empty-section warning", {
-  project <- .fakeProject(
-    individualParameterSets = list(adult_male_default = .renalSet())
-  )
-  results <- validateProject(project)
-  expect_identical(
-    list(
-      general = results$parameterSets$warnings,
-      individual = results$individualParameterSets$warnings,
-      application = results$applicationParameterSets$warnings
-    ),
-    list(general = list(), individual = list(), application = list())
-  )
-})
-
-test_that("a set in the individual section resolves for a scenario, an individual and an application", {
-  sc <- Scenario(id = "adult_male_iv")
-  sc$modelFile <- "Aciclovir.pkml"
-  sc$parameterSets <- "adult_male_default"
-  project <- .fakeProject(
-    scenarios = list(adult_male_iv = sc),
-    individuals = list(
-      adult_male = list(
-        species = "Human",
-        gender = "MALE",
-        parameterSets = "adult_male_default"
-      )
-    ),
-    applications = list(
-      iv_250mg = list(parameterSets = "adult_male_default")
-    ),
-    individualParameterSets = list(adult_male_default = .renalSet())
-  )
-  result <- .validateCrossReferences(project)
-  expect_identical(result$critical_errors, list())
-})
-
-test_that("a scenario uses each parameter set under the section that holds it, individual sets included", {
-  sc <- Scenario(id = "adult_male_iv")
-  sc$modelFile <- "Aciclovir.pkml"
-  # A hand-edited file may spell a reference in another case; it still belongs
-  # to the section of the set it resolves to.
-  sc$parameterSets <- c("global", "Adult_Male_Default")
-  sc$individual <- "adult_male"
-  sc$application <- "iv_250mg"
-  project <- .fakeProject(
-    scenarios = list(adult_male_iv = sc),
-    individuals = list(
-      adult_male = list(
-        species = "Human",
-        gender = "MALE",
-        parameterSets = "renal_impaired"
-      )
-    ),
-    applications = list(
-      iv_250mg = list(parameterSets = "iv_250mg_default")
-    ),
-    parameterSets = list(global = .asParameterSet(list())),
-    individualParameterSets = list(
-      adult_male_default = .renalSet(),
-      renal_impaired = .renalSet()
-    ),
-    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
-  )
-  expect_identical(
-    .scenarioUses(project, "adult_male_iv"),
-    list(
-      scenarios = "adult_male_iv",
-      individuals = "adult_male",
-      populations = character(),
-      applications = "iv_250mg",
-      parameterSets = "global",
-      individualParameterSets = c("Adult_Male_Default", "renal_impaired"),
-      applicationParameterSets = "iv_250mg_default",
-      initialConditions = character(),
-      outputPaths = character()
-    )
-  )
-})
 
 test_that("the run gate validates the individual parameter sets a scenario applies", {
   sc <- Scenario(id = "adult_male_iv")

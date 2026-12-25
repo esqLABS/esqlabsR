@@ -736,11 +736,6 @@ test_that(".validatePI surfaces duplicate parameter ids within a task", {
   expect_true(result$hasCriticalErrors())
 })
 
-test_that(".validatePI is empty-section-friendly", {
-  result <- .validatePI(list())
-  expect_false(result$hasCriticalErrors())
-})
-
 test_that(".validatePI flags a task left with no scenarios, parameters or output mappings", {
   # A task may be created empty and seeded later, but one still empty at
   # validation time cannot run and is a critical error. All three parts are
@@ -1697,7 +1692,9 @@ test_that("addPITask() overwrite = TRUE replaces an existing task", {
 
 test_that("removePITask() warns and no-ops on missing id", {
   project <- testProject()
+  before <- names(project$definitions$parameterIdentification)
   expect_snapshot(removePITask(project, "NotThere"))
+  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("removePITask() removes the task and marks modified", {
@@ -1904,6 +1901,69 @@ test_that("removePIParameter() warns and no-ops on missing id", {
   expect_snapshot(removePIParameter(project, task = "t", id = "ghost"))
 })
 
+test_that("removePIParameter() and removePIOutputMapping() remove several ids in one call", {
+  project <- testProject()
+  addPITask(
+    project,
+    id = "aciclovir_fit",
+    scenarios = "testscenario",
+    parameters = list(
+      PIParameter(
+        id = "lipophilicity",
+        scenarios = "testscenario",
+        path = "Aciclovir|Lipophilicity",
+        minValue = -10,
+        maxValue = 10,
+        startValue = -0.1
+      ),
+      PIParameter(
+        id = "clearance",
+        scenarios = "testscenario",
+        path = "Aciclovir|Renal Clearances-TS-max|TSmax",
+        minValue = 0,
+        maxValue = 1,
+        startValue = 0.5
+      )
+    ),
+    outputMappings = list(
+      PIOutputMapping(
+        id = "plasma",
+        scenarios = "testscenario",
+        outputPath = "aciclovir_pvb",
+        observedData = "Laskin 1982"
+      ),
+      PIOutputMapping(
+        id = "plasma_late",
+        scenarios = "testscenario",
+        outputPath = "aciclovir_pvb",
+        observedData = "Laskin 1982"
+      )
+    )
+  )
+  before <- project$definitions$parameterIdentification[["aciclovir_fit"]]
+
+  removePIParameter(
+    project,
+    task = "aciclovir_fit",
+    id = c("lipophilicity", "clearance")
+  )
+  expect_snapshot(
+    removePIOutputMapping(
+      project,
+      task = "aciclovir_fit",
+      id = c("plasma_late", "plasma_early", "plasma{2}")
+    )
+  )
+
+  expected <- before
+  expected$parameters <- list()
+  expected$outputMappings <- before$outputMappings[1]
+  expect_identical(
+    project$definitions$parameterIdentification[["aciclovir_fit"]],
+    expected
+  )
+})
+
 test_that("addPIOutputMapping() / removePIOutputMapping() round-trip", {
   project <- testProject()
   addPITask(
@@ -2069,69 +2129,27 @@ test_that("addPIOutputMapping() aborts cleanly on a NULL / non-scalar outputPath
 
 # PI sub-mutator write-through (on-disk) ----
 
-test_that("removePIParameter / removePIOutputMapping update the task file on disk", {
+test_that("a PI task without parameters and output mappings is saved and loaded again", {
   project <- testProject()
-  # Grow the on-disk fixture task with a second parameter and mapping, then
-  # remove one of each.
-  addPIParameter(
-    project,
-    task = "aciclovirsimple",
-    id = "extra",
-    scenarios = "testscenario",
-    path = "x|y",
-    minValue = 0,
-    maxValue = 1,
-    startValue = 0.5
-  )
-  addPIOutputMapping(
-    project,
-    task = "aciclovirsimple",
-    id = "extramap",
-    scenarios = "testscenario",
-    outputPath = "aciclovir_fat_cell",
-    observedData = "L"
-  )
+  expected <- project$definitions$parameterIdentification$aciclovirsimple
+  expected$parameters <- list()
+  expected$outputMappings <- list()
 
-  removePIParameter(project, task = "aciclovirsimple", id = "extra")
-  removePIOutputMapping(project, task = "aciclovirsimple", id = "extramap")
-
-  # The task file persists the nested-record edits; a fresh load matches.
-  reloaded <- loadProject(project$info$projectFilePath)
-  task <- reloaded$definitions$parameterIdentification$aciclovirsimple
-  paramIds <- vapply(task$parameters, `[[`, character(1), "id")
-  mapIds <- vapply(task$outputMappings, `[[`, character(1), "id")
-  expect_false("extra" %in% paramIds)
-  expect_false("extramap" %in% mapIds)
-  expect_setequal(paramIds, "ehc")
-  expect_setequal(mapIds, "pvb")
-})
-
-test_that("removing the last PI parameter and mapping deletes the task file on save", {
-  project <- testProject()
-  saveProject(project)
-  dir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "parameter-identification"
-  )
-  expect_true(file.exists(file.path(dir, "aciclovirsimple.json")))
-
-  # Removing the last mapping then the last parameter empties the task, which
-  # auto-removes it; on save the definition file is deleted.
-  suppressWarnings(
+  expect_no_warning({
     removePIOutputMapping(project, task = "aciclovirsimple", id = "pvb")
-  )
-  suppressWarnings(
     removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+  })
+  expect_identical(
+    project$definitions$parameterIdentification$aciclovirsimple,
+    expected
   )
 
-  expect_false(
-    "aciclovirsimple" %in% names(project$definitions$parameterIdentification)
-  )
   saveProject(project)
-  expect_false(file.exists(file.path(dir, "aciclovirsimple.json")))
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_length(reloaded$definitions$parameterIdentification, 0L)
+  expect_identical(
+    reloaded$definitions$parameterIdentification$aciclovirsimple,
+    expected
+  )
 })
 
 test_that("addPIOutputMapping() errors on unknown outputPath", {
@@ -2181,75 +2199,61 @@ test_that("loadProject() parses TestProject's parameterIdentification section", 
   )
 })
 
-test_that("removePIParameter() auto-removes the task when it becomes empty", {
+test_that("the only parameter and output mapping of a PI task can be removed and then added anew", {
   project <- testProject()
+  configuration <- list(algorithm = "BOBYQA", ciMethod = "hessian")
   addPITask(
     project,
-    id = "t",
+    id = "aciclovir_fit",
     scenarios = "testscenario",
-    parameters = list(
-      PIParameter(
-        id = "p1",
-        scenarios = "testscenario",
-        path = "x|y",
-        minValue = 0,
-        maxValue = 1,
-        startValue = 0.5
-      )
-    ),
-    outputMappings = list(
-      PIOutputMapping(
-        id = "m1",
-        scenarios = "testscenario",
-        outputPath = "aciclovir_pvb",
-        observedData = "L"
-      )
-    )
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping()),
+    configuration = configuration
   )
-  removePIOutputMapping(project, task = "t", id = "m1")
-  expect_length(
-    project$definitions$parameterIdentification$t$outputMappings,
-    0L
-  )
-  expect_warning(
-    removePIParameter(project, task = "t", id = "p1"),
-    "empty"
-  )
-  expect_null(project$definitions$parameterIdentification[["t"]])
-})
 
-test_that("removePIOutputMapping() auto-removes the task when it becomes empty", {
-  project <- testProject()
-  addPITask(
+  removePIParameter(project, task = "aciclovir_fit", id = "EHC")
+  removePIOutputMapping(project, task = "aciclovir_fit", id = "PVB")
+  addPIParameter(
     project,
-    id = "t",
+    task = "aciclovir_fit",
+    id = "lipophilicity",
+    path = "Aciclovir|Lipophilicity",
     scenarios = "testscenario",
-    parameters = list(
-      PIParameter(
-        id = "p1",
+    minValue = -10,
+    maxValue = 10,
+    startValue = -0.1
+  )
+  addPIOutputMapping(
+    project,
+    task = "aciclovir_fit",
+    id = "fat_cell",
+    outputPath = "aciclovir_fat_cell",
+    observedData = testObservedDataId,
+    scenarios = "testscenario"
+  )
+
+  expect_equal(
+    project$definitions$parameterIdentification$aciclovir_fit,
+    PITask(
+      id = "aciclovir_fit",
+      scenarios = "testscenario",
+      parameters = list(PIParameter(
+        id = "lipophilicity",
         scenarios = "testscenario",
-        path = "x|y",
-        minValue = 0,
-        maxValue = 1,
-        startValue = 0.5
-      )
-    ),
-    outputMappings = list(
-      PIOutputMapping(
-        id = "m1",
+        path = "Aciclovir|Lipophilicity",
+        minValue = -10,
+        maxValue = 10,
+        startValue = -0.1
+      )),
+      outputMappings = list(PIOutputMapping(
+        id = "fat_cell",
         scenarios = "testscenario",
-        outputPath = "aciclovir_pvb",
-        observedData = "L"
-      )
+        outputPath = "aciclovir_fat_cell",
+        observedData = testObservedDataId
+      )),
+      configuration = configuration
     )
   )
-  removePIParameter(project, task = "t", id = "p1")
-  expect_length(project$definitions$parameterIdentification$t$parameters, 0L)
-  expect_warning(
-    removePIOutputMapping(project, task = "t", id = "m1"),
-    "empty"
-  )
-  expect_null(project$definitions$parameterIdentification[["t"]])
 })
 
 test_that("Project save / load round-trip preserves the parameterIdentification section", {
@@ -2650,11 +2654,11 @@ test_that("a PI parameter is removable by the id both doors stored it under", {
   # id and misses; the spelling each was added with removes it.
   expect_warning(
     removePIParameter(project, task = "t", id = "lipophilicity"),
-    "not found"
+    "no parameter with this id"
   )
   expect_warning(
     removePIParameter(project, task = "t", id = "solubility"),
-    "not found"
+    "no parameter with this id"
   )
   removePIParameter(project, task = "t", id = "Lipophilicity")
   removePIParameter(project, task = "t", id = "Solubility")
@@ -2737,19 +2741,18 @@ test_that("a PI output mapping is removable by the id both doors stored it under
       task = "t",
       id = "plasma_(peripheral_venous_blood)"
     ),
-    "not found"
+    "no output mapping with this id"
   )
   removePIOutputMapping(
     project,
     task = "t",
     id = "Plasma (Peripheral Venous Blood)"
   )
-  # Removing the last mapping leaves the task with no work at all, so it goes.
-  expect_warning(
-    removePIOutputMapping(project, task = "t", id = "scalarWeight"),
-    "now empty"
+  removePIOutputMapping(project, task = "t", id = "scalarWeight")
+  expect_identical(
+    project$definitions$parameterIdentification$t$outputMappings,
+    list()
   )
-  expect_null(project$definitions$parameterIdentification$t)
 })
 
 test_that(".validatePI surfaces duplicate output mapping ids within a task", {
@@ -2787,13 +2790,6 @@ test_that(".validatePI surfaces duplicate output mapping ids within a task", {
     paste(result$critical_errors, collapse = " "),
     "Duplicate PIOutputMapping id within task 'T1'"
   )
-})
-
-test_that("removePITask() warns and no-ops on an unknown task", {
-  project <- testProject()
-  before <- names(project$definitions$parameterIdentification)
-  expect_warning(removePITask(project, "ghost"), "not found")
-  expect_identical(names(project$definitions$parameterIdentification), before)
 })
 
 test_that("PIOutputMapping() validates scaling and the offset / factor / weight fields", {
@@ -3177,7 +3173,7 @@ test_that("a complete PI task can be authored from scratch through exported func
   expect_s3_class(results[["fromscratch"]]$result, "PIResult")
 })
 
-test_that("removePITask removes a vector of task ids in one write-through", {
+test_that("removePITask removes a vector of task ids", {
   project <- testProject()
   parameter <- PIParameter(
     id = "p",
@@ -3200,10 +3196,6 @@ test_that("removePITask removes a vector of task ids in one write-through", {
   expect_false(any(
     c("t1", "t2") %in% names(project$definitions$parameterIdentification)
   ))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(
-    any(c("t1", "t2") %in% names(reloaded$definitions$parameterIdentification))
-  )
 })
 
 # A hand-maintained 5.x PI sheet routinely lacks a column the parser reads, or
@@ -3670,12 +3662,114 @@ test_that("runPI lists the known data sets when a mapped data set is not found",
   )
 })
 
-test_that("runPI(project) refuses an individual whose seed is not a whole number", {
-  # A seed typed by hand in a definition file is checked by the project
-  # validation runPI() runs first, so PK-Sim never gets a truncated seed.
+# Validation errors of the tasks run only ----
+
+test_that("runPI(tasks = ) runs a task while another task is empty", {
   project <- testProject()
-  individuals <- .unwrapDefinitionList(project$definitions$individuals)
-  individuals$indiv1$seed <- 1.5
-  .setSection(project, "individuals", individuals)
+  addPITask(
+    project,
+    id = "aciclovir_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping()),
+    configuration = list(algorithm = "BOBYQA")
+  )
+  removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+  removePIOutputMapping(project, task = "aciclovirsimple", id = "pvb")
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, tasks = "aciclovir_fit"))
+  expect_named(builds(), "aciclovir_fit")
+
   expect_snapshot(error = TRUE, runPI(project))
+})
+
+test_that("runPI(tasks = ) stops on a critical error in a definition the task uses", {
+  project <- testProject()
+  addPITask(
+    project,
+    id = "fat_cell_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    # An output path the scenario itself does not name.
+    outputMappings = list(testPIOutputMapping(
+      outputPath = "aciclovir_fat_cell"
+    ))
+  )
+  breakDefinition <- function(section, id, change) {
+    definitions <- .unwrapDefinitionList(.getSection(project, section))
+    definitions[[id]] <- change(definitions[[id]])
+    .setSection(project, section, definitions)
+  }
+  breakDefinition("scenarios", "testscenario", \(x) {
+    x$modelFile <- ""
+    x
+  })
+  breakDefinition("individuals", "indiv1", \(x) {
+    x$seed <- 1.5
+    x
+  })
+  breakDefinition("outputPaths", "aciclovir_fat_cell", \(x) "")
+  breakDefinition("observedDataSources", "aciclovir_timevaluesdata", \(x) {
+    x$type <- "csv"
+    x
+  })
+  # The task uses neither the population nor the other task.
+  breakDefinition("populations", "testpopulation", \(x) {
+    x$seed <- 1.5
+    x
+  })
+  removePIParameter(project, task = "aciclovirsimple", id = "ehc")
+
+  expect_snapshot(error = TRUE, runPI(project, tasks = "fat_cell_fit"))
+})
+
+test_that("runPI(tasks = ) stops on a reference of the task or its scenario to an undefined definition", {
+  project <- testProject()
+  scenarios <- .unwrapDefinitionList(.getSection(project, "scenarios"))
+  scenarios$testscenario$individual <- "indiv_misspelled"
+  .setSection(project, "scenarios", scenarios)
+  tasks <- .unwrapDefinitionList(
+    .getSection(project, "parameterIdentification")
+  )
+  tasks$aciclovir_fit <- PITask(
+    id = "aciclovir_fit",
+    scenarios = "testscenario",
+    parameters = list(testPIParameter()),
+    outputMappings = list(testPIOutputMapping(
+      outputPath = "output_misspelled"
+    ))
+  )
+  .setSection(project, "parameterIdentification", tasks)
+
+  expect_snapshot(error = TRUE, runPI(project, tasks = "aciclovir_fit"))
+})
+
+test_that("runPI() with its own observedData runs although an observed-data source is broken", {
+  project <- testProject()
+  observedData <- loadObservedData(project)
+  sources <- .unwrapDefinitionList(project$definitions$observedDataSources)
+  sources$aciclovir_timevaluesdata$type <- "csv"
+  .setSection(project, "observedDataSources", sources)
+  builds <- .localRecordedPIBuilds()
+
+  suppressMessages(runPI(project, observedData = observedData))
+  expect_named(builds(), "aciclovirsimple")
+})
+
+test_that("runPI() with its own observedData stops on a data set that no observed-data source of the project holds", {
+  project <- testProject()
+  addPIOutputMapping(
+    project,
+    task = "aciclovirsimple",
+    id = "misspelled",
+    outputPath = "aciclovir_pvb",
+    observedData = "Data set misspelled",
+    scenarios = "testscenario"
+  )
+
+  expect_error(
+    runPI(project, observedData = loadObservedData(project)),
+    "references undefined observed data 'Data set misspelled'"
+  )
 })

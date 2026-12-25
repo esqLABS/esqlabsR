@@ -130,7 +130,7 @@
       addObservedDataSource(project, entry = ds2)
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "prog_ds" already exists.
+      ! Observed-data source "prog_ds" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addObservedDataSource checks a DataSet name against the names already loaded
@@ -164,7 +164,7 @@
       addObservedDataSource(project, entry = scratch)
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "scratch_measurement" already exists.
+      ! Observed-data source "scratch_measurement" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addObservedDataSource refuses a DataSet whose PKML file another source reads
@@ -278,13 +278,13 @@
       addObservedDataSource(project, entry = list(type = "pkml", file = "dirB/obs.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "obs" already exists.
+      ! Observed-data source "obs" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = list(type = "pkml", file = "data.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "data" already exists.
+      ! Observed-data source "data" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # a config entry that reads the file of a pending DataSet aborts the add
@@ -302,8 +302,8 @@
       addObservedDataSource(project, entry = ds)
     Condition
       Error in `addObservedDataSource()`:
-      x Cannot add the <DataSet> as observed-data source "nofolderset": dataFolder is not declared in `filePaths`.
-      i Saving the project writes the <DataSet> to 'nofolderset.pkml' in the data folder. Declare dataFolder, then add the <DataSet> again.
+      x Cannot write observed-data source "nofolderset" to a PKML file: the project names no data folder.
+      i Set the folder with `project$paths$dataFolder <- "Data"`, then try again.
 
 # saveProject refuses a folder in place of a DataSet's data file
 
@@ -312,7 +312,7 @@
     Condition
       Error in `saveProject()`:
       x Cannot write the data of observed-data source "trial" to '<dataFolder>/trial.pkml'.
-      i Check that the data folder can be written to, then save again. The <DataSet> stays in the project until a save succeeds.
+      i Check that the folder can be written to, then try again. The data stays in the project until a save succeeds.
 
 # a pending DataSet whose temporary copy is gone says so
 
@@ -338,7 +338,7 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
+        * Populations: 2
         * Parameter Sets: 2
         * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
@@ -386,7 +386,7 @@
       addObservedDataSource(project, entry = list(id = "obs", type = "pkml", file = "b.pkml"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "obs" already exists.
+      ! Observed-data source "obs" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # the id argument wins over the entry's id, which wins over the source
@@ -484,13 +484,13 @@
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "cohort_b" already exists.
+      ! Observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "cohort b"))
     Condition
       Error in `addObservedDataSource()`:
-      ! observed-data source "cohort_b" already exists.
+      ! Observed-data source "cohort_b" already exists.
       i Pass `overwrite = TRUE` to replace it.
     Code
       addObservedDataSource(project, entry = ospsuite::DataSet$new(name = "Cohort B"),
@@ -507,7 +507,7 @@
       removeObservedDataSource(project, c("one", "ghost"))
     Condition
       Warning:
-      Observed-data source "ghost" not found; no-op.
+      Skipped "ghost": no observed-data source with this id in the project.
     Message
       ! Could not read the data of removed observed-data source "one", so it was not checked whether a dataCombined entry or a parameter identification task still uses it.
       i `validateProject()` reports a dataCombined entry or a parameter identification task that uses a DataSet no longer in the project.

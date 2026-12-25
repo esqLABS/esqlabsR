@@ -412,40 +412,6 @@ test_that("an empty-object scalar field on a non-scenario kind aborts the load",
   )
 })
 
-test_that("an inline-section project file loads identically to its tree source", {
-  source <- exampleProject()
-  reloaded <- .reloadThroughInlineFile(source)
-
-  expect_named(
-    reloaded$definitions$individuals,
-    names(source$definitions$individuals),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$parameterSets,
-    names(source$definitions$parameterSets),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$individualParameterSets,
-    "adult_male_default"
-  )
-  expect_named(
-    reloaded$definitions$applicationParameterSets,
-    "aciclovir_iv_250mg_default"
-  )
-  expect_named(
-    reloaded$definitions$outputPaths,
-    names(source$definitions$outputPaths),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$applications,
-    names(source$definitions$applications),
-    ignore.order = TRUE
-  )
-})
-
 # Plots split into three kinds ----
 #
 # The plots concern is three independent top-level keyed sections
@@ -639,67 +605,26 @@ test_that("a PI task whose $id differs from its map key aborts", {
 })
 
 # Parameter-set folders ----
-
-# The parameters each scenario of `p` applies, in scenario order.
-mergedParameters <- function(p) {
-  lapply(names(p$definitions$scenarios), function(id) {
-    .mergeScenarioParameters(p$definitions$scenarios[[id]], p)
-  })
-}
-
-# The sorted messages of every critical error and warning `validateProject()`
-# reports for `p`, whichever section reports them.
-validationProblems <- function(p) {
-  results <- suppressWarnings(validateProject(p))
-  entries <- unlist(
-    lapply(results, function(r) {
-      if (ospsuite.utils::isOfType(r, "validationResult")) {
-        c(r$critical_errors, r$warnings)
-      }
-    }),
-    recursive = FALSE
-  )
-  sort(vapply(entries, \(e) e$message, character(1), USE.NAMES = FALSE))
-}
-
-# Application parameter sets ----
 #
-# Application parameter sets live in their own folder,
+# Individual and application parameter sets live in their own folders,
+# `definitions/individual-parameter-sets/` and
 # `definitions/application-parameter-sets/`, beside the general
-# `definitions/parameter-sets/`. Both folders hold the same file format and
+# `definitions/parameter-sets/`. All three folders hold the same file format and
 # share one set of ids, so a reference resolves whichever folder holds the set.
 
-test_that("loadProject reads application parameter sets from their own folder", {
-  project <- testProject()
-  setsDir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "application-parameter-sets"
-  )
-  expect_identical(
-    list.files(setsDir, pattern = "\\.json$"),
-    "aciclovir_iv_250mg_default.json"
-  )
-  expect_identical(
-    project$definitions$applicationParameterSets[[
-      "aciclovir_iv_250mg_default"
-    ]],
-    .asParameterSet(list(list(
-      containerPath = "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-      parameterName = "Dose",
-      value = 250L,
-      units = "mg"
-    )))
-  )
-})
-
-test_that("moving a set file between the two folders keeps every scenario's parameters", {
+test_that("moving set files between the folders keeps every scenario's parameters", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")
+  mergedParameters <- function(p) {
+    lapply(names(p$definitions$scenarios), function(id) {
+      .mergeScenarioParameters(p$definitions$scenarios[[id]], p)
+    })
+  }
   before <- mergedParameters(project)
 
-  # The application set goes to the general folder and the general `global`
-  # set, which every scenario references, goes to the application folder.
+  # The application set goes to the general folder, the general `global` set,
+  # which every scenario references, to the individual folder, and the set of
+  # the individual `indiv1` to the application folder.
   file.rename(
     file.path(
       defs,
@@ -710,32 +635,54 @@ test_that("moving a set file between the two folders keeps every scenario's para
   )
   file.rename(
     file.path(defs, "parameter-sets", "global.json"),
-    file.path(defs, "application-parameter-sets", "global.json")
+    file.path(defs, "individual-parameter-sets", "global.json")
+  )
+  file.rename(
+    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
+    file.path(defs, "application-parameter-sets", "indiv1_default.json")
   )
   moved <- loadProject(project$info$projectFilePath)
 
   expect_identical(
     list(
       parameterSets = sort(names(moved$definitions$parameterSets)),
+      individualParameterSets = names(
+        moved$definitions$individualParameterSets
+      ),
       applicationParameterSets = names(
         moved$definitions$applicationParameterSets
       )
     ),
     list(
       parameterSets = c("aciclovir", "aciclovir_iv_250mg_default"),
-      applicationParameterSets = "global"
+      individualParameterSets = "global",
+      applicationParameterSets = "indiv1_default"
     )
   )
   expect_identical(mergedParameters(moved), before)
   # The same problems are found, whichever section reports them.
-  expect_identical(validationProblems(moved), validationProblems(project))
+  problems <- function(p) {
+    results <- suppressWarnings(validateProject(p))
+    entries <- unlist(
+      lapply(results, function(r) {
+        if (inherits(r, "validationResult")) c(r$critical_errors, r$warnings)
+      }),
+      recursive = FALSE
+    )
+    sort(vapply(entries, \(e) e$message, character(1), USE.NAMES = FALSE))
+  }
+  expect_identical(problems(moved), problems(project))
 })
 
 test_that("saveProject() keeps each set's file in the folder of its section", {
   project <- testProject()
   defs <- file.path(project$info$projectDirPath, "definitions")
   addApplicationParameterSet(project, "iv_500mg_default")
-  suppressWarnings(removeParameterSet(project, "aciclovir_iv_250mg_default"))
+  addIndividualParameterSet(project, "adult_female_default")
+  suppressWarnings(removeParameterSet(
+    project,
+    c("aciclovir_iv_250mg_default", "indiv1_default")
+  ))
   addParameterSet(project, "fed_state")
 
   saveProject(project)
@@ -743,10 +690,12 @@ test_that("saveProject() keeps each set's file in the folder of its section", {
   expect_identical(
     list(
       general = sort(list.files(file.path(defs, "parameter-sets"))),
+      individual = list.files(file.path(defs, "individual-parameter-sets")),
       application = list.files(file.path(defs, "application-parameter-sets"))
     ),
     list(
       general = c("aciclovir.json", "fed_state.json", "global.json"),
+      individual = "adult_female_default.json",
       application = "iv_500mg_default.json"
     )
   )
@@ -847,149 +796,6 @@ test_that("a set id under parameterSets and modelParameterSets of an inline proj
       schemaVersion = "2.0",
       parameterSets = list(global = list()),
       modelParameterSets = list(global = list())
-    ),
-    jsonPath,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(loadProject(jsonPath), error = TRUE)
-})
-
-# Individual parameter sets ----
-#
-# Individual parameter sets live in their own folder,
-# `definitions/individual-parameter-sets/`, beside the general and the
-# application parameter-set folders. All three hold the same file format and
-# share one set of ids.
-
-test_that("loadProject reads individual parameter sets from their own folder", {
-  project <- testProject()
-  setsDir <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "individual-parameter-sets"
-  )
-  expect_identical(
-    list(
-      files = list.files(setsDir, pattern = "\\.json$"),
-      set = project$definitions$individualParameterSets[["indiv1_default"]]
-    ),
-    list(
-      files = "indiv1_default.json",
-      set = .asParameterSet(list(list(
-        containerPath = "Organism|Kidney",
-        parameterName = "GFR",
-        value = 90L,
-        units = "ml/min"
-      )))
-    )
-  )
-})
-
-test_that("moving set files into and out of the individual folder keeps every scenario's parameters", {
-  project <- testProject()
-  defs <- file.path(project$info$projectDirPath, "definitions")
-  before <- mergedParameters(project)
-
-  # The individual's set goes to the application folder, the application set
-  # to the general folder, and the general `global` set, which every scenario
-  # references, to the individual folder.
-  file.rename(
-    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
-    file.path(defs, "application-parameter-sets", "indiv1_default.json")
-  )
-  file.rename(
-    file.path(
-      defs,
-      "application-parameter-sets",
-      "aciclovir_iv_250mg_default.json"
-    ),
-    file.path(defs, "parameter-sets", "aciclovir_iv_250mg_default.json")
-  )
-  file.rename(
-    file.path(defs, "parameter-sets", "global.json"),
-    file.path(defs, "individual-parameter-sets", "global.json")
-  )
-  moved <- loadProject(project$info$projectFilePath)
-
-  expect_identical(
-    list(
-      parameterSets = sort(names(moved$definitions$parameterSets)),
-      individualParameterSets = names(
-        moved$definitions$individualParameterSets
-      ),
-      applicationParameterSets = names(
-        moved$definitions$applicationParameterSets
-      )
-    ),
-    list(
-      parameterSets = c("aciclovir", "aciclovir_iv_250mg_default"),
-      individualParameterSets = "global",
-      applicationParameterSets = "indiv1_default"
-    )
-  )
-  expect_identical(mergedParameters(moved), before)
-  # The same problems are found, whichever section reports them.
-  expect_identical(validationProblems(moved), validationProblems(project))
-})
-
-test_that("saveProject() writes and deletes individual set files in their own folder", {
-  project <- testProject()
-  defs <- file.path(project$info$projectDirPath, "definitions")
-  addIndividualParameterSet(project, "adult_female_default")
-  suppressWarnings(removeParameterSet(project, "indiv1_default"))
-  addApplicationParameterSet(project, "iv_500mg_default")
-
-  saveProject(project)
-
-  expect_identical(
-    list(
-      general = sort(list.files(file.path(defs, "parameter-sets"))),
-      individual = list.files(file.path(defs, "individual-parameter-sets")),
-      application = sort(list.files(
-        file.path(defs, "application-parameter-sets")
-      ))
-    ),
-    list(
-      general = c("aciclovir.json", "global.json"),
-      individual = "adult_female_default.json",
-      application = c(
-        "aciclovir_iv_250mg_default.json",
-        "iv_500mg_default.json"
-      )
-    )
-  )
-})
-
-test_that("the same set id in the general and the individual folder stops loadProject()", {
-  project <- testProject()
-  defs <- file.path(project$info$projectDirPath, "definitions")
-  file.copy(
-    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
-    file.path(defs, "parameter-sets", "indiv1_default.json")
-  )
-
-  expect_snapshot(loadProject(project$info$projectFilePath), error = TRUE)
-})
-
-test_that("the same set id in the individual and the application folder stops loadProject()", {
-  project <- testProject()
-  defs <- file.path(project$info$projectDirPath, "definitions")
-  file.copy(
-    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
-    file.path(defs, "application-parameter-sets", "indiv1_default.json")
-  )
-
-  expect_snapshot(loadProject(project$info$projectFilePath), error = TRUE)
-})
-
-test_that("the same set id under parameterSets and individualParameterSets of an inline project file stops the load", {
-  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      parameterSets = list(adult_male_default = list()),
-      individualParameterSets = list(adult_male_default = list())
     ),
     jsonPath,
     auto_unbox = TRUE

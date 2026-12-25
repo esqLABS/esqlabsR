@@ -99,6 +99,95 @@ test_that("a $PATH-only working folder is still contained", {
   )
 })
 
+test_that(".resolvePathValue resolves a relative value against the base directory", {
+  projectDir <- as.character(fs::path_abs(withr::local_tempdir()))
+
+  expect_identical(
+    .resolvePathValue("Models/Simulations/", projectDir),
+    file.path(projectDir, "Models", "Simulations")
+  )
+  expect_identical(
+    .resolvePathValue("../Shared/Data", file.path(projectDir, "Study")),
+    file.path(projectDir, "Shared", "Data")
+  )
+  # Only `""` is empty: a space is a folder name.
+  expect_identical(
+    .resolvePathValue(" ", projectDir),
+    file.path(projectDir, " ")
+  )
+})
+
+test_that(".resolvePathValue makes a relative base directory absolute", {
+  withr::local_dir(withr::local_tempdir())
+  expect_identical(
+    .resolvePathValue("Populations", "Study"),
+    file.path(as.character(fs::path_abs(getwd())), "Study", "Populations")
+  )
+})
+
+test_that(".resolvePathValue keeps an absolute value, with or without a base directory", {
+  projectDir <- withr::local_tempdir()
+  sharedDir <- as.character(fs::path_abs(withr::local_tempdir()))
+  value <- file.path(sharedDir, "Study", "..", "Data")
+
+  expect_identical(
+    .resolvePathValue(value, projectDir),
+    file.path(sharedDir, "Data")
+  )
+  expect_identical(
+    .resolvePathValue(value, NULL),
+    file.path(sharedDir, "Data")
+  )
+})
+
+test_that(".resolvePathValue expands environment variables before it resolves", {
+  projectDir <- as.character(fs::path_abs(withr::local_tempdir()))
+  sharedDir <- as.character(fs::path_abs(withr::local_tempdir()))
+  withr::local_envvar(
+    ESQLABSR_TEST_REL = "Shared",
+    ESQLABSR_TEST_ABS = sharedDir,
+    ESQLABSR_TEST_UNSET = NA
+  )
+
+  expect_identical(
+    .resolvePathValue("${ESQLABSR_TEST_REL}/Data", projectDir),
+    file.path(projectDir, "Shared", "Data")
+  )
+  expect_identical(
+    .resolvePathValue("${ESQLABSR_TEST_ABS}/Data", projectDir),
+    file.path(sharedDir, "Data")
+  )
+  expect_identical(
+    .resolvePathValue("$ESQLABSR_TEST_ABS/Data", NULL),
+    file.path(sharedDir, "Data")
+  )
+  # The reference to an unset variable stays, and `$PATH` is never expanded.
+  expect_identical(
+    .resolvePathValue("${ESQLABSR_TEST_UNSET}/Data", projectDir),
+    file.path(projectDir, "${ESQLABSR_TEST_UNSET}", "Data")
+  )
+  expect_identical(
+    .resolvePathValue("$PATH/Data", projectDir),
+    file.path(projectDir, "$PATH", "Data")
+  )
+})
+
+test_that(".resolvePathValue gives NULL for a relative value without a base directory", {
+  withr::local_envvar(ESQLABSR_TEST_REL = "Shared")
+  for (baseDir in list(NULL, NA_character_, "")) {
+    expect_null(.resolvePathValue("Populations", baseDir))
+    expect_null(.resolvePathValue("${ESQLABSR_TEST_REL}/Data", baseDir))
+    expect_null(.resolvePathValue("", baseDir))
+  }
+})
+
+test_that(".resolvePathValue gives NULL for a value that is not set", {
+  projectDir <- withr::local_tempdir()
+  expect_null(.resolvePathValue(NULL, projectDir))
+  expect_null(.resolvePathValue(NA_character_, projectDir))
+  expect_null(.resolvePathValue(character(), projectDir))
+})
+
 # Stray cell formatting extends a sheet's used range past its last real row, so
 # a workbook edited over time reports trailing rows that hold nothing. A parser
 # that takes each row for a definition aborts on the first of them for having no

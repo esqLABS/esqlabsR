@@ -85,7 +85,7 @@
       loadProject(project$info$projectFilePath)
     Condition
       Error:
-      ! Parameter set "global" is defined in more than one folder: "parameter-sets" and "application-parameter-sets". Keep one of the two files or rename one.
+      ! Parameter set "global" is defined in more than one folder: "parameter-sets" and "application-parameter-sets". Keep one of the two or rename one.
 
 # the same set id in two sections of an inline project file stops the load
 
@@ -102,28 +102,4 @@
     Condition
       Error:
       ! Parameter set "global" is defined in more than one section of the project file: "parameterSets" and "modelParameterSets". Keep one of the two or rename one.
-
-# the same set id in the general and the individual folder stops loadProject()
-
-    Code
-      loadProject(project$info$projectFilePath)
-    Condition
-      Error:
-      ! Parameter set "indiv1_default" is defined in more than one folder: "parameter-sets" and "individual-parameter-sets". Keep one of the two files or rename one.
-
-# the same set id in the individual and the application folder stops loadProject()
-
-    Code
-      loadProject(project$info$projectFilePath)
-    Condition
-      Error:
-      ! Parameter set "indiv1_default" is defined in more than one folder: "individual-parameter-sets" and "application-parameter-sets". Keep one of the two files or rename one.
-
-# the same set id under parameterSets and individualParameterSets of an inline project file stops the load
-
-    Code
-      loadProject(jsonPath)
-    Condition
-      Error:
-      ! Parameter set "adult_male_default" is defined in more than one section of the project file: "parameterSets" and "individualParameterSets". Keep one of the two or rename one.
 
