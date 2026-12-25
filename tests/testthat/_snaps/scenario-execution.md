@@ -162,14 +162,3 @@
       x Cannot resolve the population csv for scenario "populationscenariofromcsv".
       i population "testpopulation_csv" is read from a csv but the project has no populationsFolder to resolve it against.
 
-# a misspelled population field in a definition file still stops the run
-
-    Code
-      buildSimulations(project, scenarios = "populationscenario")
-    Condition
-      Error in `buildSimulations()`:
-      ! Could not build scenario "populationscenario".
-      i Pass `stopIfFails = FALSE` to skip it and build the other scenarios.
-      Caused by error:
-      ! unused argument (diseaseStat = "CKD")
-

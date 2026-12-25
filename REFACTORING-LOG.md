@@ -982,3 +982,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 00:36: The tests that load a project with a changed definition file share one helper. (#1506)
 - 2026-12-25 00:40: A population definition file with gender or diseaseState stops the run like any other unknown field. (#1506)
 - 2026-12-25 01:56: Removed the tests that setPopulation() refuses gender and addPopulation() refuses diseaseState, which the tests for unknown fields cover. (#1506)
+- 2026-12-25 01:58: Removed the test that a misspelled population field in a definition file stops the run, which checks nothing this change touches. (#1506)

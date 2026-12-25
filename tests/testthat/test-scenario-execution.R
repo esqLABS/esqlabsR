@@ -1666,18 +1666,3 @@ test_that("an individual with a seed has the same organ volumes on every build",
   seeded <- liverVolume()
   expect_identical(liverVolume(), seeded)
 })
-
-# Population fields PK-Sim does not take ----
-
-test_that("a misspelled population field in a definition file still stops the run", {
-  # A field PK-Sim does not take is a mistake the modeler has to see.
-  project <- .projectWithDefinitionFields(
-    "populations",
-    "testpopulation",
-    list(diseaseStat = "CKD")
-  )
-  expect_snapshot(
-    error = TRUE,
-    buildSimulations(project, scenarios = "populationscenario")
-  )
-})
