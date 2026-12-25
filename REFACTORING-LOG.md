@@ -998,3 +998,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:25: Removed a check for a project folder in .resolveWorkingFolder() that .pathEscapesRoot() already makes. (#1533)
 - 2026-12-25 14:27: .resolvePathValue() makes the value absolute with .absoluteAgainstRoot() instead of repeating its two cases. (#1533)
 - 2026-12-25 14:27: Removed the test that .resolvePathValue() reads an empty value as the base directory, which the tests of project$paths and of the Excel export cover. (#1533)
+- 2026-12-25 14:29: Removed an assertion on the populations folder of an imported project, which reading the population through that folder covers. (#1533)

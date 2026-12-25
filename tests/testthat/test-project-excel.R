@@ -5642,10 +5642,6 @@ test_that("an empty populations folder puts the CSV file into the root of the Ex
   imported <- suppressWarnings(loadProject(suppressWarnings(
     importProjectFromExcel(file.path(excelDir, "Project.xlsx"), silent = TRUE)
   )))
-  expect_identical(
-    normalizePath(imported$paths$populationsFolder),
-    normalizePath(excelDir)
-  )
   expect_equal(
     ospsuite::populationToDataFrame(.resolveCsvPopulation(
       list(id = "population_run", population = "extended_adults"),
