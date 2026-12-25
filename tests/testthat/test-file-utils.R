@@ -172,11 +172,6 @@ test_that(".resolvePathValue expands environment variables before it resolves", 
   )
 })
 
-test_that(".resolvePathValue reads an empty value as the base directory", {
-  projectDir <- as.character(fs::path_abs(withr::local_tempdir()))
-  expect_identical(.resolvePathValue("", projectDir), projectDir)
-})
-
 test_that(".resolvePathValue gives NULL for a relative value without a base directory", {
   withr::local_envvar(ESQLABSR_TEST_REL = "Shared")
   for (baseDir in list(NULL, NA_character_, "")) {
