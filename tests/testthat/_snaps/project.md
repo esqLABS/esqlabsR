@@ -50,6 +50,8 @@
         * Scenarios File: Scenarios.xlsx
         * Applications File: Applications.xlsx
         * Plots File: Plots.xlsx
+        * Parameter Identification File: ParameterIdentification.xlsx
+        * Initial Conditions File: InitialConditions.xlsx
 
 # Project$print() omits zero-count definition sections
 

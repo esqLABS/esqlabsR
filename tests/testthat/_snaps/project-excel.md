@@ -254,25 +254,6 @@
       x The workbook already has the sheet "IndividualBiometrics", and Excel does not tell sheet names apart by case.
       i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
 
-# a re-export removes Applications.xlsx and says so when no application set is left
-
-    Code
-      exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
-    Message
-      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'Applications.xlsx'.
-
-# a re-export stops when a workbook it should remove cannot be deleted
-
-    Code
-      exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
-    Message
-      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'ModelParameters.xlsx'.
-    Condition
-      Error in `exportProjectToExcel()`:
-      ! Failed to delete 1 workbook of an earlier export from the 'Configurations' folder.
-      x 'Applications.xlsx'
-      i The project no longer fills it, and a re-import would read its parameter sets. Delete it manually, or close the program that has it open, then export again.
-
 # a project with only CSV populations survives an Excel export and import
 
     Code
