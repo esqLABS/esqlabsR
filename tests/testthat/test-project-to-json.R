@@ -21,6 +21,7 @@ test_that(".projectToJson() returns a JSON-shaped list with the canonical top-le
       "outputPaths",
       "scenarios",
       "parameterSets",
+      "applicationParameterSets",
       "initialConditions",
       "individuals",
       "populations",
@@ -165,6 +166,10 @@ test_that("round-trip is structurally identical for the bundled example", {
   expect_identical(
     reloaded$definitions$parameterSets,
     project$definitions$parameterSets
+  )
+  expect_identical(
+    reloaded$definitions$applicationParameterSets,
+    project$definitions$applicationParameterSets
   )
   expect_identical(
     reloaded$definitions$individuals,

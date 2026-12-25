@@ -234,6 +234,13 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
         overwrite = overwrite
       )
     },
+    addApplicationParameterSet = function(project, overwrite) {
+      addApplicationParameterSet(
+        project,
+        "aciclovir_iv_250mg_default",
+        overwrite = overwrite
+      )
+    },
     addDataCombined = function(project, overwrite) {
       addDataCombined(
         project,

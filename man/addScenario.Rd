@@ -43,9 +43,10 @@ from the project's \code{populations} definitions.}
 \item{application}{Character scalar or \code{NULL} (default). Id of an application
 protocol from the project's \code{applications} definitions.}
 
-\item{parameterSets}{The ids of the scenario's parameter sets, from the
-project's \code{parameterSets} definitions, as a character vector. \code{NULL}
-(default), \code{character(0)} and an empty list all mean none.}
+\item{parameterSets}{The ids of the scenario's parameter sets, as a
+character vector. They can be of any kind (general or application
+parameter sets). \code{NULL} (default), \code{character(0)} and an empty list all
+mean none.}
 
 \item{initialConditions}{The ids of the scenario's initial-condition sets,
 from the project's \code{initialConditions} definitions.}

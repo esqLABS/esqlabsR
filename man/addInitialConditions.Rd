@@ -25,6 +25,7 @@ section. An initial-condition set holds molecule start values (\code{path},
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},
 \code{\link[=addParameterSet]{addParameterSet()}},

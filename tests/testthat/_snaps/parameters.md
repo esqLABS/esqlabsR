@@ -156,6 +156,58 @@
       Warning:
       Skipped "Organism|A|Ghost" and "Organism|A|K{2}": no parameter with these paths in parameter set "mset".
 
+# addApplicationParameterSet aborts on an id of its own section
+
+    Code
+      addApplicationParameterSet(project, "aciclovir_iv_250mg_default")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addApplicationParameterSet overwrite = TRUE empties a set of its own section
+
+    Code
+      addApplicationParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Warning:
+      The parameter set "aciclovir_iv_250mg_default" was replaced by an empty set, but 1 definition still uses it:
+      * application 'aciclovir_iv_250mg'
+      i Add its entries again with `addParameterEntry()`, or update this definition.
+
+# addApplicationParameterSet stops on an id held by the general section, also with overwrite
+
+    Code
+      addApplicationParameterSet(project, "fit_{old}")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "fit_{old}" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+---
+
+    Code
+      addApplicationParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# addParameterSet stops on an id held by the application section, also with overwrite
+
+    Code
+      addParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Error in `addParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+
+# addApplicationParameterSet stops when several ids are given and adds nothing
+
+    Code
+      addApplicationParameterSet(project, c("iv_500mg", "iv_1000mg"))
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code

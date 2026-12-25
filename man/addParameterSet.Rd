@@ -13,17 +13,27 @@ addParameterSet(project, id, overwrite = FALSE)
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id that already
 exists stops with an error. \code{TRUE}: the existing parameter set is replaced
-with an empty one.}
+with an empty one. A set of another kind (for example an application
+parameter set) is never replaced: its id always stops with an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Adds one empty parameter set definition to the project's \code{parameterSets}
-section. Fill the new set with \code{\link[=addParameterEntry]{addParameterEntry()}}.
+Adds one empty general parameter set to the project. It is listed under
+\code{project$definitions$parameterSets} and saved in
+\verb{definitions/parameter-sets/}. A scenario, an individual or an application
+uses a set by naming its id in its \code{parameterSets} field. Fill the new set
+with \code{\link[=addParameterEntry]{addParameterEntry()}}.
+
+Parameter sets can also be kept with the definitions they belong to: use
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}} for the sets of an application. All parameter
+sets share one list of ids, so an id can be used only once across them, and
+every \code{parameterSets} field can name a set of any kind.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

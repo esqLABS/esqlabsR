@@ -433,15 +433,23 @@ test_that(".validateParameterSets flags empty paths in a real set", {
   expect_match(msgs, "empty parameter paths", all = FALSE)
 })
 
-test_that(".validateParameterSets flags empty containerPath with valid parameterName", {
+test_that(".validateParameterSets flags an empty containerPath or parameterName in any set", {
   parameterSets <- list(
-    global = list(
+    no_container = list(
       list(containerPath = "", parameterName = "BMI", value = 1, units = NULL)
+    ),
+    no_name = list(
+      list(
+        containerPath = "Organism",
+        parameterName = "",
+        value = 1,
+        units = NULL
+      )
     )
   )
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "empty parameter paths", all = FALSE)
+  expect_length(grep("empty parameter paths", msgs), 2L)
 })
 
 test_that(".validateParameterSets flags non-numeric values in a real set", {
@@ -458,26 +466,6 @@ test_that(".validateParameterSets flags non-numeric values in a real set", {
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$warnings, \(w) w$message, character(1))
   expect_match(msgs, "non-numeric value", all = FALSE)
-})
-
-test_that(".validateParameterSets flags a bad set in the unified section", {
-  # The three former parameter-set kinds (model / individual / application)
-  # now live in one `parameterSets` map; one bad set anywhere is flagged.
-  badEntry <- list(
-    list(
-      containerPath = "Organism",
-      parameterName = "",
-      value = 1,
-      units = NULL
-    )
-  )
-  parameterSets <- list(
-    global = badEntry,
-    indiv1_default = badEntry,
-    aciclovir_iv_250mg_default = badEntry
-  )
-  result <- .validateParameterSets(parameterSets, "parameterSets")
-  expect_gte(length(result$critical_errors), 1)
 })
 
 test_that(".validateParameterSets reports a non-scalar path field rather than aborting", {
@@ -1494,7 +1482,7 @@ test_that("validateProject() flags a scenario referencing a removed model set", 
     \(e) e$message,
     character(1)
   )
-  expect_match(msgs, "model parameter sets", all = FALSE)
+  expect_match(msgs, "Scenario.*undefined parameterSets", all = FALSE)
 })
 
 test_that("validateProject() flags a scenario referencing a removed application", {
@@ -1934,4 +1922,91 @@ test_that("crossReferences warns on a path that looks like an undefined output p
       "(did you mean 'aciclovir_pvb'?)"
     )
   )
+})
+
+# Application parameter sets ----
+
+# An IV dose set as an application parameter set holds it.
+.ivDoseSet <- function() {
+  .asParameterSet(list(list(
+    containerPath = "Events|IV 250mg|Application_1|ProtocolSchemaItem",
+    parameterName = "Dose",
+    value = 250,
+    units = "mg"
+  )))
+}
+
+test_that("an empty application parameter-set section gives no warning", {
+  project <- .fakeProject()
+  warningsOf <- function(result) {
+    vapply(result$warnings, \(w) w$message, character(1))
+  }
+  expect_identical(
+    list(
+      general = warningsOf(.parameterSetsValidatorAdapter(project)),
+      application = warningsOf(
+        .applicationParameterSetsValidatorAdapter(project)
+      )
+    ),
+    list(general = "No parameterSets defined", application = character())
+  )
+})
+
+test_that("a project whose sets are all application sets gives no empty-section warning", {
+  project <- .fakeProject(
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  results <- validateProject(project)
+  expect_identical(
+    list(
+      general = results$parameterSets$warnings,
+      application = results$applicationParameterSets$warnings
+    ),
+    list(general = list(), application = list())
+  )
+})
+
+test_that("a scenario lists the parameter sets it uses under every parameter-set section", {
+  sc <- Scenario(id = "iv_250mg")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$parameterSets <- c("global", "missing_set")
+  sc$application <- "iv_250mg"
+  project <- .fakeProject(
+    scenarios = list(iv_250mg = sc),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    parameterSets = list(global = .asParameterSet(list())),
+    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
+  )
+  setIds <- c("global", "missing_set", "iv_250mg_default")
+  expect_identical(
+    .scenarioUses(project, "iv_250mg"),
+    list(
+      scenarios = "iv_250mg",
+      individuals = character(),
+      populations = character(),
+      applications = "iv_250mg",
+      parameterSets = setIds,
+      applicationParameterSets = setIds,
+      initialConditions = character(),
+      outputPaths = character()
+    )
+  )
+})
+
+test_that("the run gate validates the application parameter sets a scenario applies", {
+  sc <- Scenario(id = "iv_250mg")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$application <- "iv_250mg"
+  brokenSet <- .ivDoseSet()
+  brokenSet[[1]]$containerPath <- ""
+  project <- .fakeProject(
+    scenarios = list(iv_250mg = sc),
+    applications = list(
+      iv_250mg = list(parameterSets = "iv_250mg_default")
+    ),
+    applicationParameterSets = list(iv_250mg_default = brokenSet)
+  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
 })

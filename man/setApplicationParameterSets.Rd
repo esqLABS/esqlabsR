@@ -13,9 +13,9 @@ setApplicationParameterSets(project, id, parameterSets)
 exist.}
 
 \item{parameterSets}{Ids of the parameter sets the application uses,
-replacing its current ones, from the project's \code{parameterSets}
-definitions. \code{NULL}, \code{character(0)} and an empty list remove all its
-parameter sets.}
+replacing its current ones. They can be of any kind (general or
+application parameter sets). \code{NULL}, \code{character(0)} and an empty list
+remove all its parameter sets.}
 }
 \value{
 The \code{project} object, invisibly.

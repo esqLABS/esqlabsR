@@ -201,7 +201,8 @@ Project <- R6::R6Class(
 
     #' @field definitions The project's definition sections, as a read-only
     #'   field group. Each section is one field: `outputPaths`, `scenarios`,
-    #'   `parameterSets`, `initialConditions`, `individuals`, `populations`,
+    #'   `parameterSets`, `applicationParameterSets`, `initialConditions`,
+    #'   `individuals`, `populations`,
     #'   `applications`, `observedDataSources`, `dataCombined`, `plots`, `plotGrids`,
     #'   `parameterIdentification`. Read a section with
     #'   `project$definitions$scenarios` (returned as a printable, read-only
@@ -430,6 +431,17 @@ Project <- R6::R6Class(
     #' @description Add a parameter set. See [addParameterSet()].
     addParameterSet = function(id, overwrite = FALSE) {
       private$.impl(.addParameterSet_impl, id, overwrite)
+    },
+
+    #' @description Add an application parameter set. See
+    #'   [addApplicationParameterSet()].
+    addApplicationParameterSet = function(id, overwrite = FALSE) {
+      private$.impl(
+        .addParameterSet_impl,
+        id,
+        overwrite,
+        "applicationParameterSets"
+      )
     },
 
     #' @description Remove parameter sets. See [removeParameterSet()].
@@ -859,6 +871,7 @@ Project <- R6::R6Class(
     .outputPaths = NULL,
     .scenarios = NULL,
     .parameterSets = NULL,
+    .applicationParameterSets = NULL,
     .initialConditions = NULL,
     .individuals = NULL,
     .populations = NULL,
@@ -1226,19 +1239,35 @@ Project <- R6::R6Class(
     # says so, rather than leaving the reader to tell an empty project apart from
     # a section accessor that returned nothing.
     .printDefinitionsBlock = function() {
-      counts <- list(
-        "Scenarios" = length(private$.scenarios),
-        "Individuals" = length(private$.individuals),
-        "Populations" = length(private$.populations),
-        "Parameter Sets" = length(private$.parameterSets),
-        "Initial Conditions" = length(private$.initialConditions),
-        "Applications" = length(private$.applications),
-        "Output Paths" = length(private$.outputPaths),
-        "Observed Data Sources" = length(private$.observedDataSources),
-        "Data Combined" = length(private$.dataCombined),
-        "Plots" = length(private$.plots),
-        "Plot Grids" = length(private$.plotGrids),
-        "Parameter Identification" = length(private$.parameterIdentification)
+      # The parameter-set sections are counted one line each, together, in the
+      # order and with the labels `.parameterSetSections` gives them.
+      parameterSetCounts <- lapply(
+        .parameterSetSectionNames(),
+        \(section) length(private$.getSection(section))
+      )
+      names(parameterSetCounts) <- vapply(
+        .parameterSetSections,
+        \(entry) entry$printLabel,
+        character(1),
+        USE.NAMES = FALSE
+      )
+      counts <- c(
+        list(
+          "Scenarios" = length(private$.scenarios),
+          "Individuals" = length(private$.individuals),
+          "Populations" = length(private$.populations)
+        ),
+        parameterSetCounts,
+        list(
+          "Initial Conditions" = length(private$.initialConditions),
+          "Applications" = length(private$.applications),
+          "Output Paths" = length(private$.outputPaths),
+          "Observed Data Sources" = length(private$.observedDataSources),
+          "Data Combined" = length(private$.dataCombined),
+          "Plots" = length(private$.plots),
+          "Plot Grids" = length(private$.plotGrids),
+          "Parameter Identification" = length(private$.parameterIdentification)
+        )
       )
       counts <- Filter(function(n) n > 0L, counts)
       # A DataSet added with `addObservedDataSource()`, or a population added

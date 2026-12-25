@@ -26,9 +26,11 @@ print.Application <- function(x, ...) {
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application protocol.
-#' @param parameterSets Optional ids of the parameter sets the protocol uses,
-#'   from the project's `parameterSets` definitions, as a character vector; an unknown id stops with an error.  `NULL` (default), `character(0)` and an empty list all mean the protocol uses no
-#'   parameter sets.
+#' @param parameterSets Optional ids of the parameter sets the protocol uses, as
+#'   a character vector. They can be of any kind, usually application parameter
+#'   sets (see [addApplicationParameterSet()]); an unknown id stops with an
+#'   error. `NULL` (default), `character(0)` and an empty list all mean the
+#'   protocol uses no parameter sets.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing application protocol is
 #'   replaced.
@@ -120,9 +122,9 @@ removeApplication <- function(project, id) {
 #' @param id Character, the id of the application to change. The application must already
 #'   exist.
 #' @param parameterSets Ids of the parameter sets the application uses,
-#'   replacing its current ones, from the project's `parameterSets`
-#'   definitions. `NULL`, `character(0)` and an empty list remove all its
-#'   parameter sets.
+#'   replacing its current ones. They can be of any kind (general or
+#'   application parameter sets). `NULL`, `character(0)` and an empty list
+#'   remove all its parameter sets.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -167,10 +169,10 @@ setApplicationParameterSets <- function(
 
 # Validate and canonicalize a `parameterSets` reference vector for an
 # application or an individual, checking it is a character vector of ids that
-# resolve against `parameterSets` definitions, and returning the canonicalized
-# ids (`NULL` when there are none). The single source of truth for this check,
-# shared by `.buildApplicationEntry()` and `.buildIndividualEntry()` (the add
-# paths) and `setApplicationParameterSets()`
+# resolve against the project's parameter sets (of any section), and returning
+# the canonicalized ids (`NULL` when there are none). The single source of truth
+# for this check, shared by `.buildApplicationEntry()` and
+# `.buildIndividualEntry()` (the add paths) and `setApplicationParameterSets()`
 # (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
 # inside `.canonicalizeVectorIdRef()` and records each converted id with the
 # canonicalization collector every authoring call runs in (`private$.impl()`,
@@ -199,7 +201,7 @@ setApplicationParameterSets <- function(
       call = call
     )
   }
-  bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
+  bad <- setdiff(sets, .parameterSetIds(project))
   if (length(bad) > 0L) {
     cli::cli_abort(
       messages$definitionsNotInProject("parameter set", bad, "addParameterSet"),

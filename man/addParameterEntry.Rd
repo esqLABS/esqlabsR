@@ -38,16 +38,20 @@ the existing entry (last-write-wins).}
 The \code{project} object, invisibly.
 }
 \description{
-Adds parameter entries to the named set in \code{parameterSets} definitions.
-\code{containerPath}, \code{parameterName}, \code{value}, and \code{units} accept vectors of
-equal length N to add all N entries in a single call. If the specified
-parameter set does not exist yet, it is created on demand. A duplicate
+Adds parameter entries to the named parameter set, whatever its kind: a
+general set (\code{\link[=addParameterSet]{addParameterSet()}}) or an application parameter set
+(\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). \code{containerPath}, \code{parameterName}, \code{value},
+and \code{units} accept vectors of equal length N to add all N entries in a single
+call. If the specified parameter set does not exist yet, it is created on
+demand as a general set; to start an application parameter set, create it
+first with \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}. A duplicate
 \verb{(containerPath, parameterName)} pair (already in the set, or repeated within
 one call) aborts unless \code{overwrite = TRUE}, in which case the last value
 wins.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterSet]{addParameterSet()}},

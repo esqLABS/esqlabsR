@@ -80,7 +80,7 @@
       * "DoesNotExist" -> "doesnotexist"
       Error in `project$createScenariosFromPKML()`:
       ! Cannot add scenario "seeded":
-      x parameterSets not found in project$definitions$parameterSets: doesnotexist
+      x parameterSets not found in the project's parameter sets: doesnotexist
 
 # an unknown application aborts
 

@@ -819,7 +819,7 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
   sections <- c(
     "outputPaths",
     "scenarios",
-    "parameterSets",
+    .parameterSetSectionNames(),
     "initialConditions",
     "individuals",
     "populations",

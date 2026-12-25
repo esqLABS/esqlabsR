@@ -37,20 +37,19 @@
         jsonData
       }
     ),
-    # Model parameters: every sheet is a parameter set. This is the first
-    # workbook to contribute to `parameterSets`, so nothing here is ever renamed;
-    # it goes through the shared appender all the same, so every contributor
-    # reaches the section the one way.
+    # Model parameters: every sheet is a general parameter set. This is the
+    # first workbook to contribute parameter sets, so nothing here is ever
+    # renamed; it goes through the shared appender all the same, so every
+    # contributor reaches the sections the one way.
     list(
       property = "modelParamsFile",
       parse = function(file, jsonData) {
-        appended <- .appendParameterSets(
-          jsonData$parameterSets,
+        .appendParameterSets(
+          jsonData,
+          "parameterSets",
           .parseExcelParameterSheets(file),
           file
-        )
-        jsonData$parameterSets <- appended$sets
-        jsonData
+        )$jsonData
       }
     ),
     # Individuals: the biometrics sheet is the individuals section; every other
@@ -70,11 +69,12 @@
             sheetNames = paramSheetNames
           )
           appended <- .appendParameterSets(
-            jsonData$parameterSets,
+            jsonData,
+            "parameterSets",
             parsedSets,
             file
           )
-          jsonData$parameterSets <- appended$sets
+          jsonData <- appended$jsonData
           # Only a sheet that parsed as a parameter set can be linked; a skipped
           # non-parameter sheet has no set for the individual to point at, from
           # either direction: not as its own same-named override below, and not
@@ -163,7 +163,8 @@
     # `ApplicationProtocols` sheet: it stores one sheet per protocol, each a
     # parameter-set-shaped sheet, so each such sheet becomes both a parameter set
     # (keyed by sheet name) and an `Application` wrapping it, so a scenario that
-    # names the protocol by id resolves.
+    # names the protocol by id resolves. Either way, the parameter sets of this
+    # workbook are application parameter sets.
     list(
       property = "applicationsFile",
       parse = function(file, jsonData) {
@@ -181,11 +182,12 @@
               sheetNames = paramSheetNames
             )
             appended <- .appendParameterSets(
-              jsonData$parameterSets,
+              jsonData,
+              "applicationParameterSets",
               parsedSets,
               file
             )
-            jsonData$parameterSets <- appended$sets
+            jsonData <- appended$jsonData
             # A `ParameterSets` cell naming a skipped sheet points at a set that
             # was never created, so drop that reference before following any
             # rename (a skipped sheet is never renamed, so the order is free).
@@ -214,11 +216,12 @@
         } else if (length(sheets) > 0) {
           parsedSets <- .parseExcelParameterSheets(file, sheetNames = sheets)
           appended <- .appendParameterSets(
-            jsonData$parameterSets,
+            jsonData,
+            "applicationParameterSets",
             parsedSets,
             file
           )
-          jsonData$parameterSets <- appended$sets
+          jsonData <- appended$jsonData
           # One application per protocol sheet, keyed by sheet name and wrapping
           # its own parameter set: normally the same-named one (both ids
           # canonicalize identically, so the reference resolves), or the renamed
@@ -304,6 +307,19 @@
 #'   the `Demographics` sheet, and those read from a CSV file in the
 #'   `CSVPopulations` sheet: the name of the population in `PopulationName` and
 #'   the name of its file in the populations folder in `file`.
+#'
+#'   Each parameter sheet becomes a parameter set of the kind its workbook
+#'   holds: every sheet of `ModelParameters.xlsx`, and every sheet of
+#'   `Individuals.xlsx` other than `IndividualBiometrics`, becomes a general
+#'   parameter set (`project$definitions$parameterSets`); every sheet of
+#'   `Applications.xlsx` other than `ApplicationProtocols` becomes an
+#'   application parameter set (`project$definitions$applicationParameterSets`).
+#'   The `ApplicationProtocols` sheet is optional: without it, as in workbooks
+#'   of esqlabsR 5.x, each parameter sheet is read as an application parameter
+#'   set and also becomes an application of the same name. All parameter sets
+#'   share one list of ids, so when two workbooks use the same sheet name, the
+#'   sheet read later is renamed (`Indiv1` becomes `Indiv1_2`) and a warning
+#'   names it.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5
@@ -677,12 +693,16 @@ importProjectFromExcel <- function(
     jsonData$excel <- excelProps
   }
 
-  # The unified `parameterSets` section is accumulated across several sources
-  # (the model-parameters workbook, plus the non-primary sheets of the
-  # individuals and applications workbooks). Seed it here so the section
-  # descriptors below can append to it. An id defined in more than one source
-  # is a collision that aborts the eventual load (`.mergeParameterSetSections`).
-  jsonData$parameterSets <- list()
+  # The parameter-set sections are accumulated across several sources: the
+  # general `parameterSets` from the model-parameters workbook and the
+  # non-primary sheets of the individuals workbook, the
+  # `applicationParameterSets` from the parameter sheets of the applications
+  # workbook. Seed them here so the section descriptors below can append to
+  # them. The sections share one set of ids, so the appender renames a sheet
+  # whose id another section already holds.
+  for (section in .parameterSetSectionNames()) {
+    jsonData[[section]] <- list()
+  }
 
   # The observed-data sheets a legacy parameter-identification workbook names.
   # Checked against the observed data actually imported, which is parsed after
@@ -811,6 +831,18 @@ importProjectFromExcel <- function(
 #'   Populations read from a CSV file are listed in the `CSVPopulations` sheet
 #'   of `Populations.xlsx`.
 #'
+#'   Each parameter set is a sheet of the workbook of its kind, named by its id:
+#'   the general parameter sets (`project$definitions$parameterSets`) are the
+#'   sheets of `ModelParameters.xlsx`, and the application parameter sets
+#'   (`project$definitions$applicationParameterSets`) are the sheets of
+#'   `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
+#'   the applications. `ApplicationProtocols` is written whenever the project
+#'   has applications or application parameter sets, so
+#'   [importProjectFromExcel()] reads every set back into its own kind. Because
+#'   of that sheet, an application parameter set cannot be named
+#'   `ApplicationProtocols` (in any letter case): the export stops before
+#'   writing anything and says what to do.
+#'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
 #'   the directory of the source JSON file.
@@ -819,7 +851,12 @@ importProjectFromExcel <- function(
 #'   project's own workbook or any `Configurations/` workbook already exists in
 #'   `outputDir`, because the export replaces each workbook wholesale and would
 #'   discard any hand-edits it carries. Pass `overwrite = TRUE` to replace the
-#'   existing files.
+#'   existing workbooks. With `overwrite = TRUE`, a `ModelParameters.xlsx` or
+#'   `Applications.xlsx` left by an earlier export is removed when the project
+#'   no longer has parameter sets for it (for example after its last general
+#'   set became an application parameter set), so the folder holds what a
+#'   fresh export would and a re-import does not read sets the project no
+#'   longer has. A message names each removed workbook unless `silent = TRUE`.
 #' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
 #'   to `FALSE`.
 #'
@@ -862,6 +899,16 @@ exportProjectToExcel <- function(
   if (!overwrite && length(existingWorkbooks) > 0L) {
     cli::cli_abort(messages$exportWouldOverwriteWorkbooks(outputDir))
   }
+
+  # An application parameter set is a sheet of Applications.xlsx, beside the
+  # `ApplicationProtocols` sheet. Excel does not tell sheet names apart by case,
+  # so writing a set with that name would stop with an unclear error. Checked
+  # before anything is written.
+  .assertNoParameterSetNamedLikeSheet(
+    names(project$definitions$applicationParameterSets),
+    "ApplicationProtocols",
+    "Applications.xlsx"
+  )
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
   # Excel, for instance) leaves them as they were.
@@ -932,10 +979,14 @@ exportProjectToExcel <- function(
   projConfigPath <- file.path(outputDir, workbookName)
   .writeExcel(projSheets, projConfigPath)
 
+  # The parameter-set workbooks this export writes; one it does not write is
+  # removed below if an earlier export left it in `Configurations/`.
+  writtenParameterSetWorkbooks <- character()
+
   # --- ModelParameters.xlsx ---
-  # The project's single `parameterSets` section is exported as one workbook,
-  # one sheet per set. Re-importing reads them all back into the same unified
-  # section, so the round trip is lossless under the unified model.
+  # The general `parameterSets` section is exported as one workbook, one sheet
+  # per set. Re-importing reads them all back into the same section. The
+  # application parameter sets go to Applications.xlsx below.
   if (
     !is.null(project$definitions$parameterSets) &&
       length(project$definitions$parameterSets) > 0
@@ -944,6 +995,10 @@ exportProjectToExcel <- function(
       project$definitions$parameterSets
     )
     .writeExcel(sheets, file.path(configDir, "ModelParameters.xlsx"))
+    writtenParameterSetWorkbooks <- c(
+      writtenParameterSetWorkbooks,
+      "ModelParameters.xlsx"
+    )
   }
 
   # --- InitialConditions.xlsx ---
@@ -1024,20 +1079,36 @@ exportProjectToExcel <- function(
   }
 
   # --- Applications.xlsx ---
-  # Parameter sets all live in ModelParameters.xlsx now (one unified section),
-  # so this workbook carries only the application protocols.
+  # The `ApplicationProtocols` sheet lists the applications; every other sheet
+  # is an application parameter set, which re-importing reads back into
+  # `applicationParameterSets`. The protocols sheet is written even when the
+  # project has no application but has application parameter sets: without it,
+  # re-importing would read the workbook in the 5.x layout and make one
+  # application of every sheet.
   appSheets <- list()
-  if (
-    !is.null(project$definitions$applications) &&
-      length(project$definitions$applications) > 0
-  ) {
+  applications <- project$definitions$applications
+  applicationSets <- project$definitions$applicationParameterSets
+  if (length(applications) > 0L || length(applicationSets) > 0L) {
     appSheets[["ApplicationProtocols"]] <- .applicationsToExcelDf(
-      project$definitions$applications
+      applications
+    )
+    appSheets <- c(
+      appSheets,
+      .parameterStructuresToExcelSheets(applicationSets)
     )
   }
   if (length(appSheets) > 0) {
     .writeExcel(appSheets, file.path(configDir, "Applications.xlsx"))
+    writtenParameterSetWorkbooks <- c(
+      writtenParameterSetWorkbooks,
+      "Applications.xlsx"
+    )
   }
+  .removeUnwrittenParameterSetWorkbooks(
+    configDir,
+    writtenParameterSetWorkbooks,
+    silent
+  )
 
   # --- Plots.xlsx ---
   # The three plots sections are keyed lists; render each back to the Excel
@@ -1729,7 +1800,8 @@ projectStatus <- function(project, silent = FALSE) {
 #' Canonicalize every id and id-reference in an imported `Project.json` list
 #'
 #' Runs `.canonicalizeOneId()` over the keyed-section ids (`outputPaths`,
-#' `parameterSets`, `applications` map keys; the `id` field of the scenario,
+#' parameter-set sections, `applications` map keys; the `id` field of the
+#' scenario,
 #' individual and population records) and over every reference to one (a scenario's
 #' `individual`, `population`, `application`, `parameterSets`,
 #' `outputPaths`; an individual's or application's `parameterSets`). The same
@@ -1809,7 +1881,9 @@ projectStatus <- function(project, silent = FALSE) {
   }
 
   jsonData$outputPaths <- canonNames(jsonData$outputPaths)
-  jsonData$parameterSets <- canonNames(jsonData$parameterSets)
+  for (section in .parameterSetSectionNames()) {
+    jsonData[[section]] <- canonNames(jsonData[[section]])
+  }
   jsonData$initialConditions <- canonNames(jsonData$initialConditions)
   jsonData$applications <- canonNames(jsonData$applications)
 
@@ -2330,14 +2404,15 @@ projectStatus <- function(project, silent = FALSE) {
   result
 }
 
-#' Append parsed parameter sheets to the accumulating `parameterSets` section
+#' Append parsed parameter sheets to an accumulating parameter-set section
 #'
 #' The Excel layout spreads parameter sets over three workbooks (model
-#' parameters, individuals, applications) that were three separate namespaces
-#' before 6.0.0; they now share the single `parameterSets` namespace, so the same
-#' sheet name in two workbooks would land on one id. The earlier workbook keeps
-#' the plain id and the later sheet is renamed, since a definition tree keys one
-#' file per id and cannot hold both.
+#' parameters, individuals, applications), each with its own sheet names. The
+#' parameter-set sections they go to (`parameterSets`,
+#' `applicationParameterSets`) share one set of ids, so the same sheet name in
+#' two workbooks would land on one id. The earlier workbook keeps the plain id
+#' and the later sheet is renamed, since a reference could not tell two sets
+#' with one id apart.
 #'
 #' The uniquifying runs on the *canonical* id, not the raw sheet name: `Rat` and
 #' `rat` in two workbooks are as much of a clash as `Rat` twice, because both
@@ -2353,28 +2428,35 @@ projectStatus <- function(project, silent = FALSE) {
 #' refusing the whole migration. The warning names neither an earlier workbook
 #' nor a later one, since either sheet may be the one that lost the plain id.
 #'
-#' @param existing The `parameterSets` accumulated so far.
+#' @param jsonData The import's accumulating `Project.json` list.
+#' @param section The parameter-set section `incoming` is appended to.
 #' @param incoming Newly parsed sets, keyed by sheet name.
 #' @param source Path to the workbook `incoming` was read from, named in the
 #'   rename warning.
-#' @returns `list(sets, renames)`: the merged section, and a named character
-#'   vector mapping each renamed set's *canonical* id to its new raw id (empty
-#'   when nothing clashed). The caller re-points the references that workbook
-#'   itself makes with `.applyIdRenames()`.
+#' @returns `list(jsonData, renames)`: `jsonData` with the sets appended to
+#'   `section`, and a named character vector mapping each renamed set's
+#'   *canonical* id to its new raw id (empty when nothing clashed). The caller
+#'   re-points the references that workbook itself makes with
+#'   `.applyIdRenames()`.
 #' @keywords internal
 #' @noRd
-.appendParameterSets <- function(existing, incoming, source) {
+.appendParameterSets <- function(jsonData, section, incoming, source) {
   if (length(incoming) == 0L) {
-    return(list(sets = existing, renames = character()))
+    return(list(jsonData = jsonData, renames = character()))
   }
-  # Each incoming sheet is uniquified against the ids accumulated so far, which
-  # start with `existing`, so an already-accumulated id is never renamed out from
-  # under a reference that resolved to it. The suffix is the one
+  # The ids every parameter-set section holds so far.
+  accumulated <- unlist(lapply(
+    .parameterSetSectionNames(),
+    \(s) names(jsonData[[s]])
+  ))
+  # Each incoming sheet is uniquified against the ids accumulated so far in
+  # every parameter-set section, so an already-accumulated id is never renamed
+  # out from under a reference that resolved to it. The suffix is the one
   # `.uniqueImportedId()` coins everywhere (`Indiv1` -> `Indiv1_2`), and it is
   # carried back onto the raw sheet name so the renamed set keeps its readable
   # spelling.
   taken <- vapply(
-    names(existing),
+    accumulated,
     .canonicalizeOneId,
     character(1),
     USE.NAMES = FALSE
@@ -2419,10 +2501,98 @@ projectStatus <- function(project, silent = FALSE) {
     )
   }
 
-  list(
-    sets = c(existing, stats::setNames(incoming, newIds)),
-    renames = renames
+  jsonData[[section]] <- c(
+    jsonData[[section]],
+    stats::setNames(incoming, newIds)
   )
+  list(jsonData = jsonData, renames = renames)
+}
+
+#' The workbooks an export writes parameter sets to
+#'
+#' One per parameter-set section: the general sets go to `ModelParameters.xlsx`
+#' and the application parameter sets to the sheets of `Applications.xlsx`.
+#'
+#' @keywords internal
+#' @noRd
+.parameterSetWorkbooks <- c("ModelParameters.xlsx", "Applications.xlsx")
+
+#' Remove the parameter-set workbooks an earlier export left behind
+#'
+#' A parameter-set workbook is written only when its section holds something,
+#' so an export with `overwrite = TRUE` into the folder of an earlier export can
+#' leave a workbook the project no longer fills (its last general set became an
+#' application set, say). Re-importing would read it, and its sets would take
+#' the ids of the project's current sets. Removing it leaves the folder as a
+#' fresh export of the project would be.
+#'
+#' @param configDir The export's `Configurations/` folder.
+#' @param written The parameter-set workbooks this export wrote.
+#' @param silent Whether to leave out the message naming the removed workbooks.
+#' @param call The call an error is reported for.
+#' @returns The removed workbooks' file names, invisibly. A workbook that cannot
+#'   be deleted stops the export, after the ones that could be are named.
+#' @keywords internal
+#' @noRd
+.removeUnwrittenParameterSetWorkbooks <- function(
+  configDir,
+  written,
+  silent,
+  call = rlang::caller_env()
+) {
+  stale <- setdiff(.parameterSetWorkbooks, written)
+  stale <- stale[file.exists(file.path(configDir, stale))]
+  removed <- .removeFiles(file.path(configDir, stale))
+  if (any(removed) && !silent) {
+    cli::cli_inform(messages$exportRemovedStaleWorkbooks(stale[removed]))
+  }
+  # A workbook that stays would be read by the next re-import, so the export
+  # must not end as if it succeeded.
+  if (!all(removed)) {
+    cli::cli_abort(
+      messages$exportFailedToRemoveStaleWorkbooks(stale[!removed]),
+      call = call
+    )
+  }
+  invisible(stale)
+}
+
+#' Delete files, one result per file
+#'
+#' A wrapper around [file.remove()], so a test can stand in for a file the
+#' operating system refuses to delete.
+#'
+#' @param paths The files to delete.
+#' @returns A logical vector: whether each file was deleted.
+#' @keywords internal
+#' @noRd
+.removeFiles <- function(paths) {
+  file.remove(paths)
+}
+
+#' Stop an export that would write a parameter set over a sheet of its workbook
+#'
+#' @param ids The ids of the parameter sets written to `workbook`, one sheet
+#'   each.
+#' @param sheet The name of the workbook's own sheet.
+#' @param workbook The workbook's file name, for the message.
+#' @returns `ids`, invisibly.
+#' @keywords internal
+#' @noRd
+.assertNoParameterSetNamedLikeSheet <- function(
+  ids,
+  sheet,
+  workbook,
+  call = rlang::caller_env()
+) {
+  clash <- ids[tolower(ids) == tolower(sheet)]
+  if (length(clash) > 0L) {
+    cli::cli_abort(
+      messages$exportParameterSetNamedLikeSheet(clash[[1L]], sheet, workbook),
+      call = call
+    )
+  }
+  invisible(ids)
 }
 
 #' Re-point parameter-set references through a rename map
@@ -2522,12 +2692,21 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' The sections of an imported project that hold no definition
 #'
+#' An empty parameter-set section other than the general one is left out: a
+#' project often has no application parameter sets.
+#'
 #' @param project The imported `Project`.
-#' @returns The section names that are empty, in the container's order.
+#' @returns The section names that are empty, sorted.
 #' @keywords internal
 #' @noRd
 .emptyProjectSections <- function(project) {
-  sections <- names(project$definitions)
+  # Only the general parameter-set section counts: a project often has no set
+  # of the other parameter-set sections, so their being empty says nothing
+  # about a workbook that did not arrive.
+  sections <- setdiff(
+    names(project$definitions),
+    setdiff(.parameterSetSectionNames(), "parameterSets")
+  )
   empty <- vapply(
     sections,
     function(section) length(project$definitions[[section]]) == 0L,
@@ -4738,11 +4917,16 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Convert applications data to an ApplicationProtocols data frame
 #' @param applications Named list of application records
-#' @returns A data frame with one row per application
+#' @returns A data frame with one row per application; with no application, a
+#'   frame with the columns and no row.
 #' @keywords internal
 #' @noRd
 .applicationsToExcelDf <- function(applications) {
-  rows <- list()
+  rows <- list(data.frame(
+    ApplicationId = character(0),
+    ParameterSets = character(0),
+    stringsAsFactors = FALSE
+  ))
   for (appId in names(applications)) {
     ac <- applications[[appId]]
     pSetsStr <- .formatArrayToCommaList(ac$parameterSets)

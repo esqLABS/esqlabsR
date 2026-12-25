@@ -30,7 +30,8 @@
         * Scenarios: 3
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 4
+        * Parameter Sets: 3
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 2
@@ -183,7 +184,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 4
+        * Parameter Sets: 3
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 3
@@ -221,7 +223,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 4
+        * Parameter Sets: 3
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 2
@@ -259,7 +262,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 4
+        * Parameter Sets: 3
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 3
@@ -290,9 +294,8 @@
       print(project$definitions$parameterSets)
     Output
       <DefinitionList>
-      parameterSets (4 definitions):
+      parameterSets (3 definitions):
         * aciclovir
-        * aciclovir_iv_250mg_default
         * global
         * indiv1_default
 

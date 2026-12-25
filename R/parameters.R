@@ -8,7 +8,13 @@
 #' @keywords internal
 #' @noRd
 .parameterSetsValidatorAdapter <- function(project) {
-  .validateParameterSets(project$definitions$parameterSets, "parameterSets")
+  # An empty section is a warning only when no section holds a set: a project
+  # whose sets are all application sets has sets.
+  .validateParameterSets(
+    project$definitions$parameterSets,
+    "parameterSets",
+    warnIfEmpty = length(.parameterSetIds(project)) == 0L
+  )
 }
 
 #' @keywords internal
@@ -20,49 +26,240 @@
   )
 }
 
-# Merge the parameter-set sections of a parsed `Project.json` into the single
-# unified `parameterSets` map. The canonical source is the `parameterSets`
-# section; a legacy project that still carries the three separate sections
-# (`modelParameterSets` / `individualParameterSets` /
-# `applicationParameterSets`) has them merged in. An id that appears in more
-# than one input section is a genuine collision and aborts, since the three
-# former namespaces now share one and a referrer cannot disambiguate.
+#' @keywords internal
+#' @noRd
+.applicationParameterSetsValidatorAdapter <- function(project) {
+  .validateParameterSets(
+    project$definitions$applicationParameterSets,
+    "applicationParameterSets",
+    warnIfEmpty = FALSE
+  )
+}
+
+# Parameter-set sections ----
+#
+# Parameter sets are kept in several project sections, one folder each: the
+# general `parameterSets` (`definitions/parameter-sets/`) and the sections that
+# group the sets of one kind of definition, such as `applicationParameterSets`
+# (`definitions/application-parameter-sets/`). The sections hold the same
+# `ParameterSet` records in the same file format and share one set of ids: a
+# reference (a scenario's, an individual's or an application's `parameterSets`)
+# resolves against all of them, so a set file moved from one folder to another
+# keeps working. Code that reads or writes parameter sets goes through the
+# helpers below rather than naming a section: the definition tree, the load,
+# the `Project.json` writer, `print(project)`, the lookups, the run gate and the
+# Excel import all read this list.
+#
+# Each entry, in lookup and print order:
+#   - `kind`: the folder under `definitions/`.
+#   - `definitionLabel`: the kind named in a definition-file error.
+#   - `label`: the set's kind in an authoring message.
+#   - `addFn`: the exported function that adds a set to the section.
+#   - `printLabel`: the line `print(project)` counts the section under.
+#   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
+#     sets load into this section.
+#
+# Besides its entry here, a new section needs what cannot be listed: a private
+# field `.<section>` in `Project` (R/project.R), an `add*` method and exported
+# function (R/parameters.R), a validation adapter registered in
+# `.validationAdapters` (R/validation.R), the workbook its sets go to in the
+# Excel import and export (R/project-excel.R), and the docs.
 #
 # @keywords internal
 # @noRd
-.mergeParameterSetSections <- function(jsonData) {
-  legacy <- list(
-    modelParameterSets = jsonData$modelParameterSets %||% list(),
-    individualParameterSets = jsonData$individualParameterSets %||% list(),
-    applicationParameterSets = jsonData$applicationParameterSets %||% list()
+.parameterSetSections <- list(
+  parameterSets = list(
+    kind = "parameter-sets",
+    definitionLabel = "parameterSet",
+    label = "general parameter set",
+    addFn = "addParameterSet",
+    printLabel = "Parameter Sets",
+    legacyInlineKeys = c("modelParameterSets", "individualParameterSets")
+  ),
+  applicationParameterSets = list(
+    kind = "application-parameter-sets",
+    definitionLabel = "applicationParameterSet",
+    label = "application parameter set",
+    addFn = "addApplicationParameterSet",
+    printLabel = "Application Parameter Sets",
+    legacyInlineKeys = character()
   )
+)
+
+# The parameter-set section names, in lookup and print order. Named by
+# themselves, so `lapply()` over them gives a list keyed by section.
+#
+# @keywords internal
+# @noRd
+.parameterSetSectionNames <- function() {
+  stats::setNames(nm = names(.parameterSetSections))
+}
+
+# Every parameter set of `project`, from all parameter-set sections, as one
+# plain list keyed by set id. Ids are unique across the sections (the load and
+# the authoring functions make sure of it), so no set hides another.
+#
+# @keywords internal
+# @noRd
+.allParameterSets <- function(project) {
+  sets <- list()
+  for (section in .parameterSetSectionNames()) {
+    sets <- c(sets, .unwrapDefinitionList(project$definitions[[section]]))
+  }
+  sets
+}
+
+# The ids of every parameter set of `project`, across all sections.
+#
+# @keywords internal
+# @noRd
+.parameterSetIds <- function(project) {
+  names(.allParameterSets(project))
+}
+
+# The name of the section holding parameter set `id`, or `NULL` when no
+# section holds it.
+#
+# @keywords internal
+# @noRd
+.parameterSetSectionOf <- function(project, id) {
+  for (section in .parameterSetSectionNames()) {
+    if (id %in% names(project$definitions[[section]])) {
+      return(section)
+    }
+  }
+  NULL
+}
+
+# Abort when `id` is already a set of another parameter-set section than
+# `section`. Replacing it there would leave two sets with one id, so this stops
+# even when the caller passed `overwrite = TRUE`.
+#
+# @keywords internal
+# @noRd
+.assertParameterSetIdNotInOtherSection <- function(
+  project,
+  id,
+  section,
+  call = rlang::caller_env()
+) {
+  owner <- .parameterSetSectionOf(project, id)
+  if (!is.null(owner) && owner != section) {
+    cli::cli_abort(
+      messages$parameterSetExistsInOtherSection(
+        id,
+        .parameterSetSections[[owner]]$label
+      ),
+      call = call
+    )
+  }
+  invisible(id)
+}
+
+# Abort when one set id is in more than one parameter-set section of a parsed
+# project (`sections`, as `.parseProjectSections()` builds it), whether the sets
+# came from two folders or from two sections of an inline project file. Runs
+# once every section is parsed, so the check covers both. `fromFolder` says, per
+# section name, whether the section was read from its folder; the message names
+# the two folders when both were, and the two project-file sections otherwise.
+#
+# @keywords internal
+# @noRd
+.assertUniqueParameterSetIds <- function(sections, fromFolder) {
+  owner <- character()
+  for (section in .parameterSetSectionNames()) {
+    for (id in names(sections[[section]])) {
+      if (id %in% names(owner)) {
+        both <- c(owner[[id]], section)
+        message <- if (all(fromFolder[both])) {
+          messages$parameterSetIdInSeveralPlaces(
+            id,
+            "folder",
+            vapply(both, \(s) .parameterSetSections[[s]]$kind, character(1))
+          )
+        } else {
+          messages$parameterSetIdInSeveralPlaces(
+            id,
+            "section of the project file",
+            both
+          )
+        }
+        cli::cli_abort(message, call = NULL)
+      }
+      owner[[id]] <- section
+    }
+  }
+  invisible(NULL)
+}
+
+# The definition-tree spec of one parameter-set section.
+#
+# @keywords internal
+# @noRd
+.parameterSetTreeSpec <- function(section) {
+  definitionLabel <- .parameterSetSections[[section]]$definitionLabel
+  list(
+    kind = .parameterSetSections[[section]]$kind,
+    serialize = function(sets, project) {
+      .serializeParameterSetSet(sets, definitionLabel)
+    },
+    parse = function(records, project) {
+      .parseParameterSetTree(records, definitionLabel)
+    },
+    # An absent section stays `NULL` (parsed to a bare `list()`); a present
+    # empty `{}` becomes an empty record list (parsed to a named-empty list), as
+    # for the other map-shaped sections.
+    inline = function(jsonData) {
+      .mapSectionToRecords(
+        .mergeParameterSetSections(jsonData, section),
+        .parameterSetMapToRecords
+      )
+    }
+  )
+}
+
+# The inline sets of one parameter-set section of a parsed `Project.json`: the
+# section's own key, merged with the keys an earlier layout used for the same
+# sets (`legacyInlineKeys`, e.g. `modelParameterSets`). Returns `NULL` when none
+# of the keys is there, so an absent section stays absent. An id that appears
+# under two of the merged keys aborts, since a reference could not tell the two
+# sets apart.
+#
+# @keywords internal
+# @noRd
+.mergeParameterSetSections <- function(jsonData, section) {
+  legacyKeys <- .parameterSetSections[[section]]$legacyInlineKeys
+  legacy <- jsonData[intersect(legacyKeys, names(jsonData))]
   hasLegacy <- any(vapply(legacy, length, integer(1)) > 0L)
 
-  # No legacy sections to fold in: the `parameterSets` section is used as-is,
-  # preserving its own shape (absent -> bare `list()`, empty `{}` -> a named
-  # empty list, exactly like the other map sections). `%||%` covers an absent
-  # section.
+  # No legacy keys to fold in: the section is used as-is, keeping its own shape
+  # (absent -> `NULL`, empty `{}` -> a named empty list, exactly like the other
+  # map sections).
   if (!hasLegacy) {
-    return(jsonData$parameterSets %||% list())
+    return(jsonData[[section]])
   }
 
-  sources <- c(list(parameterSets = jsonData$parameterSets %||% list()), legacy)
+  sources <- c(
+    stats::setNames(list(jsonData[[section]]), section),
+    legacy
+  )
   merged <- list()
   origin <- character()
-  for (section in names(sources)) {
-    sets <- sources[[section]]
+  for (source in names(sources)) {
+    sets <- sources[[source]]
     for (id in names(sets)) {
       if (id %in% names(merged)) {
-        cli::cli_abort(c(
-          "Parameter set id {.val {id}} is defined in more than one section.",
-          "i" = "It appears in both {.field {origin[[id]]}} and \\
-          {.field {section}}; the three former parameter-set kinds now share \\
-          one {.field parameterSets} namespace, so ids must be unique. Rename \\
-          one of them."
-        ))
+        cli::cli_abort(
+          messages$parameterSetIdInSeveralPlaces(
+            id,
+            "section of the project file",
+            c(origin[[id]], source)
+          ),
+          call = NULL
+        )
       }
       merged[[id]] <- sets[[id]]
-      origin[[id]] <- section
+      origin[[id]] <- source
     }
   }
   merged
@@ -748,14 +945,24 @@ print.InitialConditionSet <- function(x, ...) {
 
 #' Add a parameter set definition to a Project
 #'
-#' Adds one empty parameter set definition to the project's `parameterSets`
-#' section. Fill the new set with [addParameterEntry()].
+#' @description
+#' Adds one empty general parameter set to the project. It is listed under
+#' `project$definitions$parameterSets` and saved in
+#' `definitions/parameter-sets/`. A scenario, an individual or an application
+#' uses a set by naming its id in its `parameterSets` field. Fill the new set
+#' with [addParameterEntry()].
+#'
+#' Parameter sets can also be kept with the definitions they belong to: use
+#' [addApplicationParameterSet()] for the sets of an application. All parameter
+#' sets share one list of ids, so an id can be used only once across them, and
+#' every `parameterSets` field can name a set of any kind.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing parameter set is replaced
-#'   with an empty one.
+#'   with an empty one. A set of another kind (for example an application
+#'   parameter set) is never replaced: its id always stops with an error.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -764,36 +971,101 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
   project$addParameterSet(id, overwrite)
 }
 
-# Implementation behind `project$addParameterSet()` / `addParameterSet()`.
+#' Add an application parameter set definition to a Project
+#'
+#' @description
+#' Adds one empty parameter set for an application to the project. It is listed
+#' under `project$definitions$applicationParameterSets` and saved in
+#' `definitions/application-parameter-sets/`, apart from the general sets of
+#' [addParameterSet()], so the dose and protocol settings of each application
+#' are easy to find.
+#'
+#' An application parameter set works like any other parameter set. Fill it
+#' with [addParameterEntry()], take entries out with [removeParameterEntry()],
+#' and remove the whole set with [removeParameterSet()]. An application
+#' applies it when the set's id is among the application's `parameterSets`:
+#' name it when you create the application with [addApplication()], or choose
+#' the sets of an existing application with [setApplicationParameterSets()]. A
+#' scenario or an individual can name it in its `parameterSets` too.
+#'
+#' All parameter sets share one list of ids, so an id can be used only once
+#' across them. Moving a set's file between `definitions/parameter-sets/` and
+#' `definitions/application-parameter-sets/` keeps the project working.
+#'
+#' @param project A `Project` object.
+#' @param id Character, the id of the new application parameter set.
+#' @param overwrite Logical. `FALSE` (default): an id that already exists stops
+#'   with an error. `TRUE`: the existing application parameter set is replaced
+#'   with an empty one. A set of another kind (for example a general parameter
+#'   set) is never replaced: its id always stops with an error.
+#' @returns The `project` object, invisibly.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' addApplicationParameterSet(project, "aciclovir_iv_500mg_default")
+#' addParameterEntry(
+#'   project,
+#'   "aciclovir_iv_500mg_default",
+#'   containerPath = "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+#'   parameterName = "Dose",
+#'   value = 500,
+#'   units = "mg"
+#' )
+#' addApplication(
+#'   project,
+#'   "aciclovir_iv_500mg",
+#'   parameterSets = "aciclovir_iv_500mg_default"
+#' )
+#' project$definitions$applicationParameterSets
+#' @export
+#' @family parameters
+addApplicationParameterSet <- function(project, id, overwrite = FALSE) {
+  ospsuite.utils::validateIsOfType(project, "Project")
+  project$addApplicationParameterSet(id, overwrite)
+}
+
+# Implementation behind `project$addParameterSet()` / `addParameterSet()` and
+# `project$addApplicationParameterSet()` / `addApplicationParameterSet()`.
+# `section` is the parameter-set section the set goes to; an id held by any other
+# parameter-set section aborts, `overwrite` or not.
 #
 # @keywords internal
 # @noRd
-.addParameterSet_impl <- function(self, private, id, overwrite = FALSE, .call) {
+.addParameterSet_impl <- function(
+  self,
+  private,
+  id,
+  overwrite = FALSE,
+  section = "parameterSets",
+  .call
+) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  .assertSingleId(id, "addParameterSet", "parameter set")
+  .assertSingleId(id, .parameterSetSections[[section]]$addFn, "parameter set")
   id <- .canonicalizeId(id)
+  .assertParameterSetIdNotInOtherSection(self, id, section)
   .assertNoOverwriteClash(
     id,
-    names(self$definitions$parameterSets),
+    names(self$definitions[[section]]),
     "parameter set",
     overwrite
   )
-  parameterSets <- private$.getSection("parameterSets") %||% list()
+  sets <- private$.getSection(section) %||% list()
   # Replacing an existing set with an empty one discards its entries, so warn
   # if it is still referenced, matching removeParameterSet()'s behaviour.
-  if (overwrite && id %in% names(parameterSets)) {
+  if (overwrite && id %in% names(sets)) {
     .warnIfReferenced(self, "parameterSet", id, replaced = TRUE)
   }
-  parameterSets[[id]] <- .asParameterSet(list())
-  private$.setSection("parameterSets", parameterSets)
+  sets[[id]] <- .asParameterSet(list())
+  private$.setSection(section, sets)
   invisible(self)
 }
 
 #' Remove one or more parameter sets
 #'
-#' Removes the parameter sets with these ids. An id that is not in the project
-#' is skipped with a warning.
+#' Removes the parameter sets with these ids, whatever their kind: a general
+#' set ([addParameterSet()]) or an application parameter set
+#' ([addApplicationParameterSet()]). An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
 #' @param id Character vector of parameter set ids to remove.
@@ -811,29 +1083,32 @@ removeParameterSet <- function(project, id) {
 # @noRd
 .removeParameterSet_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  toRemove <- .idsToRemove(
-    id,
-    names(self$definitions$parameterSets),
-    "parameter set"
-  )
+  toRemove <- .idsToRemove(id, .parameterSetIds(self), "parameter set")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
   for (one in toRemove) {
     .warnIfReferenced(self, "parameterSet", one)
   }
-  parameterSets <- private$.getSection("parameterSets")
-  parameterSets[toRemove] <- NULL
-  private$.setSection("parameterSets", parameterSets)
+  # Each set leaves the section that holds it; the other sections stay as they
+  # are.
+  for (section in .parameterSetSectionNames()) {
+    sets <- private$.getSection(section)
+    sets[toRemove] <- NULL
+    private$.setSection(section, sets)
+  }
   invisible(self)
 }
 
 #' Add one or many parameter entries to a named parameter set
 #'
-#' Adds parameter entries to the named set in `parameterSets` definitions.
-#' `containerPath`, `parameterName`, `value`, and `units` accept vectors of
-#' equal length N to add all N entries in a single call. If the specified
-#' parameter set does not exist yet, it is created on demand. A duplicate
+#' Adds parameter entries to the named parameter set, whatever its kind: a
+#' general set ([addParameterSet()]) or an application parameter set
+#' ([addApplicationParameterSet()]). `containerPath`, `parameterName`, `value`,
+#' and `units` accept vectors of equal length N to add all N entries in a single
+#' call. If the specified parameter set does not exist yet, it is created on
+#' demand as a general set; to start an application parameter set, create it
+#' first with [addApplicationParameterSet()]. A duplicate
 #' `(containerPath, parameterName)` pair (already in the set, or repeated within
 #' one call) aborts unless `overwrite = TRUE`, in which case the last value
 #' wins.
@@ -901,7 +1176,10 @@ addParameterEntry <- function(
     value,
     units
   )
-  current <- self$definitions$parameterSets[[id]]
+  # The entries go to the section that holds the set; a set no section holds is
+  # created in the general one.
+  section <- .parameterSetSectionOf(self, id) %||% "parameterSets"
+  current <- self$definitions[[section]][[id]]
   # Unlike the other `add*` functions, `addParameterEntry()` creates its parent
   # set on demand rather than aborting on a missing parent. Inform the user when
   # it does, so the on-demand creation is not silent.
@@ -912,8 +1190,8 @@ addParameterEntry <- function(
   }
   # Fold all N entries into a copy of the set first, so an entry that aborts
   # leaves the project unchanged.
-  parameterSets <- private$.getSection("parameterSets")
-  parameterSets[[id]] <- .asParameterSet(.addParameterEntries(
+  sets <- private$.getSection(section)
+  sets[[id]] <- .asParameterSet(.addParameterEntries(
     current,
     containerPath,
     parameterName,
@@ -922,14 +1200,16 @@ addParameterEntry <- function(
     overwrite,
     call = .call
   ))
-  private$.setSection("parameterSets", parameterSets)
+  private$.setSection(section, sets)
   invisible(self)
 }
 
 #' Remove parameter entries from a named parameter set
 #'
 #' `containerPath` and `parameterName` accept vectors of equal length N to
-#' remove all N entries in a single call.
+#' remove all N entries in a single call. The set can be of any kind: a general
+#' set ([addParameterSet()]) or an application parameter set
+#' ([addApplicationParameterSet()]).
 #'
 #' @param project A `Project` object.
 #' @param id Character scalar, set id. Canonicalized.
@@ -964,14 +1244,15 @@ removeParameterEntry <- function(
   rlang::local_error_call(.call)
   .assertNonEmptyString(id, "id")
   id <- .canonicalizeId(id)
-  if (!(id %in% names(self$definitions$parameterSets))) {
+  section <- .parameterSetSectionOf(self, id)
+  if (is.null(section)) {
     cli::cli_warn(messages$removedIdsNotFound("parameter set", id))
     return(invisible(self))
   }
   # Fold all N removals into a copy of the set first, so the section is updated
   # once, and not at all when nothing was removed.
   result <- .removeParameterEntries(
-    self$definitions$parameterSets[[id]],
+    self$definitions[[section]][[id]],
     containerPath,
     parameterName
   )
@@ -987,9 +1268,9 @@ removeParameterEntry <- function(
   if (!result$removed) {
     return(invisible(self))
   }
-  parameterSets <- private$.getSection("parameterSets")
-  parameterSets[[id]] <- .asParameterSet(result$parameters)
-  private$.setSection("parameterSets", parameterSets)
+  sets <- private$.getSection(section)
+  sets[[id]] <- .asParameterSet(result$parameters)
+  private$.setSection(section, sets)
   invisible(self)
 }
 

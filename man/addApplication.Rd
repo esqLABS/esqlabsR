@@ -11,9 +11,11 @@ addApplication(project, id, parameterSets = NULL, overwrite = FALSE)
 
 \item{id}{Character, the id of the new application protocol.}
 
-\item{parameterSets}{Optional ids of the parameter sets the protocol uses,
-from the project's \code{parameterSets} definitions, as a character vector; an unknown id stops with an error.  \code{NULL} (default), \code{character(0)} and an empty list all mean the protocol uses no
-parameter sets.}
+\item{parameterSets}{Optional ids of the parameter sets the protocol uses, as
+a character vector. They can be of any kind, usually application parameter
+sets (see \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}); an unknown id stops with an
+error. \code{NULL} (default), \code{character(0)} and an empty list all mean the
+protocol uses no parameter sets.}
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id that already exists
 stops with an error. \code{TRUE}: the existing application protocol is
