@@ -83,6 +83,8 @@ reference:
       - removeIndividual
       - setIndividual
       - addPopulation
+      - addPopulationObject
+      - addPopulationFromCSV
       - removePopulation
       - setPopulation
       - addApplication

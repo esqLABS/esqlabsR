@@ -14,8 +14,8 @@ exportProjectToExcel(
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{outputDir}{Directory where the Excel files will be created. Defaults
-to the directory of the source JSON file.}
+\item{outputDir}{Directory where the Excel files will be created. Defaults to
+the directory of the source JSON file.}
 
 \item{overwrite}{Logical. Guards against silently overwriting existing Excel
 workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
@@ -29,15 +29,15 @@ set became an application parameter set), so the folder holds what a
 fresh export would and a re-import does not read sets the project no
 longer has. A message names each removed workbook unless \code{silent = TRUE}.}
 
-\item{silent}{Logical. If \code{TRUE}, suppresses informational messages.
-Defaults to \code{FALSE}.}
+\item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
+to \code{FALSE}.}
 }
 \value{
 Invisibly returns the path to the created workbook.
 }
 \description{
-Writes Excel configuration files from a \code{Project}
-object (typically loaded from JSON). This is the reverse of
+Writes Excel configuration files from a \code{Project} object
+(typically loaded from JSON). This is the reverse of
 \code{importProjectFromExcel()}.
 
 The top-level workbook is named after the project file, so a project loaded
@@ -46,22 +46,26 @@ canonical \code{Project.json} exports \code{Project.xlsx}). That is the pairing
 \code{\link[=projectStatus]{projectStatus()}} reads back, so the workbook this writes is the one the
 status check then compares the project against.
 
-The project's \code{defaultSolverSettings} are written to a \code{DefaultSolverSettings}
-sheet of that workbook, one row per setting, and \code{\link[=importProjectFromExcel]{importProjectFromExcel()}}
-reads them back. A scenario's own \code{solverSettings} has no column in the
-scenario sheet, so it is not written, and the export warns naming the
-scenarios that carry one.
+The project's \code{defaultSolverSettings} are written to a
+\code{DefaultSolverSettings} sheet of that workbook, one row per setting, and
+\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads them back. A scenario's own
+\code{solverSettings} has no column in the scenario sheet, so it is not written,
+and the export warns naming the scenarios that carry one.
+
+Populations read from a CSV file are listed in the \code{CSVPopulations} sheet
+of \code{Populations.xlsx}.
 
 Each parameter set is a sheet of the workbook of its kind, named by its id:
 the general parameter sets (\code{project$definitions$parameterSets}) are the
 sheets of \code{ModelParameters.xlsx}, and the application parameter sets
 (\code{project$definitions$applicationParameterSets}) are the sheets of
 \code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
-the applications. \code{ApplicationProtocols} is written whenever the project has
-applications or application parameter sets, so \code{\link[=importProjectFromExcel]{importProjectFromExcel()}}
-reads every set back into its own kind. Because of that sheet, an
-application parameter set cannot be named \code{ApplicationProtocols} (in any
-letter case): the export stops before writing anything and says what to do.
+the applications. \code{ApplicationProtocols} is written whenever the project
+has applications or application parameter sets, so
+\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind. Because
+of that sheet, an application parameter set cannot be named
+\code{ApplicationProtocols} (in any letter case): the export stops before
+writing anything and says what to do.
 }
 \seealso{
 Other projectPersistence:

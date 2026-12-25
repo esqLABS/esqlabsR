@@ -348,7 +348,6 @@
     # `simulationType`, so a drifted record (population set while the
     # type reads "Individual") does not silently lose its population.
     population = sc$population,
-    readPopulationFromCSV = sc$readPopulationFromCSV,
     # `as.list(NULL)` -> `list()`; this collapses both "key absent" and
     # "empty array" in the parsed scenario to JSON `[]`. Matches the
     # end-state serializer in `json-as-primary-input-v2`.

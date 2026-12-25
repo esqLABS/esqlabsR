@@ -25,19 +25,17 @@
 #'
 #'   Changes you make to a loaded project — with `addScenario()`,
 #'   `setIndividual()`, `removeParameterSet()`, and the other add/set/remove
-#'   functions — live only in your R session until you write them to the
-#'   project files with [saveProject()]. This makes a loaded project a safe
-#'   place to experiment: discard unsaved changes by loading the project
-#'   again with [loadProject()].
+#'   functions — live only in your R session until you write them to the project
+#'   files with [saveProject()]. This makes a loaded project a safe place to
+#'   experiment: discard unsaved changes by loading the project again with
+#'   [loadProject()].
 #'
-#'   A `Project` cannot be copied with `$clone()` — because nothing is
-#'   written to disk until you save, there is no need for a working copy: the
-#'   loaded project itself is one. Reading a definition (for example
-#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an independent
-#'   copy, so changing `sc` does not change the project until you re-submit
-#'   it with the matching set function. The one exception is observed data
-#'   added as a `DataSet` object via [addObservedDataSource()]: the `DataSet` is
-#'   shared, so changes to that object are seen by the project too.
+#'   A `Project` cannot be copied with `$clone()` — because nothing is written
+#'   to disk until you save, there is no need for a working copy: the loaded
+#'   project itself is one. Reading a definition (for example
+#'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an
+#'   independent copy, so changing `sc` does not change the project until you
+#'   re-submit it with the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)
@@ -62,8 +60,7 @@
 #'   its unit. See [addScenario()].
 #' @param steadyState,steadyStateTime,steadyStateTimeUnit Steady-state flag,
 #'   time, and unit. See [addScenario()].
-#' @param overwriteFormulasInSS,readPopulationFromCSV Logical scenario options.
-#'   See [addScenario()].
+#' @param overwriteFormulasInSS Logical scenario option. See [addScenario()].
 #' @param newId Character new id for [renameScenario()] / [duplicateScenario()].
 #' @param path Character path: an output-path string ([addOutputPath()]) or a
 #'   parameter/initial-condition path ([addParameterEntry()] /
@@ -73,8 +70,8 @@
 #'   [addInitialConditionEntry()].
 #' @param entry An observed-data source: a `DataSet` or a configuration list.
 #'   See [addObservedDataSource()].
-#' @param sources Character ids of the observed-data sources to load or list,
-#'   or `NULL` for all of them. See [loadObservedData()] and
+#' @param sources Character ids of the observed-data sources to load or list, or
+#'   `NULL` for all of them. See [loadObservedData()] and
 #'   [getObservedDataNames()].
 #' @param simulated,observed Simulated / observed inputs to a `DataCombined`.
 #'   See [addDataCombined()].
@@ -131,7 +128,9 @@ Project <- R6::R6Class(
     #'   **absolute** path, already resolved against `projectDirPath`, so it is
     #'   ready to use as-is and must not be joined onto `projectDirPath` again
     #'   (`project$print()` shows these folders relative to the project folder,
-    #'   which is a display choice, not the field's value). Write one with
+    #'   which is a display choice, not the field's value). An empty value (`""`)
+    #'   means the project folder itself, except for `definitionsFolder`, which
+    #'   needs a name. Write one with
     #'   `project$paths$simulationsFolder <- "Models"` (stored verbatim, and
     #'   relative to the project folder, resolved on the next read). Assigning any
     #'   field sets the dirty bit. Changing
@@ -151,10 +150,12 @@ Project <- R6::R6Class(
     #'   `applicationsFile`, `plotsFile`, `parameterIdentificationFile`,
     #'   `initialConditionsFile`. Read a field with
     #'   `project$excel$modelParamsFile` (returned resolved against
-    #'   `configurationsFolder`, itself resolved against `projectDirPath`);
-    #'   write one with `project$excel$modelParamsFile <- "P.xlsx"` (stored
-    #'   verbatim). Assigning any field sets the dirty bit. Empty for a project
-    #'   created directly in the JSON format, without Excel files.
+    #'   `configurationsFolder`, itself resolved against `projectDirPath`).
+    #'   While `configurationsFolder` is not set, an Excel file name reads as
+    #'   `NULL`, unless it is an absolute path. Write a field with
+    #'   `project$excel$modelParamsFile <- "P.xlsx"` (stored verbatim). Assigning
+    #'   any field sets the dirty bit. Empty for a project created directly in the
+    #'   JSON format, without Excel files.
     excel = function(value) {
       if (!missing(value)) {
         return(private$.acceptGroupWriteback(value, "excel"))
@@ -297,7 +298,7 @@ Project <- R6::R6Class(
     # that free function, and pulled in here with `@inheritParams` so no
     # `@param` block is ever duplicated between a method and its free function.
 
-    #' @description Add scenarios. See [addScenario()], the primary entry point,
+    #' @description Add a scenario. See [addScenario()], the primary entry point,
     #'   for the fields a scenario carries and their defaults.
     addScenario = function(...) {
       private$.impl(.addScenario_impl, ...)
@@ -308,7 +309,7 @@ Project <- R6::R6Class(
       private$.impl(.removeScenario_impl, id)
     },
 
-    #' @description Modify fields of existing scenarios. See [setScenario()].
+    #' @description Change fields of a scenario. See [setScenario()].
     #'   The `...` carries only the fields to change (partial update); a field
     #'   passed as `NULL` is cleared, an omitted field is left untouched.
     setScenario = function(id, ...) {
@@ -341,7 +342,7 @@ Project <- R6::R6Class(
       private$.impl(.removeIndividual_impl, id)
     },
 
-    #' @description Modify an existing individual. See [setIndividual()].
+    #' @description Change an individual. See [setIndividual()].
     setIndividual = function(...) {
       private$.impl(.setIndividual_impl, ...)
     },
@@ -351,23 +352,49 @@ Project <- R6::R6Class(
       private$.impl(.addPopulation_impl, ...)
     },
 
+    #' @description Add a population from an `ospsuite::Population` object.
+    #'   See [addPopulationObject()].
+    #' @param population The `ospsuite::Population` object to add.
+    addPopulationObject = function(id, population, overwrite = FALSE) {
+      private$.impl(.addPopulationObject_impl, id, population, overwrite)
+    },
+
+    #' @description Add a population read from a CSV file. See
+    #'   [addPopulationFromCSV()].
+    #' @param file Character name of the CSV file in the populations folder.
+    addPopulationFromCSV = function(id, file, overwrite = FALSE) {
+      private$.impl(.addPopulationFromCSV_impl, id, file, overwrite)
+    },
+
     #' @description Remove populations. See [removePopulation()].
     removePopulation = function(id) {
       private$.impl(.removePopulation_impl, id)
     },
 
-    #' @description Modify an existing population. See [setPopulation()].
+    #' @description Change a population. See [setPopulation()].
     setPopulation = function(...) {
       private$.impl(.setPopulation_impl, ...)
     },
 
-    #' @description Internal: fetch a session-added programmatic population by
-    #'   id, or `NULL` if none was injected under that id. Used by the run path
-    #'   to resolve a `{type: "programmatic"}` sentinel from the runtime store.
+    #' @description Internal: the temporary CSV file that holds a population
+    #'   added with [addPopulationObject()] and not saved yet, or `NULL` for any
+    #'   other population. A scenario run reads it instead of the file in the
+    #'   populations folder.
     #' @param id Population id.
     #' @keywords internal
-    getProgrammaticPopulation = function(id) {
-      private$.programmaticPopulations[[id]]
+    getPendingPopulationPath = function(id) {
+      private$.pendingPopulations[[id]]
+    },
+
+    #' @description Internal: write the population objects that are not saved
+    #'   yet to CSV files for [exportProjectToExcel()], and stop before writing
+    #'   anything when one of the files must not be written. The population
+    #'   objects stay unsaved.
+    #' @param outputDir Folder the project is exported to.
+    #' @param overwrite Whether the export may replace existing files.
+    #' @keywords internal
+    exportPopulationObjects = function(outputDir, overwrite) {
+      private$.impl(.exportPopulationObjects, outputDir, overwrite)
     },
 
     #' @description Add an application. See [addApplication()].
@@ -380,7 +407,7 @@ Project <- R6::R6Class(
       private$.impl(.removeApplication_impl, id)
     },
 
-    #' @description Set an application's parameter sets. See
+    #' @description Change the parameter sets of an application. See
     #'   [setApplicationParameterSets()].
     setApplicationParameterSets = function(id, parameterSets) {
       private$.impl(.setApplicationParameterSets_impl, id, parameterSets)
@@ -396,7 +423,7 @@ Project <- R6::R6Class(
       private$.impl(.removeOutputPath_impl, id)
     },
 
-    #' @description Modify an existing output path. See [setOutputPath()].
+    #' @description Change an output path. See [setOutputPath()].
     setOutputPath = function(id, path) {
       private$.impl(.setOutputPath_impl, id, path)
     },
@@ -422,7 +449,7 @@ Project <- R6::R6Class(
       private$.impl(.removeParameterSet_impl, id)
     },
 
-    #' @description Add an entry to a parameter set. See [addParameterEntry()].
+    #' @description Add entries to a parameter set. See [addParameterEntry()].
     addParameterEntry = function(
       id,
       containerPath,
@@ -442,7 +469,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from a parameter set. See
+    #' @description Remove entries from a parameter set. See
     #'   [removeParameterEntry()].
     removeParameterEntry = function(id, containerPath, parameterName) {
       private$.impl(
@@ -453,18 +480,18 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Add an initial-conditions set. See [addInitialConditions()].
+    #' @description Add an initial-condition set. See [addInitialConditions()].
     addInitialConditions = function(id, overwrite = FALSE) {
       private$.impl(.addInitialConditions_impl, id, overwrite)
     },
 
-    #' @description Remove initial-conditions sets. See
+    #' @description Remove initial-condition sets. See
     #'   [removeInitialConditions()].
     removeInitialConditions = function(id) {
       private$.impl(.removeInitialConditions_impl, id)
     },
 
-    #' @description Add an entry to an initial-conditions set. See
+    #' @description Add entries to an initial-condition set. See
     #'   [addInitialConditionEntry()].
     addInitialConditionEntry = function(
       id,
@@ -483,7 +510,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an entry from an initial-conditions set. See
+    #' @description Remove entries from an initial-condition set. See
     #'   [removeInitialConditionEntry()].
     removeInitialConditionEntry = function(id, path) {
       private$.impl(.removeInitialConditionEntry_impl, id, path)
@@ -568,7 +595,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Modify a parameter-identification task's task-level fields.
+    #' @description Change the task-level fields of a parameter-identification task.
     #'   See [setPITask()], the primary entry point.
     #' @param ... The supplied task-level fields, forwarded by [setPITask()].
     setPITask = function(id, ...) {
@@ -606,7 +633,8 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove a parameter from a PI task. See [removePIParameter()].
+    #' @description Remove parameters from a PI task. See
+    #'   [removePIParameter()].
     removePIParameter = function(task, id) {
       private$.impl(.removePIParameter_impl, task, id)
     },
@@ -644,7 +672,7 @@ Project <- R6::R6Class(
       )
     },
 
-    #' @description Remove an output mapping from a PI task. See
+    #' @description Remove output mappings from a PI task. See
     #'   [removePIOutputMapping()].
     removePIOutputMapping = function(task, id) {
       private$.impl(.removePIOutputMapping_impl, task, id)
@@ -741,6 +769,16 @@ Project <- R6::R6Class(
       private$.impl(.loadObservedDataSets_impl, dataSetNames)
     },
 
+    #' @description Internal: the ids of the observed-data sources added as a
+    #'   `DataSet` with [addObservedDataSource()] and not saved yet. Checking the
+    #'   project reads them, so that such a source is not reported as one with a
+    #'   missing file.
+    #' @returns A character vector of source ids.
+    #' @keywords internal
+    getPendingObservedDataIds = function() {
+      names(private$.pendingObservedData) %||% character()
+    },
+
     #' @description Package-internal reader of the observed data set names known
     #'   without reading a file: those of the sources read so far, and those of
     #'   the `DataSet`s added in this session. Used for the hint of an error
@@ -813,11 +851,13 @@ Project <- R6::R6Class(
     # id, each with the checksums of the files they were read from (see
     # `.observedDataNamesRecord()` in R/observed-data.R).
     .observedDataNamesCache = list(),
-    # Session-only store for `Population` objects injected via
-    # `addPopulation(project, id, <Population>)`. Keyed by population id; the
-    # section carries only a `{type: "programmatic"}` sentinel. Frozen to CSV on
-    # save.
-    .programmaticPopulations = list(),
+    # Pending populations: the staged CSV copy of each `Population` object added
+    # with `addPopulationObject()` and not saved yet, keyed by population id (see
+    # the header of R/populations.R).
+    .pendingPopulations = list(),
+    # The files each pending population may overwrite on save, keyed by
+    # population id.
+    .pendingPopulationsOwnedFiles = list(),
 
     # Backing stores for the container metadata + the section-data active
     # bindings. The parser writes these directly so loading does not invalidate
@@ -1142,10 +1182,11 @@ Project <- R6::R6Class(
     # `project$paths`: the working folders, shown relative to the project
     # directory. The absolute prefix is machine-specific (and, for a project
     # loaded from a temp copy, varies in length by OS), so printing it is both
-    # noisy and non-reproducible; the resolved value is kept for an in-memory
-    # project that has no directory to relativize against. `configurationsFolder`
-    # and the workbook file fields belong to the Excel block, not here. Unset
-    # (NULL) folders are dropped and the header is omitted when none is set.
+    # noisy and non-reproducible. Without a project directory, an absolute folder
+    # is shown resolved, and a relative one, which resolves to `NULL`, as the
+    # stored value. `configurationsFolder` and the workbook file fields belong to
+    # the Excel block, not here. Unset (NULL) folders are dropped and the header
+    # is omitted when none is set.
     .printPathsBlock = function() {
       relToProject <- function(path) {
         dir <- private$.projectDirPath
@@ -1229,14 +1270,18 @@ Project <- R6::R6Class(
         )
       )
       counts <- Filter(function(n) n > 0L, counts)
-      # A DataSet added with `addObservedDataSource()` and not saved yet is
-      # counted as unsaved, so the user sees that only the session has it.
-      unsaved <- length(private$.pendingObservedData)
-      if (unsaved > 0L) {
-        counts[["Observed Data Sources"]] <- paste0(
-          counts[["Observed Data Sources"]],
+      # A DataSet added with `addObservedDataSource()`, or a population added
+      # with `addPopulationObject()`, and not saved yet is counted as unsaved, so
+      # the user sees that only the session has it.
+      unsaved <- c(
+        "Populations" = length(private$.pendingPopulations),
+        "Observed Data Sources" = length(private$.pendingObservedData)
+      )
+      for (section in names(unsaved)[unsaved > 0L]) {
+        counts[[section]] <- paste0(
+          counts[[section]],
           " (",
-          unsaved,
+          unsaved[[section]],
           " unsaved)"
         )
       }
@@ -1398,11 +1443,7 @@ Project <- R6::R6Class(
       if (isTRUE(private$.isValidated())) {
         return(invisible(NULL))
       }
-      results <- .runProjectValidation(
-        self,
-        sections = sections,
-        pendingIds = private$.getPendingObservedDataIds()
-      )
+      results <- .runProjectValidation(self, sections = sections)
       errors <- .criticalErrorEntries(results)
       counted <- vapply(
         errors,
@@ -1443,12 +1484,22 @@ Project <- R6::R6Class(
       ))
     },
 
-    # The ids of the pending observed-data sources: `DataSet`s added with
-    # `addObservedDataSource()` whose files are not saved yet. Validation
-    # receives them from here, because the staged copies are not part of the
-    # project's definitions.
-    .getPendingObservedDataIds = function() {
-      names(private$.pendingObservedData) %||% character()
+    # Delete the staged copy of the pending observed-data source `id` and forget
+    # the file it may overwrite, once it is saved, replaced or removed. Does
+    # nothing for any other id.
+    .dropPendingObservedData = function(id) {
+      unlink(private$.pendingObservedData[[id]])
+      private$.pendingObservedData[[id]] <- NULL
+      private$.pendingObservedDataOwnedFiles[[id]] <- NULL
+    },
+
+    # Delete the staged copy of the pending population `id` and forget the files
+    # it may overwrite, once it is saved, replaced or removed. Does nothing for
+    # any other id.
+    .dropPendingPopulation = function(id) {
+      unlink(private$.pendingPopulations[[id]])
+      private$.pendingPopulations[[id]] <- NULL
+      private$.pendingPopulationsOwnedFiles[[id]] <- NULL
     },
 
     # Invoked by mutators after a successful programmatic change. Sets the
@@ -1474,34 +1525,12 @@ Project <- R6::R6Class(
       invisible(self)
     },
 
-    .replaceEnvVar = function(path) {
-      .replaceEnvVarPath(path)
-    },
-
-    .cleanPath = function(
-      path,
-      parent = NULL,
-      replaceEnvVars = TRUE
-    ) {
-      if (
-        is.null(path) ||
-          length(path) == 0L ||
-          (length(path) == 1L && is.na(path))
-      ) {
-        return(NULL)
-      }
-      if (replaceEnvVars) {
-        path <- private$.replaceEnvVar(path)
-      }
-      if (
-        is.null(parent) ||
-          (length(parent) == 1L && is.na(parent)) ||
-          fs::is_absolute_path(path)
-      ) {
-        fs::path_abs(path)
-      } else {
-        fs::path_abs(file.path(parent, path))
-      }
+    # Resolve the raw value of a path field against `parent` with
+    # `.resolvePathValue()`, as the `fs_path` that the fields of
+    # `project$paths` and `project$excel` return.
+    .cleanPath = function(path, parent) {
+      resolved <- .resolvePathValue(path, parent)
+      if (is.null(resolved)) NULL else fs::path(resolved)
     },
 
     # Resolve one working-folder value (`filePaths`) against `projectDirPath`
@@ -1524,21 +1553,14 @@ Project <- R6::R6Class(
       if (is.null(resolved)) {
         return(NULL)
       }
-      # A from-scratch in-memory project has no on-disk directory yet, so there
-      # is no project root to contain the folder against; skip the check (the
-      # containment boundary comes into being only once the project is loaded
-      # from / saved to a directory).
-      hasProjectDir <- !is.null(projectDir) &&
-        length(projectDir) == 1L &&
-        !is.na(projectDir) &&
-        nzchar(projectDir)
       # The resolved folder is already absolute; `.pathEscapesRoot()` compares
       # an absolute path to the root directly, so this rejects a folder value
       # that resolves outside the project directory. An explicit `${VAR}` opts
-      # into an out-of-project location and is exempt.
+      # into an out-of-project location and is exempt. A project without a
+      # directory has no root to contain the folder against, and
+      # `.pathEscapesRoot()` reports nothing as escaping then.
       if (
-        hasProjectDir &&
-          !.declaresEnvVarPath(raw) &&
+        !.declaresEnvVarPath(raw) &&
           .pathEscapesRoot(as.character(resolved), projectDir)
       ) {
         cli::cli_abort(messages$projectPathEscapesRoot(
@@ -1552,10 +1574,8 @@ Project <- R6::R6Class(
 
     # Commit a `.loadProjectTree()` snapshot to `private` in one
     # unconditional pass: every field the parse produced is assigned, and the
-    # runtime-only state a tree carries no record of (session-added observed
-    # data and populations, the observed-data names cache, the dirty and
-    # validation flags) is reset to the just-loaded baseline. Shared by
-    # `initialize()` (constructing from a path).
+    # dirty and validation flags are set for a project that equals its tree.
+    # Called only by `initialize()`, so it always runs on a new object.
     .applyLoadedSections = function(sections) {
       private$.projectFilePath <- sections$projectFilePath
       private$.projectDirPath <- sections$projectDirPath
@@ -1575,16 +1595,6 @@ Project <- R6::R6Class(
       for (kind in .definitionKindNames()) {
         private[[private$.sectionField(kind)]] <- sections[[kind]]
       }
-
-      # Session-only observed-data state (the staged copies of DataSets added
-      # with `addObservedDataSource(project, <DataSet>)`, and the observed-data
-      # names cache) is not part of the on-disk tree, so a freshly loaded project
-      # starts without it.
-      private$.pendingObservedData <- list()
-      private$.pendingObservedDataOwnedFiles <- list()
-      private$.observedDataNamesCache <- list()
-      # Same for a session-injected `Population`.
-      private$.programmaticPopulations <- list()
 
       private$.validatedSinceMutation <- FALSE
       # A freshly loaded project has no unsaved changes: memory equals the tree.

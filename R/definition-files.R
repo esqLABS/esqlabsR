@@ -566,11 +566,6 @@
   for (id in names(populations)) {
     .validateDefinitionTreeKey(id, "population")
     pop <- unclass(populations[[id]])
-    # A `programmatic` sentinel with a live object is frozen to CSV and rewritten
-    # before this runs (see `.persistProgrammaticPopulations`). One that reaches
-    # here is an orphan (read from disk with no backing object this session), so
-    # write it back verbatim; the run path aborts with an actionable message if a
-    # scenario tries to use it.
     out[[id]] <- c(list(id = id), pop)
   }
   out

@@ -38,8 +38,21 @@
       * "Aciclovir_PVB" -> "aciclovir_pvb"
       * "Aciclovir_Fat_Cell" -> "aciclovir_fat_cell"
       Error in `project$createScenariosFromPKML()`:
-      ! outputPath "aciclovir_pvb" and "aciclovir_fat_cell" already exists.
-      i Pass `overwrite = TRUE` to replace it.
+      ! Output paths "aciclovir_pvb" and "aciclovir_fat_cell" already exist.
+      i Choose names that the project does not use yet.
+
+# one new outputPaths name that converts to an existing id aborts and leaves the project unchanged
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, scenarios = "seeded",
+      outputPaths = c(Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"))
+    Condition
+      Warning:
+      Canonicalized 1 id to a safe form:
+      * "Aciclovir_PVB" -> "aciclovir_pvb"
+      Error in `project$createScenariosFromPKML()`:
+      ! Output path "aciclovir_pvb" already exists.
+      i Choose a name that the project does not use yet.
 
 # two new outputPaths names that differ only by letter case abort and leave the project unchanged
 
@@ -132,6 +145,24 @@
       i Duplicated names: "s{x}", renamed to "s{x}_2"
     Message
       Added 2 scenarios: "s{x}" and "s{x}_2"
+
+# createScenariosFromPKML names the per-scenario form of an invalid simulation time
+
+    Code
+      createScenariosFromPKML(pkml, project = project, scenarios = "aciclovir_24h",
+        simulationTime = c(0, 24))
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give each scenario its own grid, pass a list with one grid per scenario.
+
+---
+
+    Code
+      createScenariosFromPKML(c(pkml, pkml), project = project, scenarios = c(
+        "aciclovir_24h", "aciclovir_48h"), simulationTime = list(c(0, 24, 1), c(0, 48)))
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give each scenario its own grid, pass a list with one grid per scenario.
 
 # NULL simulationsFolder falls back to the absolute pkml path with a warning
 

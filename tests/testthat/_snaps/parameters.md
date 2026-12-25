@@ -65,7 +65,7 @@
       addParameterSet(project, "global")
     Condition
       Error in `addParameterSet()`:
-      ! parameter set "global" already exists.
+      ! Parameter set "global" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addParameterSet stops when several ids are given and adds nothing
@@ -76,6 +76,16 @@
       Error in `addParameterSet()`:
       ! `id` must be a single id, but 2 were given.
       i `addParameterSet()` adds one parameter set per call. Call it once for each parameter set.
+
+# addParameterSet overwrite warns when the replaced set is referenced
+
+    Code
+      addParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Warning:
+      The parameter set "global" was replaced by an empty set, but 4 definitions still use it:
+      * scenario 'populationscenario', scenario 'populationscenariofromcsv', scenario 'testscenario', and scenario 'testscenario_steadystate'
+      i Add its entries again with `addParameterEntry()`, or update these definitions.
 
 # addParameterEntry creates the set on demand and appends entries
 
@@ -137,13 +147,22 @@
       Error in `removeInitialConditionEntry()`:
       ! `id` must be a non-empty string
 
+# removeParameterEntry no-op on a missing entry does not mark modified
+
+    Code
+      removeParameterEntry(project, "mset", c("Organism|A", "Organism|A"), c("Ghost",
+        "K{2}"))
+    Condition
+      Warning:
+      Skipped "Organism|A|Ghost" and "Organism|A|K{2}": no parameter with these paths in parameter set "mset".
+
 # addApplicationParameterSet aborts on an id of its own section
 
     Code
       addApplicationParameterSet(project, "aciclovir_iv_250mg_default")
     Condition
       Error in `addApplicationParameterSet()`:
-      ! parameter set "aciclovir_iv_250mg_default" already exists.
+      ! Parameter set "aciclovir_iv_250mg_default" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addApplicationParameterSet overwrite = TRUE empties a set of its own section
@@ -152,9 +171,9 @@
       addApplicationParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
     Condition
       Warning:
-      Removed parameterSet "aciclovir_iv_250mg_default" is still referenced by 1 definition:
+      The parameter set "aciclovir_iv_250mg_default" was replaced by an empty set, but 1 definition still uses it:
       * application 'aciclovir_iv_250mg'
-      i Update this definition.
+      i Add its entries again with `addParameterEntry()`, or update this definition.
 
 # addApplicationParameterSet stops on an id held by the general section, also with overwrite
 
@@ -188,18 +207,6 @@
       Error in `addApplicationParameterSet()`:
       ! `id` must be a single id, but 2 were given.
       i `addApplicationParameterSet()` adds one parameter set per call. Call it once for each parameter set.
-
-# removeParameterEntry removes an emptied application set from its section
-
-    Code
-      removeParameterEntry(project, "aciclovir_iv_250mg_default",
-        "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-        "Dose")
-    Condition
-      Warning:
-      Removed parameterSet "aciclovir_iv_250mg_default" is still referenced by 1 definition:
-      * application 'aciclovir_iv_250mg'
-      i Update this definition.
 
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
@@ -253,7 +260,7 @@
       addInitialConditions(project, "dupset")
     Condition
       Error in `addInitialConditions()`:
-      ! initial-condition set "dupset" already exists.
+      ! Initial-condition set "dupset" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addInitialConditions stops when several ids are given
@@ -271,9 +278,9 @@
       addInitialConditions(project, "testinitialset", overwrite = TRUE)
     Condition
       Warning:
-      Removed initialConditions "testinitialset" is still referenced by 1 scenario:
+      The initial-condition set "testinitialset" was replaced by an empty set, but 1 definition still uses it:
       * scenario 'testscenario'
-      i Update this scenario.
+      i Add its entries again with `addInitialConditionEntry()`, or update this definition.
 
 # addInitialConditionEntry creates the set on demand and appends
 
@@ -312,6 +319,28 @@
       Error in `addInitialConditionEntry()`:
       ! Invalid initial-condition entry:
       x unit must be a non-empty string
+
+# removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project
+
+    Code
+      removeParameterEntry(project, "ghost", "Organism|A", "K")
+    Condition
+      Warning:
+      Skipped "ghost": no parameter set with this id in the project.
+    Code
+      removeInitialConditionEntry(project, "ghost", "Organism|A")
+    Condition
+      Warning:
+      Skipped "ghost": no initial-condition set with this id in the project.
+
+# removeInitialConditionEntry no-op on a missing entry warns
+
+    Code
+      removeInitialConditionEntry(project, "mset", c("Organism|Ghost",
+        "Organism|A{plasma}"))
+    Condition
+      Warning:
+      Skipped "Organism|Ghost" and "Organism|A{plasma}": no initial condition with these paths in initial-condition set "mset".
 
 # removeInitialConditions warns when still referenced by a scenario, removes anyway
 

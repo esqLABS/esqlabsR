@@ -352,16 +352,19 @@ saveProject <- function(project) {
   # data file changes and the DataSets stay pending; a move that fails after the
   # tree write leaves the ids not moved yet pending, and the next save retries.
   writtenObservedData <- .writePendingObservedData(self, private)
-  committed <- FALSE
+  writtenPopulations <- NULL
+  # After a save that succeeds the files are gone already: the move deletes each
+  # one (`.moveOverTarget()`).
   on.exit(
-    if (!committed) unlink(writtenObservedData$temporaryFiles),
+    unlink(c(
+      writtenObservedData$temporaryFiles,
+      writtenPopulations$temporaryFiles
+    )),
     add = TRUE
   )
-
-  # Same for a session-injected `Population`: freeze it to `<id>.csv` under the
-  # populations folder and rewrite its sentinel to a `csv` source, so it survives
-  # a reload. The ids stay in the runtime store until the whole save commits.
-  persistedPopulations <- .persistProgrammaticPopulations(self, private)
+  # Same for each population added with `addPopulationObject()` and not saved
+  # yet, whose entry is a `csv` source already.
+  writtenPopulations <- .writePendingPopulations(self, private)
 
   # Drive the full-tree reconciler: `.writeProjectTree()` writes every kind's
   # write-if-different, orphan-reconciled tree and the `containerOnly = TRUE`
@@ -378,13 +381,21 @@ saveProject <- function(project) {
   )
 
   # The tree write succeeded: move the data files into place, so the written
-  # DataSets are read from their files from now on.
-  .commitPendingObservedData(private, writtenObservedData, call = .call)
-  committed <- TRUE
-  # Same for the frozen populations, now file-backed.
-  for (id in persistedPopulations) {
-    private$.programmaticPopulations[[id]] <- NULL
-  }
+  # DataSets are read from their files from now on. Saved data reads the same
+  # from the file as from the staged copy, so the names cache stays valid.
+  .commitPendingData(
+    writtenObservedData,
+    "observed-data source",
+    private$.dropPendingObservedData,
+    call = .call
+  )
+  # Same for the populations.
+  .commitPendingData(
+    writtenPopulations,
+    "population",
+    private$.dropPendingPopulation,
+    call = .call
+  )
 
   # The container just written declares the format this version writes and the
   # version that wrote it, so the handle adopts both: after a save, what the

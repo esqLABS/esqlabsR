@@ -15,7 +15,8 @@ importProjectFromExcel(
 }
 \arguments{
 \item{projectConfigPath}{Path to the project's top-level Excel file,
-\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects created with v5 esqlabsR). Defaults to \code{"Project.xlsx"}.}
+\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects created with v5
+esqlabsR). Defaults to \code{"Project.xlsx"}.}
 
 \item{outputDir}{Directory where the JSON project is created. If \code{NULL}
 (default), it is created in the same directory as the Excel file.}
@@ -23,21 +24,20 @@ importProjectFromExcel(
 \item{overwrite}{Logical. Guards against silently replacing an existing JSON
 project. With \code{overwrite = FALSE} (default), the import aborts when a
 project file or a non-empty \verb{definitions/} tree already exists in
-\code{outputDir}. Pass \code{overwrite = TRUE}
-to replace the existing JSON project.}
+\code{outputDir}. Pass \code{overwrite = TRUE} to replace the existing JSON project.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses the import summary (the project
-written, its per-section definition counts, and the folders and files
-that could not be copied). Defaults to \code{FALSE}.}
+written, its per-section definition counts, and the folders and files that
+could not be copied). Defaults to \code{FALSE}.}
 
 \item{copyAssets}{Logical. Whether to copy the input folders the project
 references (models, data, csv populations) into \code{outputDir}, which is what
 makes the imported project runnable where it was written. Defaults to
 \code{TRUE}. From a data folder that is the project folder itself (\code{dataFolder}
 is \code{"."}), only the data workbook and its importer configuration are
-copied, and nothing else in that folder. Set it to \code{FALSE} when only
-the definitions are wanted and the assets would be wasted work, as when
-the import is only used for a comparison.}
+copied, and nothing else in that folder. Set it to \code{FALSE} when only the
+definitions are wanted and the assets would be wasted work, as when the
+import is only used for a comparison.}
 
 \item{projectFileName}{Name of the project file the import writes in
 \code{outputDir}. Defaults to \code{"Project.json"}, the same name \code{\link[=initProject]{initProject()}}
@@ -58,8 +58,8 @@ Invisibly returns the path to the created project file.
 }
 \description{
 Reads all Excel configuration files in an esqlabsR project and
-converts them to the JSON project format: a \code{Project.json} project file plus
-one file per definition in the \verb{definitions/} folder. The result is a
+converts them to the JSON project format: a \code{Project.json} project file
+plus one file per definition in the \verb{definitions/} folder. The result is a
 ready-to-use project: \code{loadProject("<outputDir>/Project.json")} can open it
 directly. This is the migration path from Excel-based projects to the
 JSON-primary workflow.
@@ -70,24 +70,30 @@ escapes it (a \verb{../} climb or an absolute path) aborts naming the field. A
 folder deliberately placed outside the project with the \verb{$\{VAR\}}
 environment-variable form is still allowed.
 
-The \code{DefaultSolverSettings} sheet of the workbook, when there is one, becomes
-the project's \code{defaultSolverSettings}. It is checked the way \code{\link[=loadProject]{loadProject()}}
-checks \code{Project.json}: an unknown setting, a value of the wrong type, a
-setting named in two rows, or a value with no setting beside it stops the
-import and names the sheet. A workbook without the sheet gives a project
-without \code{defaultSolverSettings}.
+The \code{DefaultSolverSettings} sheet of the workbook, when there is one,
+becomes the project's \code{defaultSolverSettings}. It is checked the way
+\code{\link[=loadProject]{loadProject()}} checks \code{Project.json}: an unknown setting, a value of the
+wrong type, a setting named in two rows, or a value with no setting beside
+it stops the import and names the sheet. A workbook without the sheet gives
+a project without \code{defaultSolverSettings}.
 
-Each parameter sheet becomes a parameter set of the kind its workbook holds:
-every sheet of \code{ModelParameters.xlsx}, and every sheet of \code{Individuals.xlsx}
-other than \code{IndividualBiometrics}, becomes a general parameter set
-(\code{project$definitions$parameterSets}); every sheet of \code{Applications.xlsx}
-other than \code{ApplicationProtocols} becomes an application parameter set
-(\code{project$definitions$applicationParameterSets}). The \code{ApplicationProtocols}
-sheet is optional: without it, as in workbooks of esqlabsR 5.x, each
-parameter sheet is read as an application parameter set and also becomes an
-application of the same name. All parameter sets share one list of ids, so
-when two workbooks use the same sheet name, the sheet read later is renamed
-(\code{Indiv1} becomes \code{Indiv1_2}) and a warning names it.
+\code{Populations.xlsx} lists the populations defined by their demographics in
+the \code{Demographics} sheet, and those read from a CSV file in the
+\code{CSVPopulations} sheet: the name of the population in \code{PopulationName} and
+the name of its file in the populations folder in \code{file}.
+
+Each parameter sheet becomes a parameter set of the kind its workbook
+holds: every sheet of \code{ModelParameters.xlsx}, and every sheet of
+\code{Individuals.xlsx} other than \code{IndividualBiometrics}, becomes a general
+parameter set (\code{project$definitions$parameterSets}); every sheet of
+\code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
+application parameter set (\code{project$definitions$applicationParameterSets}).
+The \code{ApplicationProtocols} sheet is optional: without it, as in workbooks
+of esqlabsR 5.x, each parameter sheet is read as an application parameter
+set and also becomes an application of the same name. All parameter sets
+share one list of ids, so when two workbooks use the same sheet name, the
+sheet read later is renamed (\code{Indiv1} becomes \code{Indiv1_2}) and a warning
+names it.
 }
 \seealso{
 Other projectPersistence:

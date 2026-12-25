@@ -151,15 +151,18 @@ test_that("addIndividual stops on a field passed without a name", {
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("addIndividual stores a named value without its names", {
-  # A definition file holds no names, so the value in memory has to equal the
-  # one a reloaded project reads back.
+test_that("addIndividual stores a named value or a one-cell table value as a plain value", {
+  # A definition file holds no names and no table shape, so the value in memory
+  # has to equal the one a reloaded project reads back.
   project <- testProject()
   addIndividual(
     project,
     "adult_male",
     species = c(sp = "Human"),
-    population = c(pop = "European_ICRP_2002"),
+    population = matrix(
+      "European_ICRP_2002",
+      dimnames = list("adult", "population")
+    ),
     gender = c(g = "MALE"),
     proteinOntogenies = c(liver = "CYP3A4:CYP3A4"),
     parameterSets = c(adult = "global")
@@ -527,6 +530,11 @@ test_that("setIndividual names a misspelled field and the allowed fields", {
     error = TRUE,
     setIndividual(project, "indiv1", wieght = c(70, 80))
   )
+  # Two misspelled fields are both named.
+  expect_snapshot(
+    error = TRUE,
+    setIndividual(project, "indiv1", wieght = 70, hieght = 175)
+  )
   expect_identical(project$definitions$individuals[["indiv1"]], before)
 })
 
@@ -567,7 +575,7 @@ test_that("setIndividual stores named values as plain values", {
   expect_identical(reloaded$definitions$individuals[["indiv1"]], stored)
 })
 
-# Vectorized authoring ----
+# Ontogenies and single-value fields ----
 
 test_that("addIndividual stores an ontogeny vector as a vector", {
   # One entry per ontogeny: the vector belongs to the individual as a whole, and
@@ -598,25 +606,18 @@ test_that("an individual stored with comma-joined ontogenies still loads", {
   # A project written before the Excel import emitted one entry per ontogeny
   # holds the pairs as a single comma-joined string. Such a file has to keep
   # loading, and the value it loads to has to still name both ontogenies.
-  project <- testProject()
-  path <- file.path(
-    dirname(project$info$projectFilePath),
-    "definitions",
+  project <- .projectWithDefinitionFields(
     "individuals",
-    "indiv1.json"
+    "indiv1",
+    list(proteinOntogenies = "CYP3A4:CYP3A4,CYP2D6:CYP2C8")
   )
-  definition <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-  definition$proteinOntogenies <- "CYP3A4:CYP3A4,CYP2D6:CYP2C8"
-  jsonlite::write_json(definition, path, auto_unbox = TRUE, pretty = TRUE)
-
-  reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(
-    reloaded$definitions$individuals$indiv1$proteinOntogenies,
+    project$definitions$individuals$indiv1$proteinOntogenies,
     "CYP3A4:CYP3A4,CYP2D6:CYP2C8"
   )
   expect_identical(
     .splitProteinOntogenies(
-      reloaded$definitions$individuals$indiv1$proteinOntogenies
+      project$definitions$individuals$indiv1$proteinOntogenies
     ),
     c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
   )
@@ -649,14 +650,12 @@ test_that("addIndividual names an unknown field even when it holds several value
   expect_identical(project$definitions$individuals, before)
 })
 
-test_that("removeIndividual removes a vector of ids in one write-through", {
+test_that("removeIndividual removes a vector of ids", {
   project <- testProject()
   addIndividual(project, "a", species = "Human", gender = "MALE")
   addIndividual(project, "b", species = "Human", gender = "MALE")
   removeIndividual(project, c("a", "b"))
   expect_false(any(c("a", "b") %in% names(project$definitions$individuals)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("a", "b") %in% names(reloaded$definitions$individuals)))
 })
 
 # Print method ----

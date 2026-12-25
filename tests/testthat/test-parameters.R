@@ -373,15 +373,13 @@ test_that("addParameterSet overwrite = TRUE replaces the set with an empty one",
 
 test_that("addParameterSet overwrite warns when the replaced set is referenced", {
   project <- testProject()
+  withr::local_options(cli.unicode = FALSE)
   # A fresh, unreferenced set overwritten in place must NOT warn.
   addParameterSet(project, "loose")
   expect_no_warning(addParameterSet(project, "loose", overwrite = TRUE))
-  # "global" is referenced by a scenario in the fixture; overwriting it (which
-  # discards its entries) warns, matching removeParameterSet().
-  expect_warning(
-    addParameterSet(project, "global", overwrite = TRUE),
-    "referenced"
-  )
+  # "global" is used by scenarios of the fixture; replacing it with an empty
+  # set discards its entries, so the warning names them.
+  expect_snapshot(addParameterSet(project, "global", overwrite = TRUE))
 })
 
 test_that("addParameterEntry creates the set on demand and appends entries", {
@@ -663,15 +661,22 @@ test_that("removeInitialConditionEntry rejects an empty or NA id", {
   )
 })
 
-test_that("removeParameterEntry auto-removes an emptied parameter set", {
+test_that("removeParameterEntry keeps a parameter set without entries", {
   project <- testProject()
-  suppressMessages(
-    addParameterEntry(project, "tempset", "Organism|A", "K", 1.5, "1/h")
-  )
-  expect_true("tempset" %in% names(project$definitions$parameterSets))
+  # `indiv1` uses the set, which has one entry.
+  expect_no_warning(removeParameterEntry(
+    project,
+    "indiv1_default",
+    containerPath = "Organism|Kidney",
+    parameterName = "GFR"
+  ))
 
-  removeParameterEntry(project, "tempset", "Organism|A", "K")
-  expect_false("tempset" %in% names(project$definitions$parameterSets))
+  expected <- structure(list(), class = c("ParameterSet", "list"))
+  expect_identical(project$definitions$parameterSets$indiv1_default, expected)
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$parameterSets$indiv1_default, expected)
 })
 
 # On-disk delete / nested-record-update write-through ----
@@ -726,9 +731,13 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeParameterEntry(project, "mset", "Organism|A", "Ghost"),
-    "not found"
+  expect_snapshot(
+    removeParameterEntry(
+      project,
+      "mset",
+      c("Organism|A", "Organism|A"),
+      c("Ghost", "K{2}")
+    )
   )
 
   expect_true(.isValidated(project))
@@ -927,23 +936,20 @@ test_that("addParameterEntry adds to an application set in its own section", {
   expect_identical(project$definitions$parameterSets, generalBefore)
 })
 
-test_that("removeParameterEntry removes an emptied application set from its section", {
+test_that("removeParameterEntry keeps an application set without entries in its section", {
   project <- testProject()
   generalBefore <- project$definitions$parameterSets
 
-  # The application `aciclovir_iv_250mg` still references the emptied set.
-  expect_snapshot(
-    removeParameterEntry(
-      project,
-      "aciclovir_iv_250mg_default",
-      "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-      "Dose"
-    )
+  removeParameterEntry(
+    project,
+    "aciclovir_iv_250mg_default",
+    "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+    "Dose"
   )
 
   expect_identical(
     .unwrapDefinitionList(project$definitions$applicationParameterSets),
-    structure(list(), names = character(0))
+    list(aciclovir_iv_250mg_default = .asParameterSet(list()))
   )
   expect_identical(project$definitions$parameterSets, generalBefore)
 })
@@ -1202,13 +1208,27 @@ test_that("addInitialConditionEntry writes the set to disk once on save", {
   )
 })
 
-test_that("removeInitialConditionEntry auto-removes an emptied set", {
+test_that("removeInitialConditionEntry keeps an initial-condition set without entries", {
   project <- testProject()
-  suppressMessages(
-    addInitialConditionEntry(project, "tempset", "Organism|A", 1.5, "mg/l")
+  # `testscenario` uses the set, which has one entry.
+  expect_no_warning(removeInitialConditionEntry(
+    project,
+    "testinitialset",
+    "Organism|VenousBlood|Plasma|Aciclovir"
+  ))
+
+  expected <- structure(list(), class = c("InitialConditionSet", "list"))
+  expect_identical(
+    project$definitions$initialConditions$testinitialset,
+    expected
   )
-  removeInitialConditionEntry(project, "tempset", "Organism|A")
-  expect_false("tempset" %in% names(project$definitions$initialConditions))
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$initialConditions$testinitialset,
+    expected
+  )
 })
 
 test_that("removeInitialConditionEntry updates the on-disk set when entries remain", {
@@ -1230,6 +1250,14 @@ test_that("removeInitialConditionEntry updates the on-disk set when entries rema
   )
 })
 
+test_that("removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project", {
+  project <- testProject()
+  expect_snapshot({
+    removeParameterEntry(project, "ghost", "Organism|A", "K")
+    removeInitialConditionEntry(project, "ghost", "Organism|A")
+  })
+})
+
 test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   project <- testProject()
   suppressMessages(
@@ -1238,9 +1266,12 @@ test_that("removeInitialConditionEntry no-op on a missing entry warns", {
   .markValidated(project)
   expect_true(.isValidated(project))
 
-  expect_warning(
-    removeInitialConditionEntry(project, "mset", "Organism|Ghost"),
-    "not found"
+  expect_snapshot(
+    removeInitialConditionEntry(
+      project,
+      "mset",
+      c("Organism|Ghost", "Organism|A{plasma}")
+    )
   )
 
   expect_length(project$definitions$initialConditions$mset, 1L)

@@ -392,96 +392,56 @@
 # Population resolution ----
 
 # Resolve the `ospsuite::Population` for a population scenario, dispatching on
-# the population *entry's* `type`, not the scenario flag. A `programmatic` entry
-# comes from the runtime store; a `csv` entry loads its `file`; an entry with no
-# `type` is a demographics spec built via `createPopulationCharacteristics`,
-# unless the scenario's `readPopulationFromCSV` flag is set (back-compat: that
-# still loads `<population>.csv`). Resolved objects are cached per run, keyed
-# on the source they were resolved from, so a population two scenarios resolve
-# the same way is built or loaded once.
+# the population entry's `type`: a `csv` entry loads its `file` (or, while it is
+# not saved yet, its staged copy); an entry with no `type` is a demographics spec
+# built via `createPopulationCharacteristics`. Resolved objects are cached per
+# run under the population id, so a population several scenarios use is built or
+# loaded once.
 # @keywords internal
 # @noRd
 .resolveScenarioPopulation <- function(scenario, project, cache) {
-  if (is.null(scenario$population)) {
+  id <- scenario$population
+  if (is.null(id)) {
     cli::cli_abort(messages$noPopulationIdForPopulationScenario(
       scenario$id
     ))
   }
 
-  popData <- project$definitions$populations[[scenario$population]]
-  # The entry type wins over the scenario flag; a spec entry falls back to the
-  # scenario's `readPopulationFromCSV` for the legacy CSV path.
-  effectiveType <- popData$type %||%
-    (if (isTRUE(scenario$readPopulationFromCSV)) "csv" else "spec")
-
-  # The key holds everything that decides which population an id resolves to,
-  # not the id alone: the effective type can come from the *scenario*, so one id
-  # resolves to a spec-built population for a scenario without
-  # `readPopulationFromCSV` and to the csv table for a scenario with it, and both
-  # have to coexist in one batch. `\r` cannot occur in a canonicalized id, which
-  # substitutes every control and space character.
-  key <- paste(
-    scenario$population,
-    effectiveType,
-    popData$file %||% "",
-    sep = "\r"
-  )
-  cached <- cache$populations[[key]]
+  cached <- cache$populations[[id]]
   if (!is.null(cached)) {
     return(cached)
   }
-  # This id already stands for another population in this batch. Each scenario
-  # still gets the source it names, but one id meaning two populations is almost
-  # always a project mistake (typically `readPopulationFromCSV` set on one
-  # scenario and not on another that shares the population), so say so.
-  seenKeys <- names(cache$populations) %||% character()
-  if (any(startsWith(seenKeys, paste0(scenario$population, "\r")))) {
-    cli::cli_warn(messages$populationIdResolvedTwoWays(
-      populationId = scenario$population,
-      scenarioName = scenario$id,
-      effectiveType = effectiveType
-    ))
-  }
 
+  popData <- project$definitions$populations[[id]]
   population <- switch(
-    effectiveType,
-    # A `programmatic` sentinel with no backing object (a project reloaded
-    # without re-injecting) is fatal: a population scenario cannot run without
-    # one.
-    "programmatic" = project$getProgrammaticPopulation(
-      scenario$population
-    ) %||%
-      cli::cli_abort(messages$populationProgrammaticUnresolved(
-        id = scenario$population,
-        scenarioName = scenario$id
-      )),
+    popData$type %||% "spec",
     "csv" = .resolveCsvPopulation(scenario, project, popData),
     "spec" = .resolveSpecPopulation(scenario, popData)
   )
-  cache$populations[[key]] <- population
+  cache$populations[[id]] <- population
   population
 }
 
-# Load a population table from CSV. A `csv` entry names its own `file`; the
-# legacy scenario-flag path (no `file`) derives `<population>.csv`. Either way
-# the resolved path must stay under the populations folder (a shared project
-# cannot escape itself via a `../` id), which must be declared.
+# Load the population table a `csv` entry names. A population added with
+# `addPopulationObject()` and not saved yet is read from its staged copy.
+# Otherwise the resolved path must stay under the populations folder (a shared
+# project cannot escape itself via a `../` file name), which must be declared.
 # @keywords internal
 # @noRd
 .resolveCsvPopulation <- function(scenario, project, popData) {
+  stagedPath <- project$getPendingPopulationPath(scenario$population)
+  if (!is.null(stagedPath)) {
+    .assertStagedCopyExists("population", scenario$population, stagedPath)
+    return(ospsuite::loadPopulation(stagedPath))
+  }
   if (is.null(project$paths$populationsFolder)) {
     cli::cli_abort(messages$noPopulationsFolderForCSVPopulation(
       scenarioName = scenario$id,
       populationId = scenario$population
     ))
   }
-  fileName <- .populationCsvFileName(
-    scenario$population,
-    project$paths$populationsFolder,
-    popData$file
-  )
   populationPath <- .resolveProjectPath(
-    fileName,
+    popData$file,
     project$paths$populationsFolder,
     "population"
   )
@@ -492,7 +452,7 @@
     cli::cli_abort(messages$populationCsvNotFound(
       scenarioName = scenario$id,
       populationId = scenario$population,
-      fileName = fileName,
+      fileName = popData$file,
       populationsFolder = project$paths$populationsFolder
     ))
   }

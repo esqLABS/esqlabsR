@@ -219,6 +219,25 @@ test_that("new outputPaths names that convert to existing ids abort naming every
   expect_identical(names(project$definitions$scenarios), scenariosBefore)
 })
 
+test_that("one new outputPaths name that converts to an existing id aborts and leaves the project unchanged", {
+  project <- testProject()
+  outputPathsBefore <- project$definitions$outputPaths
+  scenariosBefore <- names(project$definitions$scenarios)
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkmlInProject(project),
+      project = project,
+      scenarios = "seeded",
+      outputPaths = c(
+        Aciclovir_PVB = "Organism|Liver|Periportal|Intracellular|Aciclovir|Concentration in container"
+      )
+    )
+  )
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(names(project$definitions$scenarios), scenariosBefore)
+})
+
 test_that("two new outputPaths names that differ only by letter case abort and leave the project unchanged", {
   project <- testProject()
   outputPathsBefore <- project$definitions$outputPaths
@@ -535,6 +554,56 @@ test_that("createScenariosFromPKML accepts the numeric simulation-time grid", {
   expect_identical(sc$simulationTimeUnit, "h")
 })
 
+test_that("createScenariosFromPKML reads a simulation-time list as one grid per scenario", {
+  project <- testProject()
+  pkml <- pkmlInProject(project)
+  suppressMessages(createScenariosFromPKML(
+    c(pkml, pkml),
+    project = project,
+    scenarios = c("aciclovir_24h", "aciclovir_48h"),
+    simulationTime = list(c(0, 24, 1), c(0, 48, 2)),
+    simulationTimeUnit = "h"
+  ))
+  expect_equal(
+    lapply(
+      project$definitions$scenarios[c("aciclovir_24h", "aciclovir_48h")],
+      `[[`,
+      "simulationTime"
+    ),
+    list(
+      aciclovir_24h = list(c(0, 24, 1)),
+      aciclovir_48h = list(c(0, 48, 2))
+    )
+  )
+})
+
+test_that("createScenariosFromPKML names the per-scenario form of an invalid simulation time", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  pkml <- pkmlInProject(project)
+  # A grid without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkml,
+      project = project,
+      scenarios = "aciclovir_24h",
+      simulationTime = c(0, 24)
+    )
+  )
+  # One grid per scenario, the second without its resolution.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      c(pkml, pkml),
+      project = project,
+      scenarios = c("aciclovir_24h", "aciclovir_48h"),
+      simulationTime = list(c(0, 24, 1), c(0, 48))
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+})
+
 test_that("a user simulationTimeUnit is recorded on the extracted scenario", {
   # When simulationTime is left to PKML extraction, a user-supplied
   # simulationTimeUnit overrides the schema's own unit.
@@ -715,21 +784,14 @@ test_that("a failing addScenario rollback preserves the validation flag", {
   expect_true(.isValidated(project))
 })
 
-test_that("a failing addScenario rolls back the on-disk scenario tree", {
-  # The in-memory rollback tests use `.fakeProject()` (no directory), so the
-  # branch that writes the restored section back to disk is never hit. Use a
-  # real on-disk project so the rollback materializes to `definitions/scenarios`.
+test_that("a failing createScenariosFromPKML() leaves a saved project unchanged", {
+  # After a failing call on a saved project, the project reports no unsaved
+  # changes and holds the same scenarios as its files.
   project <- testProject()
   # Reach a clean baseline (memory == tree) so the assertion below proves the
   # rollback restores it.
   saveProject(project)
   expect_false(.isModified(project))
-  scenariosDir <- file.path(
-    project$info$projectDirPath,
-    project$paths$definitionsFolder,
-    "scenarios"
-  )
-  filesBefore <- sort(list.files(scenariosDir))
 
   expect_error(
     suppressMessages(createScenariosFromPKML(
@@ -740,8 +802,6 @@ test_that("a failing addScenario rolls back the on-disk scenario tree", {
     ))
   )
 
-  # The successful first scenario must not survive on disk.
-  expect_identical(sort(list.files(scenariosDir)), filesBefore)
   # The rollback restored the pre-call dirty bit: no phantom unsaved changes.
   expect_false(.isModified(project))
   reloaded <- loadProject(project$info$projectFilePath)
@@ -750,7 +810,6 @@ test_that("a failing addScenario rolls back the on-disk scenario tree", {
     names(project$definitions$scenarios),
     ignore.order = TRUE
   )
-  expect_false("ok" %in% names(reloaded$definitions$scenarios))
 })
 
 # createScenariosFromPKML: end-to-end round trips ----

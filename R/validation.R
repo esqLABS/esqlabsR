@@ -262,11 +262,7 @@ validateProject <- function(project) {
 # @noRd
 .validateProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  results <- .runProjectValidation(
-    self,
-    sections = NULL,
-    pendingIds = private$.getPendingObservedDataIds()
-  )
+  results <- .runProjectValidation(self, sections = NULL)
 
   if (!isAnyCriticalErrors(results)) {
     private$.markValidated()
@@ -397,25 +393,16 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedDataSources` and `crossReferences` also receive the
-#' ids of the pending observed-data sources, which only a caller with the
-#' project's private state can read; without them, a pending source gets a
-#' "File Not Found" warning.
+#' sections hold.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
 #' @noRd
-.runProjectValidation <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.runProjectValidation <- function(project, sections = NULL) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
     sections <- known
@@ -426,18 +413,10 @@ validationSummary <- function(validationResults) {
   results <- list()
   for (section in sections) {
     if (section == "crossReferences") {
-      results[[section]] <- .validateCrossReferences(
-        project,
-        sections,
-        pendingIds
-      )
+      results[[section]] <- .validateCrossReferences(project, sections)
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
-    if (section == "observedDataSources") {
-      results[[section]] <- adapter(project, pendingIds)
-      next
-    }
     results[[section]] <- adapter(project)
   }
 
@@ -671,6 +650,27 @@ validationSummary <- function(validationResults) {
   ))
 }
 
+# What a PI task uses: itself, what its scenarios use, the output paths its
+# output mappings name, and every observed-data source (see
+# `.dataCombinedUses()` for why every source).
+# @keywords internal
+# @noRd
+.piTaskUses <- function(project, taskId) {
+  task <- .unwrapDefinitionList(
+    project$definitions$parameterIdentification
+  )[[taskId]]
+  .mergeDefinitions(c(
+    list(list(
+      parameterIdentification = taskId,
+      outputPaths = lapply(task$outputMappings, \(m) m$outputPathId),
+      observedDataSources = names(
+        project$definitions$observedDataSources %||% list()
+      )
+    )),
+    lapply(task$scenarios, function(id) .scenarioUses(project, id))
+  ))
+}
+
 # What a plot grid uses: itself and what its plots use.
 # @keywords internal
 # @noRd
@@ -712,10 +712,14 @@ validationSummary <- function(validationResults) {
 #' @param definitionType One of `"individual"`, `"population"`, `"application"`,
 #'   `"parameterSet"`, `"initialConditions"`, `"outputPath"`, `"scenario"`.
 #' @param id Character scalar of the id being removed.
+#' @param replaced Logical scalar. `TRUE` when `addParameterSet()` /
+#'   `addInitialConditions()` replace the set with an empty one (`overwrite =
+#'   TRUE`) rather than remove it; only `"parameterSet"` and
+#'   `"initialConditions"` take it.
 #' @return `invisible(NULL)`.
 #' @keywords internal
 #' @noRd
-.warnIfReferenced <- function(project, definitionType, id) {
+.warnIfReferenced <- function(project, definitionType, id, replaced = FALSE) {
   if (definitionType == "parameterSet") {
     # A single parameter set can be referenced from three sides: a scenario's
     # `parameterSets`, an individual's `parameterSets`, an application's
@@ -742,7 +746,14 @@ validationSummary <- function(validationResults) {
         holders <- c(holders, paste0("application '", appId, "'"))
       }
     }
-    if (length(holders) > 0) {
+    if (length(holders) > 0 && replaced) {
+      cli::cli_warn(messages$setReplacedStillUsed(
+        "parameter set",
+        id,
+        holders,
+        "addParameterEntry"
+      ))
+    } else if (length(holders) > 0) {
       cli::cli_warn(messages$parameterSetRemovedStillReferenced(id, holders))
     }
     return(invisible(NULL))
@@ -761,7 +772,14 @@ validationSummary <- function(validationResults) {
         holders <- c(holders, paste0("scenario '", scName, "'"))
       }
     }
-    if (length(holders) > 0) {
+    if (length(holders) > 0 && replaced) {
+      cli::cli_warn(messages$setReplacedStillUsed(
+        "initial-condition set",
+        id,
+        holders,
+        "addInitialConditionEntry"
+      ))
+    } else if (length(holders) > 0) {
       cli::cli_warn(messages$removedStillReferencedByScenarios(
         "initialConditions",
         id,
@@ -1314,9 +1332,6 @@ validationSummary <- function(validationResults) {
 #' @param sections Character vector of the section names in scope, or `NULL` for
 #'   every one of them. A vector naming no reference-holding section resolves
 #'   nothing.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet, so a source read
-#'   from its staged copy is not taken for one with a missing file.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -1374,7 +1389,6 @@ validationSummary <- function(validationResults) {
   project,
   unreadable,
   holders,
-  pendingIds,
   sourcesInRun,
   result
 ) {
@@ -1387,7 +1401,7 @@ validationSummary <- function(validationResults) {
         sectionResult <- .validateObservedData(
           declarations[id],
           project$paths$dataFolder,
-          pendingIds = pendingIds
+          pendingIds = project$getPendingObservedDataIds()
         )
         sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
       },
@@ -1421,11 +1435,7 @@ validationSummary <- function(validationResults) {
   invisible(NULL)
 }
 
-.validateCrossReferences <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.validateCrossReferences <- function(project, sections = NULL) {
   result <- validationResult$new()
   inScope <- function(section) is.null(sections) || section %in% sections
 
@@ -1620,7 +1630,6 @@ validationSummary <- function(validationResults) {
         project,
         lookup$unreadable,
         observedDataHolders,
-        pendingIds,
         sourcesInRun = inScope("observedDataSources"),
         result = result
       )

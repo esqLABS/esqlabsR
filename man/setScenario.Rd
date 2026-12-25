@@ -9,30 +9,30 @@ setScenario(project, id, ...)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character. The scenario must already exist. A
-\code{Scenario} record is also accepted, and then supplies every field; see the
-section below.}
+\item{id}{Character. The scenario must already exist. A \code{Scenario} record is
+also accepted, and then supplies every field; see the section below.}
 
 \item{...}{Named fields to change. Accepted: \code{modelFile}, \code{individual},
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other field is an error.}
+\code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other
+field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Changes fields of an existing scenario. Only the fields you pass in \code{...} change; every other field keeps its
-value.
+Changes fields of an existing scenario. Only the fields you pass
+in \code{...} change; every other field keeps its value.
 }
 \section{Passing a scenario back}{
 
 \code{id} also takes a \code{Scenario} record read out of a project
-(\code{project$definitions$scenarios[["sc"]]}), in which case the record supplies
-every field and no other field argument may be given. That is how a scenario
-is copied to another project, or revised by editing the record's own field
-and passing it back:
+(\code{project$definitions$scenarios[["sc"]]}), in which case the record
+supplies every field and no other field argument may be given. That is how
+a scenario is copied to another project, or revised by editing the record's
+own field and passing it back:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{sc <- project$definitions$scenarios[["aciclovir_iv"]]
 sc$modelFile <- "Aciclovir_v2.pkml"
@@ -44,7 +44,8 @@ An optional field the record leaves empty (\code{label}, \code{individual},
 empty reference vector) is empty in the scenario too, so
 \verb{sc$individual <- NULL; setScenario(project, sc)} removes the individual. A
 unit the record leaves empty (\code{simulationTimeUnit}, \code{steadyStateTimeUnit})
-is left to \code{addScenario()}'s default.
+is left to \code{addScenario()}'s default; \code{setScenario()} keeps the scenario's
+current unit.
 }
 
 \seealso{

@@ -245,7 +245,7 @@ Figures and parameter identification choose the sources for you. `createDataComb
 - a data set they use is provided by two sources (therefore, it is not uniquely identifiable);
 - a data set they use is in no readable source, while some source could not be read. The data set is probably in that source, so the error names it and shows why it could not be read. `createDataCombined(stopIfNotFound = FALSE)` stops here too, although it only warns about a data set that no source provides.
 
-`runPI()` given its own `observedData` list loads no observed data from the project.
+`runPI()` given its own `observedData` list loads no observed data from the project. The data sets your output mappings name must still exist in the project.
 
 ## Remove a source
 

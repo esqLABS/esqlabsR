@@ -76,7 +76,7 @@
       addScenario(project, "myscenario", modelFile = "Aciclovir.pkml")
     Condition
       Error in `addScenario()`:
-      ! scenario "myscenario" already exists.
+      ! Scenario "myscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # a scenario file missing its id aborts naming the file
