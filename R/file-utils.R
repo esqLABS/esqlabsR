@@ -265,8 +265,7 @@ readExcel <- function(path, sheet = NULL, ...) {
 #
 # `NULL` when the value is not set (`NULL`, zero-length, `NA`), and when it is
 # relative and there is no `baseDir`: the R working directory is never used in
-# its place. A value with several elements is not a path value: the first check
-# stops on it with R's own error, so it never reads as a value that is not set.
+# its place.
 # @keywords internal
 # @noRd
 .resolvePathValue <- function(value, baseDir) {
