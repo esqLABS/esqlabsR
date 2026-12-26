@@ -6257,6 +6257,41 @@ test_that("an export stops before it writes when two workbooks have the same fil
   expect_identical(tools::md5sum(dataFile), before)
 })
 
+test_that("an export stops before it writes when the top-level workbook is a file with observed data", {
+  project <- exampleProject()
+  projectDir <- project$info$projectDirPath
+  dataFile <- file.path(projectDir, "Project.xlsx")
+  file.copy(
+    file.path(projectDir, "Data", "Aciclovir_TimeValuesData.xlsx"),
+    dataFile
+  )
+  project$paths$dataFolder <- "."
+  addObservedDataSource(
+    project,
+    list(
+      id = "trial",
+      type = "excel",
+      file = "Project.xlsx",
+      importerConfiguration = "Data/esqlabs_dataImporter_configuration.xml",
+      sheets = "Laskin 1982.Group A"
+    )
+  )
+  before <- tools::md5sum(dataFile)
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, overwrite = TRUE)
+  )
+  expect_identical(
+    excelFiles(projectDir),
+    c(
+      "Data/Aciclovir_TimeValuesData.xlsx",
+      "Project.xlsx"
+    )
+  )
+  expect_identical(tools::md5sum(dataFile), before)
+})
+
 test_that("an export stops before it writes when it cannot write a workbook under its name", {
   parent <- withr::local_tempdir()
   out <- file.path(parent, "Study")

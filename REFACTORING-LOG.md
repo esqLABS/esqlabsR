@@ -1055,3 +1055,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-26 15:09: Shortened the NEWS bullets about initProject(), the Excel import and export, and scenario labels. (#1535)
 - 2026-12-26 16:01: The Excel export writes its files to the folder and under the names given in the project settings, so an import reads the exported files. (#1535)
 - 2026-12-26 16:22: The Excel export stops when a file name in the project settings would replace a file with observed data. (#1535)
+- 2026-12-26 16:28: The Excel export stops when its top-level workbook would replace a file with observed data. (#1535)

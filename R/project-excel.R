@@ -1280,9 +1280,9 @@ exportProjectToExcel <- function(
 #' - a name that leaves its folder,
 #' - a name that does not end in `.xlsx`, because the import would read an `.xls`
 #'   file in the wrong format,
-#' - a workbook with the path of another one, of the top-level workbook or of a
-#'   file with observed data. Letter case is ignored in that comparison, because
-#'   Windows and macOS do not tell such files apart.
+#' - a workbook with the path of another one or of a file with observed data, the
+#'   top-level workbook included. Letter case is ignored in that comparison,
+#'   because Windows and macOS do not tell such files apart.
 #'
 #' @param project The `Project` being exported.
 #' @param projectWorkbook The path of the top-level workbook.
@@ -1340,12 +1340,19 @@ exportProjectToExcel <- function(
     absRoot = project$paths$dataFolder %||% "."
   )
   comparable <- \(paths) tolower(vapply(paths, .resolveLinks, character(1)))
+  topLevelPath <- comparable(fs::path_abs(projectWorkbook))
+  dataPaths <- comparable(dataFiles)
+  if (topLevelPath %in% dataPaths) {
+    cli::cli_abort(
+      messages$exportTopLevelIsObservedData(basename(projectWorkbook)),
+      call = call
+    )
+  }
   paths <- comparable(files)
   clashes <- split(workbooks, factor(paths, unique(paths)))
   otherUse <- dplyr::case_when(
-    names(clashes) == comparable(fs::path_abs(projectWorkbook)) ~
-      "the top-level workbook",
-    names(clashes) %in% comparable(dataFiles) ~ "a file with observed data"
+    names(clashes) == topLevelPath ~ "the top-level workbook",
+    names(clashes) %in% dataPaths ~ "a file with observed data"
   )
   clashing <- lengths(clashes) > 1L | !is.na(otherUse)
   if (any(clashing)) {

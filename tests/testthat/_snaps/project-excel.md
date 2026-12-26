@@ -282,6 +282,16 @@
       x plotsFile: 'Aciclovir_TimeValuesData.xlsx', which is also a file with observed data.
       i In the excel settings of the project file, give each workbook its own name.
 
+# an export stops before it writes when the top-level workbook is a file with observed data
+
+    Code
+      exportProjectToExcel(project, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export the project to 'Project.xlsx'.
+      x This file holds observed data of the project.
+      i Export into a different `outputDir`, or give the file with the observed data another name.
+
 # an export stops before it writes when it cannot write a workbook under its name
 
     Code

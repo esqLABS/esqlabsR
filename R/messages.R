@@ -953,6 +953,17 @@ messages$exportWorkbookNotXlsx <- function(fields, names) {
   )
 }
 
+# Raised by `.excelExportTarget()`. The top-level workbook is named after the
+# project file, so no setting gives it another name.
+messages$exportTopLevelIsObservedData <- function(workbook) {
+  cliBullets(
+    "Cannot export the project to {.file {workbook}}.",
+    "x" = "This file holds observed data of the project.",
+    "i" = "Export into a different {.arg outputDir}, or give the file with the \\
+    observed data another name."
+  )
+}
+
 # Raised by `.excelExportTarget()`. Each element of `clashes` holds the names
 # that lead to one file, named by the property of the `excel` block that gives
 # them. `otherUse` says what else each file is, `NA` for nothing.
