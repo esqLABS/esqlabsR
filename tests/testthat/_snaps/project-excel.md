@@ -263,7 +263,7 @@
       exportProjectToExcel(shared, outputDir = out)
     Condition
       Error in `exportProjectToExcel()`:
-      ! Cannot export two Excel workbooks to the same file.
+      ! Cannot export the Excel workbooks: each one needs a file of its own.
       x modelParamsFile and individualsFile: 'Sets.xlsx'.
       x scenariosFile and plotsFile: 'Scenarios.xlsx'.
       i In the excel settings of the project file, give each workbook its own name.
@@ -271,8 +271,15 @@
       exportProjectToExcel(topLevel, outputDir = out)
     Condition
       Error in `exportProjectToExcel()`:
-      ! Cannot export two Excel workbooks to the same file.
+      ! Cannot export the Excel workbooks: each one needs a file of its own.
       x scenariosFile: 'project.xlsx', which is also the top-level workbook.
+      i In the excel settings of the project file, give each workbook its own name.
+    Code
+      exportProjectToExcel(observedData, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export the Excel workbooks: each one needs a file of its own.
+      x plotsFile: 'Aciclovir_TimeValuesData.xlsx', which is also a file with observed data.
       i In the excel settings of the project file, give each workbook its own name.
 
 # an export stops before it writes when it cannot write a workbook under its name

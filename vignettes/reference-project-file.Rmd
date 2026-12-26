@@ -139,7 +139,7 @@ These are defaults, so a scenario or a single run can still say otherwise. For e
 
 ### `excel`
 
-Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder. While `configurationsFolder` is not set, a file name read through `project$excel` is `NULL`, unless it is an absolute path. `exportProjectToExcel()` writes the Excel files to this folder and under these names, and uses the standard names (such as `Configurations/` and `ModelParameters.xlsx`) for fields that are not set.
+Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder. While `configurationsFolder` is not set, a file name read through `project$excel` is `NULL`, unless it is an absolute path. `exportProjectToExcel()` writes the Excel files to this folder and under these names, and uses the standard names (such as `Configurations/` and `ModelParameters.xlsx`) for fields that are not set. If you export to another `outputDir`, the folder is created there, unless it is set as a full path.
 
 `configurationsFolder`, `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile`.
 

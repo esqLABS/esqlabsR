@@ -6234,12 +6234,27 @@ test_that("an export stops before it writes when two workbooks have the same fil
     blankExcelProject(),
     list(configurationsFolder = ".", scenariosFile = "project.xlsx")
   )
+  # The measured data of the project, which no export may replace.
+  observedData <- setExcelNames(
+    exampleProject(),
+    list(
+      configurationsFolder = "Data",
+      plotsFile = "Aciclovir_TimeValuesData.xlsx"
+    )
+  )
+  dataFile <- file.path(
+    observedData$paths$dataFolder,
+    "Aciclovir_TimeValuesData.xlsx"
+  )
+  before <- tools::md5sum(dataFile)
 
   expect_snapshot(error = TRUE, {
     exportProjectToExcel(shared, outputDir = out)
     exportProjectToExcel(topLevel, outputDir = out)
+    exportProjectToExcel(observedData, overwrite = TRUE)
   })
   expect_identical(list.files(out), character())
+  expect_identical(tools::md5sum(dataFile), before)
 })
 
 test_that("an export stops before it writes when it cannot write a workbook under its name", {
