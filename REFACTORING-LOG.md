@@ -1052,3 +1052,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 23:04: The vignettes and NEWS describe the always-written Excel workbooks and the empty DefaultSet sheet. (#1535)
 - 2026-12-25 23:09: NEWS says that the exported top-level workbook is named after the project file. (#1535)
 - 2026-12-25 23:31: Added a test that a project without an excel block is in sync after its own Excel export. (#1535)
+- 2026-12-26 15:09: Shortened the NEWS bullets about initProject(), the Excel import and export, and scenario labels. (#1535)
