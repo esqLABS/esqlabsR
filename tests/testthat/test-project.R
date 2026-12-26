@@ -640,7 +640,7 @@ test_that("setting definitionsFolder to an escaping value is rejected", {
   expect_identical(project$paths$definitionsFolder, "definitions")
 })
 
-test_that("excel exposes the seven Excel-bridge sheet-name fields", {
+test_that("excel exposes the Excel-bridge folder and file-name fields", {
   project <- exampleProject()
   expect_named(
     project$rawExcel(),
@@ -651,7 +651,9 @@ test_that("excel exposes the seven Excel-bridge sheet-name fields", {
       "populationsFile",
       "scenariosFile",
       "applicationsFile",
-      "plotsFile"
+      "plotsFile",
+      "parameterIdentificationFile",
+      "initialConditionsFile"
     ),
     ignore.order = TRUE
   )

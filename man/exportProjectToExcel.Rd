@@ -15,23 +15,15 @@ exportProjectToExcel(
 \item{project}{A \code{Project} object.}
 
 \item{outputDir}{Directory where the Excel files will be created. Defaults to
-the directory of the source JSON file.}
+the directory of the source JSON file. If the \code{excel} settings give the
+folder of the Excel files as a full path, for example through an environment
+variable, those files are written to that folder instead.}
 
 \item{overwrite}{Logical. Guards against silently overwriting existing Excel
-workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
-project's own workbook or any \verb{Configurations/} workbook already exists in
-\code{outputDir}, because the export replaces each workbook wholesale and would
-discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks. With \code{overwrite = TRUE}, a \code{ModelParameters.xlsx},
-\code{Individuals.xlsx} or \code{Applications.xlsx} left by an earlier export is
-removed when the project has nothing left to write to it: no general
-parameter set for \code{ModelParameters.xlsx} (for example after its last
-general set became an individual parameter set), neither individuals nor
-individual parameter sets for \code{Individuals.xlsx}, neither applications nor
-application parameter sets for \code{Applications.xlsx}. The folder then holds
-what a fresh export would, and a re-import does not read definitions the
-project no longer has. A message names each removed workbook unless
-\code{silent = TRUE}.}
+workbooks. With \code{overwrite = FALSE} (default), the export aborts when any
+workbook it would write already exists, because the export replaces each
+workbook wholesale and would discard any hand-edits it carries. Pass
+\code{overwrite = TRUE} to replace the existing workbooks.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -43,6 +35,19 @@ Invisibly returns the path to the created workbook.
 Writes Excel configuration files from a \code{Project} object
 (typically loaded from JSON). This is the reverse of
 \code{importProjectFromExcel()}.
+
+The export always writes the top-level workbook and the same eight
+workbooks in the \code{Configurations} folder: \code{Applications.xlsx},
+\code{Individuals.xlsx}, \code{InitialConditions.xlsx}, \code{ModelParameters.xlsx},
+\code{ParameterIdentification.xlsx}, \code{Plots.xlsx}, \code{Populations.xlsx} and
+\code{Scenarios.xlsx}. When the project has no definitions of a kind, the sheet
+for them holds only the column headers, so you can see what to fill in.
+
+These are the standard names. If the \code{excel} settings in \code{Project.json} give
+another folder or other file names, the export uses those. A folder outside
+\code{outputDir} needs an environment variable in its path, such as
+\verb{$\{SHARED_DATA\}}. Each workbook needs a file name of its own that ends in
+\code{.xlsx}.
 
 The top-level workbook is named after the project file, so a project loaded
 from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the
@@ -67,14 +72,21 @@ sheets of \code{ModelParameters.xlsx}; the individual parameter sets
 the individuals and the sets each applies; the application parameter sets
 (\code{project$definitions$applicationParameterSets}) are sheets of
 \code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
-the applications. \code{IndividualBiometrics} is written whenever the project
-has individuals or individual parameter sets, and \code{ApplicationProtocols}
-whenever it has applications or application parameter sets, so
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind. Because
-of these sheets, an individual parameter set cannot be named
-\code{IndividualBiometrics}, nor an application parameter set
+the applications. \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its
+own kind. Because of these sheets, an individual parameter set cannot be
+named \code{IndividualBiometrics}, nor an application parameter set
 \code{ApplicationProtocols} (in any letter case): the export stops before
 writing anything and says what to do.
+
+The sheets of \code{InitialConditions.xlsx} are the initial-condition sets, also
+named by their ids. When the project has no general parameter set,
+\code{ModelParameters.xlsx} gets one empty sheet named \code{DefaultSet} that shows
+the columns to fill in, and so does \code{InitialConditions.xlsx} when the
+project has no initial-condition set. Rename the sheet to name your own
+set. If you leave it as it is, importing the workbooks creates an empty set
+with the id \code{defaultset}. When an individual or application parameter set
+already has that id, the sheet in \code{ModelParameters.xlsx} is named
+\code{DefaultSet_2}, or the next free number.
 }
 \seealso{
 Other projectPersistence:

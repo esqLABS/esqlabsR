@@ -720,7 +720,10 @@ isProjectInitialized <- function(destination = ".") {
 #'   project with just the directory structure, `"example"` creates a project
 #'   with example data, models, and configurations.
 #' @param createExcel If `TRUE` (default), generates Excel configuration files
-#'   from the JSON. Set to `FALSE` for a JSON-only workflow.
+#'   from the JSON: `Project.xlsx` and all eight workbooks in the
+#'   `Configurations` folder. A sheet for which the project has no definitions
+#'   holds only the column headers, so you can see what to fill in (see
+#'   [exportProjectToExcel()]). Set to `FALSE` for a JSON-only workflow.
 #' @param overwrite If TRUE, overwrites existing project without asking for
 #'   permission. If FALSE and a project already exists, asks user for permission
 #'   to overwrite.

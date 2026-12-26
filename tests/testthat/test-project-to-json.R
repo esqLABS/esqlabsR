@@ -69,7 +69,7 @@ test_that(".projectToJson() splits the container path fields into filePaths and 
     c("simulationsFolder", "populationsFolder", "dataFolder", "outputFolder"),
     ignore.order = TRUE
   )
-  # The seven Excel-bridge sheet names move to the `excel` block.
+  # The Excel-bridge folder and file names move to the `excel` block.
   expect_named(
     tree$excel,
     c(
@@ -79,7 +79,9 @@ test_that(".projectToJson() splits the container path fields into filePaths and 
       "populationsFile",
       "scenariosFile",
       "applicationsFile",
-      "plotsFile"
+      "plotsFile",
+      "parameterIdentificationFile",
+      "initialConditionsFile"
     ),
     ignore.order = TRUE
   )

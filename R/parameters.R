@@ -67,8 +67,9 @@
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
 #   - `printLabel`: the line `print(project)` counts the section under.
-#   - `workbook`: the workbook `exportProjectToExcel()` writes the sets to, one
-#     sheet per set. The import takes the file name from the project instead.
+#   - `workbookProperty`: the property that names the workbook the sets are
+#     exported to, one sheet per set. `.conventionalWorkbooks` has its standard
+#     name.
 #   - `sheet`: the workbook's own sheet, which lists the individuals or the
 #     applications. Left out for a workbook that holds nothing but sets.
 #   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
@@ -89,7 +90,7 @@
     label = "general parameter set",
     addFn = "addParameterSet",
     printLabel = "Parameter Sets",
-    workbook = "ModelParameters.xlsx",
+    workbookProperty = "modelParamsFile",
     legacyInlineKeys = "modelParameterSets"
   ),
   individualParameterSets = list(
@@ -98,7 +99,7 @@
     label = "individual parameter set",
     addFn = "addIndividualParameterSet",
     printLabel = "Individual Parameter Sets",
-    workbook = "Individuals.xlsx",
+    workbookProperty = "individualsFile",
     sheet = "IndividualBiometrics",
     legacyInlineKeys = character()
   ),
@@ -108,7 +109,7 @@
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
     printLabel = "Application Parameter Sets",
-    workbook = "Applications.xlsx",
+    workbookProperty = "applicationsFile",
     sheet = "ApplicationProtocols",
     legacyInlineKeys = character()
   )
