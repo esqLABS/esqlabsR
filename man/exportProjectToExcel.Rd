@@ -15,14 +15,15 @@ exportProjectToExcel(
 \item{project}{A \code{Project} object.}
 
 \item{outputDir}{Directory where the Excel files will be created. Defaults to
-the directory of the source JSON file.}
+the directory of the source JSON file. If the \code{excel} settings give the
+folder of the Excel files as a full path, for example through an environment
+variable, those files are written to that folder instead.}
 
 \item{overwrite}{Logical. Guards against silently overwriting existing Excel
-workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
-project's own workbook or any \verb{Configurations/} workbook already exists in
-\code{outputDir}, because the export replaces each workbook wholesale and would
-discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks.}
+workbooks. With \code{overwrite = FALSE} (default), the export aborts when any
+workbook it would write already exists, because the export replaces each
+workbook wholesale and would discard any hand-edits it carries. Pass
+\code{overwrite = TRUE} to replace the existing workbooks.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -41,6 +42,12 @@ workbooks in the \code{Configurations} folder: \code{Applications.xlsx},
 \code{ParameterIdentification.xlsx}, \code{Plots.xlsx}, \code{Populations.xlsx} and
 \code{Scenarios.xlsx}. When the project has no definitions of a kind, the sheet
 for them holds only the column headers, so you can see what to fill in.
+
+These are the standard names. If the \code{excel} settings in \code{Project.json} give
+another folder or other file names, the export uses those. A folder outside
+\code{outputDir} needs an environment variable in its path, such as
+\verb{$\{SHARED_DATA\}}. Each workbook needs a file name of its own that ends in
+\code{.xlsx}.
 
 The top-level workbook is named after the project file, so a project loaded
 from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the

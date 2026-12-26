@@ -904,13 +904,75 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
+# `folderIsFixed` is TRUE for a folder given as a full path, which does not move
+# with `outputDir`.
+messages$exportWouldOverwriteWorkbooks <- function(
+  projectWorkbook,
+  folder,
+  folderIsFixed
+) {
   cliBullets(
-    "Excel workbooks already exist in {.path {outputDir}}.",
-    "x" = "Exporting overwrites {.file Project.xlsx} and the \\
-    {.file Configurations} workbooks, discarding any hand-edits they carry.",
-    "i" = "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
-    export into a different {.arg outputDir}."
+    "Excel workbooks that this export writes already exist.",
+    "x" = "Exporting overwrites {.path {projectWorkbook}} and the workbooks in \\
+    {.path {folder}}, discarding any hand-edits they carry.",
+    "i" = if (folderIsFixed) {
+      "Pass {.code overwrite = TRUE} to replace the existing workbooks."
+    } else {
+      "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
+      export into a different {.arg outputDir}."
+    }
+  )
+}
+
+# Raised by `.excelExportTarget()`.
+messages$exportFolderVariableNotSet <- function(folder, variables) {
+  cliBullets(
+    "Cannot export the Excel workbooks to {.val {folder}}.",
+    "x" = "{cli::qty(variables)}The environment variable{?s} \\
+    {.envvar {variables}} {?is/are} not set.",
+    "i" = "{cli::qty(variables)}Set {?it/them}, for example with \\
+    {.fn Sys.setenv}, or change {.field configurationsFolder} in the \\
+    {.field excel} settings of the project file."
+  )
+}
+
+# Raised by `.excelExportTarget()`. `fields` are the properties of the `excel`
+# block that give the `names`.
+messages$exportWorkbookNotXlsx <- function(fields, names) {
+  cliBullets(
+    "The export writes only {.file .xlsx} workbooks.",
+    stats::setNames(
+      sprintf(
+        "{.field {fields[[%1$d]]}} names {.file {names[[%1$d]]}}.",
+        seq_along(names)
+      ),
+      rep("x", length(names))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook a name that ends in {.file .xlsx}."
+  )
+}
+
+# Raised by `.excelExportTarget()`. Each element of `clashes` holds the names
+# that lead to one file, named by the property of the `excel` block that gives
+# them. `isTopLevel` marks the file that is also the top-level workbook.
+messages$exportWorkbooksShareFile <- function(clashes, isTopLevel) {
+  cliBullets(
+    "Cannot export two Excel workbooks to the same file.",
+    stats::setNames(
+      sprintf(
+        ifelse(
+          isTopLevel,
+          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}, \\
+          which is also the top-level workbook.",
+          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}."
+        ),
+        seq_along(clashes)
+      ),
+      rep("x", length(clashes))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook its own name."
   )
 }
 
@@ -2240,15 +2302,16 @@ messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
 }
 
 # Raised by `exportProjectToExcel()` when an individual or application
-# parameter set would be written as a sheet of its workbook (Individuals.xlsx,
-# Applications.xlsx) under the name of the workbook's own sheet
-# (`IndividualBiometrics`, `ApplicationProtocols`). Excel compares sheet names
-# without regard to case. `addFn` creates a set of the same kind.
+# parameter set would be written as a sheet of its `workbook` under the name of
+# the workbook's own sheet (`IndividualBiometrics`, `ApplicationProtocols`).
+# Excel compares sheet names without regard to case. `addFn` creates a set of the
+# same kind. `generalWorkbook` is the workbook of the general parameter sets.
 messages$exportParameterSetNamedLikeSheet <- function(
   id,
   sheet,
   workbook,
-  addFn
+  addFn,
+  generalWorkbook
 ) {
   cliBullets(
     "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
@@ -2258,7 +2321,7 @@ messages$exportParameterSetNamedLikeSheet <- function(
     {.fn addParameterEntry}), name it wherever this one is used, and remove \\
     this one ({.fn removeParameterSet}). Or move its file to the \\
     {.file parameter-sets} folder, which exports it to \\
-    {.file ModelParameters.xlsx}."
+    {.file {generalWorkbook}}."
   )
 }
 

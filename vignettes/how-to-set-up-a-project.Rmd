@@ -148,7 +148,7 @@ MyProject/
     └── Scenarios.xlsx
 ```
 
-The top-level file is named after the project file, so a project loaded from `MyStudy.json` exports `MyStudy.xlsx`. Each file under `Configurations/` covers one kind of definition. `initProject()` writes all of them unless you pass `createExcel = FALSE`, as the examples above did.
+The top-level file is named after the project file, so a project loaded from `MyStudy.json` exports `MyStudy.xlsx`. Each file under `Configurations/` covers one kind of definition. `initProject()` writes all of them unless you pass `createExcel = FALSE`, as the examples above did. The folder and file names above are the standard ones. If the `excel` settings in `Project.json` give other names, the export and the import use those.
 
 All these files are written for every project, even one without any definitions. A sheet without definitions holds only its column headers, which show you what to fill in.
 
@@ -164,7 +164,7 @@ exportProjectToExcel(editable, outputDir = excel_dir)
 list.files(excel_dir, recursive = TRUE, pattern = "[.]xlsx$")
 ```
 
-Exporting refuses to write over Excel files that are already there; pass `overwrite = TRUE` to replace them.
+Exporting stops when any of the Excel files it writes already exist; pass `overwrite = TRUE` to replace them.
 
 ### Read the Excel files back
 
@@ -207,8 +207,8 @@ The project's own options are stored in `Project.xlsx`, the top-level file next 
 | --- | --- | --- |
 | `name`, `description` | The project's name and description. | `project$info$name`, `project$info$description` |
 | `simulationsFolder`, `populationsFolder`, `dataFolder`, `outputFolder` | The working folders for models, population files, observed data, and results. | `project$paths$simulationsFolder`, and so on |
-| `configurationsFolder` | The folder that holds the other Excel files. | |
-| `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile` | The file name of each Excel file in `configurationsFolder`. | |
+| `configurationsFolder` | The folder that holds the other Excel files. | `project$excel$configurationsFolder` |
+| `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile` | The file name of each Excel file in `configurationsFolder`. | `project$excel$modelParamsFile`, and so on |
 | `dataFile`, `dataImporterConfigurationFile` | The observed-data workbook and the importer configuration that reads it, both in `dataFolder`. | `project$definitions$observedDataSources` |
 | `schemaVersion`, `esqlabsRVersion` | Written by the export for information. Leave them as they are. | |
 

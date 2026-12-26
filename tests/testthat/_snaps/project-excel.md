@@ -109,15 +109,18 @@
       Error in `importProjectFromExcel()`:
       x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
 
-# exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
+# importProjectFromExcel reads no workbook when the project names no configurationsFolder
 
     Code
-      exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
+      importProjectFromExcel(file.path(work, "ProjectConfiguration.xlsx"), outputDir = out)
+    Message
+      Imported '<tmp-path>' into the JSON project '<tmp-path>'.
+      -- Definitions -----------------------------------------------------------------
+        * Observed Data Sources: 1
+      11 sections imported no definitions: applications, dataCombined, individuals, initialConditions, outputPaths, parameterIdentification, parameterSets, plotGrids, plots, populations, and scenarios.
     Condition
-      Error in `exportProjectToExcel()`:
-      ! Excel workbooks already exist in '<tmp-path>'.
-      x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
-      i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
+      Warning:
+      1 folder named by the project configuration was not copied: 'PopulationsCSV'. It is absent from the Excel project, points outside it, or already holds files in the new project (pass `overwrite = TRUE` to replace it). A definition pointing into it will not resolve until you place it in the new project.
 
 # the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column
 
@@ -250,9 +253,76 @@
       exportProjectToExcel(project, outputDir = out, silent = TRUE)
     Condition
       Error in `exportProjectToExcel()`:
-      ! Cannot export parameter set "individualbiometrics" as a sheet of 'Individuals.xlsx':
+      ! Cannot export parameter set "individualbiometrics" as a sheet of 'MyIndividuals.xlsx':
       x The workbook already has the sheet "IndividualBiometrics", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
+      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'MyParameters.xlsx'.
+
+# an export stops before it writes when two workbooks have the same file name
+
+    Code
+      exportProjectToExcel(shared, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export two Excel workbooks to the same file.
+      x modelParamsFile and individualsFile: 'Sets.xlsx'.
+      x scenariosFile and plotsFile: 'Scenarios.xlsx'.
+      i In the excel settings of the project file, give each workbook its own name.
+    Code
+      exportProjectToExcel(topLevel, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export two Excel workbooks to the same file.
+      x scenariosFile: 'project.xlsx', which is also the top-level workbook.
+      i In the excel settings of the project file, give each workbook its own name.
+
+# an export stops before it writes when it cannot write a workbook under its name
+
+    Code
+      exportProjectToExcel(outsideFolder, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x configurationsFolder "../Shared" resolves outside the project folder.
+      i It must stay under '<tmp>/Study'. A project file cannot reference a path outside the project.
+    Code
+      exportProjectToExcel(outsideFile, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x plotsFile "../Plots.xlsx" resolves outside the project folder.
+      i It must stay under '<tmp>/Study/Configurations'. A project file cannot reference a path outside the project.
+    Code
+      exportProjectToExcel(oldFormat, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! The export writes only '.xlsx' workbooks.
+      x modelParamsFile names 'MyParameters.xls'.
+      i In the excel settings of the project file, give each workbook a name that ends in '.xlsx'.
+
+# an export stops before it writes when the variable in its folder is not set
+
+    Code
+      exportProjectToExcel(literal, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export the Excel workbooks to "${ESQLABSR_TEST_NOPE}".
+      x The environment variable `ESQLABSR_TEST_NOPE` is not set.
+      i Set it, for example with `Sys.setenv()`, or change configurationsFolder in the excel settings of the project file.
+    Code
+      exportProjectToExcel(climbing, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export the Excel workbooks to "${ESQLABSR_TEST_NOPE}/../../climbed".
+      x The environment variable `ESQLABSR_TEST_NOPE` is not set.
+      i Set it, for example with `Sys.setenv()`, or change configurationsFolder in the excel settings of the project file.
+
+# exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
+
+    Code
+      exportProjectToExcel(project)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Excel workbooks that this export writes already exist.
+      x Exporting overwrites '<tmp>/Study/Trial.xlsx' and the workbooks in '<tmp>/Study/Workbooks', discarding any hand-edits they carry.
+      i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
 
 # a project with only CSV populations survives an Excel export and import
 

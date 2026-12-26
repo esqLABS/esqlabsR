@@ -598,32 +598,11 @@ importProjectFromExcel <- function(
       c("schemaVersion", "esqlabsRVersion", "name", "description")
   ]
 
-  # Resolve the configurations folder relative to the Excel file. The
-  # `configurationsFolder` and the per-section workbook filenames come from the
-  # author-controlled Property column, so they are contained under the Excel
-  # project directory (`pcDir`) the same way the JSON-side read paths are
-  # contained under their working folders (see `.resolveWorkingFolder()` /
-  # `.resolveProjectPath()`): a crafted workbook cannot name a folder or file
-  # that escapes the project root via `../` or an absolute path. The `${VAR}`
-  # environment-variable form remains the sanctioned way to point at an
-  # out-of-project location, so a value that declares one is exempt.
-  configsFolderRaw <- prop("configurationsFolder")
-  configsFolder <- configsFolderRaw
-  if (!is.null(configsFolder)) {
-    # Containment is judged on the raw (pre-expansion) value: a `${VAR}` opts
-    # into an out-of-project location and is exempt, everything else must stay
-    # under `pcDir`.
-    if (!.declaresEnvVarPath(configsFolderRaw)) {
-      configsFolder <- .resolveProjectPath(
-        configsFolder,
-        pcDir,
-        "configurationsFolder"
-      )
-    } else {
-      configsFolder <- .resolvePathValue(configsFolder, pcDir)
-    }
-    configsFolder <- normalizePath(configsFolder, mustWork = FALSE)
-  }
+  configsFolder <- .resolveConfigurationsFolder(
+    prop("configurationsFolder"),
+    pcDir,
+    call = .call
+  )
 
   # Helper to resolve a config file path, contained under `configsFolder`.
   resolveConfigFile <- function(fileName, fieldName = "configuration file") {
@@ -640,21 +619,6 @@ importProjectFromExcel <- function(
     normalizePath(resolved, mustWork = FALSE)
   }
 
-  # Default config filenames for sections whose path property is omitted
-  # from Project.xlsx (e.g. exports of programmatic projects that never
-  # set a custom path). A workbook read under one of these rather than under a
-  # name the property sheet gives is reported in the import summary, since the
-  # project itself does not declare it.
-  defaultConfigFile <- list(
-    modelParamsFile = "ModelParameters.xlsx",
-    individualsFile = "Individuals.xlsx",
-    populationsFile = "Populations.xlsx",
-    scenariosFile = "Scenarios.xlsx",
-    applicationsFile = "Applications.xlsx",
-    plotsFile = "Plots.xlsx",
-    parameterIdentificationFile = "ParameterIdentification.xlsx",
-    initialConditionsFile = "InitialConditions.xlsx"
-  )
   # Build the JSON structure -- schemaVersion comes from the Excel source;
   # if the Excel predates versioning, default to "2.0".
   jsonData <- list(
@@ -725,9 +689,11 @@ importProjectFromExcel <- function(
   conventionWorkbooks <- character()
   readWorkbooks <- character()
   for (section in sections) {
+    # A section whose property is missing or blank is read from the workbook
+    # with the standard name, if there is one.
     named <- prop(section$property)
     file <- resolveConfigFile(
-      named %||% defaultConfigFile[[section$property]],
+      named %||% .conventionalWorkbooks[[section$property]],
       fieldName = section$property
     )
     if (is.null(file)) {
@@ -754,7 +720,10 @@ importProjectFromExcel <- function(
       "esqlabsR_importMissingWorkbooks"
     )
   }
-  unconsumedWorkbooks <- .unconsumedExcelWorkbooks(configsFolder, readWorkbooks)
+  unconsumedWorkbooks <- .unconsumedExcelWorkbooks(
+    configsFolder,
+    c(projectConfigPath, readWorkbooks)
+  )
   if (length(unconsumedWorkbooks) > 0L) {
     .warnFormatted(
       messages$importUnconsumedWorkbooks(unconsumedWorkbooks),
@@ -822,6 +791,12 @@ importProjectFromExcel <- function(
 #'   `Scenarios.xlsx`. When the project has no definitions of a kind, the sheet
 #'   for them holds only the column headers, so you can see what to fill in.
 #'
+#'   These are the standard names. If the `excel` settings in `Project.json` give
+#'   another folder or other file names, the export uses those. A folder outside
+#'   `outputDir` needs an environment variable in its path, such as
+#'   `${SHARED_DATA}`. Each workbook needs a file name of its own that ends in
+#'   `.xlsx`.
+#'
 #'   The top-level workbook is named after the project file, so a project loaded
 #'   from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
 #'   canonical `Project.json` exports `Project.xlsx`). That is the pairing
@@ -863,13 +838,14 @@ importProjectFromExcel <- function(
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
-#'   the directory of the source JSON file.
+#'   the directory of the source JSON file. If the `excel` settings give the
+#'   folder of the Excel files as a full path, for example through an environment
+#'   variable, those files are written to that folder instead.
 #' @param overwrite Logical. Guards against silently overwriting existing Excel
-#'   workbooks. With `overwrite = FALSE` (default), the export aborts when the
-#'   project's own workbook or any `Configurations/` workbook already exists in
-#'   `outputDir`, because the export replaces each workbook wholesale and would
-#'   discard any hand-edits it carries. Pass `overwrite = TRUE` to replace the
-#'   existing workbooks.
+#'   workbooks. With `overwrite = FALSE` (default), the export aborts when any
+#'   workbook it would write already exists, because the export replaces each
+#'   workbook wholesale and would discard any hand-edits it carries. Pass
+#'   `overwrite = TRUE` to replace the existing workbooks.
 #' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
 #'   to `FALSE`.
 #'
@@ -888,36 +864,37 @@ exportProjectToExcel <- function(
     outputDir <- project$info$projectDirPath %||% "."
   }
 
-  configDir <- file.path(outputDir, "Configurations")
-
   # The side-car is named after the project file, so a project loaded from
   # `MyStudy.json` exports `MyStudy.xlsx`. That is the pairing `projectStatus()`
   # reads back, so exporting produces the workbook the status check then
   # compares against.
   workbookName <- .excelSideCarName(project$info$projectFilePath)
+  projConfigPath <- file.path(outputDir, workbookName)
+
+  # Resolved first, so a name the export cannot use stops it before anything is
+  # written.
+  target <- .excelExportTarget(project, projConfigPath)
 
   # Guard against silently overwriting existing workbooks. Every workbook is
   # written with `writexl::write_xlsx()`, which replaces the target file
   # wholesale, and the default `outputDir` is the project's own directory, so a
   # bare `exportProjectToExcel(project)` would overwrite the project's own
-  # workbook and `Configurations/*.xlsx` side-cars (hand-edits included).
-  # Abort unless `overwrite = TRUE` when that workbook or any `Configurations/`
-  # workbook already exists in `outputDir`.
-  existingWorkbooks <- c(
-    if (file.exists(file.path(outputDir, workbookName))) workbookName,
-    if (dir.exists(configDir)) {
-      list.files(configDir, pattern = "\\.xlsx$")
-    }
-  )
-  if (!overwrite && length(existingWorkbooks) > 0L) {
-    cli::cli_abort(messages$exportWouldOverwriteWorkbooks(outputDir))
+  # workbooks, hand-edits included.
+  if (!overwrite && any(file.exists(c(projConfigPath, target$files)))) {
+    cli::cli_abort(messages$exportWouldOverwriteWorkbooks(
+      fs::path_abs(projConfigPath),
+      target$folder,
+      fs::is_absolute_path(
+        .replaceEnvVarPath(target$names[["configurationsFolder"]])
+      )
+    ))
   }
 
   # An individual or application parameter set is a sheet of its workbook,
   # beside the workbook's own sheet. Excel does not tell sheet names apart by
   # case, so writing a set with that name would stop with an unclear error.
   # Checked before anything is written.
-  .assertNoParameterSetNamedLikeSheet(project)
+  .assertNoParameterSetNamedLikeSheet(project, target$names)
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
   # Excel, for instance) leaves them as they were.
@@ -925,10 +902,6 @@ exportProjectToExcel <- function(
 
   if (!dir.exists(outputDir)) {
     dir.create(outputDir, recursive = TRUE)
-  }
-
-  if (!dir.exists(configDir)) {
-    dir.create(configDir, recursive = TRUE, showWarnings = FALSE)
   }
 
   # --- Project.xlsx ---
@@ -985,7 +958,6 @@ exportProjectToExcel <- function(
   projSheets[[.defaultSolverSettingsSheet]] <- .defaultSolverSettingsToExcelDf(
     project$defaultSolverSettings
   )
-  projConfigPath <- file.path(outputDir, workbookName)
   .writeExcel(projSheets, projConfigPath)
 
   # --- ModelParameters.xlsx ---
@@ -993,7 +965,7 @@ exportProjectToExcel <- function(
   # per set. Re-importing reads them all back into the same section. The
   # individual and application parameter sets go to Individuals.xlsx and
   # Applications.xlsx below.
-  .writeParameterSetWorkbook(project, "parameterSets", NULL, configDir)
+  .writeParameterSetWorkbook(project, "parameterSets", NULL, target$files)
 
   # --- InitialConditions.xlsx ---
   # One sheet per initial-condition set. The tolerant columns (`Is Present`,
@@ -1005,7 +977,7 @@ exportProjectToExcel <- function(
   }
   .writeExcel(
     .initialConditionsToExcelSheets(initialConditions),
-    file.path(configDir, "InitialConditions.xlsx")
+    target$files[["initialConditionsFile"]]
   )
 
   # --- Individuals.xlsx ---
@@ -1019,13 +991,13 @@ exportProjectToExcel <- function(
     project,
     "individualParameterSets",
     .individualsToExcelDf(project$definitions$individuals),
-    configDir
+    target$files
   )
 
   # --- Populations.xlsx ---
   .writeExcel(
     .populationsToExcelSheets(project$definitions$populations),
-    file.path(configDir, "Populations.xlsx")
+    target$files[["populationsFile"]]
   )
 
   # --- Scenarios.xlsx ---
@@ -1054,7 +1026,7 @@ exportProjectToExcel <- function(
       "esqlabsR_exportScenarioSolverSettings"
     )
   }
-  .writeExcel(scenSheets, file.path(configDir, "Scenarios.xlsx"))
+  .writeExcel(scenSheets, target$files[["scenariosFile"]])
 
   # --- Applications.xlsx ---
   # The `ApplicationProtocols` sheet lists the applications; every other sheet
@@ -1066,7 +1038,7 @@ exportProjectToExcel <- function(
     project,
     "applicationParameterSets",
     .applicationsToExcelDf(project$definitions$applications),
-    configDir
+    target$files
   )
 
   # --- Plots.xlsx ---
@@ -1093,7 +1065,7 @@ exportProjectToExcel <- function(
     ),
     plotGrids = .plotEntriesToExcelDf(plotGrids, .plotGridsSheetColumns)
   )
-  .writeExcel(plotSheets, file.path(configDir, "Plots.xlsx"))
+  .writeExcel(plotSheets, target$files[["plotsFile"]])
 
   # --- ParameterIdentification.xlsx ---
   # The nested PI section becomes three `taskId`-joined sheets, inverted on
@@ -1101,7 +1073,7 @@ exportProjectToExcel <- function(
   piSheets <- .parameterIdentificationToExcelSheets(
     .unwrapDefinitionList(project$definitions$parameterIdentification)
   )
-  .writeExcel(piSheets, file.path(configDir, "ParameterIdentification.xlsx"))
+  .writeExcel(piSheets, target$files[["parameterIdentificationFile"]])
 
   if (interactive() && !silent) {
     relPath <- fs::path_rel(projConfigPath, start = getwd())
@@ -1221,15 +1193,160 @@ exportProjectToExcel <- function(
   files
 }
 
-# The names of the two workbooks the export writes for every project but that a
-# project, such as one from an esqlabsR 5 workbook, need not name itself.
+# The standard folder and names of the Excel workbooks, by the property that
+# names them in the `excel` block of `Project.json` and in `Project.xlsx`. They
+# apply wherever a project does not give a name of its own.
 #
 # @keywords internal
 # @noRd
 .conventionalWorkbooks <- c(
+  configurationsFolder = "Configurations/",
+  modelParamsFile = "ModelParameters.xlsx",
+  individualsFile = "Individuals.xlsx",
+  populationsFile = "Populations.xlsx",
+  scenariosFile = "Scenarios.xlsx",
+  applicationsFile = "Applications.xlsx",
+  plotsFile = "Plots.xlsx",
   parameterIdentificationFile = "ParameterIdentification.xlsx",
   initialConditionsFile = "InitialConditions.xlsx"
 )
+
+#' The folder an Excel project keeps its workbooks in
+#'
+#' The one rule for the import and the export, so the export writes where the
+#' import reads. A folder must stay under the folder of the top-level workbook,
+#' because its name comes from a file that others may have written. The `${VAR}`
+#' form is the sanctioned way to name a folder outside the project, so a value
+#' that contains one is exempt; that is judged on the value before the variable
+#' is replaced.
+#'
+#' @param folder The value of `configurationsFolder`, or `NULL`.
+#' @param baseDir The folder of the top-level workbook.
+#' @param call The frame an error is attributed to.
+#' @returns The absolute path of the folder, or `NULL` when `folder` is `NULL`.
+#' @keywords internal
+#' @noRd
+.resolveConfigurationsFolder <- function(
+  folder,
+  baseDir,
+  call = rlang::caller_env()
+) {
+  if (is.null(folder)) {
+    return(NULL)
+  }
+  resolved <- if (.declaresEnvVarPath(folder)) {
+    .resolvePathValue(folder, baseDir)
+  } else {
+    .resolveProjectPath(folder, baseDir, "configurationsFolder", call = call)
+  }
+  normalizePath(resolved, mustWork = FALSE)
+}
+
+# The folder and workbook names an export of a project uses: each value of its
+# `excel` block, or the standard one where the block gives none. The import reads
+# a cell without the spaces around its text, so they are not part of a name.
+#
+# @keywords internal
+# @noRd
+.exportedWorkbookNames <- function(excel) {
+  names <- .conventionalWorkbooks
+  for (property in names(names)) {
+    if (!.isBlankCell(excel[[property]])) {
+      names[[property]] <- trimws(excel[[property]])
+    }
+  }
+  names
+}
+
+# `path` with every symbolic link in it resolved, also when only a parent folder
+# exists: `normalizePath()` leaves the path of a missing file as it is.
+#
+# @keywords internal
+# @noRd
+.resolveLinks <- function(path) {
+  if (file.exists(path) || dirname(path) == path) {
+    return(normalizePath(path, winslash = "/", mustWork = FALSE))
+  }
+  file.path(.resolveLinks(dirname(path)), basename(path))
+}
+
+#' Where an Excel export writes each workbook
+#'
+#' Takes the folder and the names from the `excel` block of the project, and the
+#' standard ones (`.conventionalWorkbooks`) where the block gives none. Stops on:
+#'
+#' - a folder with an environment variable that is not set, because the export
+#'   would write to a folder other than the one meant,
+#' - a name that leaves its folder,
+#' - a name that does not end in `.xlsx`, because the import would read an `.xls`
+#'   file in the wrong format,
+#' - two workbooks with one path. Letter case is ignored in that comparison,
+#'   because Windows and macOS do not tell such files apart.
+#'
+#' @param project The `Project` being exported.
+#' @param projectWorkbook The path of the top-level workbook.
+#' @param call The frame an error is attributed to.
+#' @returns A list with `names` (the folder and the workbook names, by property),
+#'   `folder` (the absolute path of the folder) and `files` (the absolute path of
+#'   each of the eight workbooks, by property).
+#' @keywords internal
+#' @noRd
+.excelExportTarget <- function(
+  project,
+  projectWorkbook,
+  call = rlang::caller_env()
+) {
+  names <- .exportedWorkbookNames(
+    lapply(.extractExcelData(project), \(field) field$value)
+  )
+  folderName <- names[["configurationsFolder"]]
+  variables <- setdiff(.envVarNamesInPath(folderName), "PATH")
+  notSet <- variables[!nzchar(Sys.getenv(variables))]
+  if (length(notSet) > 0L) {
+    cli::cli_abort(
+      messages$exportFolderVariableNotSet(folderName, notSet),
+      call = call
+    )
+  }
+  folder <- .resolveConfigurationsFolder(
+    folderName,
+    dirname(projectWorkbook),
+    call = call
+  )
+  workbooks <- names[names(names) != "configurationsFolder"]
+
+  notXlsx <- workbooks[tolower(fs::path_ext(workbooks)) != "xlsx"]
+  if (length(notXlsx) > 0L) {
+    cli::cli_abort(
+      messages$exportWorkbookNotXlsx(names(notXlsx), notXlsx),
+      call = call
+    )
+  }
+
+  files <- vapply(
+    names(workbooks),
+    function(property) {
+      .resolveProjectPath(workbooks[[property]], folder, property, call = call)
+    },
+    character(1)
+  )
+  paths <- c(as.character(fs::path_abs(projectWorkbook)), files)
+  paths <- tolower(vapply(paths, .resolveLinks, character(1)))
+  if (anyDuplicated(paths) > 0L) {
+    clashes <- split(workbooks, factor(paths[-1L], unique(paths[-1L])))
+    isTopLevel <- names(clashes) == paths[[1L]]
+    clashing <- isTopLevel | lengths(clashes) > 1L
+    cli::cli_abort(
+      messages$exportWorkbooksShareFile(
+        clashes[clashing],
+        isTopLevel[clashing]
+      ),
+      call = call
+    )
+  }
+
+  list(names = names, folder = folder, files = files)
+}
 
 #' Add the workbook-naming properties a project's containers leave unset
 #'
@@ -1243,10 +1360,11 @@ exportProjectToExcel <- function(
 #' missing-data warning fires only for a `dataFile` that is declared. So derive
 #' the missing rows from the definitions themselves.
 #'
-#' The table also names the parameter-identification and initial-conditions
-#' workbooks (`.conventionalWorkbooks`). The export always writes both, so it
-#' always names both: the import reports a workbook it reads without being named
-#' as one to rename or remove.
+#' The table also names the folder with the workbooks and each workbook. The
+#' export always writes all of them, so it always names all of them, with the
+#' standard names (`.conventionalWorkbooks`) where the project gives none: the
+#' import reads no workbook when the folder is not named, and reports a workbook
+#' it reads without being named as one to rename or remove.
 #'
 #' A container value wins: only a property the containers leave blank is added.
 #'
@@ -1271,6 +1389,34 @@ exportProjectToExcel <- function(
     dataImporterConfigurationFile = paste(
       "Name of data importer configuration file in xml format used to load",
       "the data. Must be located in the \"dataFolder\""
+    ),
+    configurationsFolder = paste(
+      "Path to the folder with excel files with parametrization;",
+      "relative to the location of this file"
+    ),
+    modelParamsFile = paste(
+      "Name of the excel file with global model parametrization.",
+      "Must be located in the \"configurationsFolder\""
+    ),
+    individualsFile = paste(
+      "Name of the excel file with individual-specific model parametrization.",
+      "Must be located in the \"configurationsFolder\""
+    ),
+    populationsFile = paste(
+      "Name of the excel file with population information.",
+      "Must be located in the \"configurationsFolder\""
+    ),
+    scenariosFile = paste(
+      "Name of the excel file with scenario definitions.",
+      "Must be located in the \"configurationsFolder\""
+    ),
+    applicationsFile = paste(
+      "Name of the excel file scenario-specific parameters such as application",
+      "protocol parameters. Must be located in the \"configurationsFolder\""
+    ),
+    plotsFile = paste(
+      "Name of the excel file with plot definitions.",
+      "Must be located in the \"configurationsFolder\""
     ),
     parameterIdentificationFile = paste(
       "Name of the excel file with parameter identification task definitions.",
@@ -1415,7 +1561,7 @@ exportProjectToExcel <- function(
   currentJsonObj <- .dataCombinedPathsAsOutputPathIds(currentJsonObj)
 
   currentJsonObj <- .dropPlaceholderSets(currentJsonObj, project)
-  currentJsonObj <- .dropAddedWorkbookNames(currentJsonObj, originalJsonObj)
+  currentJsonObj <- .matchExportedWorkbookNames(currentJsonObj, originalJsonObj)
 
   # Both sides are compared with their object keys in one order, because the
   # order a record's fields sit in carries no meaning and the round trip does not
@@ -1561,23 +1707,19 @@ exportProjectToExcel <- function(
   excelJson
 }
 
-# Leave the workbook names the export adds for a project that does not name them
-# (`.withDeclaredWorkbookProps()`) out of the workbook side of the comparison.
-# Any other name in the workbook counts as a difference.
+# Give a folder or workbook name of the workbook side the value the project has,
+# when it is the name an export of the project writes: a standard name that the
+# project does not give, or a name that the project has with spaces around it. Any
+# other name in the workbook counts as a difference.
 #
 # @keywords internal
 # @noRd
-.dropAddedWorkbookNames <- function(excelJson, projectJson) {
-  for (property in names(.conventionalWorkbooks)) {
-    if (
-      .isBlankCell(projectJson$excel[[property]]) &&
-        identical(
-          excelJson$excel[[property]],
-          .conventionalWorkbooks[[property]]
-        )
-    ) {
-      # Blank or absent, as the project has it. Single brackets keep the key of
-      # a blank name that is NULL; `[[<-` would delete it.
+.matchExportedWorkbookNames <- function(excelJson, projectJson) {
+  exported <- .exportedWorkbookNames(projectJson$excel)
+  for (property in names(exported)) {
+    if (identical(excelJson$excel[[property]], exported[[property]])) {
+      # Absent or blank as in the project. Single brackets keep the key of a
+      # blank name that is NULL; `[[<-` would delete it.
       if (property %in% names(projectJson$excel)) {
         excelJson$excel[property] <- projectJson$excel[property]
       } else {
@@ -2542,11 +2684,11 @@ projectStatus <- function(project, silent = FALSE) {
 #' @param section A parameter-set section listed in `.parameterSetSections`.
 #' @param ownSheet The data frame of the workbook's own sheet, or `NULL` for a
 #'   workbook that has none (`ModelParameters.xlsx`).
-#' @param configDir The folder the workbook is written to.
+#' @param files The path of each workbook, by its property.
 #' @returns Nothing, called for the workbook it writes.
 #' @keywords internal
 #' @noRd
-.writeParameterSetWorkbook <- function(project, section, ownSheet, configDir) {
+.writeParameterSetWorkbook <- function(project, section, ownSheet, files) {
   target <- .parameterSetSections[[section]]
   sets <- project$definitions[[section]]
   if (is.null(target$sheet) && length(sets) == 0L) {
@@ -2556,7 +2698,7 @@ projectStatus <- function(project, silent = FALSE) {
     if (!is.null(target$sheet)) stats::setNames(list(ownSheet), target$sheet),
     .parameterStructuresToExcelSheets(sets)
   )
-  .writeExcel(sheets, file.path(configDir, target$workbook))
+  .writeExcel(sheets, files[[target$workbookProperty]])
   invisible(NULL)
 }
 
@@ -2598,11 +2740,13 @@ projectStatus <- function(project, silent = FALSE) {
 #' sheet of the workbook they are written to, letter case ignored.
 #'
 #' @param project The `Project` being exported.
+#' @param workbookNames The name of each workbook, by its property.
 #' @returns `project`, invisibly.
 #' @keywords internal
 #' @noRd
 .assertNoParameterSetNamedLikeSheet <- function(
   project,
+  workbookNames,
   call = rlang::caller_env()
 ) {
   for (section in .parameterSetSectionNames()) {
@@ -2614,8 +2758,9 @@ projectStatus <- function(project, silent = FALSE) {
         messages$exportParameterSetNamedLikeSheet(
           clash[[1L]],
           target$sheet,
-          target$workbook,
-          target$addFn
+          workbookNames[[target$workbookProperty]],
+          target$addFn,
+          workbookNames[[.parameterSetSections$parameterSets$workbookProperty]]
         ),
         call = call
       )

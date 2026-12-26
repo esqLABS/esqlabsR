@@ -1188,37 +1188,6 @@ test_that("importProjectFromExcel refuses any other file that is not an Excel fi
   )
 })
 
-# Regression (#1126): exportProjectToExcel() replaces Project.xlsx and the
-# Configurations workbooks wholesale, defaulting outputDir to the project's own
-# directory, so a bare call would silently overwrite hand-maintained workbooks.
-# It aborts by default when workbooks already exist in `outputDir`, and only
-# overwrites them when `overwrite = TRUE`.
-test_that("exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE", {
-  project <- exampleProject()
-
-  excelOut <- withr::local_tempdir()
-
-  # First export succeeds into a fresh directory.
-  exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-
-  # A second export over the same directory aborts by default.
-  expect_snapshot(
-    error = TRUE,
-    transform = .redactTmpDir,
-    exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  )
-
-  # With overwrite = TRUE it replaces the existing workbooks.
-  expect_no_error(
-    exportProjectToExcel(
-      project,
-      outputDir = excelOut,
-      overwrite = TRUE,
-      silent = TRUE
-    )
-  )
-})
-
 # Regression (#1139): the Excel-import paths come from the author-controlled
 # Property column, so they must be contained under the project folder the same
 # way #1034 contained the JSON-side read paths. A `configurationsFolder` or a
@@ -1321,6 +1290,19 @@ test_that("a ${VAR} configurationsFolder that gives a relative path is read next
   ))
   project <- suppressWarnings(loadProject(jsonPath))
   expect_named(project$definitions$individuals, "indiv1")
+})
+
+test_that("importProjectFromExcel reads no workbook when the project names no configurationsFolder", {
+  work <- .excelFixtureWithProperty("configurationsFolder", NA_character_)
+  out <- withr::local_tempdir()
+
+  expect_snapshot(
+    transform = .redactTmpDir,
+    importProjectFromExcel(
+      file.path(work, "ProjectConfiguration.xlsx"),
+      outputDir = out
+    )
+  )
 })
 
 # Pin the imported content to the known TestProjectExcel fixture rather than
@@ -5296,6 +5278,8 @@ test_that("the import summary does not name an empty individual or application p
 test_that("exportProjectToExcel() stops on an individual set named like the biometrics sheet", {
   project <- localEmptyProject()
   addIndividualParameterSet(project, "individualbiometrics")
+  project$excel$individualsFile <- "MyIndividuals.xlsx"
+  project$excel$modelParamsFile <- "MyParameters.xlsx"
   out <- withr::local_tempdir()
 
   expect_snapshot(
@@ -5959,14 +5943,6 @@ test_that("an export names the workbooks it always writes, and the project stays
   expect_true(excelInSync(project))
 })
 
-test_that("a project without an excel block is in sync after its own export", {
-  project <- localEmptyProject()
-
-  exportProjectToExcel(project, silent = TRUE)
-
-  expect_true(excelInSync(project))
-})
-
 test_that("a project imported with a blank workbook name is in sync after its own export", {
   source <- blankExcelProject()
   exportProjectToExcel(source, silent = TRUE)
@@ -6060,6 +6036,370 @@ test_that("projectStatus() reports an empty set that was added in Excel beside D
   setConfigurationSheet(project, "ModelParameters.xlsx", "Pediatric", headers)
 
   expect_identical(sectionsOutOfSync(project), "parameterSets")
+})
+
+# Names of the Excel files ----
+#
+# The export writes each workbook where the import looks for it: in the folder
+# and under the name the `excel` settings of the project give, or under the
+# standard name when they give none.
+
+# Set the folder and workbook names in the `excel` settings of `project`.
+setExcelNames <- function(project, names) {
+  for (field in names(names)) {
+    project$excel[[field]] <- names[[field]]
+  }
+  project
+}
+
+# Export `project` into its own folder and import the workbooks there again.
+exportAndImportInPlace <- function(project) {
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  loadProject(importProjectFromExcel(
+    file.path(project$info$projectDirPath, "Project.xlsx"),
+    overwrite = TRUE,
+    silent = TRUE
+  ))
+}
+
+excelFiles <- function(dir) {
+  list.files(dir, pattern = "[.]xlsx$", recursive = TRUE)
+}
+
+test_that("an export writes every workbook under the project's own names, and an import reads them all back", {
+  names <- list(
+    configurationsFolder = "Workbooks",
+    modelParamsFile = "Sets/MyParameters.xlsx",
+    individualsFile = "MyIndividuals.xlsx",
+    populationsFile = "MyPopulations.xlsx",
+    scenariosFile = "MyScenarios.xlsx",
+    applicationsFile = "MyApplications.xlsx",
+    plotsFile = "MyPlots.xlsx",
+    parameterIdentificationFile = "MyFits.xlsx",
+    initialConditionsFile = "MyInitialConditions.xlsx"
+  )
+  fullProject <- function(envir = parent.frame()) {
+    project <- exampleProject(envir)
+    addPopulationFromCSV(project, "trial_arm", "TestPopulation.csv")
+    project
+  }
+  standard <- fullProject()
+  # Every section has a definition, so each one is tested.
+  expect_setequal(names(definitionIds(standard)), names(standard$definitions))
+  custom <- setExcelNames(fullProject(), names)
+  projectDir <- custom$info$projectDirPath
+  filesBefore <- excelFiles(projectDir)
+
+  importedCustom <- exportAndImportInPlace(custom)
+
+  expect_setequal(
+    setdiff(excelFiles(projectDir), filesBefore),
+    c("Project.xlsx", file.path("Workbooks", unlist(names[-1])))
+  )
+  expect_identical(
+    as.list(excelProjectProperties(file.path(projectDir, "Project.xlsx")))[
+      names(names)
+    ],
+    names
+  )
+  expect_false("excel" %in% sectionsOutOfSync(custom))
+  importedStandard <- exportAndImportInPlace(standard)
+  definitions <- names(standard$definitions)
+  expect_identical(
+    .projectToJson(importedCustom)[definitions],
+    .projectToJson(importedStandard)[definitions]
+  )
+})
+
+test_that("an export replaces the project's own parameter workbook, so a removed set stays removed", {
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(modelParamsFile = "MyParameters.xlsx")
+  )
+  configDir <- file.path(project$info$projectDirPath, "Configurations")
+  dir.create(configDir)
+  writexl::write_xlsx(
+    list(
+      global = data.frame(
+        `Container Path` = "Organism|Liver",
+        `Parameter Name` = "Volume",
+        Value = 1.8,
+        Units = "l",
+        check.names = FALSE
+      )
+    ),
+    file.path(configDir, "MyParameters.xlsx")
+  )
+  addParameterSet(project, "kidney")
+  addParameterEntry(project, "kidney", "Organism|Kidney", "GFR", 60, "ml/min")
+
+  expect_identical(
+    names(exportAndImportInPlace(project)$definitions$parameterSets),
+    "kidney"
+  )
+})
+
+test_that("a set removed from an esqlabsR 5 project with a renamed workbook stays removed", {
+  projectDir <- .excelFixtureWithProperty(
+    "modelParamsFile",
+    "MyParameters.xlsx"
+  )
+  configDir <- file.path(projectDir, "Configurations")
+  file.rename(
+    file.path(configDir, "ModelParameters.xlsx"),
+    file.path(configDir, "MyParameters.xlsx")
+  )
+  project <- suppressWarnings(loadProject(importProjectFromExcel(
+    file.path(projectDir, "ProjectConfiguration.xlsx"),
+    silent = TRUE
+  )))
+  sets <- names(project$definitions$parameterSets)
+  expect_in("global", sets)
+  suppressWarnings(removeParameterSet(project, "global"))
+
+  reimported <- suppressWarnings(exportAndImportInPlace(project))
+
+  expect_setequal(
+    names(reimported$definitions$parameterSets),
+    setdiff(sets, "global")
+  )
+})
+
+test_that("a project without an excel block exports under the standard names and imports back", {
+  project <- localEmptyProject()
+  addParameterSet(project, "global")
+  addIndividualParameterSet(project, "liver")
+  exportProjectToExcel(project, silent = TRUE)
+  workbook <- file.path(project$info$projectDirPath, "Project.xlsx")
+
+  expect_identical(
+    excelProjectProperties(workbook)[.excelFilePathFields],
+    c(
+      configurationsFolder = "Configurations/",
+      modelParamsFile = "ModelParameters.xlsx",
+      individualsFile = "Individuals.xlsx",
+      populationsFile = "Populations.xlsx",
+      scenariosFile = "Scenarios.xlsx",
+      applicationsFile = "Applications.xlsx",
+      plotsFile = "Plots.xlsx",
+      parameterIdentificationFile = "ParameterIdentification.xlsx",
+      initialConditionsFile = "InitialConditions.xlsx"
+    )
+  )
+  expect_true(excelInSync(project))
+  importDir <- withr::local_tempdir()
+  summary <- testthat::capture_messages(
+    importProjectFromExcel(workbook, outputDir = importDir)
+  )
+  expect_no_match(summary, "conventional name", fixed = TRUE)
+  expect_identical(
+    definitionIds(loadProject(file.path(importDir, "Project.json"))),
+    list(
+      individualParameterSets = "liver",
+      initialConditions = "defaultset",
+      parameterSets = "global"
+    )
+  )
+})
+
+test_that("an export writes to a folder outside the project that an environment variable names", {
+  sharedDir <- withr::local_tempdir()
+  withr::local_envvar(ESQLABSR_TEST_SHARED = sharedDir)
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_SHARED}/Study")
+  )
+  addParameterSet(project, "kidney")
+
+  reimported <- exportAndImportInPlace(project)
+
+  expect_length(excelFiles(file.path(sharedDir, "Study")), 8L)
+  expect_identical(excelFiles(project$info$projectDirPath), "Project.xlsx")
+  expect_identical(names(reimported$definitions$parameterSets), "kidney")
+})
+
+test_that("an export stops before it writes when two workbooks have the same file name", {
+  out <- withr::local_tempdir()
+  shared <- setExcelNames(
+    blankExcelProject(),
+    list(
+      modelParamsFile = "Sets.xlsx",
+      individualsFile = "sets.xlsx",
+      # The standard name of the scenarios workbook, which is not renamed.
+      plotsFile = "Scenarios.xlsx"
+    )
+  )
+  # The folder of the top-level workbook, `Project.xlsx`.
+  topLevel <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = ".", scenariosFile = "project.xlsx")
+  )
+
+  expect_snapshot(error = TRUE, {
+    exportProjectToExcel(shared, outputDir = out)
+    exportProjectToExcel(topLevel, outputDir = out)
+  })
+  expect_identical(list.files(out), character())
+})
+
+test_that("an export stops before it writes when it cannot write a workbook under its name", {
+  parent <- withr::local_tempdir()
+  out <- file.path(parent, "Study")
+  outsideFolder <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "../Shared")
+  )
+  outsideFile <- setExcelNames(
+    blankExcelProject(),
+    list(plotsFile = "../Plots.xlsx")
+  )
+  oldFormat <- setExcelNames(
+    blankExcelProject(),
+    list(modelParamsFile = "MyParameters.xls")
+  )
+
+  expect_snapshot(error = TRUE, transform = .redactStudyDir, {
+    exportProjectToExcel(outsideFolder, outputDir = out)
+    exportProjectToExcel(outsideFile, outputDir = out)
+    exportProjectToExcel(oldFormat, outputDir = out)
+  })
+  expect_identical(list.files(parent), character())
+})
+
+test_that("an export finds the top-level workbook under another name through a linked folder", {
+  skip_on_os("windows")
+  parent <- withr::local_tempdir()
+  dir.create(file.path(parent, "real", "Existing"), recursive = TRUE)
+  linked <- file.path(parent, "linked")
+  file.symlink(file.path(parent, "real"), linked)
+  sameFolder <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = ".", scenariosFile = "Project.xlsx")
+  )
+  # The same folder by its real path, before the export creates it.
+  withr::local_envvar(ESQLABSR_TEST_REAL = file.path(parent, "real"))
+  realFolder <- setExcelNames(
+    blankExcelProject(),
+    list(
+      configurationsFolder = "${ESQLABSR_TEST_REAL}/New",
+      scenariosFile = "Project.xlsx"
+    )
+  )
+
+  expect_error(
+    exportProjectToExcel(sameFolder, outputDir = file.path(linked, "Existing")),
+    "which is also the top-level workbook"
+  )
+  expect_error(
+    exportProjectToExcel(realFolder, outputDir = file.path(linked, "New")),
+    "which is also the top-level workbook"
+  )
+  expect_identical(excelFiles(parent), character())
+})
+
+test_that("an export stops before it writes when the variable in its folder is not set", {
+  withr::local_envvar(ESQLABSR_TEST_NOPE = NA)
+  parent <- withr::local_tempdir()
+  out <- file.path(parent, "Study")
+  literal <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_NOPE}")
+  )
+  climbing <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_NOPE}/../../climbed")
+  )
+
+  expect_snapshot(error = TRUE, {
+    exportProjectToExcel(literal, outputDir = out)
+    exportProjectToExcel(climbing, outputDir = out)
+  })
+  expect_identical(list.files(parent), character())
+})
+
+test_that("a workbook name with spaces around it is in sync after the export", {
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = " Workbooks ", plotsFile = " My plots.xlsx ")
+  )
+
+  exportProjectToExcel(project, silent = TRUE)
+
+  expect_in(
+    "Workbooks/My plots.xlsx",
+    excelFiles(project$info$projectDirPath)
+  )
+  expect_true(excelInSync(project))
+})
+
+test_that("the top-level workbook is not reported as unread when all workbooks are in its folder", {
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = ".")
+  )
+  exportProjectToExcel(project, silent = TRUE)
+
+  expect_no_warning(expect_true(excelInSync(project)))
+  expect_no_warning(importProjectFromExcel(
+    file.path(project$info$projectDirPath, "Project.xlsx"),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+})
+
+# The export replaces whole workbooks, by default in the project's own folder, so
+# a call without `overwrite = TRUE` must not touch workbooks edited in Excel
+# (#1126).
+test_that("exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE", {
+  blank <- blankExcelProject()$info$projectDirPath
+  out <- file.path(withr::local_tempdir(), "Study")
+  dir.create(file.path(out, "Workbooks"), recursive = TRUE)
+  file.copy(file.path(blank, "Project.json"), file.path(out, "Trial.json"))
+  project <- setExcelNames(
+    loadProject(file.path(out, "Trial.json")),
+    list(configurationsFolder = "Workbooks", plotsFile = "MyPlots.xlsx")
+  )
+  workbook <- file.path(out, "Workbooks", "MyPlots.xlsx")
+  writexl::write_xlsx(data.frame(Note = "typed in Excel"), workbook)
+  before <- tools::md5sum(workbook)
+
+  expect_snapshot(
+    error = TRUE,
+    transform = .redactStudyDir,
+    exportProjectToExcel(project)
+  )
+  expect_identical(excelFiles(out), "Workbooks/MyPlots.xlsx")
+  expect_identical(tools::md5sum(workbook), before)
+
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  expect_length(excelFiles(out), 9L)
+  expect_in("plotConfiguration", readxl::excel_sheets(workbook))
+
+  # The top-level workbook alone stops the export too.
+  unlink(file.path(out, "Workbooks"), recursive = TRUE)
+  expect_error(exportProjectToExcel(project), "already exist")
+  expect_identical(excelFiles(out), "Trial.xlsx")
+})
+
+test_that("the overwrite error suggests another outputDir only when the folder moves with it", {
+  sharedDir <- withr::local_tempdir()
+  withr::local_envvar(ESQLABSR_TEST_SHARED = sharedDir)
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_SHARED}")
+  )
+  exportProjectToExcel(project, silent = TRUE)
+
+  error <- expect_error(
+    exportProjectToExcel(project, outputDir = withr::local_tempdir()),
+    "to replace the existing workbooks."
+  )
+  expect_no_match(conditionMessage(error), "outputDir", fixed = TRUE)
+
+  # A relative path in the variable gives a folder below `outputDir`.
+  withr::local_envvar(ESQLABSR_TEST_SHARED = "Shared")
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  expect_error(exportProjectToExcel(project), "a different `outputDir`")
 })
 
 # CSV populations ----
