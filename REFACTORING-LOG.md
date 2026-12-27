@@ -1069,3 +1069,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 20:14: Regenerated the help pages of exportProjectToExcel() and importProjectFromExcel(). (#1535)
 - 2026-12-27 20:45: Removed the unused outputPaths argument of the helper that builds the Scenarios sheet of the Excel export. (#1535)
 - 2026-12-27 20:50: The list of the properties in the excel block is taken from the list of the standard workbook names instead of being written out a second time. (#1535)
+- 2026-12-27 20:55: The Excel export reads the folder and workbook names of the project with the helper that the status check already uses. (#1535)

@@ -1239,9 +1239,7 @@ exportProjectToExcel <- function(
   projectWorkbook,
   call = rlang::caller_env()
 ) {
-  names <- .exportedWorkbookNames(
-    lapply(.extractExcelData(project), \(field) field$value)
-  )
+  names <- .exportedWorkbookNames(.excelToJson(project))
   folderName <- names[["configurationsFolder"]]
   variables <- setdiff(.envVarNamesInPath(folderName), "PATH")
   notSet <- variables[!nzchar(Sys.getenv(variables))]
