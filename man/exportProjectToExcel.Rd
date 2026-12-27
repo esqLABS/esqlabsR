@@ -15,12 +15,11 @@ exportProjectToExcel(
 \item{project}{A \code{Project} object.}
 
 \item{outputDir}{Directory where the Excel files will be created. Defaults to
-the directory of the source JSON file. If the \code{excel} settings give the
-folder of the Excel files as a full path, those files are written to that folder instead.}
+the directory of the source JSON file.}
 
-\item{overwrite}{Logical. If \code{TRUE}, existing Excel files are replaced, and
-changes made in them are lost. If \code{FALSE} (default), the export stops with
-an error when a file it would write already exists.}
+\item{overwrite}{Logical. If \code{TRUE}, existing Excel files are replaced. If
+\code{FALSE} (default), the export stops with an error when a file it would
+write already exists.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -31,19 +30,15 @@ Invisibly returns the path to the created workbook.
 \description{
 Writes a \code{Project} as Excel configuration files.
 
-The output folder, and the names of the Excel files, are set in the \code{excel} settings of the project.
+The output folder, and the names of the Excel files, are set in the \code{excel}
+settings of the project.
 
 The top-level workbook is named after the project file, so a project loaded
-from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the
-canonical \code{Project.json} exports \code{Project.xlsx}).
+from \code{MyStudy.json} exports \code{MyStudy.xlsx}.
 
 The project's \code{defaultSolverSettings} are written to a
-\code{DefaultSolverSettings} sheet of that workbook, one row per setting. A scenario's own
-\code{solverSettings} are not written and are lost on re-import.
-
-A project without general parameter sets or initial conditions gets an empty
-sheet named \code{DefaultSet} that shows the columns to fill in.
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} leaves this sheet out while it is empty.
+\code{DefaultSolverSettings} sheet of that workbook, one row per setting. A
+scenario's own \code{solverSettings} are not written and are lost on re-import.
 }
 \seealso{
 Other projectPersistence:

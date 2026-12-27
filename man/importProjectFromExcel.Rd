@@ -100,8 +100,7 @@ the same sheet name, the sheet read later is renamed (\code{Indiv1} becomes
 \code{Indiv1_2}) and a warning names it.
 
 An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
-\code{InitialConditions.xlsx} is not imported. \code{\link[=exportProjectToExcel]{exportProjectToExcel()}} writes
-it to show the columns when the project has no such set.
+\code{InitialConditions.xlsx} is not imported.
 }
 \seealso{
 Other projectPersistence:

@@ -1084,3 +1084,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 21:03: Removed the checks for five workbooks in the Configurations folder from the project structure test, because the snapshot of a new project lists all eight. (#1535)
 - 2026-12-27 21:29: The helpers that build the sheets of the Excel export no longer pass NULL for a sheet without rows and convert it back. (#1535)
 - 2026-12-27 21:35: The Excel export reports an existing file with one message for Excel files and population CSV files, where it had one for each. (#1535)
+- 2026-12-27 21:55: Shortened the help texts and comments of the Excel export and import, and wrapped the help texts this change touches at 80 characters. (#1535)

@@ -323,8 +323,7 @@
 #'   `Indiv1_2`) and a warning names it.
 #'
 #'   An empty sheet named `DefaultSet` in `ModelParameters.xlsx` or
-#'   `InitialConditions.xlsx` is not imported. [exportProjectToExcel()] writes
-#'   it to show the columns when the project has no such set.
+#'   `InitialConditions.xlsx` is not imported.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5
@@ -788,27 +787,22 @@ importProjectFromExcel <- function(
 #'
 #' @description Writes a `Project` as Excel configuration files.
 #'
-#' The output folder, and the names of the Excel files, are set in the `excel` settings of the project.
+#'   The output folder, and the names of the Excel files, are set in the `excel`
+#'   settings of the project.
 #'
 #'   The top-level workbook is named after the project file, so a project loaded
-#'   from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
-#'   canonical `Project.json` exports `Project.xlsx`).
+#'   from `MyStudy.json` exports `MyStudy.xlsx`.
 #'
 #'   The project's `defaultSolverSettings` are written to a
-#'   `DefaultSolverSettings` sheet of that workbook, one row per setting. A scenario's own
-#'   `solverSettings` are not written and are lost on re-import.
-#'
-#'   A project without general parameter sets or initial conditions gets an empty
-#'   sheet named `DefaultSet` that shows the columns to fill in.
-#'   [importProjectFromExcel()] leaves this sheet out while it is empty.
+#'   `DefaultSolverSettings` sheet of that workbook, one row per setting. A
+#'   scenario's own `solverSettings` are not written and are lost on re-import.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
-#'   the directory of the source JSON file. If the `excel` settings give the
-#'   folder of the Excel files as a full path, those files are written to that folder instead.
-#' @param overwrite Logical. If `TRUE`, existing Excel files are replaced, and
-#'   changes made in them are lost. If `FALSE` (default), the export stops with
-#'   an error when a file it would write already exists.
+#'   the directory of the source JSON file.
+#' @param overwrite Logical. If `TRUE`, existing Excel files are replaced. If
+#'   `FALSE` (default), the export stops with an error when a file it would
+#'   write already exists.
 #' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
 #'   to `FALSE`.
 #'
@@ -1153,22 +1147,12 @@ exportProjectToExcel <- function(
 )
 
 # The container path fields that belong to the Excel import/export bridge
-# (the `excel` block), as opposed to the live working folders
-# (`simulationsFolder`, `dataFolder`, `outputFolder`, `populationsFolder`) that
-# the runtime reads
-# (the `filePaths` block). A legacy `Project.json` carries both sets in one
-# flat `filePaths` block; this fixed mapping is what splits them on read and
-# routes each to its own container block on write.
+# (the `excel` block).
 .excelFilePathFields <- names(.conventionalWorkbooks)
 
 #' The folder an Excel project keeps its workbooks in
 #'
-#' The one rule for the import and the export, so the export writes where the
-#' import reads. A folder must stay under the folder of the top-level workbook,
-#' because its name comes from a file that others may have written. The `${VAR}`
-#' form is the sanctioned way to name a folder outside the project, so a value
-#' that contains one is exempt; that is judged on the value before the variable
-#' is replaced.
+#' The `${VAR}` form is the sanctioned way to name a folder outside the project.
 #'
 #' @param folder The value of `configurationsFolder`, or `NULL`.
 #' @param baseDir The folder of the top-level workbook.
@@ -1210,13 +1194,14 @@ exportProjectToExcel <- function(
 #' Where an Excel export writes each workbook
 #'
 #' Takes the folder and the names from the `excel` block of the project, and the
-#' standard ones (`.conventionalWorkbooks`) where the block gives none. Stops on:
+#' standard ones (`.conventionalWorkbooks`) where the block gives none. Stops
+#' on:
 #'
 #' - a folder with an environment variable that is not set, because the export
 #'   would write to a folder other than the one meant,
 #' - a name that leaves its folder,
-#' - a name that does not end in `.xlsx`, because the import would read an `.xls`
-#'   file in the wrong format,
+#' - a name that does not end in `.xlsx`, because the import would read an
+#'   `.xls` file in the wrong format,
 #' - two workbooks with one path, the top-level workbook included. Letter case
 #'   is ignored in that comparison, because Windows and macOS do not tell such
 #'   files apart.
@@ -1315,8 +1300,6 @@ exportProjectToExcel <- function(
 #' @keywords internal
 #' @noRd
 .withDeclaredWorkbookProps <- function(pathProps, project) {
-  # Worded like the descriptions of a 5.x property sheet. The rows that name the
-  # folder and the workbooks get none, as in the workbook of a new project.
   descriptions <- c(
     dataFile = paste(
       "Name of the excel file with experimental data.",
@@ -2525,8 +2508,8 @@ projectStatus <- function(project, silent = FALSE) {
 #' followed by one sheet per parameter set of `section`. The own sheet is
 #' written even when it has no row, so re-importing reads the workbook in the
 #' layout the export writes. A workbook that would have no sheet at all
-#' (`ModelParameters.xlsx` of a project without general parameter sets) gets
-#' one sheet with only the headers.
+#' (`ModelParameters.xlsx` of a project without general parameter sets) gets one
+#' sheet with only the headers.
 #'
 #' @param project The `Project` being exported.
 #' @param section A parameter-set section listed in `.parameterSetSections`.
@@ -2567,9 +2550,7 @@ projectStatus <- function(project, silent = FALSE) {
 }
 
 # The sets read from a workbook, by sheet name, without the placeholder sheet
-# when it is empty. The name is matched exactly: an empty set that a project
-# holds under the id `defaultset` is exported as the sheet `defaultset`, and is
-# imported again.
+# when it is empty.
 #
 # @keywords internal
 # @noRd
