@@ -1159,6 +1159,15 @@ exportProjectToExcel <- function(
   initialConditionsFile = "InitialConditions.xlsx"
 )
 
+# The container path fields that belong to the Excel import/export bridge
+# (the `excel` block), as opposed to the live working folders
+# (`simulationsFolder`, `dataFolder`, `outputFolder`, `populationsFolder`) that
+# the runtime reads
+# (the `filePaths` block). A legacy `Project.json` carries both sets in one
+# flat `filePaths` block; this fixed mapping is what splits them on read and
+# routes each to its own container block on write.
+.excelFilePathFields <- names(.conventionalWorkbooks)
+
 #' The folder an Excel project keeps its workbooks in
 #'
 #' The one rule for the import and the export, so the export writes where the
