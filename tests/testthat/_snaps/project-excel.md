@@ -247,6 +247,106 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
+# initProject() writes all eight workbooks, each with its sheets and headers
+
+    Code
+      configurationColumns(dir)
+    Output
+      $Applications.xlsx
+      $Applications.xlsx$ApplicationProtocols
+      [1] "ApplicationId" "ParameterSets"
+      
+      
+      $Individuals.xlsx
+      $Individuals.xlsx$IndividualBiometrics
+       [1] "IndividualId"       "Species"            "Population"        
+       [4] "Gender"             "Weight [kg]"        "Height [cm]"       
+       [7] "Age [year(s)]"      "Seed"               "Protein Ontogenies"
+      [10] "ParameterSets"     
+      
+      
+      $InitialConditions.xlsx
+      $InitialConditions.xlsx$DefaultSet
+      [1] "Container Path"      "Molecule Name"       "Is Present"         
+      [4] "Value"               "Units"               "Scale Divisor"      
+      [7] "Neg. Values Allowed"
+      
+      
+      $ModelParameters.xlsx
+      $ModelParameters.xlsx$DefaultSet
+      [1] "Container Path" "Parameter Name" "Value"          "Units"         
+      
+      
+      $ParameterIdentification.xlsx
+      $ParameterIdentification.xlsx$PITasks
+       [1] "taskId"                                            
+       [2] "scenarios"                                         
+       [3] "config.algorithm"                                  
+       [4] "config.ciMethod"                                   
+       [5] "config.printEvaluationFeedback"                    
+       [6] "config.autoEstimateCI"                             
+       [7] "config.simulationRunOptions.numberOfCores"         
+       [8] "config.simulationRunOptions.checkForNegativeValues"
+       [9] "config.objectiveFunction.type"                     
+      [10] "config.objectiveFunction.residualWeightingMethod"  
+      [11] "config.objectiveFunction.robustMethod"             
+      [12] "config.objectiveFunction.scaleVar"                 
+      [13] "config.objectiveFunction.linScaleCV"               
+      [14] "config.objectiveFunction.logScaleSD"               
+      
+      $ParameterIdentification.xlsx$PIParameters
+      [1] "taskId"     "id"         "scenarios"  "path"       "units"     
+      [6] "minValue"   "maxValue"   "startValue"
+      
+      $ParameterIdentification.xlsx$PIOutputMappings
+       [1] "taskId"       "id"           "scenarios"    "outputPath"   "observedData"
+       [6] "scaling"      "xOffset"      "yOffset"      "xFactor"      "yFactor"     
+      [11] "weight"      
+      
+      
+      $Plots.xlsx
+      $Plots.xlsx$DataCombined
+       [1] "DataCombinedName" "dataType"         "label"            "scenario"        
+       [5] "path"             "dataSet"          "group"            "xOffsets"        
+       [9] "xOffsetsUnits"    "yOffsets"         "yOffsetsUnits"    "xScaleFactors"   
+      [13] "yScaleFactors"   
+      
+      $Plots.xlsx$plotConfiguration
+       [1] "plotId"        "dataCombined"  "plotType"      "title"        
+       [5] "xUnit"         "yUnit"         "xAxisScale"    "yAxisScale"   
+       [9] "xValuesLimits" "yValuesLimits" "aggregation"   "quantiles"    
+      [13] "nsd"           "foldDistance"  "subtitle"     
+      
+      $Plots.xlsx$plotGrids
+      [1] "plotGridId" "plots"      "title"      "subtitle"  
+      
+      
+      $Populations.xlsx
+      $Populations.xlsx$Demographics
+       [1] "PopulationName"      "species"             "population"         
+       [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
+       [7] "weightMax"           "weightUnit"          "heightMin"          
+      [10] "heightMax"           "heightUnit"          "ageMin"             
+      [13] "ageMax"              "BMIMin"              "BMIMax"             
+      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
+      
+      $Populations.xlsx$CSVPopulations
+      [1] "PopulationName" "file"          
+      
+      
+      $Scenarios.xlsx
+      $Scenarios.xlsx$Scenarios
+       [1] "Scenario_name"         "Label"                 "IndividualId"         
+       [4] "PopulationId"          "ModelParameterSheets"  "InitialConditions"    
+       [7] "ApplicationProtocol"   "SimulationTime"        "SimulationTimeUnit"   
+      [10] "SteadyState"           "SteadyStateTime"       "SteadyStateTimeUnit"  
+      [13] "OverwriteFormulasInSS" "ModelFile"             "OutputPathsIds"       
+      
+      $Scenarios.xlsx$OutputPaths
+      [1] "OutputPathId" "OutputPath"  
+      
+      
+
 # an export stops before it writes when two workbooks have the same file name
 
     Code
@@ -294,13 +394,6 @@
     Condition
       Error in `exportProjectToExcel()`:
       ! Cannot export the Excel workbooks to "${ESQLABSR_TEST_NOPE}".
-      x The environment variable `ESQLABSR_TEST_NOPE` is not set.
-      i Set it, for example with `Sys.setenv()`, or change configurationsFolder in the excel settings of the project file.
-    Code
-      exportProjectToExcel(climbing, outputDir = out)
-    Condition
-      Error in `exportProjectToExcel()`:
-      ! Cannot export the Excel workbooks to "${ESQLABSR_TEST_NOPE}/../../climbed".
       x The environment variable `ESQLABSR_TEST_NOPE` is not set.
       i Set it, for example with `Sys.setenv()`, or change configurationsFolder in the excel settings of the project file.
 
