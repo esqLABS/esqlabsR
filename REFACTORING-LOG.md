@@ -1067,3 +1067,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 20:10: projectStatus() compares the names of the Excel files after filling in the standard name on both sides, and the export no longer removes spaces around a name. (#1535)
 - 2026-12-27 20:13: The Excel export no longer writes description texts for the rows of Project.xlsx that name the folder and the Excel files. (#1535)
 - 2026-12-27 20:14: Regenerated the help pages of exportProjectToExcel() and importProjectFromExcel(). (#1535)
+- 2026-12-27 20:45: Removed the unused outputPaths argument of the helper that builds the Scenarios sheet of the Excel export. (#1535)

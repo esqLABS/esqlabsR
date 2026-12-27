@@ -954,10 +954,7 @@ exportProjectToExcel <- function(
   # --- Scenarios.xlsx ---
   outputPaths <- project$definitions$outputPaths
   scenSheets <- list(
-    Scenarios = .scenarioConfigurationsToExcelDf(
-      project$definitions$scenarios,
-      outputPaths = outputPaths
-    ),
+    Scenarios = .scenarioConfigurationsToExcelDf(project$definitions$scenarios),
     OutputPaths = data.frame(
       OutputPathId = as.character(names(outputPaths)),
       OutputPath = as.character(unlist(outputPaths, use.names = FALSE)),
@@ -5093,16 +5090,10 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Convert Scenario objects to an Excel data frame
 #' @param scenarioConfigs Named list of Scenario objects
-#' @param outputPaths Retained for call-site compatibility; unused. Each
-#'   scenario carries its output-path ids as the names of its own
-#'   `outputPaths` vector, so no project-level reverse-lookup is needed.
 #' @returns A data frame, with all columns and no rows without scenarios.
 #' @keywords internal
 #' @noRd
-.scenarioConfigurationsToExcelDf <- function(
-  scenarioConfigs,
-  outputPaths = NULL
-) {
+.scenarioConfigurationsToExcelDf <- function(scenarioConfigs) {
   if (length(scenarioConfigs) == 0L) {
     # The columns of a placeholder row, without the row.
     placeholder <- list(
