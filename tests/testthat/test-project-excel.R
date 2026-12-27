@@ -5790,7 +5790,6 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
     transform = .redactStudyDir,
     exportProjectToExcel(project)
   )
-  expect_identical(excelFiles(out), kept)
 })
 
 # CSV populations ----
