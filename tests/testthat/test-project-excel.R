@@ -5420,7 +5420,6 @@ test_that("a parameter-identification task without parameters or output mappings
 
 test_that("definitions removed from a project do not come back after a re-export and an import", {
   project <- exampleProject()
-  addPopulationFromCSV(project, "trial_arm", "trial_arm.csv")
   # Every section has a definition, so each one is tested.
   expect_setequal(names(definitionIds(project)), names(project$definitions))
   out <- withr::local_tempdir()
@@ -5613,15 +5612,10 @@ test_that("an export writes every workbook under the project's own names, and an
     parameterIdentificationFile = "MyFits.xlsx",
     initialConditionsFile = "MyInitialConditions.xlsx"
   )
-  fullProject <- function(envir = parent.frame()) {
-    project <- exampleProject(envir)
-    addPopulationFromCSV(project, "trial_arm", "TestPopulation.csv")
-    project
-  }
-  standard <- fullProject()
+  standard <- exampleProject()
   # Every section has a definition, so each one is tested.
   expect_setequal(names(definitionIds(standard)), names(standard$definitions))
-  custom <- setExcelNames(fullProject(), names)
+  custom <- setExcelNames(exampleProject(), names)
   projectDir <- custom$info$projectDirPath
   filesBefore <- excelFiles(projectDir)
 
