@@ -16,14 +16,11 @@ exportProjectToExcel(
 
 \item{outputDir}{Directory where the Excel files will be created. Defaults to
 the directory of the source JSON file. If the \code{excel} settings give the
-folder of the Excel files as a full path, for example through an environment
-variable, those files are written to that folder instead.}
+folder of the Excel files as a full path, those files are written to that folder instead.}
 
-\item{overwrite}{Logical. Guards against silently overwriting existing Excel
-workbooks. With \code{overwrite = FALSE} (default), the export aborts when any
-workbook it would write already exists, because the export replaces each
-workbook wholesale and would discard any hand-edits it carries. Pass
-\code{overwrite = TRUE} to replace the existing workbooks.}
+\item{overwrite}{Logical. If \code{TRUE}, existing Excel files are replaced, and
+changes made in them are lost. If \code{FALSE} (default), the export stops with
+an error when a file it would write already exists.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -32,58 +29,20 @@ to \code{FALSE}.}
 Invisibly returns the path to the created workbook.
 }
 \description{
-Writes Excel configuration files from a \code{Project} object
-(typically loaded from JSON). This is the reverse of
-\code{importProjectFromExcel()}.
+Writes a \code{Project} as Excel configuration files.
 
-The export always writes the top-level workbook and the same eight
-workbooks in the \code{Configurations} folder: \code{Applications.xlsx},
-\code{Individuals.xlsx}, \code{InitialConditions.xlsx}, \code{ModelParameters.xlsx},
-\code{ParameterIdentification.xlsx}, \code{Plots.xlsx}, \code{Populations.xlsx} and
-\code{Scenarios.xlsx}. When the project has no definitions of a kind, the sheet
-for them holds only the column headers, so you can see what to fill in.
-
-These are the standard names. If the \code{excel} settings in \code{Project.json} give
-another folder or other file names, the export uses those. A folder outside
-\code{outputDir} needs an environment variable in its path, such as
-\verb{$\{SHARED_DATA\}}. Each workbook needs a file name of its own that ends in
-\code{.xlsx}.
+The output folder, and the names of the Excel files, are set in the \code{excel} settings of the project.
 
 The top-level workbook is named after the project file, so a project loaded
 from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the
-canonical \code{Project.json} exports \code{Project.xlsx}). That is the pairing
-\code{\link[=projectStatus]{projectStatus()}} reads back, so the workbook this writes is the one the
-status check then compares the project against.
+canonical \code{Project.json} exports \code{Project.xlsx}).
 
 The project's \code{defaultSolverSettings} are written to a
-\code{DefaultSolverSettings} sheet of that workbook, one row per setting, and
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads them back. A scenario's own
-\code{solverSettings} has no column in the scenario sheet, so it is not written,
-and the export warns naming the scenarios that carry one.
+\code{DefaultSolverSettings} sheet of that workbook, one row per setting. A scenario's own
+\code{solverSettings} are not written and are lost on re-import.
 
-Populations read from a CSV file are listed in the \code{CSVPopulations} sheet
-of \code{Populations.xlsx}.
-
-Each parameter set is a sheet of the workbook of its kind, named by its id:
-the general parameter sets (\code{project$definitions$parameterSets}) are the
-sheets of \code{ModelParameters.xlsx}; the individual parameter sets
-(\code{project$definitions$individualParameterSets}) are sheets of
-\code{Individuals.xlsx}, beside its \code{IndividualBiometrics} sheet, which lists
-the individuals and the sets each applies; the application parameter sets
-(\code{project$definitions$applicationParameterSets}) are sheets of
-\code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
-the applications. \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its
-own kind.
-
-The sheets of \code{InitialConditions.xlsx} are the initial-condition sets, also
-named by their ids. When the project has no general parameter set,
-\code{ModelParameters.xlsx} gets one empty sheet named \code{DefaultSet} that shows
-the columns to fill in, and so does \code{InitialConditions.xlsx} when the
-project has no initial-condition set. Rename the sheet to name your own
-set. If you leave it as it is, importing the workbooks creates an empty set
-with the id \code{defaultset}. When an individual or application parameter set
-already has that id, the sheet in \code{ModelParameters.xlsx} is named
-\code{DefaultSet_2}, or the next free number.
+A project without general parameter sets or initial conditions gets an empty
+sheet named \code{DefaultSet} that shows the columns to fill in.
 }
 \seealso{
 Other projectPersistence:

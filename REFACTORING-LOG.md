@@ -1059,3 +1059,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 18:26: Removed the two checks that stopped the Excel export from replacing a file with observed data, because the overwrite protection already covers that case. (#1535)
 - 2026-12-27 18:36: Removed the check that stopped the Excel export when a parameter set has the name of a fixed sheet of its workbook, because the case is too unlikely. (#1535)
 - 2026-12-27 19:02: The error of an Excel export that would replace existing files now names these files. (#1535)
+- 2026-12-27 19:37: Shortened the help page of exportProjectToExcel() and the comments about the exported Excel files. (#1535)

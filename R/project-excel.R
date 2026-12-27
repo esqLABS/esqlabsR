@@ -780,69 +780,28 @@ importProjectFromExcel <- function(
 
 #' Export a Project to Excel files
 #'
-#' @description Writes Excel configuration files from a `Project` object
-#'   (typically loaded from JSON). This is the reverse of
-#'   `importProjectFromExcel()`.
+#' @description Writes a `Project` as Excel configuration files.
 #'
-#'   The export always writes the top-level workbook and the same eight
-#'   workbooks in the `Configurations` folder: `Applications.xlsx`,
-#'   `Individuals.xlsx`, `InitialConditions.xlsx`, `ModelParameters.xlsx`,
-#'   `ParameterIdentification.xlsx`, `Plots.xlsx`, `Populations.xlsx` and
-#'   `Scenarios.xlsx`. When the project has no definitions of a kind, the sheet
-#'   for them holds only the column headers, so you can see what to fill in.
-#'
-#'   These are the standard names. If the `excel` settings in `Project.json` give
-#'   another folder or other file names, the export uses those. A folder outside
-#'   `outputDir` needs an environment variable in its path, such as
-#'   `${SHARED_DATA}`. Each workbook needs a file name of its own that ends in
-#'   `.xlsx`.
+#' The output folder, and the names of the Excel files, are set in the `excel` settings of the project.
 #'
 #'   The top-level workbook is named after the project file, so a project loaded
 #'   from `MyStudy.json` exports `MyStudy.xlsx` (and one loaded from the
-#'   canonical `Project.json` exports `Project.xlsx`). That is the pairing
-#'   [projectStatus()] reads back, so the workbook this writes is the one the
-#'   status check then compares the project against.
+#'   canonical `Project.json` exports `Project.xlsx`).
 #'
 #'   The project's `defaultSolverSettings` are written to a
-#'   `DefaultSolverSettings` sheet of that workbook, one row per setting, and
-#'   [importProjectFromExcel()] reads them back. A scenario's own
-#'   `solverSettings` has no column in the scenario sheet, so it is not written,
-#'   and the export warns naming the scenarios that carry one.
+#'   `DefaultSolverSettings` sheet of that workbook, one row per setting. A scenario's own
+#'   `solverSettings` are not written and are lost on re-import.
 #'
-#'   Populations read from a CSV file are listed in the `CSVPopulations` sheet
-#'   of `Populations.xlsx`.
-#'
-#'   Each parameter set is a sheet of the workbook of its kind, named by its id:
-#'   the general parameter sets (`project$definitions$parameterSets`) are the
-#'   sheets of `ModelParameters.xlsx`; the individual parameter sets
-#'   (`project$definitions$individualParameterSets`) are sheets of
-#'   `Individuals.xlsx`, beside its `IndividualBiometrics` sheet, which lists
-#'   the individuals and the sets each applies; the application parameter sets
-#'   (`project$definitions$applicationParameterSets`) are sheets of
-#'   `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
-#'   the applications. [importProjectFromExcel()] reads every set back into its
-#'   own kind.
-#'
-#'   The sheets of `InitialConditions.xlsx` are the initial-condition sets, also
-#'   named by their ids. When the project has no general parameter set,
-#'   `ModelParameters.xlsx` gets one empty sheet named `DefaultSet` that shows
-#'   the columns to fill in, and so does `InitialConditions.xlsx` when the
-#'   project has no initial-condition set. Rename the sheet to name your own
-#'   set. If you leave it as it is, importing the workbooks creates an empty set
-#'   with the id `defaultset`. When an individual or application parameter set
-#'   already has that id, the sheet in `ModelParameters.xlsx` is named
-#'   `DefaultSet_2`, or the next free number.
+#'   A project without general parameter sets or initial conditions gets an empty
+#'   sheet named `DefaultSet` that shows the columns to fill in.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
 #'   the directory of the source JSON file. If the `excel` settings give the
-#'   folder of the Excel files as a full path, for example through an environment
-#'   variable, those files are written to that folder instead.
-#' @param overwrite Logical. Guards against silently overwriting existing Excel
-#'   workbooks. With `overwrite = FALSE` (default), the export aborts when any
-#'   workbook it would write already exists, because the export replaces each
-#'   workbook wholesale and would discard any hand-edits it carries. Pass
-#'   `overwrite = TRUE` to replace the existing workbooks.
+#'   folder of the Excel files as a full path, those files are written to that folder instead.
+#' @param overwrite Logical. If `TRUE`, existing Excel files are replaced, and
+#'   changes made in them are lost. If `FALSE` (default), the export stops with
+#'   an error when a file it would write already exists.
 #' @param silent Logical. If `TRUE`, suppresses informational messages. Defaults
 #'   to `FALSE`.
 #'
@@ -973,12 +932,10 @@ exportProjectToExcel <- function(
   )
 
   # --- Individuals.xlsx ---
-  # The `IndividualBiometrics` sheet lists the individuals; every other sheet is
-  # an individual parameter set, which re-importing reads back into
-  # `individualParameterSets`. The biometrics sheet is written even when the
-  # project has no individual: its `ParameterSets` column tells the re-import to
-  # link sets to individuals only through that column, not by sheet name as in
-  # the 5.x layout.
+  # The `IndividualBiometrics` sheet lists the individuals, and its
+  # `ParameterSets` column names the sets each one uses. Every other sheet is an
+  # individual parameter set. The biometrics sheet is written even when the
+  # project has no individual.
   .writeParameterSetWorkbook(
     project,
     "individualParameterSets",
@@ -1021,11 +978,10 @@ exportProjectToExcel <- function(
   .writeExcel(scenSheets, target$files[["scenariosFile"]])
 
   # --- Applications.xlsx ---
-  # The `ApplicationProtocols` sheet lists the applications; every other sheet
-  # is an application parameter set, which re-importing reads back into
-  # `applicationParameterSets`. The protocols sheet is written even when the
-  # project has no application: without it, re-importing would read the workbook
-  # in the 5.x layout and make one application of every sheet.
+  # The `ApplicationProtocols` sheet lists the applications, and its
+  # `ParameterSets` column names the sets each one uses. Every other sheet is an
+  # application parameter set. The protocols sheet is written even when the
+  # project has no application.
   .writeParameterSetWorkbook(
     project,
     "applicationParameterSets",
@@ -1185,9 +1141,10 @@ exportProjectToExcel <- function(
   files
 }
 
-# The standard folder and names of the Excel workbooks, by the property that
-# names them in the `excel` block of `Project.json` and in `Project.xlsx`. They
-# apply wherever a project does not give a name of its own.
+# The standard folder and names of the Excel workbooks, by property. They are
+# used for each name a project does not give: the `excel` block of
+# `Project.json` is optional, and a project from esqlabsR 5 does not name an
+# initial-conditions workbook.
 #
 # @keywords internal
 # @noRd
