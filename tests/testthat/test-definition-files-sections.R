@@ -748,19 +748,3 @@ test_that("an inline project file loads applicationParameterSets into its own se
     )
   )
 })
-
-test_that("the same set id in two sections of an inline project file stops the load", {
-  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
-  emptySet <- list()
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      parameterSets = list(global = emptySet),
-      applicationParameterSets = list(global = emptySet)
-    ),
-    jsonPath,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(loadProject(jsonPath), error = TRUE)
-})

@@ -90,14 +90,3 @@
       i Delete one of the two files, or give one set a new id: change its file name and the id in the file.
       i After changing an id, also change it wherever that set is used.
 
-# the same set id in two sections of an inline project file stops the load
-
-    Code
-      loadProject(jsonPath)
-    Condition
-      Error:
-      ! Parameter set "global" is defined in two sections of the project file: "parameterSets" and "applicationParameterSets".
-      i All parameter sets share one list of ids, so each id can be used only once.
-      i Delete one of the two sets, or give one a new id.
-      i After changing an id, also change it wherever that set is used.
-

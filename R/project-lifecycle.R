@@ -231,24 +231,8 @@ loadProject <- function(path = ".") {
     spec$parse(records, project)
   }
   outputPaths <- loadSection("outputPaths")
-  parameterSetSections <- .parameterSetSectionNames()
-  parameterSets <- lapply(parameterSetSections, loadSection)
-  # Whether each parameter-set section was read from its folder, the way
-  # `.loadDefinitionTree()` decides it, so a duplicate id is reported in the
-  # terms of where the sets were found.
-  parameterSetsFromFolder <- vapply(
-    parameterSetSections,
-    function(section) {
-      dir <- .definitionKindDir(
-        projectDirPath,
-        .definitionTreeSpec(section)$kind,
-        definitionsFolder
-      )
-      !is.null(dir) && dir.exists(dir)
-    },
-    logical(1)
-  )
-  .assertUniqueParameterSetIds(parameterSets, parameterSetsFromFolder)
+  parameterSets <- lapply(.parameterSetSectionNames(), loadSection)
+  .assertUniqueParameterSetIds(parameterSets)
 
   sections <- list(
     projectFilePath = jsonPath,

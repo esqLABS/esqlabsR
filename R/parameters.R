@@ -153,34 +153,25 @@
 }
 
 # Abort when one set id is in more than one parameter-set section of a parsed
-# project (`sections`, as `.parseProjectSections()` builds it), whether the sets
-# came from two folders or from two sections of an inline project file. Runs
-# once every section is parsed, so the check covers both. `fromFolder` says, per
-# section name, whether the section was read from its folder; the message names
-# the two folders when both were, and the two project-file sections otherwise.
+# project (`sections`, as `.parseProjectSections()` builds it). Runs once every
+# section is parsed. The message names the folders of the two sections, also
+# for an inline project file, which holds the sections itself.
 #
 # @keywords internal
 # @noRd
-.assertUniqueParameterSetIds <- function(sections, fromFolder) {
+.assertUniqueParameterSetIds <- function(sections) {
   owner <- character()
   for (section in .parameterSetSectionNames()) {
     for (id in names(sections[[section]])) {
       if (id %in% names(owner)) {
         both <- c(owner[[id]], section)
-        message <- if (all(fromFolder[both])) {
-          messages$parameterSetIdInSeveralPlaces(
+        cli::cli_abort(
+          messages$parameterSetIdInTwoFolders(
             id,
-            "folders",
             vapply(both, \(s) .parameterSetSections[[s]]$kind, character(1))
-          )
-        } else {
-          messages$parameterSetIdInSeveralPlaces(
-            id,
-            "sections of the project file",
-            both
-          )
-        }
-        cli::cli_abort(message, call = NULL)
+          ),
+          call = NULL
+        )
       }
       owner[[id]] <- section
     }
