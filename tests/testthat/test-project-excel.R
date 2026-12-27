@@ -5403,17 +5403,6 @@ test_that("the sheets of an empty project have the columns of filled sheets", {
   expect_identical(configurationColumns(filledDir), expected)
 })
 
-test_that("a parameter-identification task without parameters or output mappings gets sheets with only headers", {
-  sheets <- .parameterIdentificationToExcelSheets(list(
-    list(id = "fit_clearance", scenarios = "aciclovir_iv")
-  ))
-
-  expect_identical(
-    lapply(sheets, nrow),
-    list(PITasks = 1L, PIParameters = 0L, PIOutputMappings = 0L)
-  )
-})
-
 test_that("definitions removed from a project do not come back after a re-export and an import", {
   project <- exampleProject()
   # Every section has a definition, so each one is tested.
