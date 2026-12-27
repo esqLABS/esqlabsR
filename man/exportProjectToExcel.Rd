@@ -62,10 +62,7 @@ sheets of \code{ModelParameters.xlsx}, and the application parameter sets
 \code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
 the applications. \code{ApplicationProtocols} is written whenever the project
 has applications or application parameter sets, so
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind. Because
-of that sheet, an application parameter set cannot be named
-\code{ApplicationProtocols} (in any letter case): the export stops before
-writing anything and says what to do.
+\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind.
 }
 \seealso{
 Other projectPersistence:
