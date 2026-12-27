@@ -647,7 +647,6 @@ test_that(".scenariosToJson preserves both ids when two ids map to the same lite
       "modelFile": "M.pkml",
       "outputPaths": ["primary", "alias"]
     }],
-    "modelParameterSets": {},
     "individuals": [],
     "populations": [],
     "applications": {},

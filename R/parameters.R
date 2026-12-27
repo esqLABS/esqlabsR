@@ -56,8 +56,6 @@
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
 #   - `printLabel`: the line `print(project)` counts the section under.
-#   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
-#     sets load into this section.
 #
 # Besides its entry here, a new section needs what cannot be listed: a private
 # field `.<section>` in `Project` (R/project.R), an `add*` method and exported
@@ -73,16 +71,14 @@
     definitionLabel = "parameterSet",
     label = "general parameter set",
     addFn = "addParameterSet",
-    printLabel = "Parameter Sets",
-    legacyInlineKeys = c("modelParameterSets", "individualParameterSets")
+    printLabel = "Parameter Sets"
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
     definitionLabel = "applicationParameterSet",
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
-    printLabel = "Application Parameter Sets",
-    legacyInlineKeys = character()
+    printLabel = "Application Parameter Sets"
   )
 )
 
@@ -210,59 +206,9 @@
     # empty `{}` becomes an empty record list (parsed to a named-empty list), as
     # for the other map-shaped sections.
     inline = function(jsonData) {
-      .mapSectionToRecords(
-        .mergeParameterSetSections(jsonData, section),
-        .parameterSetMapToRecords
-      )
+      .mapSectionToRecords(jsonData[[section]], .parameterSetMapToRecords)
     }
   )
-}
-
-# The inline sets of one parameter-set section of a parsed `Project.json`: the
-# section's own key, merged with the keys an earlier layout used for the same
-# sets (`legacyInlineKeys`, e.g. `modelParameterSets`). Returns `NULL` when none
-# of the keys is there, so an absent section stays absent. An id that appears
-# under two of the merged keys aborts, since a reference could not tell the two
-# sets apart.
-#
-# @keywords internal
-# @noRd
-.mergeParameterSetSections <- function(jsonData, section) {
-  legacyKeys <- .parameterSetSections[[section]]$legacyInlineKeys
-  legacy <- jsonData[intersect(legacyKeys, names(jsonData))]
-  hasLegacy <- any(vapply(legacy, length, integer(1)) > 0L)
-
-  # No legacy keys to fold in: the section is used as-is, keeping its own shape
-  # (absent -> `NULL`, empty `{}` -> a named empty list, exactly like the other
-  # map sections).
-  if (!hasLegacy) {
-    return(jsonData[[section]])
-  }
-
-  sources <- c(
-    stats::setNames(list(jsonData[[section]]), section),
-    legacy
-  )
-  merged <- list()
-  origin <- character()
-  for (source in names(sources)) {
-    sets <- sources[[source]]
-    for (id in names(sets)) {
-      if (id %in% names(merged)) {
-        cli::cli_abort(
-          messages$parameterSetIdInSeveralPlaces(
-            id,
-            "sections of the project file",
-            c(origin[[id]], source)
-          ),
-          call = NULL
-        )
-      }
-      merged[[id]] <- sets[[id]]
-      origin[[id]] <- source
-    }
-  }
-  merged
 }
 
 #' The columns that make an Excel sheet a parameter sheet

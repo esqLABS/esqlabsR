@@ -1032,3 +1032,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:29: Removed two tests that the simulations and data folders of the example project resolve against the project folder, which the test of loadProject() covers. (#1533)
 - 2026-12-25 14:49: Merged v6; an application parameter set without entries stays in the project, like a general one. (#1316, #1522)
 - 2026-12-27 22:57: Removed the check that stopped the Excel export when an application parameter set is named like the protocols sheet, because the case is too unlikely. (#1316)
+- 2026-12-27 22:59: A project file no longer loads parameter sets from the modelParameterSets and individualParameterSets keys, which only earlier development builds wrote. (#1316)

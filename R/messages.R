@@ -2234,7 +2234,7 @@ messages$parameterSetExistsInOtherSection <- function(id, label) {
 # says what they are ("folders", or "sections of the project file" for a project
 # file that holds its sections itself) and `names` names them, e.g.
 # "parameter-sets" and "application-parameter-sets", or "parameterSets" and
-# "modelParameterSets".
+# "applicationParameterSets".
 messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   cliBullets(
     "Parameter set {.val {id}} is defined in two {place}: {.val {names}}.",

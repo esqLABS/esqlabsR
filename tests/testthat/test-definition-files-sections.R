@@ -720,18 +720,10 @@ test_that("an inline project file loads applicationParameterSets into its own se
     value = 1,
     units = ""
   )
-  gfrEntry <- list(
-    containerPath = "Organism|Kidney",
-    parameterName = "GFR",
-    value = 0.12,
-    units = "l/min"
-  )
   jsonlite::write_json(
     list(
       schemaVersion = "2.0",
       parameterSets = list(global = list(liverEntry)),
-      modelParameterSets = list(aciclovir = list(liverEntry)),
-      individualParameterSets = list(adult_male_default = list(gfrEntry)),
       applicationParameterSets = list(iv_250mg_default = list(doseEntry))
     ),
     jsonPath,
@@ -749,11 +741,7 @@ test_that("an inline project file loads applicationParameterSets into its own se
       )
     ),
     list(
-      parameterSets = list(
-        global = .asParameterSet(list(liverEntry)),
-        aciclovir = .asParameterSet(list(liverEntry)),
-        adult_male_default = .asParameterSet(list(gfrEntry))
-      ),
+      parameterSets = list(global = .asParameterSet(list(liverEntry))),
       applicationParameterSets = list(
         iv_250mg_default = .asParameterSet(list(doseEntry))
       )
@@ -769,21 +757,6 @@ test_that("the same set id in two sections of an inline project file stops the l
       schemaVersion = "2.0",
       parameterSets = list(global = emptySet),
       applicationParameterSets = list(global = emptySet)
-    ),
-    jsonPath,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(loadProject(jsonPath), error = TRUE)
-})
-
-test_that("a set id under parameterSets and modelParameterSets of an inline project file stops the load", {
-  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      parameterSets = list(global = list()),
-      modelParameterSets = list(global = list())
     ),
     jsonPath,
     auto_unbox = TRUE

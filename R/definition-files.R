@@ -183,10 +183,7 @@
       )
     ),
     # The parameter-set sections share one file format and one set of ids; their
-    # specs come from the list `.parameterSetSections` in `R/parameters.R`. The
-    # general section's inline fallback also merges the `modelParameterSets` /
-    # `individualParameterSets` keys of an earlier `Project.json` layout into it
-    # (a clash aborts).
+    # specs come from the list `.parameterSetSections` in `R/parameters.R`.
     lapply(.parameterSetSectionNames(), .parameterSetTreeSpec),
     list(
       initialConditions = list(
