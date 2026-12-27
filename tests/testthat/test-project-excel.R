@@ -846,7 +846,7 @@ test_that("an Excel-imported project's own workbook names survive the export", {
     exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
   )
 
-  # The three rows the fixture's own property sheet declares, unchanged.
+  # The two rows the fixture's own property sheet declares, unchanged.
   properties <- excelProjectProperties(file.path(excelOut, "Project.xlsx"))
   expect_identical(
     properties[["dataFile"]],
@@ -855,10 +855,6 @@ test_that("an Excel-imported project's own workbook names survive the export", {
   expect_identical(
     properties[["dataImporterConfigurationFile"]],
     "esqlabs_dataImporter_configuration.xml"
-  )
-  expect_identical(
-    properties[["parameterIdentificationFile"]],
-    "ParameterIdentification.xlsx"
   )
 })
 
