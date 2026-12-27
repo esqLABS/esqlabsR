@@ -838,10 +838,7 @@ importProjectFromExcel <- function(
 #'   `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
 #'   the applications. `ApplicationProtocols` is written whenever the project
 #'   has applications or application parameter sets, so
-#'   [importProjectFromExcel()] reads every set back into its own kind. Because
-#'   of that sheet, an application parameter set cannot be named
-#'   `ApplicationProtocols` (in any letter case): the export stops before
-#'   writing anything and says what to do.
+#'   [importProjectFromExcel()] reads every set back into its own kind.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
@@ -899,16 +896,6 @@ exportProjectToExcel <- function(
   if (!overwrite && length(existingWorkbooks) > 0L) {
     cli::cli_abort(messages$exportWouldOverwriteWorkbooks(outputDir))
   }
-
-  # An application parameter set is a sheet of Applications.xlsx, beside the
-  # `ApplicationProtocols` sheet. Excel does not tell sheet names apart by case,
-  # so writing a set with that name would stop with an unclear error. Checked
-  # before anything is written.
-  .assertNoParameterSetNamedLikeSheet(
-    names(project$definitions$applicationParameterSets),
-    "ApplicationProtocols",
-    "Applications.xlsx"
-  )
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
   # Excel, for instance) leaves them as they were.
@@ -2568,31 +2555,6 @@ projectStatus <- function(project, silent = FALSE) {
 #' @noRd
 .removeFiles <- function(paths) {
   file.remove(paths)
-}
-
-#' Stop an export that would write a parameter set over a sheet of its workbook
-#'
-#' @param ids The ids of the parameter sets written to `workbook`, one sheet
-#'   each.
-#' @param sheet The name of the workbook's own sheet.
-#' @param workbook The workbook's file name, for the message.
-#' @returns `ids`, invisibly.
-#' @keywords internal
-#' @noRd
-.assertNoParameterSetNamedLikeSheet <- function(
-  ids,
-  sheet,
-  workbook,
-  call = rlang::caller_env()
-) {
-  clash <- ids[tolower(ids) == tolower(sheet)]
-  if (length(clash) > 0L) {
-    cli::cli_abort(
-      messages$exportParameterSetNamedLikeSheet(clash[[1L]], sheet, workbook),
-      call = call
-    )
-  }
-  invisible(ids)
 }
 
 #' Re-point parameter-set references through a rename map

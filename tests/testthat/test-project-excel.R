@@ -5267,20 +5267,6 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
   )
 })
 
-test_that("exportProjectToExcel() stops on an application set named like the protocols sheet", {
-  project <- localEmptyProject()
-  addApplicationParameterSet(project, "applicationprotocols")
-
-  expect_snapshot(
-    exportProjectToExcel(
-      project,
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    error = TRUE
-  )
-})
-
 test_that("the import summary does not name an empty application parameter-set section", {
   # A project without application parameter sets is normal, so the summary's
   # list of sections that imported nothing leaves that section out.

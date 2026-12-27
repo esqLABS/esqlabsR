@@ -2250,22 +2250,6 @@ messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   )
 }
 
-# Raised by `exportProjectToExcel()` when an application parameter set would be
-# written as a sheet of Applications.xlsx under the name of its protocols sheet.
-# Excel compares sheet names without regard to case.
-messages$exportParameterSetNamedLikeSheet <- function(id, sheet, workbook) {
-  cliBullets(
-    "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
-    "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
-    not tell sheet names apart by case.",
-    "i" = "Create a set with another id ({.fn addApplicationParameterSet}, \\
-    {.fn addParameterEntry}), name it wherever this one is used, and remove \\
-    this one ({.fn removeParameterSet}). Or move its file to the \\
-    {.file parameter-sets} folder, which exports it to \\
-    {.file ModelParameters.xlsx}."
-  )
-}
-
 # Raised by `exportProjectToExcel()` when it removes a parameter-set workbook
 # that an earlier export wrote and this project no longer fills, because its
 # sets were removed or now belong to another kind.

@@ -245,16 +245,6 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
-# exportProjectToExcel() stops on an application set named like the protocols sheet
-
-    Code
-      exportProjectToExcel(project, outputDir = withr::local_tempdir(), silent = TRUE)
-    Condition
-      Error in `exportProjectToExcel()`:
-      ! Cannot export parameter set "applicationprotocols" as a sheet of 'Applications.xlsx':
-      x The workbook already has the sheet "ApplicationProtocols", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addApplicationParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'ModelParameters.xlsx'.
-
 # a re-export removes Applications.xlsx and says so when no application set is left
 
     Code
