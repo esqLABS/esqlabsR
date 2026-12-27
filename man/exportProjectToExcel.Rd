@@ -17,21 +17,9 @@ exportProjectToExcel(
 \item{outputDir}{Directory where the Excel files will be created. Defaults to
 the directory of the source JSON file.}
 
-\item{overwrite}{Logical. Guards against silently overwriting existing Excel
-workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
-project's own workbook or any \verb{Configurations/} workbook already exists in
-\code{outputDir}, because the export replaces each workbook wholesale and would
-discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks. With \code{overwrite = TRUE}, a \code{ModelParameters.xlsx},
-\code{Individuals.xlsx} or \code{Applications.xlsx} left by an earlier export is
-removed when the project has nothing left to write to it: no general
-parameter set for \code{ModelParameters.xlsx} (for example after its last
-general set became an individual parameter set), neither individuals nor
-individual parameter sets for \code{Individuals.xlsx}, neither applications nor
-application parameter sets for \code{Applications.xlsx}. The folder then holds
-what a fresh export would, and a re-import does not read definitions the
-project no longer has. A message names each removed workbook unless
-\code{silent = TRUE}.}
+\item{overwrite}{Logical. If \code{TRUE}, existing Excel files are replaced. If
+\code{FALSE} (default), the export stops with an error when a file it would
+write already exists.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
 to \code{FALSE}.}
@@ -40,41 +28,17 @@ to \code{FALSE}.}
 Invisibly returns the path to the created workbook.
 }
 \description{
-Writes Excel configuration files from a \code{Project} object
-(typically loaded from JSON). This is the reverse of
-\code{importProjectFromExcel()}.
+Writes a \code{Project} as Excel configuration files.
+
+The output folder, and the names of the Excel files, are set in the \code{excel}
+settings of the project.
 
 The top-level workbook is named after the project file, so a project loaded
-from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the
-canonical \code{Project.json} exports \code{Project.xlsx}). That is the pairing
-\code{\link[=projectStatus]{projectStatus()}} reads back, so the workbook this writes is the one the
-status check then compares the project against.
+from \code{MyStudy.json} exports \code{MyStudy.xlsx}.
 
 The project's \code{defaultSolverSettings} are written to a
-\code{DefaultSolverSettings} sheet of that workbook, one row per setting, and
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads them back. A scenario's own
-\code{solverSettings} has no column in the scenario sheet, so it is not written,
-and the export warns naming the scenarios that carry one.
-
-Populations read from a CSV file are listed in the \code{CSVPopulations} sheet
-of \code{Populations.xlsx}.
-
-Each parameter set is a sheet of the workbook of its kind, named by its id:
-the general parameter sets (\code{project$definitions$parameterSets}) are the
-sheets of \code{ModelParameters.xlsx}; the individual parameter sets
-(\code{project$definitions$individualParameterSets}) are sheets of
-\code{Individuals.xlsx}, beside its \code{IndividualBiometrics} sheet, which lists
-the individuals and the sets each applies; the application parameter sets
-(\code{project$definitions$applicationParameterSets}) are sheets of
-\code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
-the applications. \code{IndividualBiometrics} is written whenever the project
-has individuals or individual parameter sets, and \code{ApplicationProtocols}
-whenever it has applications or application parameter sets, so
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its own kind. Because
-of these sheets, an individual parameter set cannot be named
-\code{IndividualBiometrics}, nor an application parameter set
-\code{ApplicationProtocols} (in any letter case): the export stops before
-writing anything and says what to do.
+\code{DefaultSolverSettings} sheet of that workbook, one row per setting. A
+scenario's own \code{solverSettings} are not written and are lost on re-import.
 }
 \seealso{
 Other projectPersistence:

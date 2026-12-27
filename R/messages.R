@@ -904,24 +904,63 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
+# `files` are the files of the export that already exist: Excel workbooks, or
+# CSV files of populations added with `addPopulationObject()`.
+messages$exportWouldOverwriteFiles <- function(files) {
   cliBullets(
-    "Excel workbooks already exist in {.path {outputDir}}.",
-    "x" = "Exporting overwrites {.file Project.xlsx} and the \\
-    {.file Configurations} workbooks, discarding any hand-edits they carry.",
-    "i" = "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
-    export into a different {.arg outputDir}."
+    "{cli::qty(files)}The export would replace {?a file that already \\
+    exists/files that already exist}.",
+    "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
+    lost.",
+    "i" = "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace \\
+    {?it/them}, or export into a different {.arg outputDir}."
   )
 }
 
-# Raised by `exportProjectToExcel()` before it writes anything.
-messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
+# Raised by `.excelExportFiles()`.
+messages$exportFolderVariableNotSet <- function(folder, variables) {
   cliBullets(
-    "x" = "{cli::qty(fileNames)}The CSV file{?s} {.file {fileNames}} already \\
-    exist{?s/} in {.path {folder}}.",
-    "i" = "Pass {.code overwrite = TRUE} to replace \\
-    {cli::qty(fileNames)}{?it/them}, or export into a different \\
-    {.arg outputDir}."
+    "Cannot export the Excel workbooks to {.val {folder}}.",
+    "x" = "{cli::qty(variables)}The environment variable{?s} \\
+    {.envvar {variables}} {?is/are} not set.",
+    "i" = "{cli::qty(variables)}Set {?it/them}, for example with \\
+    {.fn Sys.setenv}, or change {.field configurationsFolder} in the \\
+    {.field excel} settings of the project file."
+  )
+}
+
+# Raised by `.excelExportFiles()`. `fields` are the properties of the `excel`
+# block that give the `names`.
+messages$exportWorkbookNotXlsx <- function(fields, names) {
+  cliBullets(
+    "The export writes only {.file .xlsx} workbooks.",
+    stats::setNames(
+      sprintf(
+        "{.field {fields[[%1$d]]}} names {.file {names[[%1$d]]}}.",
+        seq_along(names)
+      ),
+      rep("x", length(names))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook a name that ends in {.file .xlsx}."
+  )
+}
+
+# Raised by `.excelExportFiles()`. Each element of `clashes` holds the names
+# that lead to one file. Each name is named by the property of the `excel` block
+# that gives it, and the name of the top-level workbook by a label.
+messages$exportWorkbooksShareFile <- function(clashes) {
+  cliBullets(
+    "Cannot export two Excel workbooks to the same file.",
+    stats::setNames(
+      sprintf(
+        "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}.",
+        seq_along(clashes)
+      ),
+      rep("x", length(clashes))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook its own name."
   )
 }
 
@@ -2236,57 +2275,6 @@ messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   cliBullets(
     "Parameter set {.val {id}} is defined in more than one {place}: \\
     {.val {names}}. Keep one of the two or rename one."
-  )
-}
-
-# Raised by `exportProjectToExcel()` when an individual or application
-# parameter set would be written as a sheet of its workbook (Individuals.xlsx,
-# Applications.xlsx) under the name of the workbook's own sheet
-# (`IndividualBiometrics`, `ApplicationProtocols`). Excel compares sheet names
-# without regard to case. `addFn` creates a set of the same kind.
-messages$exportParameterSetNamedLikeSheet <- function(
-  id,
-  sheet,
-  workbook,
-  addFn
-) {
-  cliBullets(
-    "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
-    "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
-    not tell sheet names apart by case.",
-    "i" = "Create a set with another id ({.fn {addFn}}, \\
-    {.fn addParameterEntry}), name it wherever this one is used, and remove \\
-    this one ({.fn removeParameterSet}). Or move its file to the \\
-    {.file parameter-sets} folder, which exports it to \\
-    {.file ModelParameters.xlsx}."
-  )
-}
-
-# Raised by `exportProjectToExcel()` when it removes a parameter-set workbook
-# that an earlier export wrote and this project no longer fills, because its
-# sets were removed or now belong to another kind.
-messages$exportRemovedStaleWorkbooks <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "i" = "Removed {n} workbook{?s} of an earlier export that this project no \\
-    longer fills, so a re-import does not read {?it/them}: {.file {files}}."
-  )
-}
-
-# Raised by `exportProjectToExcel()` when a parameter-set workbook of an
-# earlier export that this project no longer fills cannot be deleted. `files`
-# are the workbooks' file names in the `Configurations` folder. Worded like
-# `failedToRemoveStaleDefinitionFiles`.
-messages$exportFailedToRemoveStaleWorkbooks <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "Failed to delete {n} workbook{?s} of an earlier export from the \\
-    {.file Configurations} folder.",
-    "x" = "{.file {files}}",
-    "i" = "{cli::qty(n)}The project no longer fills {?it/them}, and a \\
-    re-import would read {?its/their} parameter sets. Delete {?it/them} \\
-    manually, or close the program that has {?it/them} open, then export \\
-    again."
   )
 }
 

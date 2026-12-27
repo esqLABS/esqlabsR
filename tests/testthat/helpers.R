@@ -630,6 +630,14 @@ importLegacyExcelProject <- function(
   gsub(paste0("'", prefix, "[^']*'"), "'<tmp-path>'", lines)
 }
 
+#' Redact what comes before a folder `Study` in a quoted path, keeping the part
+#' inside it, so an `expect_snapshot()` of a message naming a file in a temporary
+#' `Study` folder is the same on every machine and run.
+.redactStudyDir <- function(lines) {
+  lines <- gsub("\\\\", "/", lines)
+  gsub("'[^']*/Study(/[^']*)?'", "'<tmp>/Study\\1'", lines)
+}
+
 #' Redact every quoted absolute path ending in a `Project.xlsx` workbook, so an
 #' `expect_snapshot()` of the unreadable-workbook error is stable across runs.
 #'
