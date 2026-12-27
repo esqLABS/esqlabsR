@@ -1318,8 +1318,8 @@ exportProjectToExcel <- function(
 #' @keywords internal
 #' @noRd
 .withDeclaredWorkbookProps <- function(pathProps, project) {
-  # Worded like the descriptions of a 5.x property sheet, so an added row reads
-  # like the others.
+  # Worded like the descriptions of a 5.x property sheet. The rows that name the
+  # folder and the workbooks get none, as in the workbook of a new project.
   descriptions <- c(
     dataFile = paste(
       "Name of the excel file with experimental data.",
@@ -1328,42 +1328,6 @@ exportProjectToExcel <- function(
     dataImporterConfigurationFile = paste(
       "Name of data importer configuration file in xml format used to load",
       "the data. Must be located in the \"dataFolder\""
-    ),
-    configurationsFolder = paste(
-      "Path to the folder with excel files with parametrization;",
-      "relative to the location of this file"
-    ),
-    modelParamsFile = paste(
-      "Name of the excel file with global model parametrization.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    individualsFile = paste(
-      "Name of the excel file with individual-specific model parametrization.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    populationsFile = paste(
-      "Name of the excel file with population information.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    scenariosFile = paste(
-      "Name of the excel file with scenario definitions.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    applicationsFile = paste(
-      "Name of the excel file scenario-specific parameters such as application",
-      "protocol parameters. Must be located in the \"configurationsFolder\""
-    ),
-    plotsFile = paste(
-      "Name of the excel file with plot definitions.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    parameterIdentificationFile = paste(
-      "Name of the excel file with parameter identification task definitions.",
-      "Must be located in the \"configurationsFolder\""
-    ),
-    initialConditionsFile = paste(
-      "Name of the excel file with initial conditions.",
-      "Must be located in the \"configurationsFolder\""
     )
   )
   blank <- function(name) .isBlankCell(pathProps[[name]]$value)
@@ -1419,10 +1383,7 @@ exportProjectToExcel <- function(
 
   for (property in names(.conventionalWorkbooks)) {
     if (blank(property)) {
-      pathProps[[property]] <- list(
-        value = .conventionalWorkbooks[[property]],
-        description = descriptions[[property]]
-      )
+      pathProps[[property]] <- list(value = .conventionalWorkbooks[[property]])
     }
   }
 
