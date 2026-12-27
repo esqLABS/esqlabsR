@@ -1081,3 +1081,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 21:03: The test of a project without CSV populations keeps only the Excel round trip, because the snapshot of a new project already holds the sheets and the header. (#1535)
 - 2026-12-27 21:03: Removed the second check that an Excel export stopped by an existing file writes nothing, which the same test already makes after the first error. (#1535)
 - 2026-12-27 21:03: Removed the test that counted the rows of the sheets of a parameter-identification task without parameters, which the snapshot of a new project and the round trips already cover. (#1535)
+- 2026-12-27 21:03: Removed the checks for five workbooks in the Configurations folder from the project structure test, because the snapshot of a new project lists all eight. (#1535)
