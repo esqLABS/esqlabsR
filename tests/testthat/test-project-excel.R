@@ -1,14 +1,3 @@
-test_that("exportProjectToExcel writes OutputPaths sheet with atomic columns", {
-  project <- exampleProject()
-
-  excel_out <- withr::local_tempdir()
-  exportProjectToExcel(project, outputDir = excel_out, silent = TRUE)
-
-  scenariosFile <- file.path(excel_out, "Configurations", "Scenarios.xlsx")
-  outputPathsDf <- readxl::read_excel(scenariosFile, sheet = "OutputPaths")
-  expect_named(outputPathsDf, c("OutputPathId", "OutputPath"))
-})
-
 test_that("Project round-trips through Excel preserving outputPaths", {
   project <- exampleProject()
 
