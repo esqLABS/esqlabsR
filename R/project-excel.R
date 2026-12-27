@@ -853,10 +853,6 @@ exportProjectToExcel <- function(
   # Excel, for instance) leaves them as they were.
   populationObjectFiles <- project$exportPopulationObjects(outputDir, overwrite)
 
-  if (!dir.exists(outputDir)) {
-    dir.create(outputDir, recursive = TRUE)
-  }
-
   # --- Project.xlsx ---
   # Version metadata rows
   props <- c("schemaVersion", "esqlabsRVersion")
