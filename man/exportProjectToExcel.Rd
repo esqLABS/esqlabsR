@@ -43,6 +43,7 @@ The project's \code{defaultSolverSettings} are written to a
 
 A project without general parameter sets or initial conditions gets an empty
 sheet named \code{DefaultSet} that shows the columns to fill in.
+\code{\link[=importProjectFromExcel]{importProjectFromExcel()}} leaves this sheet out while it is empty.
 }
 \seealso{
 Other projectPersistence:
