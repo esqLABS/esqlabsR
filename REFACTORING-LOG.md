@@ -1078,3 +1078,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 21:02: Two Excel export tests use the example project as it is, because it already has a definition in every section. (#1535)
 - 2026-12-27 21:03: The sync test after an Excel export keeps only the project with empty sets named defaultset, because the new project is already tested with initProject(). (#1535)
 - 2026-12-27 21:03: Removed an assertion on the parameter-identification workbook name that could not fail, because the fixture uses the standard name. (#1535)
+- 2026-12-27 21:03: The test of a project without CSV populations keeps only the Excel round trip, because the snapshot of a new project already holds the sheets and the header. (#1535)
