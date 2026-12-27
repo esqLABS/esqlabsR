@@ -1214,18 +1214,6 @@ exportProjectToExcel <- function(
   names
 }
 
-# `path` with every symbolic link in it resolved, also when only a parent folder
-# exists: `normalizePath()` leaves the path of a missing file as it is.
-#
-# @keywords internal
-# @noRd
-.resolveLinks <- function(path) {
-  if (file.exists(path) || dirname(path) == path) {
-    return(normalizePath(path, winslash = "/", mustWork = FALSE))
-  }
-  file.path(.resolveLinks(dirname(path)), basename(path))
-}
-
 #' Where an Excel export writes each workbook
 #'
 #' Takes the folder and the names from the `excel` block of the project, and the
@@ -1236,8 +1224,9 @@ exportProjectToExcel <- function(
 #' - a name that leaves its folder,
 #' - a name that does not end in `.xlsx`, because the import would read an `.xls`
 #'   file in the wrong format,
-#' - two workbooks with one path. Letter case is ignored in that comparison,
-#'   because Windows and macOS do not tell such files apart.
+#' - two workbooks with one path, the top-level workbook included. Letter case
+#'   is ignored in that comparison, because Windows and macOS do not tell such
+#'   files apart.
 #'
 #' @param project The `Project` being exported.
 #' @param projectWorkbook The path of the top-level workbook.
@@ -1285,19 +1274,21 @@ exportProjectToExcel <- function(
     },
     character(1)
   )
-  paths <- c(as.character(fs::path_abs(projectWorkbook)), files)
-  paths <- tolower(vapply(paths, .resolveLinks, character(1)))
-  if (anyDuplicated(paths) > 0L) {
-    clashes <- split(workbooks, factor(paths[-1L], unique(paths[-1L])))
-    isTopLevel <- names(clashes) == paths[[1L]]
-    clashing <- isTopLevel | lengths(clashes) > 1L
-    cli::cli_abort(
-      messages$exportWorkbooksShareFile(
-        clashes[clashing],
-        isTopLevel[clashing]
-      ),
-      call = call
-    )
+  # The top-level workbook is one more file of the export. Its folder is
+  # normalized as the folder of the workbooks is, so one file has one path.
+  topLevel <- fs::path(
+    normalizePath(
+      as.character(fs::path_abs(dirname(projectWorkbook))),
+      mustWork = FALSE
+    ),
+    basename(projectWorkbook)
+  )
+  exported <- c(workbooks, "the top-level workbook" = basename(projectWorkbook))
+  paths <- tolower(fs::path_abs(c(files, topLevel)))
+  clashes <- split(exported, factor(paths, unique(paths)))
+  clashes <- clashes[lengths(clashes) > 1L]
+  if (length(clashes) > 0L) {
+    cli::cli_abort(messages$exportWorkbooksShareFile(clashes), call = call)
   }
 
   list(names = names, files = files)

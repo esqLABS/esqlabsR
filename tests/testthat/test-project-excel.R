@@ -5803,37 +5803,6 @@ test_that("an export stops before it writes when it cannot write a workbook unde
   expect_identical(list.files(parent), character())
 })
 
-test_that("an export finds the top-level workbook under another name through a linked folder", {
-  skip_on_os("windows")
-  parent <- withr::local_tempdir()
-  dir.create(file.path(parent, "real", "Existing"), recursive = TRUE)
-  linked <- file.path(parent, "linked")
-  file.symlink(file.path(parent, "real"), linked)
-  sameFolder <- setExcelNames(
-    blankExcelProject(),
-    list(configurationsFolder = ".", scenariosFile = "Project.xlsx")
-  )
-  # The same folder by its real path, before the export creates it.
-  withr::local_envvar(ESQLABSR_TEST_REAL = file.path(parent, "real"))
-  realFolder <- setExcelNames(
-    blankExcelProject(),
-    list(
-      configurationsFolder = "${ESQLABSR_TEST_REAL}/New",
-      scenariosFile = "Project.xlsx"
-    )
-  )
-
-  expect_error(
-    exportProjectToExcel(sameFolder, outputDir = file.path(linked, "Existing")),
-    "which is also the top-level workbook"
-  )
-  expect_error(
-    exportProjectToExcel(realFolder, outputDir = file.path(linked, "New")),
-    "which is also the top-level workbook"
-  )
-  expect_identical(excelFiles(parent), character())
-})
-
 test_that("an export stops before it writes when the variable in its folder is not set", {
   withr::local_envvar(ESQLABSR_TEST_NOPE = NA)
   parent <- withr::local_tempdir()

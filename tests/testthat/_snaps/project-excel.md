@@ -362,7 +362,7 @@
     Condition
       Error in `exportProjectToExcel()`:
       ! Cannot export two Excel workbooks to the same file.
-      x scenariosFile: 'project.xlsx', which is also the top-level workbook.
+      x scenariosFile and the top-level workbook: 'project.xlsx'.
       i In the excel settings of the project file, give each workbook its own name.
 
 # an export stops before it writes when it cannot write a workbook under its name

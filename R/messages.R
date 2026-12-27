@@ -952,19 +952,14 @@ messages$exportWorkbookNotXlsx <- function(fields, names) {
 }
 
 # Raised by `.excelExportTarget()`. Each element of `clashes` holds the names
-# that lead to one file, named by the property of the `excel` block that gives
-# them. `isTopLevel` marks the file that is also the top-level workbook.
-messages$exportWorkbooksShareFile <- function(clashes, isTopLevel) {
+# that lead to one file. Each name is named by the property of the `excel` block
+# that gives it, and the name of the top-level workbook by a label.
+messages$exportWorkbooksShareFile <- function(clashes) {
   cliBullets(
     "Cannot export two Excel workbooks to the same file.",
     stats::setNames(
       sprintf(
-        ifelse(
-          isTopLevel,
-          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}, \\
-          which is also the top-level workbook.",
-          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}."
-        ),
+        "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}.",
         seq_along(clashes)
       ),
       rep("x", length(clashes))
