@@ -150,7 +150,7 @@ MyProject/
 
 The top-level file is named after the project file, so a project loaded from `MyStudy.json` exports `MyStudy.xlsx`. Each file under `Configurations/` covers one kind of definition. `initProject()` writes all of them unless you pass `createExcel = FALSE`, as the examples above did.
 
-In `ModelParameters.xlsx` and `InitialConditions.xlsx`, every sheet is one parameter set or one initial-condition set, named by its id. When the project has no general parameter set or no initial-condition set, the file holds one empty sheet named `DefaultSet` that shows the columns. To create a set of your own, rename the sheet and fill it in.
+In `ModelParameters.xlsx` and `InitialConditions.xlsx`, every sheet is one parameter set or one initial-condition set, named by its id. When the project has no general parameter set or no initial-condition set, the file holds one empty sheet named `DefaultSet` that shows the columns. `importProjectFromExcel()` does not read this sheet while it is empty. To create a set of your own, rename the sheet and fill it in.
 
 ### Write the Excel files
 

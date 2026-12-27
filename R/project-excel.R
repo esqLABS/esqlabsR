@@ -47,7 +47,7 @@
         .appendParameterSets(
           jsonData,
           "parameterSets",
-          .parseExcelParameterSheets(file),
+          .withoutPlaceholderSet(.parseExcelParameterSheets(file)),
           file
         )$jsonData
       }
@@ -245,7 +245,9 @@
     list(
       property = "initialConditionsFile",
       parse = function(file, jsonData) {
-        jsonData$initialConditions <- .parseExcelInitialConditions(file)
+        jsonData$initialConditions <- .withoutPlaceholderSet(
+          .parseExcelInitialConditions(file)
+        )
         jsonData
       }
     ),
@@ -319,6 +321,10 @@
 #'   name. All parameter sets share one list of ids, so when two workbooks use
 #'   the same sheet name, the sheet read later is renamed (`Indiv1` becomes
 #'   `Indiv1_2`) and a warning names it.
+#'
+#'   An empty sheet named `DefaultSet` in `ModelParameters.xlsx` or
+#'   `InitialConditions.xlsx` is not imported. [exportProjectToExcel()] writes
+#'   it to show the columns when the project has no such set.
 #'
 #' @param projectConfigPath Path to the project's top-level Excel file,
 #'   `Project.xlsx` (`ProjectConfiguration.xlsx` in projects created with v5
@@ -794,6 +800,7 @@ importProjectFromExcel <- function(
 #'
 #'   A project without general parameter sets or initial conditions gets an empty
 #'   sheet named `DefaultSet` that shows the columns to fill in.
+#'   [importProjectFromExcel()] leaves this sheet out while it is empty.
 #'
 #' @param project A `Project` object.
 #' @param outputDir Directory where the Excel files will be created. Defaults to
@@ -924,7 +931,7 @@ exportProjectToExcel <- function(
   # they are not preserved across an export/import round-trip.
   initialConditions <- project$definitions$initialConditions
   if (length(initialConditions) == 0L) {
-    initialConditions <- .placeholderSet(.placeholderSetSheet)
+    initialConditions <- .placeholderSet()
   }
   .writeExcel(
     .initialConditionsToExcelSheets(initialConditions),
@@ -1508,7 +1515,6 @@ exportProjectToExcel <- function(
   originalJsonObj <- .dataCombinedPathsAsOutputPathIds(originalJsonObj)
   currentJsonObj <- .dataCombinedPathsAsOutputPathIds(currentJsonObj)
 
-  currentJsonObj <- .dropPlaceholderSets(currentJsonObj, project)
   currentJsonObj <- .matchExportedWorkbookNames(currentJsonObj, originalJsonObj)
 
   # Both sides are compared with their object keys in one order, because the
@@ -1627,32 +1633,6 @@ exportProjectToExcel <- function(
   }
 
   invisible(result)
-}
-
-# Leave the empty placeholder set the export writes for a project without
-# general parameter sets or without initial-condition sets out of the workbook
-# side of the comparison: re-exporting the project would write it again. Only
-# that one set, and only while it is empty, so a filled placeholder sheet and
-# any other set count as a difference.
-#
-# @keywords internal
-# @noRd
-.dropPlaceholderSets <- function(excelJson, project) {
-  placeholders <- c(
-    parameterSets = .placeholderParameterSetSheet(project),
-    initialConditions = .placeholderSetSheet
-  )
-  for (section in names(placeholders)) {
-    id <- .canonicalizeOneId(placeholders[[section]])
-    if (
-      length(project$definitions[[section]]) == 0L &&
-        id %in% names(excelJson[[section]]) &&
-        length(excelJson[[section]][[id]]) == 0L
-    ) {
-      excelJson[[section]][[id]] <- NULL
-    }
-  }
-  excelJson
 }
 
 # Give a folder or workbook name of the workbook side the value the project has,
@@ -2640,7 +2620,7 @@ projectStatus <- function(project, silent = FALSE) {
   target <- .parameterSetSections[[section]]
   sets <- project$definitions[[section]]
   if (is.null(target$sheet) && length(sets) == 0L) {
-    sets <- .placeholderSet(.placeholderParameterSetSheet(project))
+    sets <- .placeholderSet()
   }
   sheets <- c(
     if (!is.null(target$sheet)) stats::setNames(list(ownSheet), target$sheet),
@@ -2651,35 +2631,33 @@ projectStatus <- function(project, silent = FALSE) {
 }
 
 # The sheet of a workbook that has one sheet per set and no set to write. It
-# shows the columns to fill in, and imports as an empty set of that name.
+# shows the columns to fill in. The import leaves it out while it is empty.
 #
 # @keywords internal
 # @noRd
 .placeholderSetSheet <- "DefaultSet"
 
-# One empty set called `name`, in the shape of a section that holds sets.
+# One empty set with the name of the placeholder sheet, in the shape of a
+# section that holds sets.
 #
 # @keywords internal
 # @noRd
-.placeholderSet <- function(name) {
-  stats::setNames(list(list()), name)
+.placeholderSet <- function() {
+  stats::setNames(list(list()), .placeholderSetSheet)
 }
 
-# The name of the placeholder sheet of `ModelParameters.xlsx`. All parameter
-# sets share one list of ids and this workbook is imported first, so a name that
-# an individual or application parameter set has would rename that set on import.
-# The suffix is the one `.appendParameterSets()` gives a clashing sheet.
+# The sets read from a workbook, by sheet name, without the placeholder sheet
+# when it is empty. The name is matched exactly: an empty set that a project
+# holds under the id `defaultset` is exported as the sheet `defaultset`, and is
+# imported again.
 #
 # @keywords internal
 # @noRd
-.placeholderParameterSetSheet <- function(project) {
-  taken <- unlist(lapply(
-    .parameterSetSectionNames(),
-    \(section) names(project$definitions[[section]])
-  ))
-  id <- .canonicalizeOneId(.placeholderSetSheet)
-  suffix <- substring(.uniqueImportedId(id, taken), nchar(id) + 1L)
-  paste0(.placeholderSetSheet, suffix)
+.withoutPlaceholderSet <- function(sets) {
+  if (length(sets[[.placeholderSetSheet]]) == 0L) {
+    sets[[.placeholderSetSheet]] <- NULL
+  }
+  sets
 }
 
 #' Re-point parameter-set references through a rename map

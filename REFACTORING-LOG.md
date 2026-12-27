@@ -1061,3 +1061,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 19:02: The error of an Excel export that would replace existing files now names these files. (#1535)
 - 2026-12-27 19:37: Shortened the help page of exportProjectToExcel() and the comments about the exported Excel files. (#1535)
 - 2026-12-27 20:00: Removed tests of the Excel export that repeat what other tests already check, and moved the expected columns of a new project into a snapshot. (#1535)
+- 2026-12-27 20:04: The Excel import leaves out an empty sheet named DefaultSet, so the sheet that shows the columns in a project without sets no longer becomes an empty set. (#1535)

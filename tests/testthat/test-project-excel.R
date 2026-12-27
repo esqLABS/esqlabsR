@@ -5374,12 +5374,6 @@ definitionIds <- function(project) {
   Filter(\(sectionIds) length(sectionIds) > 0L, ids)
 }
 
-# What importing the workbooks of a project without definitions gives.
-onlyPlaceholderSets <- list(
-  initialConditions = "defaultset",
-  parameterSets = "defaultset"
-)
-
 test_that("initProject() writes all eight workbooks, each with its sheets and headers", {
   dir <- withr::local_tempdir()
 
@@ -5388,7 +5382,7 @@ test_that("initProject() writes all eight workbooks, each with its sheets and he
   expect_snapshot(configurationColumns(dir))
 })
 
-test_that("importing the workbooks of a new project gives no warning and only two empty default sets", {
+test_that("importing the workbooks of a new project gives no warning and no definitions", {
   dir <- withr::local_tempdir()
   initProject(dir)
   importDir <- withr::local_tempdir()
@@ -5401,15 +5395,7 @@ test_that("importing the workbooks of a new project gives no warning and only tw
     )
   )
 
-  imported <- loadProject(jsonPath)
-  expect_identical(definitionIds(imported), onlyPlaceholderSets)
-  expect_identical(
-    c(
-      length(imported$definitions$parameterSets[["defaultset"]]),
-      length(imported$definitions$initialConditions[["defaultset"]])
-    ),
-    c(0L, 0L)
-  )
+  expect_length(definitionIds(loadProject(jsonPath)), 0L)
 })
 
 test_that("the sheets of an empty project have the columns of filled sheets", {
@@ -5509,52 +5495,7 @@ test_that("definitions removed from a project do not come back after a re-export
     outputDir = withr::local_tempdir(),
     silent = TRUE
   ))
-  expect_identical(definitionIds(imported), onlyPlaceholderSets)
-})
-
-test_that("the DefaultSet sheet takes the next free name when another parameter set is called defaultset", {
-  project <- blankExcelProject()
-  addApplicationParameterSet(project, "defaultset")
-  addParameterEntry(
-    project,
-    "defaultset",
-    "Applications|IV|ProtocolSchemaItem",
-    "Dose",
-    250,
-    "mg"
-  )
-  addIndividualParameterSet(project, "defaultset_2")
-  out <- withr::local_tempdir()
-
-  exportProjectToExcel(project, outputDir = out, silent = TRUE)
-
-  expect_identical(
-    readxl::excel_sheets(
-      file.path(out, "Configurations", "ModelParameters.xlsx")
-    ),
-    "DefaultSet_3"
-  )
-  # No warning: the import has no reason to rename the application set.
-  expect_no_warning(
-    jsonPath <- importProjectFromExcel(
-      file.path(out, "Project.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    )
-  )
-  imported <- loadProject(jsonPath)
-  expect_identical(
-    parameterSetSectionIds(imported),
-    list(
-      parameterSets = "defaultset_3",
-      individualParameterSets = "defaultset_2",
-      applicationParameterSets = "defaultset"
-    )
-  )
-  expect_equal(
-    imported$definitions$applicationParameterSets[["defaultset"]],
-    project$definitions$applicationParameterSets[["defaultset"]]
-  )
+  expect_length(definitionIds(imported), 0L)
 })
 
 # Excel sync status after an export ----
@@ -5586,18 +5527,16 @@ test_that("projectStatus() reports a project as in sync right after its export, 
   initProject(newDir)
   newProject <- loadProject(file.path(newDir, "Project.json"))
 
-  # These sets came from the placeholder sheets and are now in the project.
-  importedPlaceholders <- blankExcelProject()
-  addParameterSet(importedPlaceholders, "defaultset")
-  addInitialConditions(importedPlaceholders, "defaultset")
-  exportProjectToExcel(importedPlaceholders, silent = TRUE)
+  # Empty sets of the project itself, which the import must not leave out as it
+  # does the empty `DefaultSet` sheets of the new project.
+  emptySets <- blankExcelProject()
+  addParameterSet(emptySets, "defaultset")
+  addInitialConditions(emptySets, "defaultset")
+  exportProjectToExcel(emptySets, silent = TRUE)
 
   expect_identical(
-    c(
-      new = excelInSync(newProject),
-      importedPlaceholders = excelInSync(importedPlaceholders)
-    ),
-    c(new = TRUE, importedPlaceholders = TRUE)
+    c(new = excelInSync(newProject), emptySets = excelInSync(emptySets)),
+    c(new = TRUE, emptySets = TRUE)
   )
 })
 
@@ -5692,19 +5631,6 @@ test_that("projectStatus() reports a DefaultSet sheet that was filled in", {
     sectionsOutOfSync(project),
     c("parameterSets", "initialConditions")
   )
-})
-
-test_that("projectStatus() reports an empty set that was added in Excel beside DefaultSet", {
-  dir <- withr::local_tempdir()
-  initProject(dir)
-  project <- loadProject(file.path(dir, "Project.json"))
-  headers <- as.data.frame(readxl::read_excel(
-    file.path(dir, "Configurations", "ModelParameters.xlsx")
-  ))
-
-  setConfigurationSheet(project, "ModelParameters.xlsx", "Pediatric", headers)
-
-  expect_identical(sectionsOutOfSync(project), "parameterSets")
 })
 
 # Names of the Excel files ----
@@ -5809,11 +5735,7 @@ test_that("a project without an excel block exports under the standard names and
   expect_no_match(summary, "conventional name", fixed = TRUE)
   expect_identical(
     definitionIds(loadProject(file.path(importDir, "Project.json"))),
-    list(
-      individualParameterSets = "liver",
-      initialConditions = "defaultset",
-      parameterSets = "global"
-    )
+    list(individualParameterSets = "liver", parameterSets = "global")
   )
 })
 
