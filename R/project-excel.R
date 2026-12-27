@@ -3913,7 +3913,7 @@ projectStatus <- function(project, silent = FALSE) {
       check.names = FALSE,
       stringsAsFactors = FALSE
     )
-    for (p in task$parameters %||% list()) {
+    for (p in task$parameters) {
       paramRows[[length(paramRows) + 1]] <- as.data.frame(
         list(
           taskId = task$id,
@@ -3929,7 +3929,7 @@ projectStatus <- function(project, silent = FALSE) {
         stringsAsFactors = FALSE
       )
     }
-    for (m in task$outputMappings %||% list()) {
+    for (m in task$outputMappings) {
       mappingRows[[length(mappingRows) + 1]] <- as.data.frame(
         list(
           taskId = task$id,
@@ -4680,12 +4680,11 @@ projectStatus <- function(project, silent = FALSE) {
 # @keywords internal
 # @noRd
 .dataCombinedToExcelDf <- function(dataCombined) {
-  dataCombined <- dataCombined %||% list()
   rows <- list()
   for (id in names(dataCombined)) {
     dc <- dataCombined[[id]]
     addRows <- function(entries, dataType) {
-      for (entry in entries %||% list()) {
+      for (entry in entries) {
         row <- c(
           list(DataCombinedName = id, dataType = dataType),
           entry
@@ -4777,13 +4776,11 @@ projectStatus <- function(project, silent = FALSE) {
 )
 
 # Put the common columns of a sheet first, in their order, adding an empty one
-# for each that `df` does not have. The other columns of `df` follow. `df` is
-# NULL for a sheet without rows.
+# for each that `df` does not have. The other columns of `df` follow.
 #
 # @keywords internal
 # @noRd
 .withSheetColumns <- function(df, columns) {
-  df <- df %||% data.frame()
   for (column in setdiff(columns, names(df))) {
     df[[column]] <- rep(NA, nrow(df))
   }
@@ -4791,13 +4788,14 @@ projectStatus <- function(project, silent = FALSE) {
 }
 
 # Bind a list of named-list records into a single data.frame, padding missing
-# fields with NA across rows. Returns NULL for zero records.
+# fields with NA across rows. Returns a data frame without columns for zero
+# records.
 #
 # @keywords internal
 # @noRd
 .recordsToExcelDf <- function(records) {
   if (length(records) == 0) {
-    return(NULL)
+    return(data.frame())
   }
   allCols <- unique(unlist(lapply(records, names)))
   # A column every record holds a single number in is written as numbers, so a
