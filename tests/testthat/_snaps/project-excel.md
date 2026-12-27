@@ -417,18 +417,6 @@
       x '<tmp>/Study/Trial.xlsx' and '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in these files would be lost.
       i Pass `overwrite = TRUE` to replace them, or export into a different `outputDir`.
 
-# a project with only CSV populations survives an Excel export and import
-
-    Code
-      names(sheets$Demographics)
-    Output
-       [1] "PopulationName"      "species"             "population"         
-       [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
-       [7] "weightMax"           "weightUnit"          "heightMin"          
-      [10] "heightMax"           "heightUnit"          "ageMin"             
-      [13] "ageMax"              "BMIMin"              "BMIMax"             
-      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
-
 # importProjectFromExcel stops when Populations.xlsx lacks one of its sheets
 
     Code

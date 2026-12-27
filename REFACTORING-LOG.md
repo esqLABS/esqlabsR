@@ -1074,3 +1074,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 21:00: Removed the test of the OutputPaths header of the Excel export, which the comparison of filled and empty sheets already covers. (#1535)
 - 2026-12-27 21:01: Removed the test of the Label column of the exported scenario sheet, which the label round trip and the sheet comparison already cover. (#1535)
 - 2026-12-27 21:01: Removed the assertion on the parameter-identification workbook name from the test of the exported data workbook, which the test of the standard names already covers. (#1535)
+- 2026-12-27 21:02: Removed the snapshot of the columns of an empty Demographics sheet from the CSV population test, which the snapshot of a new project already holds. (#1535)
