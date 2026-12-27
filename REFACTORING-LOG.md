@@ -1037,3 +1037,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:03: print(project), the project file writer, the run check and the definition tree name the two parameter-set sections one by one instead of building that part of their list from .parameterSetSections. (#1316)
 - 2026-12-27 23:03: Removed the test that a new application parameter set is saved to its folder, which the tests of the folders, the file content and the entries already cover. (#1316)
 - 2026-12-27 23:04: Removed the older test that a new general parameter set is saved to its folder, which the test of the two folders and the entry tests already cover. (#1316)
+- 2026-12-27 23:04: The test of an empty containerPath or parameterName in a parameter set also holds the set with both fields empty, which had a test of its own. (#1316)
