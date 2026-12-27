@@ -45,20 +45,22 @@
 # `ParameterSet` records in the same file format and share one set of ids: a
 # reference (a scenario's, an individual's or an application's `parameterSets`)
 # resolves against all of them, so a set file moved from one folder to another
-# keeps working. Code that reads or writes parameter sets goes through the
-# helpers below rather than naming a section: the definition tree, the load,
-# the `Project.json` writer, `print(project)`, the lookups, the run gate and the
-# Excel import all read this list.
+# keeps working. Code that handles the sets of every section goes through the
+# helpers below rather than naming a section: the load, the lookups, the id
+# checks, the scenario run and the Excel import all read this list.
 #
-# Each entry, in lookup and print order:
+# Each entry, in lookup order:
 #   - `kind`: the folder under `definitions/`.
 #   - `definitionLabel`: the kind named in a definition-file error.
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
-#   - `printLabel`: the line `print(project)` counts the section under.
 #
-# Besides its entry here, a new section needs what cannot be listed: a private
-# field `.<section>` in `Project` (R/project.R), an `add*` method and exported
+# Besides its entry here, a new section needs a line where the project's
+# sections are named one by one: `.definitionTreeSpecs()`
+# (R/definition-files.R), `.projectToJson()` and `.emptyTreeSectionsJson()`
+# (R/project-to-json.R), the counts of `print(project)` (R/project.R) and
+# `.scenarioUses()` (R/validation.R). It also needs a private field
+# `.<section>` in `Project` (R/project.R), an `add*` method and exported
 # function (R/parameters.R), a validation adapter registered in
 # `.validationAdapters` (R/validation.R), the workbook its sets go to in the
 # Excel import and export (R/project-excel.R), and the docs.
@@ -70,20 +72,18 @@
     kind = "parameter-sets",
     definitionLabel = "parameterSet",
     label = "general parameter set",
-    addFn = "addParameterSet",
-    printLabel = "Parameter Sets"
+    addFn = "addParameterSet"
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
     definitionLabel = "applicationParameterSet",
     label = "application parameter set",
-    addFn = "addApplicationParameterSet",
-    printLabel = "Application Parameter Sets"
+    addFn = "addApplicationParameterSet"
   )
 )
 
-# The parameter-set section names, in lookup and print order. Named by
-# themselves, so `lapply()` over them gives a list keyed by section.
+# The parameter-set section names, in lookup order. Named by themselves, so
+# `lapply()` over them gives a list keyed by section.
 #
 # @keywords internal
 # @noRd
