@@ -1194,8 +1194,7 @@ exportProjectToExcel <- function(
 }
 
 # The folder and workbook names an export of a project uses: each value of its
-# `excel` block, or the standard one where the block gives none. The import reads
-# a cell without the spaces around its text, so they are not part of a name.
+# `excel` block, or the standard one where the block gives none.
 #
 # @keywords internal
 # @noRd
@@ -1203,7 +1202,7 @@ exportProjectToExcel <- function(
   names <- .conventionalWorkbooks
   for (property in names(names)) {
     if (!.isBlankCell(excel[[property]])) {
-      names[[property]] <- trimws(excel[[property]])
+      names[[property]] <- excel[[property]]
     }
   }
   names
@@ -1500,7 +1499,12 @@ exportProjectToExcel <- function(
   originalJsonObj <- .dataCombinedPathsAsOutputPathIds(originalJsonObj)
   currentJsonObj <- .dataCombinedPathsAsOutputPathIds(currentJsonObj)
 
-  currentJsonObj <- .matchExportedWorkbookNames(currentJsonObj, originalJsonObj)
+  # A folder or workbook name that a side does not give stands for the standard
+  # name, which is the one an export writes for it.
+  originalJsonObj$excel <- as.list(.exportedWorkbookNames(
+    originalJsonObj$excel
+  ))
+  currentJsonObj$excel <- as.list(.exportedWorkbookNames(currentJsonObj$excel))
 
   # Both sides are compared with their object keys in one order, because the
   # order a record's fields sit in carries no meaning and the round trip does not
@@ -1618,33 +1622,6 @@ exportProjectToExcel <- function(
   }
 
   invisible(result)
-}
-
-# Give a folder or workbook name of the workbook side the value the project has,
-# when it is the name an export of the project writes: a standard name that the
-# project does not give, or a name that the project has with spaces around it. Any
-# other name in the workbook counts as a difference.
-#
-# @keywords internal
-# @noRd
-.matchExportedWorkbookNames <- function(excelJson, projectJson) {
-  exported <- .exportedWorkbookNames(projectJson$excel)
-  for (property in names(exported)) {
-    if (identical(excelJson$excel[[property]], exported[[property]])) {
-      # Absent or blank as in the project. Single brackets keep the key of a
-      # blank name that is NULL; `[[<-` would delete it.
-      if (property %in% names(projectJson$excel)) {
-        excelJson$excel[property] <- projectJson$excel[property]
-      } else {
-        excelJson$excel[[property]] <- NULL
-      }
-    }
-  }
-  # A project that names no workbook at all has no `excel` block.
-  if (length(excelJson$excel) == 0L) {
-    excelJson$excel <- NULL
-  }
-  excelJson
 }
 
 # Sort the keys of every named list in a JSON-shaped structure, recursively, so

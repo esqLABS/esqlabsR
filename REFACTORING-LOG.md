@@ -1064,3 +1064,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 20:04: The Excel import leaves out an empty sheet named DefaultSet, so the sheet that shows the columns in a project without sets no longer becomes an empty set. (#1535)
 - 2026-12-27 20:07: Simplified the check of the Excel export for two workbooks with one file: the top-level workbook is checked like the other workbooks, and symbolic links to folders that do not exist yet are no longer followed. (#1535)
 - 2026-12-27 20:08: The overwrite error of the Excel export always suggests another outputDir, also when the folder of the Excel files is given as a full path. (#1535)
+- 2026-12-27 20:10: projectStatus() compares the names of the Excel files after filling in the standard name on both sides, and the export no longer removes spaces around a name. (#1535)

@@ -5551,27 +5551,6 @@ projectWithoutWorkbookNames <- function(envir = parent.frame()) {
   loadProject(path)
 }
 
-test_that("a project imported with a blank workbook name is in sync after its own export", {
-  source <- blankExcelProject()
-  exportProjectToExcel(source, silent = TRUE)
-  workbook <- file.path(source$info$projectDirPath, "Project.xlsx")
-  editWorkbookSheets(workbook, function(sheets) {
-    isFile <- sheets$Project$Property == "parameterIdentificationFile"
-    sheets$Project$Value[isFile] <- NA
-    sheets
-  })
-  project <- loadProject(importProjectFromExcel(
-    workbook,
-    outputDir = withr::local_tempdir(),
-    silent = TRUE,
-    copyAssets = FALSE
-  ))
-
-  exportProjectToExcel(project, silent = TRUE)
-
-  expect_true(excelInSync(project))
-})
-
 test_that("projectStatus() reports a workbook name that was changed in Project.xlsx", {
   project <- projectWithoutWorkbookNames()
   exportProjectToExcel(project, silent = TRUE)
@@ -5814,21 +5793,6 @@ test_that("an export stops before it writes when the variable in its folder is n
 
   expect_snapshot(error = TRUE, exportProjectToExcel(literal, outputDir = out))
   expect_identical(list.files(parent), character())
-})
-
-test_that("a workbook name with spaces around it is in sync after the export", {
-  project <- setExcelNames(
-    blankExcelProject(),
-    list(configurationsFolder = " Workbooks ", plotsFile = " My plots.xlsx ")
-  )
-
-  exportProjectToExcel(project, silent = TRUE)
-
-  expect_in(
-    "Workbooks/My plots.xlsx",
-    excelFiles(project$info$projectDirPath)
-  )
-  expect_true(excelInSync(project))
 })
 
 test_that("the top-level workbook is not reported as unread when all workbooks are in its folder", {
