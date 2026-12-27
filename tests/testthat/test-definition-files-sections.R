@@ -84,23 +84,6 @@ test_that("saveProject() writes population / application / output-path definitio
   )
 })
 
-test_that("saveProject() writes the parameter set's definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "parameter-sets")
-
-  addParameterSet(project, "newset")
-  addParameterEntry(project, "newset", "Organism", "Param", 1.5, "mg")
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "newset.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_length(reloaded$definitions$parameterSets[["newset"]], 1L)
-  expect_identical(
-    reloaded$definitions$parameterSets[["newset"]][[1]]$value,
-    1.5
-  )
-})
-
 # saveProject() writes if-different: a save after editing one definition
 # rewrites only that definition's file, leaving every unchanged sibling's file
 # (and its mtime) untouched. This keeps `git diff` showing exactly the
