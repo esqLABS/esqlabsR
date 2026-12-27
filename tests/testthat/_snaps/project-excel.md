@@ -247,16 +247,6 @@
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
 
-# exportProjectToExcel() stops on an individual set named like the biometrics sheet
-
-    Code
-      exportProjectToExcel(project, outputDir = out, silent = TRUE)
-    Condition
-      Error in `exportProjectToExcel()`:
-      ! Cannot export parameter set "individualbiometrics" as a sheet of 'MyIndividuals.xlsx':
-      x The workbook already has the sheet "IndividualBiometrics", and Excel does not tell sheet names apart by case.
-      i Create a set with another id (`addIndividualParameterSet()`, `addParameterEntry()`), name it wherever this one is used, and remove this one (`removeParameterSet()`). Or move its file to the 'parameter-sets' folder, which exports it to 'MyParameters.xlsx'.
-
 # an export stops before it writes when two workbooks have the same file name
 
     Code

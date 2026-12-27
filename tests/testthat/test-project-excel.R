@@ -5275,20 +5275,6 @@ test_that("the import summary does not name an empty individual or application p
   )
 })
 
-test_that("exportProjectToExcel() stops on an individual set named like the biometrics sheet", {
-  project <- localEmptyProject()
-  addIndividualParameterSet(project, "individualbiometrics")
-  project$excel$individualsFile <- "MyIndividuals.xlsx"
-  project$excel$modelParamsFile <- "MyParameters.xlsx"
-  out <- withr::local_tempdir()
-
-  expect_snapshot(
-    exportProjectToExcel(project, outputDir = out, silent = TRUE),
-    error = TRUE
-  )
-  expect_identical(list.files(out, recursive = TRUE), character())
-})
-
 test_that("an individual set named like an individual is not linked to it on a round trip", {
   project <- testProject()
   # `indiv1` applies only `indiv1_default`; a set that shares the individual's

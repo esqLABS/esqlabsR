@@ -821,10 +821,7 @@ importProjectFromExcel <- function(
 #'   (`project$definitions$applicationParameterSets`) are sheets of
 #'   `Applications.xlsx`, beside its `ApplicationProtocols` sheet, which lists
 #'   the applications. [importProjectFromExcel()] reads every set back into its
-#'   own kind. Because of these sheets, an individual parameter set cannot be
-#'   named `IndividualBiometrics`, nor an application parameter set
-#'   `ApplicationProtocols` (in any letter case): the export stops before
-#'   writing anything and says what to do.
+#'   own kind.
 #'
 #'   The sheets of `InitialConditions.xlsx` are the initial-condition sets, also
 #'   named by their ids. When the project has no general parameter set,
@@ -889,12 +886,6 @@ exportProjectToExcel <- function(
       )
     ))
   }
-
-  # An individual or application parameter set is a sheet of its workbook,
-  # beside the workbook's own sheet. Excel does not tell sheet names apart by
-  # case, so writing a set with that name would stop with an unclear error.
-  # Checked before anything is written.
-  .assertNoParameterSetNamedLikeSheet(project, target$names)
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
   # Excel, for instance) leaves them as they were.
@@ -2732,41 +2723,6 @@ projectStatus <- function(project, silent = FALSE) {
   id <- .canonicalizeOneId(.placeholderSetSheet)
   suffix <- substring(.uniqueImportedId(id, taken), nchar(id) + 1L)
   paste0(.placeholderSetSheet, suffix)
-}
-
-#' Stop an export that would write a parameter set over a sheet of its workbook
-#'
-#' Checks the sets of every section in `.parameterSetSections` against the own
-#' sheet of the workbook they are written to, letter case ignored.
-#'
-#' @param project The `Project` being exported.
-#' @param workbookNames The name of each workbook, by its property.
-#' @returns `project`, invisibly.
-#' @keywords internal
-#' @noRd
-.assertNoParameterSetNamedLikeSheet <- function(
-  project,
-  workbookNames,
-  call = rlang::caller_env()
-) {
-  for (section in .parameterSetSectionNames()) {
-    target <- .parameterSetSections[[section]]
-    ids <- names(project$definitions[[section]])
-    clash <- ids[tolower(ids) == tolower(target$sheet)]
-    if (length(clash) > 0L) {
-      cli::cli_abort(
-        messages$exportParameterSetNamedLikeSheet(
-          clash[[1L]],
-          target$sheet,
-          workbookNames[[target$workbookProperty]],
-          target$addFn,
-          workbookNames[[.parameterSetSections$parameterSets$workbookProperty]]
-        ),
-        call = call
-      )
-    }
-  }
-  invisible(project)
 }
 
 #' Re-point parameter-set references through a rename map

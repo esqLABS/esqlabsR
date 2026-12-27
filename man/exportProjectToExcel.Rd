@@ -73,10 +73,7 @@ the individuals and the sets each applies; the application parameter sets
 (\code{project$definitions$applicationParameterSets}) are sheets of
 \code{Applications.xlsx}, beside its \code{ApplicationProtocols} sheet, which lists
 the applications. \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} reads every set back into its
-own kind. Because of these sheets, an individual parameter set cannot be
-named \code{IndividualBiometrics}, nor an application parameter set
-\code{ApplicationProtocols} (in any letter case): the export stops before
-writing anything and says what to do.
+own kind.
 
 The sheets of \code{InitialConditions.xlsx} are the initial-condition sets, also
 named by their ids. When the project has no general parameter set,

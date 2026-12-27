@@ -2301,30 +2301,6 @@ messages$parameterSetIdInSeveralPlaces <- function(id, place, names) {
   )
 }
 
-# Raised by `exportProjectToExcel()` when an individual or application
-# parameter set would be written as a sheet of its `workbook` under the name of
-# the workbook's own sheet (`IndividualBiometrics`, `ApplicationProtocols`).
-# Excel compares sheet names without regard to case. `addFn` creates a set of the
-# same kind. `generalWorkbook` is the workbook of the general parameter sets.
-messages$exportParameterSetNamedLikeSheet <- function(
-  id,
-  sheet,
-  workbook,
-  addFn,
-  generalWorkbook
-) {
-  cliBullets(
-    "Cannot export parameter set {.val {id}} as a sheet of {.file {workbook}}:",
-    "x" = "The workbook already has the sheet {.val {sheet}}, and Excel does \\
-    not tell sheet names apart by case.",
-    "i" = "Create a set with another id ({.fn {addFn}}, \\
-    {.fn addParameterEntry}), name it wherever this one is used, and remove \\
-    this one ({.fn removeParameterSet}). Or move its file to the \\
-    {.file parameter-sets} folder, which exports it to \\
-    {.file {generalWorkbook}}."
-  )
-}
-
 # `holders` are already labeled by kind (`scenario 'a'`, `individual 'b'`),
 # since a parameter set can be referenced by scenarios, individuals and
 # applications alike.
