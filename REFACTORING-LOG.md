@@ -1039,3 +1039,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:04: Removed the older test that a new general parameter set is saved to its folder, which the test of the two folders and the entry tests already cover. (#1316)
 - 2026-12-27 23:04: The test of an empty containerPath or parameterName in a parameter set also holds the set with both fields empty, which had a test of its own. (#1316)
 - 2026-12-27 23:05: Regenerated the help pages of exportProjectToExcel() and addApplication(). (#1316)
+- 2026-12-27 23:33: NEWS no longer says that an application parameter set cannot be exported under the name ApplicationProtocols. (#1316)
