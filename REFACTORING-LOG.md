@@ -1035,3 +1035,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 22:59: A project file no longer loads parameter sets from the modelParameterSets and individualParameterSets keys, which only earlier development builds wrote. (#1316)
 - 2026-12-27 23:00: The load error for a parameter set id in two sections always names the two folders; the second wording for a project file that holds both sections is gone. (#1316)
 - 2026-12-27 23:03: print(project), the project file writer, the run check and the definition tree name the two parameter-set sections one by one instead of building that part of their list from .parameterSetSections. (#1316)
+- 2026-12-27 23:03: Removed the test that a new application parameter set is saved to its folder, which the tests of the folders, the file content and the entries already cover. (#1316)

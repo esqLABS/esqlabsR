@@ -745,44 +745,6 @@ test_that("removeParameterEntry no-op on a missing entry does not mark modified"
 
 # Application parameter sets ----
 
-test_that("addApplicationParameterSet writes the set to application-parameter-sets/ on save", {
-  project <- testProject()
-  addApplicationParameterSet(project, "oral_500mg_fed")
-  addParameterEntry(
-    project,
-    "oral_500mg_fed",
-    "Events|Oral 500mg|Application_1|ProtocolSchemaItem",
-    "Dose",
-    500,
-    "mg"
-  )
-  saveProject(project)
-
-  setFile <- file.path(
-    project$info$projectDirPath,
-    "definitions",
-    "application-parameter-sets",
-    "oral_500mg_fed.json"
-  )
-  expect_identical(
-    jsonlite::read_json(setFile),
-    list(
-      id = "oral_500mg_fed",
-      parameters = list(list(
-        containerPath = "Events|Oral 500mg|Application_1|ProtocolSchemaItem",
-        parameterName = "Dose",
-        value = 500L,
-        units = "mg"
-      ))
-    )
-  )
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_equal(
-    reloaded$definitions$applicationParameterSets[["oral_500mg_fed"]],
-    project$definitions$applicationParameterSets[["oral_500mg_fed"]]
-  )
-})
-
 test_that("addApplicationParameterSet aborts on an id of its own section", {
   project <- testProject()
   expect_snapshot(
