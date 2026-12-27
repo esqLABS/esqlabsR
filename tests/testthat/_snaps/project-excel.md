@@ -403,7 +403,7 @@
       exportProjectToExcel(project)
     Condition
       Error in `exportProjectToExcel()`:
-      ! The export would replace an Excel file that already exists.
+      ! The export would replace a file that already exists.
       x '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in this file would be lost.
       i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
 
@@ -413,7 +413,7 @@
       exportProjectToExcel(project)
     Condition
       Error in `exportProjectToExcel()`:
-      ! The export would replace Excel files that already exist.
+      ! The export would replace files that already exist.
       x '<tmp>/Study/Trial.xlsx' and '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in these files would be lost.
       i Pass `overwrite = TRUE` to replace them, or export into a different `outputDir`.
 
@@ -498,7 +498,8 @@
       exportProjectToExcel(kinds$project, outputDir = excelDir)
     Condition
       Error in `exportProjectToExcel()`:
-      x The CSV file 'extended_adults.csv' already exists in '<tmp-path>'.
+      ! The export would replace a file that already exists.
+      x '<tmp>/Study/Populations/extended_adults.csv'. Changes made in this file would be lost.
       i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
 
 # an export never replaces a file in the project that the population does not own

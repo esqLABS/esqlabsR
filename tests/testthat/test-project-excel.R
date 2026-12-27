@@ -6073,15 +6073,15 @@ test_that("exporting into another folder writes the population object there, not
 
 test_that("exporting into another folder replaces a population CSV file only with overwrite", {
   kinds <- .projectWithAllPopulationKinds()
-  excelDir <- withr::local_tempdir()
+  excelDir <- file.path(withr::local_tempdir(), "Study")
   csvPath <- file.path(excelDir, "Populations", "extended_adults.csv")
-  dir.create(dirname(csvPath))
+  dir.create(dirname(csvPath), recursive = TRUE)
   writeLines("another population", csvPath)
 
   expect_snapshot(
     error = TRUE,
     exportProjectToExcel(kinds$project, outputDir = excelDir),
-    transform = .redactTmpDir
+    transform = .redactStudyDir
   )
   expect_identical(readLines(csvPath), "another population")
   expect_identical(list.files(excelDir), "Populations")

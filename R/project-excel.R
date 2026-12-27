@@ -846,7 +846,7 @@ exportProjectToExcel <- function(
   workbooks <- c(as.character(fs::path_abs(projConfigPath)), files)
   existing <- unname(workbooks[file.exists(workbooks)])
   if (!overwrite && length(existing) > 0L) {
-    cli::cli_abort(messages$exportWouldOverwriteWorkbooks(existing))
+    cli::cli_abort(messages$exportWouldOverwriteFiles(existing))
   }
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
@@ -1105,10 +1105,7 @@ exportProjectToExcel <- function(
   }
   existing <- unlist(lapply(files, .existingDataFiles), use.names = FALSE)
   if (!overwrite && length(existing) > 0L) {
-    cli::cli_abort(messages$exportWouldOverwritePopulationFiles(
-      basename(existing),
-      folder
-    ))
+    cli::cli_abort(messages$exportWouldOverwriteFiles(existing))
   }
 
   for (id in ids) {

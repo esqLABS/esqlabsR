@@ -904,11 +904,12 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-# `files` are the workbooks of the export that already exist.
-messages$exportWouldOverwriteWorkbooks <- function(files) {
+# `files` are the files of the export that already exist: Excel workbooks, or
+# CSV files of populations added with `addPopulationObject()`.
+messages$exportWouldOverwriteFiles <- function(files) {
   cliBullets(
-    "{cli::qty(files)}The export would replace {?an Excel file that already \\
-    exists/Excel files that already exist}.",
+    "{cli::qty(files)}The export would replace {?a file that already \\
+    exists/files that already exist}.",
     "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
     lost.",
     "i" = "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace \\
@@ -960,17 +961,6 @@ messages$exportWorkbooksShareFile <- function(clashes) {
     ),
     "i" = "In the {.field excel} settings of the project file, give each \\
     workbook its own name."
-  )
-}
-
-# Raised by `exportProjectToExcel()` before it writes anything.
-messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
-  cliBullets(
-    "x" = "{cli::qty(fileNames)}The CSV file{?s} {.file {fileNames}} already \\
-    exist{?s/} in {.path {folder}}.",
-    "i" = "Pass {.code overwrite = TRUE} to replace \\
-    {cli::qty(fileNames)}{?it/them}, or export into a different \\
-    {.arg outputDir}."
   )
 }
 
