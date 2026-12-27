@@ -904,25 +904,19 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-# `files` are the workbooks of the export that already exist. `folderIsFixed` is
-# TRUE when the folder of the workbooks is given as a full path, which does not
-# move with `outputDir`.
-messages$exportWouldOverwriteWorkbooks <- function(files, folderIsFixed) {
+# `files` are the workbooks of the export that already exist.
+messages$exportWouldOverwriteWorkbooks <- function(files) {
   cliBullets(
     "{cli::qty(files)}The export would replace {?an Excel file that already \\
     exists/Excel files that already exist}.",
     "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
     lost.",
-    "i" = if (folderIsFixed) {
-      "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace {?it/them}."
-    } else {
-      "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace {?it/them}, \\
-      or export into a different {.arg outputDir}."
-    }
+    "i" = "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace \\
+    {?it/them}, or export into a different {.arg outputDir}."
   )
 }
 
-# Raised by `.excelExportTarget()`.
+# Raised by `.excelExportFiles()`.
 messages$exportFolderVariableNotSet <- function(folder, variables) {
   cliBullets(
     "Cannot export the Excel workbooks to {.val {folder}}.",
@@ -934,7 +928,7 @@ messages$exportFolderVariableNotSet <- function(folder, variables) {
   )
 }
 
-# Raised by `.excelExportTarget()`. `fields` are the properties of the `excel`
+# Raised by `.excelExportFiles()`. `fields` are the properties of the `excel`
 # block that give the `names`.
 messages$exportWorkbookNotXlsx <- function(fields, names) {
   cliBullets(
@@ -951,7 +945,7 @@ messages$exportWorkbookNotXlsx <- function(fields, names) {
   )
 }
 
-# Raised by `.excelExportTarget()`. Each element of `clashes` holds the names
+# Raised by `.excelExportFiles()`. Each element of `clashes` holds the names
 # that lead to one file. Each name is named by the property of the `excel` block
 # that gives it, and the name of the top-level workbook by a label.
 messages$exportWorkbooksShareFile <- function(clashes) {

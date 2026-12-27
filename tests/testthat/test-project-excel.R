@@ -5885,27 +5885,6 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
   expect_identical(excelFiles(out), kept)
 })
 
-test_that("the overwrite error suggests another outputDir only when the folder moves with it", {
-  sharedDir <- withr::local_tempdir()
-  withr::local_envvar(ESQLABSR_TEST_SHARED = sharedDir)
-  project <- setExcelNames(
-    blankExcelProject(),
-    list(configurationsFolder = "${ESQLABSR_TEST_SHARED}")
-  )
-  exportProjectToExcel(project, silent = TRUE)
-
-  error <- expect_error(
-    exportProjectToExcel(project, outputDir = withr::local_tempdir()),
-    "to replace them."
-  )
-  expect_no_match(conditionMessage(error), "outputDir", fixed = TRUE)
-
-  # A relative path in the variable gives a folder below `outputDir`.
-  withr::local_envvar(ESQLABSR_TEST_SHARED = "Shared")
-  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
-  expect_error(exportProjectToExcel(project), "a different `outputDir`")
-})
-
 # CSV populations ----
 
 # The test project, which has a demographics and a CSV population, with a

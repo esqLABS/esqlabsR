@@ -836,22 +836,17 @@ exportProjectToExcel <- function(
 
   # Resolved first, so a name the export cannot use stops it before anything is
   # written.
-  target <- .excelExportTarget(project, projConfigPath)
+  files <- .excelExportFiles(project, projConfigPath)
 
   # Guard against silently overwriting existing workbooks. Every workbook is
   # written with `writexl::write_xlsx()`, which replaces the target file
   # wholesale, and the default `outputDir` is the project's own directory, so a
   # bare `exportProjectToExcel(project)` would overwrite the project's own
   # workbooks, hand-edits included.
-  workbooks <- c(as.character(fs::path_abs(projConfigPath)), target$files)
+  workbooks <- c(as.character(fs::path_abs(projConfigPath)), files)
   existing <- unname(workbooks[file.exists(workbooks)])
   if (!overwrite && length(existing) > 0L) {
-    cli::cli_abort(messages$exportWouldOverwriteWorkbooks(
-      existing,
-      fs::is_absolute_path(
-        .replaceEnvVarPath(target$names[["configurationsFolder"]])
-      )
-    ))
+    cli::cli_abort(messages$exportWouldOverwriteWorkbooks(existing))
   }
 
   # Written before the workbooks, so a CSV file that cannot be written (open in
@@ -923,7 +918,7 @@ exportProjectToExcel <- function(
   # per set. Re-importing reads them all back into the same section. The
   # individual and application parameter sets go to Individuals.xlsx and
   # Applications.xlsx below.
-  .writeParameterSetWorkbook(project, "parameterSets", NULL, target$files)
+  .writeParameterSetWorkbook(project, "parameterSets", NULL, files)
 
   # --- InitialConditions.xlsx ---
   # One sheet per initial-condition set. The tolerant columns (`Is Present`,
@@ -935,7 +930,7 @@ exportProjectToExcel <- function(
   }
   .writeExcel(
     .initialConditionsToExcelSheets(initialConditions),
-    target$files[["initialConditionsFile"]]
+    files[["initialConditionsFile"]]
   )
 
   # --- Individuals.xlsx ---
@@ -947,13 +942,13 @@ exportProjectToExcel <- function(
     project,
     "individualParameterSets",
     .individualsToExcelDf(project$definitions$individuals),
-    target$files
+    files
   )
 
   # --- Populations.xlsx ---
   .writeExcel(
     .populationsToExcelSheets(project$definitions$populations),
-    target$files[["populationsFile"]]
+    files[["populationsFile"]]
   )
 
   # --- Scenarios.xlsx ---
@@ -982,7 +977,7 @@ exportProjectToExcel <- function(
       "esqlabsR_exportScenarioSolverSettings"
     )
   }
-  .writeExcel(scenSheets, target$files[["scenariosFile"]])
+  .writeExcel(scenSheets, files[["scenariosFile"]])
 
   # --- Applications.xlsx ---
   # The `ApplicationProtocols` sheet lists the applications, and its
@@ -993,7 +988,7 @@ exportProjectToExcel <- function(
     project,
     "applicationParameterSets",
     .applicationsToExcelDf(project$definitions$applications),
-    target$files
+    files
   )
 
   # --- Plots.xlsx ---
@@ -1020,7 +1015,7 @@ exportProjectToExcel <- function(
     ),
     plotGrids = .plotEntriesToExcelDf(plotGrids, .plotGridsSheetColumns)
   )
-  .writeExcel(plotSheets, target$files[["plotsFile"]])
+  .writeExcel(plotSheets, files[["plotsFile"]])
 
   # --- ParameterIdentification.xlsx ---
   # The nested PI section becomes three `taskId`-joined sheets, inverted on
@@ -1028,7 +1023,7 @@ exportProjectToExcel <- function(
   piSheets <- .parameterIdentificationToExcelSheets(
     .unwrapDefinitionList(project$definitions$parameterIdentification)
   )
-  .writeExcel(piSheets, target$files[["parameterIdentificationFile"]])
+  .writeExcel(piSheets, files[["parameterIdentificationFile"]])
 
   if (interactive() && !silent) {
     relPath <- fs::path_rel(projConfigPath, start = getwd())
@@ -1231,11 +1226,10 @@ exportProjectToExcel <- function(
 #' @param project The `Project` being exported.
 #' @param projectWorkbook The path of the top-level workbook.
 #' @param call The frame an error is attributed to.
-#' @returns A list with `names` (the folder and the workbook names, by property)
-#'   and `files` (the absolute path of each of the eight workbooks, by property).
+#' @returns The absolute path of each of the eight workbooks, by property.
 #' @keywords internal
 #' @noRd
-.excelExportTarget <- function(
+.excelExportFiles <- function(
   project,
   projectWorkbook,
   call = rlang::caller_env()
@@ -1291,7 +1285,7 @@ exportProjectToExcel <- function(
     cli::cli_abort(messages$exportWorkbooksShareFile(clashes), call = call)
   }
 
-  list(names = names, files = files)
+  files
 }
 
 #' Add the workbook-naming properties a project's containers leave unset
