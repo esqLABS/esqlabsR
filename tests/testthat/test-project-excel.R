@@ -5014,25 +5014,6 @@ test_that("a scenario label survives an Excel export and import", {
   )
 })
 
-test_that("exportProjectToExcel writes the Label column next to Scenario_name", {
-  project <- exampleProject()
-  setScenario(project, "aciclovir_iv", label = "Aciclovir IV 250 mg")
-
-  sheet <- .scenarioConfigurationsToExcelDf(project$definitions$scenarios)
-
-  expect_identical(
-    sheet[1:2],
-    data.frame(
-      Scenario_name = c(
-        "aciclovir_iv",
-        "aciclovir_iv_population",
-        "aciclovir_iv_steadystate"
-      ),
-      Label = c("Aciclovir IV 250 mg", NA, NA)
-    )
-  )
-})
-
 test_that(".parseExcelScenarios reads the optional Label column", {
   withLabel <- .parseExcelScenarios(
     scenarioSheetRow(Label = "Aciclovir IV 250 mg")

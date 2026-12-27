@@ -1072,3 +1072,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 20:55: The Excel export reads the folder and workbook names of the project with the helper that the status check already uses. (#1535)
 - 2026-12-27 21:00: The Excel export no longer creates the output folder in a step of its own, because writing the first workbook creates it. (#1535)
 - 2026-12-27 21:00: Removed the test of the OutputPaths header of the Excel export, which the comparison of filled and empty sheets already covers. (#1535)
+- 2026-12-27 21:01: Removed the test of the Label column of the exported scenario sheet, which the label round trip and the sheet comparison already cover. (#1535)
