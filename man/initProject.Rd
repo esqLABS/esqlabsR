@@ -22,10 +22,8 @@ project with just the directory structure, \code{"example"} creates a project
 with example data, models, and configurations.}
 
 \item{createExcel}{If \code{TRUE} (default), generates Excel configuration files
-from the JSON: \code{Project.xlsx} and all eight workbooks in the
-\code{Configurations} folder. A sheet for which the project has no definitions
-holds only the column headers, so you can see what to fill in (see
-\code{\link[=exportProjectToExcel]{exportProjectToExcel()}}). Set to \code{FALSE} for a JSON-only workflow.}
+from the JSON: \code{Project.xlsx} and the workbooks in the
+\code{Configurations} folder.}
 
 \item{overwrite}{If TRUE, overwrites existing project without asking for
 permission. If FALSE and a project already exists, asks user for permission
