@@ -877,10 +877,11 @@ exportProjectToExcel <- function(
   # wholesale, and the default `outputDir` is the project's own directory, so a
   # bare `exportProjectToExcel(project)` would overwrite the project's own
   # workbooks, hand-edits included.
-  if (!overwrite && any(file.exists(c(projConfigPath, target$files)))) {
+  workbooks <- c(as.character(fs::path_abs(projConfigPath)), target$files)
+  existing <- unname(workbooks[file.exists(workbooks)])
+  if (!overwrite && length(existing) > 0L) {
     cli::cli_abort(messages$exportWouldOverwriteWorkbooks(
-      fs::path_abs(projConfigPath),
-      target$folder,
+      existing,
       fs::is_absolute_path(
         .replaceEnvVarPath(target$names[["configurationsFolder"]])
       )
@@ -1277,9 +1278,8 @@ exportProjectToExcel <- function(
 #' @param project The `Project` being exported.
 #' @param projectWorkbook The path of the top-level workbook.
 #' @param call The frame an error is attributed to.
-#' @returns A list with `names` (the folder and the workbook names, by property),
-#'   `folder` (the absolute path of the folder) and `files` (the absolute path of
-#'   each of the eight workbooks, by property).
+#' @returns A list with `names` (the folder and the workbook names, by property)
+#'   and `files` (the absolute path of each of the eight workbooks, by property).
 #' @keywords internal
 #' @noRd
 .excelExportTarget <- function(
@@ -1336,7 +1336,7 @@ exportProjectToExcel <- function(
     )
   }
 
-  list(names = names, folder = folder, files = files)
+  list(names = names, files = files)
 }
 
 #' Add the workbook-naming properties a project's containers leave unset

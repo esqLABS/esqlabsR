@@ -904,22 +904,20 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-# `folderIsFixed` is TRUE for a folder given as a full path, which does not move
-# with `outputDir`.
-messages$exportWouldOverwriteWorkbooks <- function(
-  projectWorkbook,
-  folder,
-  folderIsFixed
-) {
+# `files` are the workbooks of the export that already exist. `folderIsFixed` is
+# TRUE when the folder of the workbooks is given as a full path, which does not
+# move with `outputDir`.
+messages$exportWouldOverwriteWorkbooks <- function(files, folderIsFixed) {
   cliBullets(
-    "Excel workbooks that this export writes already exist.",
-    "x" = "Exporting overwrites {.path {projectWorkbook}} and the workbooks in \\
-    {.path {folder}}, discarding any hand-edits they carry.",
+    "{cli::qty(files)}The export would replace {?an Excel file that already \\
+    exists/Excel files that already exist}.",
+    "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
+    lost.",
     "i" = if (folderIsFixed) {
-      "Pass {.code overwrite = TRUE} to replace the existing workbooks."
+      "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace {?it/them}."
     } else {
-      "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
-      export into a different {.arg outputDir}."
+      "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace {?it/them}, \\
+      or export into a different {.arg outputDir}."
     }
   )
 }

@@ -310,9 +310,19 @@
       exportProjectToExcel(project)
     Condition
       Error in `exportProjectToExcel()`:
-      ! Excel workbooks that this export writes already exist.
-      x Exporting overwrites '<tmp>/Study/Trial.xlsx' and the workbooks in '<tmp>/Study/Workbooks', discarding any hand-edits they carry.
-      i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
+      ! The export would replace an Excel file that already exists.
+      x '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in this file would be lost.
+      i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
+
+---
+
+    Code
+      exportProjectToExcel(project)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! The export would replace Excel files that already exist.
+      x '<tmp>/Study/Trial.xlsx' and '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in these files would be lost.
+      i Pass `overwrite = TRUE` to replace them, or export into a different `outputDir`.
 
 # a project with only CSV populations survives an Excel export and import
 

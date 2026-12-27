@@ -6361,6 +6361,16 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
   expect_length(excelFiles(out), 9L)
   expect_in("plotConfiguration", readxl::excel_sheets(workbook))
 
+  # The error names only the files that exist.
+  kept <- c("Trial.xlsx", "Workbooks/MyPlots.xlsx")
+  unlink(file.path(out, setdiff(excelFiles(out), kept)))
+  expect_snapshot(
+    error = TRUE,
+    transform = .redactStudyDir,
+    exportProjectToExcel(project)
+  )
+  expect_identical(excelFiles(out), kept)
+
   # The top-level workbook alone stops the export too.
   unlink(file.path(out, "Workbooks"), recursive = TRUE)
   expect_error(exportProjectToExcel(project), "already exist")
@@ -6378,7 +6388,7 @@ test_that("the overwrite error suggests another outputDir only when the folder m
 
   error <- expect_error(
     exportProjectToExcel(project, outputDir = withr::local_tempdir()),
-    "to replace the existing workbooks."
+    "to replace them."
   )
   expect_no_match(conditionMessage(error), "outputDir", fixed = TRUE)
 
