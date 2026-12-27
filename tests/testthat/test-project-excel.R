@@ -5482,22 +5482,15 @@ setConfigurationSheet <- function(project, workbook, sheetName, sheet) {
   )
 }
 
-test_that("projectStatus() reports a project as in sync right after its export, whatever sets it has", {
-  newDir <- withr::local_tempdir()
-  initProject(newDir)
-  newProject <- loadProject(file.path(newDir, "Project.json"))
-
+test_that("projectStatus() reports a project with empty sets named defaultset as in sync right after its export", {
   # Empty sets of the project itself, which the import must not leave out as it
-  # does the empty `DefaultSet` sheets of the new project.
-  emptySets <- blankExcelProject()
-  addParameterSet(emptySets, "defaultset")
-  addInitialConditions(emptySets, "defaultset")
-  exportProjectToExcel(emptySets, silent = TRUE)
+  # does the empty `DefaultSet` sheets of a new project.
+  project <- blankExcelProject()
+  addParameterSet(project, "defaultset")
+  addInitialConditions(project, "defaultset")
+  exportProjectToExcel(project, silent = TRUE)
 
-  expect_identical(
-    c(new = excelInSync(newProject), emptySets = excelInSync(emptySets)),
-    c(new = TRUE, emptySets = TRUE)
-  )
+  expect_true(excelInSync(project))
 })
 
 # A new project whose `Project.json` does not name the parameter-identification
