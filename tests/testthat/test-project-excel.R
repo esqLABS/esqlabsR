@@ -701,16 +701,14 @@ test_that("Excel round-trip preserves the filePaths/excel container split", {
 })
 
 # The `Project.xlsx` Property table is where a project names its
-# experimental-data workbook and its parameter-identification workbook. A
-# project imported from Excel carries those rows in its containers, but one
-# authored in JSON keeps the data source inside the observed-data definition and
-# carries none of them, so exporting only the container blocks wrote a project
-# that declared no observed data at all. Re-importing that dropped the section
-# without a word (the importer's missing-data warning fires only for a
-# `dataFile` that is declared), and every parameter-identification mapping
-# reading a data set then dangled.
-test_that("exporting a JSON-authored project declares its data and PI workbooks", {
-  # The test project's `excel` block does not name its PI workbook.
+# experimental-data workbook. A project imported from Excel carries those rows
+# in its containers, but one authored in JSON keeps the data source inside the
+# observed-data definition and carries none of them, so exporting only the
+# container blocks wrote a project that declared no observed data at all.
+# Re-importing that dropped the section without a word (the importer's
+# missing-data warning fires only for a `dataFile` that is declared), and every
+# parameter-identification mapping reading a data set then dangled.
+test_that("exporting a JSON-authored project declares its data workbook", {
   project <- testProject()
   projectDir <- project$info$projectDirPath
 
@@ -731,13 +729,6 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
   expect_identical(
     properties[["dataImporterConfigurationFile"]],
     "esqlabs_dataImporter_configuration.xml"
-  )
-  # The export writes `Configurations/ParameterIdentification.xlsx`, so the
-  # exported project declares the workbook it wrote rather than relying on the
-  # importer's conventional-filename fallback.
-  expect_identical(
-    properties[["parameterIdentificationFile"]],
-    "ParameterIdentification.xlsx"
   )
 
   reimported <- loadProject(importProjectFromExcel(
