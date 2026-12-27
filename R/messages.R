@@ -953,30 +953,19 @@ messages$exportWorkbookNotXlsx <- function(fields, names) {
   )
 }
 
-# Raised by `.excelExportTarget()`. The top-level workbook is named after the
-# project file, so no setting gives it another name.
-messages$exportTopLevelIsObservedData <- function(workbook) {
-  cliBullets(
-    "Cannot export the project to {.file {workbook}}.",
-    "x" = "This file holds observed data of the project.",
-    "i" = "Export into a different {.arg outputDir}, or give the file with the \\
-    observed data another name."
-  )
-}
-
 # Raised by `.excelExportTarget()`. Each element of `clashes` holds the names
 # that lead to one file, named by the property of the `excel` block that gives
-# them. `otherUse` says what else each file is, `NA` for nothing.
-messages$exportWorkbooksShareFile <- function(clashes, otherUse) {
+# them. `isTopLevel` marks the file that is also the top-level workbook.
+messages$exportWorkbooksShareFile <- function(clashes, isTopLevel) {
   cliBullets(
-    "Cannot export the Excel workbooks: each one needs a file of its own.",
+    "Cannot export two Excel workbooks to the same file.",
     stats::setNames(
       sprintf(
         ifelse(
-          is.na(otherUse),
-          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}.",
+          isTopLevel,
           "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}, \\
-          which is also {otherUse[[%1$d]]}."
+          which is also the top-level workbook.",
+          "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}."
         ),
         seq_along(clashes)
       ),

@@ -1056,3 +1056,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-26 16:01: The Excel export writes its files to the folder and under the names given in the project settings, so an import reads the exported files. (#1535)
 - 2026-12-26 16:22: The Excel export stops when a file name in the project settings would replace a file with observed data. (#1535)
 - 2026-12-26 16:28: The Excel export stops when its top-level workbook would replace a file with observed data. (#1535)
+- 2026-12-27 18:26: Removed the two checks that stopped the Excel export from replacing a file with observed data, because the overwrite protection already covers that case. (#1535)

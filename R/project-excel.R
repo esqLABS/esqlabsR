@@ -1280,8 +1280,7 @@ exportProjectToExcel <- function(
 #' - a name that leaves its folder,
 #' - a name that does not end in `.xlsx`, because the import would read an `.xls`
 #'   file in the wrong format,
-#' - a workbook with the path of another one or of a file with observed data, the
-#'   top-level workbook included. Letter case is ignored in that comparison,
+#' - two workbooks with one path. Letter case is ignored in that comparison,
 #'   because Windows and macOS do not tell such files apart.
 #'
 #' @param project The `Project` being exported.
@@ -1331,33 +1330,17 @@ exportProjectToExcel <- function(
     },
     character(1)
   )
-  dataFiles <- vapply(
-    stats::na.omit(
-      .observedDataSourceFiles(project$definitions$observedDataSources)
-    ),
-    .absoluteAgainstRoot,
-    character(1),
-    absRoot = project$paths$dataFolder %||% "."
-  )
-  comparable <- \(paths) tolower(vapply(paths, .resolveLinks, character(1)))
-  topLevelPath <- comparable(fs::path_abs(projectWorkbook))
-  dataPaths <- comparable(dataFiles)
-  if (topLevelPath %in% dataPaths) {
+  paths <- c(as.character(fs::path_abs(projectWorkbook)), files)
+  paths <- tolower(vapply(paths, .resolveLinks, character(1)))
+  if (anyDuplicated(paths) > 0L) {
+    clashes <- split(workbooks, factor(paths[-1L], unique(paths[-1L])))
+    isTopLevel <- names(clashes) == paths[[1L]]
+    clashing <- isTopLevel | lengths(clashes) > 1L
     cli::cli_abort(
-      messages$exportTopLevelIsObservedData(basename(projectWorkbook)),
-      call = call
-    )
-  }
-  paths <- comparable(files)
-  clashes <- split(workbooks, factor(paths, unique(paths)))
-  otherUse <- dplyr::case_when(
-    names(clashes) == topLevelPath ~ "the top-level workbook",
-    names(clashes) %in% dataPaths ~ "a file with observed data"
-  )
-  clashing <- lengths(clashes) > 1L | !is.na(otherUse)
-  if (any(clashing)) {
-    cli::cli_abort(
-      messages$exportWorkbooksShareFile(clashes[clashing], otherUse[clashing]),
+      messages$exportWorkbooksShareFile(
+        clashes[clashing],
+        isTopLevel[clashing]
+      ),
       call = call
     )
   }
