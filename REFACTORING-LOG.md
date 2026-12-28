@@ -1175,3 +1175,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 00:40: The default simulation time unit is minutes: a scenario with a simulation time and no unit gets "min" when it is added, changed, duplicated, loaded or imported from Excel. (#1541)
 - 2026-12-29 00:41: A scenario cannot get a negative steady-state time, or a steady-state time of 0 while steady state is on. (#1541)
 - 2026-12-29 00:41: The help and the two articles on scenarios say which time units are accepted, when a scenario gets minutes, and what a new unit changes. (#1541)
+- 2026-12-29 00:42: Regenerated the help pages of the scenario functions. (#1541)

@@ -17,10 +17,8 @@ setScenario(project, id, ...)
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
 \code{solverSettings}, \code{label}. An optional field passed as \code{NULL} is cleared;
 \code{modelFile}, \code{steadyState}, \code{steadyStateTime} and \code{overwriteFormulasInSS}
-always need a value. A scenario with \code{steadyState = TRUE} or a steady-state
-time other than 1000 min that would have no \code{steadyStateTimeUnit} gets
-\code{"min"}, also if you pass \code{NULL}. Each value must be one \code{\link[=addScenario]{addScenario()}}
-accepts. Any other field is an error.}
+always need a value. Each value must be one \code{\link[=addScenario]{addScenario()}} accepts. Any
+other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -29,6 +27,21 @@ The \code{project} object, invisibly.
 Changes fields of an existing scenario. Only the fields you pass
 in \code{...} change; every other field keeps its value.
 }
+\section{Changing a time unit}{
+
+If you change only the unit, the two times behave differently:
+\itemize{
+\item \code{steadyStateTimeUnit}: the duration stays the same. A steady-state time
+of 2 h becomes 120 min.
+\item \code{simulationTimeUnit}: the numbers of \code{simulationTime} stay the same, so
+the duration changes. A simulation from 0 to 24 h becomes one from 0 to
+24 min. To keep the duration, also pass \code{simulationTime} in the new unit.
+}
+
+\code{NULL} does the same as \code{"min"} for a scenario that needs the unit: see the
+section on time units in \code{\link[=addScenario]{addScenario()}}.
+}
+
 \seealso{
 Other scenario:
 \code{\link[=addScenario]{addScenario()}},
