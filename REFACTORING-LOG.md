@@ -1133,3 +1133,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:21: NEWS no longer says that the Excel import links an individual to a sheet named after it. (#1316)
 - 2026-12-28 23:28: The Excel export no longer checks whether a workbook has the same path as the top-level workbook, because the case is too unlikely. (#1316)
 - 2026-12-28 23:30: The test that an Excel export does not replace existing workbooks checks one case with two workbooks instead of two cases. (#1316)
+- 2026-12-28 23:31: Removed the test that a set with the id of an individual is not linked to it on an Excel round trip, because the import no longer links by sheet name. (#1316)

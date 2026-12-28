@@ -5085,24 +5085,6 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
   )
 })
 
-test_that("an individual set named like an individual is not linked to it on a round trip", {
-  project <- testProject()
-  # `indiv1` applies only `indiv1_default`; a set that shares the individual's
-  # id is not one of its sets.
-  addIndividualParameterSet(project, "indiv1")
-  addParameterEntry(project, "indiv1", "Organism|Liver", "Volume", 1.8, "l")
-
-  reimported <- excelRoundTrip(project)
-
-  expect_identical(
-    list(
-      sets = parameterSetSectionIds(reimported)$individualParameterSets,
-      references = reimported$definitions$individuals[["indiv1"]]$parameterSets
-    ),
-    list(sets = c("indiv1", "indiv1_default"), references = "indiv1_default")
-  )
-})
-
 # Every workbook is always written ----
 #
 # An export writes the same eight workbooks for every project. A section
