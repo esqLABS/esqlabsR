@@ -5805,12 +5805,6 @@ test_that("a project with only CSV populations survives an Excel export and impo
     c("testpopulation", "testpopulation_csv")
   ))
   addPopulationFromCSV(project, "pksim_adults", "cohorts/Adults_PK-Sim.csv")
-  excelDir <- withr::local_tempdir()
-
-  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
-  sheets <- .populationSheets(excelDir)
-  expect_named(sheets, c("Demographics", "CSVPopulations"))
-  expect_identical(nrow(sheets$Demographics), 0L)
 
   reimported <- suppressWarnings(excelRoundTrip(project))
   expect_identical(

@@ -1113,3 +1113,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:05: Removed the export test of an imported project's data file name, which passed with and without the rule it named. (#1316)
 - 2026-12-28 20:06: Removed the unit test of the sections an import summary names as empty, which the snapshot of an import without a configurationsFolder covers. (#1316)
 - 2026-12-28 20:07: Removed the test that removeParameterEntry() keeps an empty application parameter set, which the same test of an individual parameter set covers. (#1316)
+- 2026-12-28 20:08: The test of a project with only CSV populations keeps only the Excel round trip, because other tests already check the sheets. (#1316)
