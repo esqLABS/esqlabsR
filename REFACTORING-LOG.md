@@ -1038,6 +1038,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:27: Removed the test that .resolvePathValue() reads an empty value as the base directory, which the tests of project$paths and of the Excel export cover. (#1533)
 - 2026-12-25 14:29: Removed an assertion on the populations folder of an imported project, which reading the population through that folder covers. (#1533)
 - 2026-12-25 14:29: Removed two tests that the simulations and data folders of the example project resolve against the project folder, which the test of loadProject() covers. (#1533)
+- 2026-12-28 16:33: addParameterSet() and addInitialConditions() no longer warn when overwrite = TRUE replaces a set that is still used.
 - 2026-12-25 14:49: Merged v6; an application parameter set without entries stays in the project, like a general one. (#1316, #1522)
 - 2026-12-25 14:58: Merged the application parameter-set branch with its review changes and v6; `addIndividualParameterSet()` adds one set per call, an individual parameter set without entries stays in the project, and tests that repeated others are gone. (#1316)
 - 2026-12-25 16:22: The Excel import links a 5.x parameter sheet to the individual of the same name right after reading the individuals. (#1316)
@@ -1100,3 +1101,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 16:59: Shortened the message for a parameter-set id that another section already uses, removed seven tests that repeat others or are not needed, and regenerated the help pages. (#1316)
 - 2026-12-28 17:07: Merged the application parameter-set branch; the help of addIndividualParameterSet() and addIndividual() uses the same shorter wording, and the individual parameter sets have no repeated tests either. (#1316)
 - 2026-12-28 17:20: Merged v6, where application parameter sets have their own folder; the files of this branch stay as they are. (#1316)
+- 2026-12-28 17:20: Merged v6; replacing an application parameter set with `overwrite = TRUE` does not warn either. (#1316)
+- 2026-12-28 17:53: Merged v6; replacing a set with `overwrite = TRUE` no longer warns, also for individual parameter sets. (#1316)
