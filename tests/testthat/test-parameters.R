@@ -365,21 +365,11 @@ test_that("addParameterSet overwrite = TRUE replaces the set with an empty one",
     addParameterEntry(project, "global", "Organism|A", "K", 1, "1/h")
   )
   before <- length(project$definitions$parameterSets)
-  # "global" is referenced by scenarios in the fixture, so wiping it warns.
-  suppressWarnings(addParameterSet(project, "global", overwrite = TRUE))
+  # Scenarios of the fixture use "global"; `overwrite = TRUE` asks for the
+  # replacement, so there is no warning.
+  expect_no_warning(addParameterSet(project, "global", overwrite = TRUE))
   expect_length(project$definitions$parameterSets, before)
   expect_length(project$definitions$parameterSets$global, 0L)
-})
-
-test_that("addParameterSet overwrite warns when the replaced set is referenced", {
-  project <- testProject()
-  withr::local_options(cli.unicode = FALSE)
-  # A fresh, unreferenced set overwritten in place must NOT warn.
-  addParameterSet(project, "loose")
-  expect_no_warning(addParameterSet(project, "loose", overwrite = TRUE))
-  # "global" is used by scenarios of the fixture; replacing it with an empty
-  # set discards its entries, so the warning names them.
-  expect_snapshot(addParameterSet(project, "global", overwrite = TRUE))
 })
 
 test_that("addParameterEntry creates the set on demand and appends entries", {
@@ -992,27 +982,16 @@ test_that("addInitialConditions stops when several ids are given", {
 test_that("addInitialConditions overwrite = TRUE replaces the set with an empty one", {
   project <- testProject()
   suppressMessages(
-    addInitialConditionEntry(project, "dupset", "Organism|A", 1, "mg/l")
+    addInitialConditionEntry(project, "testinitialset", "Organism|A", 1, "mg/l")
   )
   before <- length(project$definitions$initialConditions)
-  addInitialConditions(project, "dupset", overwrite = TRUE)
-  expect_length(project$definitions$initialConditions, before)
-  expect_length(project$definitions$initialConditions$dupset, 0L)
-})
-
-test_that("addInitialConditions overwrite warns when a scenario uses the replaced set", {
-  project <- testProject()
-  withr::local_options(cli.unicode = FALSE)
-  # A set no scenario uses is replaced without a warning.
-  addInitialConditions(project, "plasma_start")
+  # The fixture's "testscenario" uses the set; `overwrite = TRUE` asks for the
+  # replacement, so there is no warning.
   expect_no_warning(
-    addInitialConditions(project, "plasma_start", overwrite = TRUE)
-  )
-  # "testinitialset" is used by the fixture's "testscenario"; replacing it
-  # empties the set, so the warning names that scenario.
-  expect_snapshot(
     addInitialConditions(project, "testinitialset", overwrite = TRUE)
   )
+  expect_length(project$definitions$initialConditions, before)
+  expect_length(project$definitions$initialConditions$testinitialset, 0L)
 })
 
 test_that("an empty initial-condition set survives a save and reload", {
