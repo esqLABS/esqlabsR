@@ -2983,13 +2983,14 @@ projectStatus <- function(project, silent = FALSE) {
       ),
       application = .naToNull(as.character(row[["ApplicationProtocol"]])),
       simulationTime = .naToNull(as.character(row[["SimulationTime"]])),
-      # A blank unit cell defaults to the hour `addScenario()` also defaults to,
-      # rather than null, so the same blank cell means one unit whichever
+      # A blank unit cell defaults to the minutes `addScenario()` also defaults
+      # to, rather than null, so the same blank cell means one unit whichever
       # entrypoint wrote the project (and an imported scenario is byte-identical
-      # to the same scenario authored through the API).
+      # to the same scenario authored through the API). As there, this holds
+      # whether or not the row gives a simulation time.
       simulationTimeUnit = .naToDefault(
         as.character(row[["SimulationTimeUnit"]]),
-        "h"
+        "min"
       ),
       steadyState = .naToNull(.toLogical(row[["SteadyState"]], "SteadyState")),
       # A blank steady-state time/unit defaults to the same values the authoring

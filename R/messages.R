@@ -1535,13 +1535,6 @@ messages$wrongTimeIntervalString <- function(timeIntervalString) {
   )
 }
 
-messages$scenarioMissingTimeUnit <- function(scenarioName) {
-  ospsuite.utils::cliFormat(
-    "Scenario {.val {scenarioName}} has simulation time defined, but no unit is specified! 
-    Please specify simulation time unit."
-  )
-}
-
 messages$missingResultsForScenario <- function(scenarioName) {
   ospsuite.utils::cliFormat(
     "No simulation results could be computed for the scenario {.val {scenarioName}}."

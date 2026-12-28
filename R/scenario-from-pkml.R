@@ -534,8 +534,9 @@ createScenariosFromPKML <- function(
       pending <- c(pending, resolved$newEntries)
     }
 
-    # Simulation time: user string passed through (`addScenario()` parses it), or
-    # extracted from the PKML output schema. Extracted intervals cannot be converted to a unit that is not a
+    # Simulation time: user string passed through (`addScenario()` parses it and
+    # gives it minutes when it has no unit), or extracted from the PKML output
+    # schema. Extracted intervals cannot be converted to a unit that is not a
     # time unit, so such a unit is passed on for `addScenario()` to report.
     simulationTimeStr <- if (!is.null(simulationTime)) simulationTime[[i]]
     scenarioSimTimeUnit <- if (!is.null(simulationTimeUnit)) {

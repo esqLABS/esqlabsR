@@ -3327,6 +3327,23 @@ test_that(".parseExcelScenarios defaults a blank steady-state time and unit", {
   expect_identical(scenarios[[1]]$steadyStateTimeUnit, "min")
 })
 
+# A row that gives nothing but a model file reads as the scenario `addScenario()`
+# creates from the same model file, its two time units included.
+test_that(".parseExcelScenarios reads blank time cells as addScenario() defaults", {
+  project <- testProject()
+  addScenario(
+    project,
+    "s1",
+    modelFile = "m.pkml",
+    outputPaths = "aciclovir_pvb"
+  )
+  row <- scenarioSheetRow(OutputPathsIds = "aciclovir_pvb")
+  parsed <- .parseScenarios(.parseExcelScenarios(row))
+
+  expect_identical(parsed[["s1"]]$simulationTimeUnit, "min")
+  expect_identical(parsed[["s1"]], .getSection(project, "scenarios")[["s1"]])
+})
+
 # A multi-value cell may protect a comma with either backslash escaping (this
 # package's own writer) or double-quote wrapping (the legacy 5.x convention).
 # Both must parse, and the quoted form must strip the quotes and keep a quoted
@@ -4180,7 +4197,7 @@ test_that("a dangling parameter-identification observedData reference is reporte
   )
 })
 
-# #1213 item 19: a blank `SimulationTimeUnit` cell imports as the same `"h"`
+# #1213 item 19: a blank `SimulationTimeUnit` cell imports as the same `"min"`
 # `addScenario()` defaults the absent value to, so the blank cell means one unit
 # whichever entrypoint wrote the project.
 #
@@ -4192,8 +4209,8 @@ test_that("a blank simulationTime unit imports as the authoring default, and an 
 
   # The workbook leaves the cell blank, and authoring the same scenario gives it
   # the same unit.
-  expect_identical(scenario$simulationTimeUnit, "h")
-  expect_identical(formals(addScenario)$simulationTimeUnit, "h")
+  expect_identical(scenario$simulationTimeUnit, "min")
+  expect_identical(formals(addScenario)$simulationTimeUnit, "min")
 
   # A scenario whose cell IS filled keeps its unit, so the above is the blank
   # cell and not the whole column being dropped.

@@ -639,13 +639,15 @@ test_that("addScenario accepts the numeric simulation-time grid", {
     project,
     id = "numeric",
     modelFile = "Aciclovir.pkml",
-    simulationTime = c(0, 42, 48)
+    simulationTime = c(0, 42, 48),
+    simulationTimeUnit = "h"
   )
   addScenario(
     project,
     id = "string",
     modelFile = "Aciclovir.pkml",
-    simulationTime = "0, 42, 48"
+    simulationTime = "0, 42, 48",
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["numeric"]]$simulationTime,
@@ -1326,7 +1328,8 @@ test_that("addScenario() reads a list of intervals as one grid for one scenario"
     project,
     "listgrid",
     modelFile = "Aciclovir.pkml",
-    simulationTime = list(c(0, 42, 48), c(48, 96, 24))
+    simulationTime = list(c(0, 42, 48), c(48, 96, 24)),
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["listgrid"]]$simulationTime,
@@ -1340,7 +1343,8 @@ test_that("addScenario() reads a list of strings as one grid", {
     project,
     "twostrings",
     modelFile = "Aciclovir.pkml",
-    simulationTime = list("0, 24, 60", "24, 48, 1")
+    simulationTime = list("0, 24, 60", "24, 48, 1"),
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["twostrings"]]$simulationTime,
@@ -2630,6 +2634,162 @@ test_that("duplicateScenario refuses to leave the copy without a model file", {
     )
   )
   expect_identical(project$definitions$scenarios, before)
+})
+
+# Default time unit ----
+
+test_that("a scenario with a simulation time and no unit gets minutes in addScenario(), setScenario() and duplicateScenario()", {
+  project <- testProject()
+  grid <- c(0, 24, 10)
+
+  addScenario(
+    project,
+    "added_default",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid
+  )
+  addScenario(
+    project,
+    "added_null",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid,
+    simulationTimeUnit = NULL
+  )
+  # A scenario without a simulation time or unit that is given a time.
+  addScenario(
+    project,
+    "no_grid",
+    modelFile = "Aciclovir.pkml",
+    simulationTimeUnit = NULL
+  )
+  duplicateScenario(project, "no_grid", "copied_grid", simulationTime = grid)
+  duplicateScenario(project, "no_grid", "changed_grid")
+  setScenario(project, "changed_grid", simulationTime = grid)
+  # A scenario in hours whose unit is cleared keeps its numbers.
+  addScenario(
+    project,
+    "hours",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid,
+    simulationTimeUnit = "h"
+  )
+  duplicateScenario(project, "hours", "copied_null", simulationTimeUnit = NULL)
+  duplicateScenario(project, "hours", "changed_null")
+  setScenario(project, "changed_null", simulationTimeUnit = NULL)
+
+  scenarios <- project$definitions$scenarios
+  for (id in c(
+    "added_default",
+    "added_null",
+    "copied_grid",
+    "changed_grid",
+    "copied_null",
+    "changed_null"
+  )) {
+    expect_identical(
+      scenarios[[id]][c("simulationTime", "simulationTimeUnit")],
+      list(simulationTime = list(grid), simulationTimeUnit = "min"),
+      label = paste("simulation time of", id)
+    )
+  }
+  # The scenario the copies come from keeps its hours.
+  expect_identical(scenarios[["hours"]]$simulationTimeUnit, "h")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
+})
+
+test_that("setScenario() keeps the unit of a scenario that is given a new simulation time", {
+  project <- testProject()
+  setScenario(project, "testscenario", simulationTime = c(0, 48, 10))
+  expect_identical(
+    project$definitions$scenarios[["testscenario"]][c(
+      "simulationTime",
+      "simulationTimeUnit"
+    )],
+    list(simulationTime = list(c(0, 48, 10)), simulationTimeUnit = "h")
+  )
+})
+
+test_that("a scenario without a simulation time can have no unit", {
+  project <- testProject()
+  addScenario(
+    project,
+    "model_grid",
+    modelFile = "Aciclovir.pkml",
+    simulationTimeUnit = NULL
+  )
+  setScenario(
+    project,
+    "testscenario",
+    simulationTime = NULL,
+    simulationTimeUnit = NULL
+  )
+
+  scenarios <- project$definitions$scenarios
+  for (id in c("model_grid", "testscenario")) {
+    expect_identical(
+      scenarios[[id]][c("simulationTime", "simulationTimeUnit")],
+      list(simulationTime = NULL, simulationTimeUnit = NULL)
+    )
+  }
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
+})
+
+test_that("a definition file with a simulation time and no unit loads in minutes", {
+  projectDir <- .copyTestProjectDir()
+  scenarioDir <- file.path(projectDir, "definitions", "scenarios")
+  # One file with a grid and no unit, one with neither.
+  gridFile <- file.path(scenarioDir, "testscenario.json")
+  noGridFile <- file.path(scenarioDir, "testscenario_steadystate.json")
+  gridLines <- readLines(gridFile)
+  gridLines <- sub(
+    '"simulationTimeUnit": "h"',
+    '"simulationTimeUnit": null',
+    gridLines,
+    fixed = TRUE
+  )
+  writeLines(gridLines, gridFile)
+  noGridLines <- readLines(noGridFile)
+  noGridLines <- sub(
+    '("simulationTime(Unit)?": )"[^"]*"',
+    "\\1null",
+    noGridLines
+  )
+  writeLines(noGridLines, noGridFile)
+
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  scenarios <- project$definitions$scenarios
+  timeFields <- c("simulationTime", "simulationTimeUnit")
+  expect_identical(
+    scenarios[["testscenario"]][timeFields],
+    list(simulationTime = list(c(0, 24, 60)), simulationTimeUnit = "min")
+  )
+  expect_identical(
+    scenarios[["testscenario_steadystate"]][timeFields],
+    list(simulationTime = NULL, simulationTimeUnit = NULL)
+  )
+  # The unit is what the file means, not an edit: the project has nothing to
+  # save.
+  expect_false(project$isModified())
+  expect_true(project$status$tree_in_sync)
+
+  # Any later save writes the unit into the file with a grid and leaves the
+  # other file as it is.
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$simulationTimeUnit, "min")
+  expect_identical(readLines(noGridFile), noGridLines)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$scenarios,
+    project$definitions$scenarios
+  )
 })
 
 test_that("duplicateScenario stops on a time unit copied from a definition file", {

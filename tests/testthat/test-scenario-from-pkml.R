@@ -620,6 +620,24 @@ test_that("a user simulationTimeUnit is recorded on the extracted scenario", {
   )
 })
 
+test_that("createScenariosFromPKML gives a simulationTime without a unit minutes", {
+  # The model file shows its own intervals in hours.
+  project <- testProject()
+  suppressMessages(createScenariosFromPKML(
+    pkmlInProject(project),
+    project = project,
+    scenarios = "seeded",
+    simulationTime = c(0, 24, 10)
+  ))
+  expect_identical(
+    project$definitions$scenarios[["seeded"]][c(
+      "simulationTime",
+      "simulationTimeUnit"
+    )],
+    list(simulationTime = list(c(0, 24, 10)), simulationTimeUnit = "min")
+  )
+})
+
 test_that("createScenariosFromPKML stops on a simulation unit that is not a time unit and adds nothing", {
   project <- testProject()
   pkml <- pkmlInProject(project)

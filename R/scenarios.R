@@ -299,7 +299,10 @@ print.Scenario <- function(x, ...) {
     }
     # Preserve a declared unit even when `simulationTime` is null, so a
     # standalone `simulationTimeUnit` round-trips instead of being dropped.
-    simulationTimeUnit <- entry[["simulationTimeUnit"]]
+    simulationTimeUnit <- .simulationTimeUnitOrBase(
+      simulationTime,
+      entry[["simulationTimeUnit"]]
+    )
 
     steadyStateTime <- .defaultSteadyStateTimeMinutes
     steadyStateTimeUnit <- NULL
@@ -1061,7 +1064,7 @@ buildSimulations <- function(
 #'   length-3 numeric vectors, which is the shape a scenario's parsed
 #'   `simulationTime` carries.
 #' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
-#'   Default `"h"`.
+#'   Default `"min"`.
 #' @param steadyState `TRUE` or `FALSE`. Whether the scenario is first brought
 #'   to steady state. Default `FALSE`.
 #' @param steadyStateTime A single number. How long the steady-state run lasts,
@@ -1100,7 +1103,7 @@ addScenario <- function(
   initialConditions = NULL,
   outputPaths = NULL,
   simulationTime = NULL,
-  simulationTimeUnit = "h",
+  simulationTimeUnit = "min",
   steadyState = FALSE,
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
@@ -1149,7 +1152,7 @@ addScenario <- function(
   initialConditions = NULL,
   outputPaths = NULL,
   simulationTime = NULL,
-  simulationTimeUnit = "h",
+  simulationTimeUnit = "min",
   steadyState = FALSE,
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
@@ -1203,6 +1206,23 @@ addScenario <- function(
   invisible(self)
 }
 
+# The base unit of time, which a scenario time given without a unit is read in.
+#
+# @keywords internal
+# @noRd
+.baseTimeUnit <- "min"
+
+# The unit of a scenario's simulation time. A scenario with a `simulationTime`
+# always has one: with none declared, or with one given as `NULL`, it is the
+# base unit, and the numbers of the time grid stay as they are. A scenario
+# without a `simulationTime` keeps the unit it has, or none.
+#
+# @keywords internal
+# @noRd
+.simulationTimeUnitOrBase <- function(simulationTime, unit) {
+  if (is.null(simulationTime)) unit else unit %||% .baseTimeUnit
+}
+
 # The steady-state time, in minutes, of a scenario whose definition file names
 # no steady-state time.
 #
@@ -1240,12 +1260,13 @@ addScenario <- function(
 .steadyStateTimeUnitOrBase <- function(steadyState, time, unit) {
   needsUnit <- isTRUE(steadyState) ||
     isTRUE(time != .defaultSteadyStateTimeMinutes)
-  if (needsUnit && is.null(unit)) "min" else unit
+  if (needsUnit && is.null(unit)) .baseTimeUnit else unit
 }
 
 # The problem line for a time unit OSPS does not know, in the field `field`
 # (`simulationTimeUnit` or `steadyStateTimeUnit`) of `fields`; none when the
-# unit is fine. A `NULL` unit is no problem.
+# unit is fine. A `NULL` unit is no problem: `.simulationTimeUnitOrBase()` and
+# `.steadyStateTimeUnitOrBase()` fill it in where one is needed.
 #
 # @keywords internal
 # @noRd
@@ -1371,6 +1392,7 @@ addScenario <- function(
     steadyStateTime,
     fields$steadyStateTimeUnit
   )
+  simulationTime <- .parseSimulationTimeIntervals(fields$simulationTime)
   Scenario(
     id = id,
     label = fields$label,
@@ -1380,10 +1402,11 @@ addScenario <- function(
     population = population,
     outputPaths = outputPaths,
     steadyState = fields$steadyState,
-    simulationTime = if (!is.null(fields$simulationTime)) {
-      .parseSimulationTimeIntervals(fields$simulationTime)
-    },
-    simulationTimeUnit = fields$simulationTimeUnit,
+    simulationTime = simulationTime,
+    simulationTimeUnit = .simulationTimeUnitOrBase(
+      simulationTime,
+      fields$simulationTimeUnit
+    ),
     steadyStateTime = steadyStateTime,
     steadyStateTimeUnit = steadyStateTimeUnit,
     overwriteFormulasInSS = fields$overwriteFormulasInSS,
@@ -1816,16 +1839,17 @@ setScenario <- function(project, id, ...) {
     # `sc$simulationTime` would then partial-match `simulationTimeUnit` and hand
     # back the unit string instead of NULL.
     sc["simulationTime"] <- list(
-      if (is.null(fields$simulationTime)) {
-        NULL
-      } else {
-        .parseSimulationTimeIntervals(fields$simulationTime)
-      }
+      .parseSimulationTimeIntervals(fields$simulationTime)
     )
   }
   if ("simulationTimeUnit" %in% supplied) {
-    sc$simulationTimeUnit <- fields$simulationTimeUnit
+    sc["simulationTimeUnit"] <- list(fields$simulationTimeUnit)
   }
+  # A grid without a unit is in minutes, whichever of the two this call changed.
+  sc["simulationTimeUnit"] <- list(.simulationTimeUnitOrBase(
+    sc[["simulationTime"]],
+    sc[["simulationTimeUnit"]]
+  ))
   if ("steadyState" %in% supplied) {
     sc$steadyState <- fields$steadyState
   }
