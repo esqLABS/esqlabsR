@@ -201,7 +201,8 @@ Project <- R6::R6Class(
 
     #' @field definitions The project's definition sections, as a read-only
     #'   field group. Each section is one field: `outputPaths`, `scenarios`,
-    #'   `parameterSets`, `initialConditions`, `individuals`, `populations`,
+    #'   `parameterSets`, `applicationParameterSets`, `initialConditions`,
+    #'   `individuals`, `populations`,
     #'   `applications`, `observedDataSources`, `dataCombined`, `plots`, `plotGrids`,
     #'   `parameterIdentification`. Read a section with
     #'   `project$definitions$scenarios` (returned as a printable, read-only
@@ -430,6 +431,17 @@ Project <- R6::R6Class(
     #' @description Add a parameter set. See [addParameterSet()].
     addParameterSet = function(id, overwrite = FALSE) {
       private$.impl(.addParameterSet_impl, id, overwrite)
+    },
+
+    #' @description Add an application parameter set. See
+    #'   [addApplicationParameterSet()].
+    addApplicationParameterSet = function(id, overwrite = FALSE) {
+      private$.impl(
+        .addParameterSet_impl,
+        id,
+        overwrite,
+        "applicationParameterSets"
+      )
     },
 
     #' @description Remove parameter sets. See [removeParameterSet()].
@@ -859,6 +871,7 @@ Project <- R6::R6Class(
     .outputPaths = NULL,
     .scenarios = NULL,
     .parameterSets = NULL,
+    .applicationParameterSets = NULL,
     .initialConditions = NULL,
     .individuals = NULL,
     .populations = NULL,
@@ -1237,6 +1250,9 @@ Project <- R6::R6Class(
         "Individuals" = length(private$.individuals),
         "Populations" = length(private$.populations),
         "Parameter Sets" = length(private$.parameterSets),
+        "Application Parameter Sets" = length(
+          private$.applicationParameterSets
+        ),
         "Initial Conditions" = length(private$.initialConditions),
         "Applications" = length(private$.applications),
         "Output Paths" = length(private$.outputPaths),

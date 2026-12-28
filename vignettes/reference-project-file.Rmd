@@ -31,6 +31,7 @@ MyProject/
 │   ├── individuals/
 │   ├── populations/
 │   ├── parameter-sets/
+│   ├── application-parameter-sets/
 │   ├── initial-conditions/
 │   ├── applications/
 │   ├── output-paths/
@@ -53,7 +54,7 @@ Each working folder ships with a short `README.md` so it stays under version con
 
 ## Definition sections and their folders
 
-Twelve sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
+Thirteen sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
 
 | Section on the project | Folder under `definitions/` |
 | --- | --- |
@@ -61,6 +62,7 @@ Twelve sections. Each is a folder under `definitions/` holding one JSON file per
 | `project$definitions$individuals` | `individuals/` |
 | `project$definitions$populations` | `populations/` |
 | `project$definitions$parameterSets` | `parameter-sets/` |
+| `project$definitions$applicationParameterSets` | `application-parameter-sets/` |
 | `project$definitions$initialConditions` | `initial-conditions/` |
 | `project$definitions$applications` | `applications/` |
 | `project$definitions$outputPaths` | `output-paths/` |
@@ -149,7 +151,7 @@ The `Project` object gathers these fields into five groups.
 | `project$paths` | `project$paths$dataFolder` | yes | the four `filePaths` folders plus `definitionsFolder` |
 | `project$excel` | `project$excel$modelParamsFile` | yes | the Excel workbook names |
 | `project$defaultSolverSettings` | direct | yes | the solver-settings list, or `NULL` |
-| `project$definitions` | `project$definitions$scenarios` | no | the twelve definition sections |
+| `project$definitions` | `project$definitions$scenarios` | no | the thirteen definition sections |
 
 Two asymmetries to note when reading and writing paths:
 
