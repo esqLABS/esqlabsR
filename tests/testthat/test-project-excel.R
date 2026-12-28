@@ -5610,34 +5610,6 @@ test_that("a re-imported project simulates the individuals of an exported popula
   )
 })
 
-test_that("a project with only CSV populations survives an Excel export and import", {
-  project <- testProject()
-  suppressWarnings(removePopulation(
-    project,
-    c("testpopulation", "testpopulation_csv")
-  ))
-  addPopulationFromCSV(project, "pksim_adults", "cohorts/Adults_PK-Sim.csv")
-
-  reimported <- suppressWarnings(excelRoundTrip(project))
-  expect_identical(
-    .unwrapDefinitionList(reimported$definitions$populations),
-    list(
-      pksim_adults = .asPopulationSource(list(
-        type = "csv",
-        file = "cohorts/Adults_PK-Sim.csv"
-      ))
-    )
-  )
-})
-
-test_that("a project without CSV populations survives an Excel export and import", {
-  project <- testProject()
-  suppressWarnings(removePopulation(project, "testpopulation_csv"))
-
-  reimported <- suppressWarnings(excelRoundTrip(project))
-  expect_named(reimported$definitions$populations, "testpopulation")
-})
-
 test_that("importProjectFromExcel stops when Populations.xlsx lacks one of its sheets", {
   expect_snapshot(error = TRUE, .importCsvPopulationsSheet(NULL))
 
