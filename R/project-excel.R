@@ -2486,8 +2486,8 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' Applies the `renames` map `.appendParameterSets()` returned to a vector of
 #' referenced ids, leaving an id that was not renamed untouched. Used on the
-#' references a workbook makes into its *own* former namespace (an individual's
-#' sheet link, an application's `ParameterSets` column), so a set that had to be
+#' references a workbook makes into its *own* former namespace (the
+#' `ParameterSets` cell of an individual or application), so a set that had to be
 #' renamed is still reached by the workbook that owns it.
 #'
 #' The lookup is canonical on both sides, matching how the clash was detected in
@@ -2513,13 +2513,19 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Drop references to skipped sheets of a workbook and follow renamed ones
 #'
-#' A definition's `parameterSets` cell names sheets of its own workbook, so a
-#' sheet `.parseExcelParameterSheets()` skipped leaves a reference to a set that
-#' was never created. Only those references are dropped: the same cell may name
-#' a set defined in another workbook, which is a separate question answered
-#' elsewhere. A reference to a sheet that was renamed is replaced by the new id
-#' (see `.applyIdRenames()`). Matching is on the canonical id, since that is
-#' what both the definition and the reference become.
+#' The `ParameterSets` cell of an individual or application lists parameter
+#' sets, usually sheets of the same workbook. Each name in the cell is handled
+#' in one of three ways:
+#'
+#' - The sheet was skipped, because it lacks a required column or no `Value`
+#'   cell holds a number: the name is removed, because there is no such set in
+#'   the project.
+#' - The set of the sheet got a new id, because an earlier workbook already has
+#'   a set with that id: the name is replaced by the new id.
+#' - Any other name is kept, for example a set from `ModelParameters.xlsx`. If no
+#'   such set exists, `validateProject()` reports it.
+#'
+#' Names are compared as ids, so `Indiv1` and `indiv1` are the same.
 #'
 #' @param definitions Named list of records that may carry `parameterSets`.
 #' @param skippedSheets Sheet names the parser skipped.
@@ -2611,12 +2617,14 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Report the individuals a skipped sheet leaves unparametrized
 #'
-#' A sheet of the individuals workbook that did not parse as a parameter sheet is
-#' reported on its own (`.parseExcelParameterSheets()`), but that report is about
-#' the sheet. What it costs is not visible from there: an individual whose
-#' `ParameterSets` cell names only that sheet imports with no parametrization at
-#' all while its siblings keep theirs, and the project then validates clean. So
-#' the individual is named here, next to the sheet it lost.
+#' When a sheet of the individuals workbook is skipped, an individual that names
+#' it in its `ParameterSets` cell is imported without that parameter set. This
+#' warning names each such individual and the skipped sheet.
+#'
+#' It is needed because nothing else names the individual: the warning of
+#' `.parseExcelParameterSheets()` names only the sheet, and `validateProject()`
+#' finds no problem, because the name of the sheet is removed from the
+#' individual.
 #'
 #' @param individuals The parsed individuals, before their skipped-sheet
 #'   references are dropped.

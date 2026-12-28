@@ -44,9 +44,7 @@ general set (\code{\link[=addParameterSet]{addParameterSet()}}), an individual p
 (\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}). \code{containerPath}, \code{parameterName}, \code{value},
 and \code{units} accept vectors of equal length N to add all N entries in a single
 call. If the specified parameter set does not exist yet, it is created on
-demand as a general set; to start an individual or application parameter
-set, create it first with \code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}} or
-\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}. A duplicate \verb{(containerPath, parameterName)}
+demand as a general set. A duplicate \verb{(containerPath, parameterName)}
 pair (already in the set, or repeated within one call) aborts unless
 \code{overwrite = TRUE}, in which case the last value wins.
 }

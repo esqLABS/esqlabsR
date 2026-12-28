@@ -25,8 +25,8 @@ under \code{project$definitions$individualParameterSets} and saved in
 
 Fill it with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 
-All parameter sets share one list of ids, so an id can be used only once
-across them.
+All parameter sets (general, individual, and application) share one list of
+ids, so an id can be used only once across them.
 }
 \examples{
 project <- loadProject(exampleProjectPath())
