@@ -774,7 +774,7 @@ exportProjectToExcel <- function(
 
   # Resolved first, so a name the export cannot use stops it before anything is
   # written.
-  files <- .excelExportFiles(project, projConfigPath)
+  files <- .excelExportFiles(project, outputDir)
 
   # Guard against silently overwriting existing workbooks. Every workbook is
   # written with `writexl::write_xlsx()`, which replaces the target file
@@ -1157,19 +1157,18 @@ exportProjectToExcel <- function(
 #' - a name that leaves its folder,
 #' - a name that does not end in `.xlsx`, because the import would read an
 #'   `.xls` file in the wrong format,
-#' - two workbooks with one path, the top-level workbook included. Letter case
-#'   is ignored in that comparison, because Windows and macOS do not tell such
-#'   files apart.
+#' - two workbooks with one path. Letter case is ignored in that comparison,
+#'   because Windows and macOS do not tell such files apart.
 #'
 #' @param project The `Project` being exported.
-#' @param projectWorkbook The path of the top-level workbook.
+#' @param outputDir The folder of the export, which holds the top-level workbook.
 #' @param call The frame an error is attributed to.
 #' @returns The absolute path of each of the eight workbooks, by property.
 #' @keywords internal
 #' @noRd
 .excelExportFiles <- function(
   project,
-  projectWorkbook,
+  outputDir,
   call = rlang::caller_env()
 ) {
   names <- .exportedWorkbookNames(.excelToJson(project))
@@ -1184,7 +1183,7 @@ exportProjectToExcel <- function(
   }
   folder <- .resolveConfigurationsFolder(
     folderName,
-    dirname(projectWorkbook),
+    outputDir,
     call = call
   )
   workbooks <- names[names(names) != "configurationsFolder"]
@@ -1204,18 +1203,8 @@ exportProjectToExcel <- function(
     },
     character(1)
   )
-  # The top-level workbook is one more file of the export. Its folder is
-  # normalized as the folder of the workbooks is, so one file has one path.
-  topLevel <- fs::path(
-    normalizePath(
-      as.character(fs::path_abs(dirname(projectWorkbook))),
-      mustWork = FALSE
-    ),
-    basename(projectWorkbook)
-  )
-  exported <- c(workbooks, "the top-level workbook" = basename(projectWorkbook))
-  paths <- tolower(fs::path_abs(c(files, topLevel)))
-  clashes <- split(exported, factor(paths, unique(paths)))
+  paths <- tolower(fs::path_abs(files))
+  clashes <- split(workbooks, factor(paths, unique(paths)))
   clashes <- clashes[lengths(clashes) > 1L]
   if (length(clashes) > 0L) {
     cli::cli_abort(messages$exportWorkbooksShareFile(clashes), call = call)

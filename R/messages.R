@@ -955,8 +955,8 @@ messages$exportWorkbookNotXlsx <- function(fields, names) {
 }
 
 # Raised by `.excelExportFiles()`. Each element of `clashes` holds the names
-# that lead to one file. Each name is named by the property of the `excel` block
-# that gives it, and the name of the top-level workbook by a label.
+# that lead to one file, each named by the property of the `excel` block that
+# gives it.
 messages$exportWorkbooksShareFile <- function(clashes) {
   cliBullets(
     "Cannot export two Excel workbooks to the same file.",

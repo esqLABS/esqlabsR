@@ -5496,16 +5496,8 @@ test_that("an export stops before it writes when two workbooks have the same fil
       plotsFile = "Scenarios.xlsx"
     )
   )
-  # The folder of the top-level workbook, `Project.xlsx`.
-  topLevel <- setExcelNames(
-    blankExcelProject(),
-    list(configurationsFolder = ".", scenariosFile = "project.xlsx")
-  )
 
-  expect_snapshot(error = TRUE, {
-    exportProjectToExcel(shared, outputDir = out)
-    exportProjectToExcel(topLevel, outputDir = out)
-  })
+  expect_snapshot(error = TRUE, exportProjectToExcel(shared, outputDir = out))
   expect_identical(list.files(out), character())
 })
 
