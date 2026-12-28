@@ -1855,6 +1855,7 @@ duplicateScenario <- function(project, id, newId, ...) {
 # @noRd
 .duplicateScenario_impl <- function(self, private, id, newId, ..., .call) {
   rlang::local_error_call(.call)
+  .assertScenarioIdNotRecord(id, duplicating = TRUE)
   id <- .assertNonEmptyString(id, "id")
   newId <- .assertNonEmptyString(newId, "newId")
 
@@ -1944,17 +1945,22 @@ duplicateScenario <- function(project, id, newId, ...) {
   invisible(NULL)
 }
 
-# Abort when a `Scenario` record is passed where `addScenario()` or
-# `setScenario()` take the id of one scenario: copying a scenario is
-# `duplicateScenario()`, and a change is passed field by field. Checked with
-# `inherits()` rather than `ospsuite.utils::isOfType()`, which also accepts an
-# empty vector or list as an object of any type.
+# Abort when a `Scenario` record is passed where `addScenario()`,
+# `setScenario()` or `duplicateScenario()` (`duplicating = TRUE`) take the id of
+# one scenario: copying a scenario is `duplicateScenario()`, and a change is
+# passed field by field. Checked with `inherits()` rather than
+# `ospsuite.utils::isOfType()`, which also accepts an empty vector or list as an
+# object of any type.
 #
 # @keywords internal
 # @noRd
-.assertScenarioIdNotRecord <- function(id, call = rlang::caller_env()) {
+.assertScenarioIdNotRecord <- function(
+  id,
+  duplicating = FALSE,
+  call = rlang::caller_env()
+) {
   if (inherits(id, "Scenario")) {
-    cli::cli_abort(messages$scenarioRecordAsId(), call = call)
+    cli::cli_abort(messages$scenarioRecordAsId(duplicating), call = call)
   }
   invisible(NULL)
 }
