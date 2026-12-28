@@ -1111,3 +1111,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 18:54: Merged v6, where printing a scenario shows the parameter sets of its individual and application. (#1316)
 - 2026-12-28 20:03: Removed the test of a blank IndividualId row, which ran its own copy of import code that is gone and could not fail for a defect in the import. (#1316)
 - 2026-12-28 20:05: Removed the export test of an imported project's data file name, which passed with and without the rule it named. (#1316)
+- 2026-12-28 20:06: Removed the unit test of the sections an import summary names as empty, which the snapshot of an import without a configurationsFolder covers. (#1316)

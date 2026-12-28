@@ -5134,29 +5134,6 @@ test_that("a project with every set in parameter-sets/ exports and re-imports th
   )
 })
 
-test_that("the import summary does not name an empty individual or application parameter-set section", {
-  # A project without individual or application parameter sets is normal, so
-  # the summary's list of sections that imported nothing leaves those sections
-  # out.
-  expect_identical(
-    .emptyProjectSections(.fakeProject()),
-    c(
-      "applications",
-      "dataCombined",
-      "individuals",
-      "initialConditions",
-      "observedDataSources",
-      "outputPaths",
-      "parameterIdentification",
-      "parameterSets",
-      "plotGrids",
-      "plots",
-      "populations",
-      "scenarios"
-    )
-  )
-})
-
 test_that("an individual set named like an individual is not linked to it on a round trip", {
   project <- testProject()
   # `indiv1` applies only `indiv1_default`; a set that shares the individual's
