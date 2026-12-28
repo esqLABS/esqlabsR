@@ -1041,3 +1041,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:05: Regenerated the help pages of exportProjectToExcel() and addApplication(). (#1316)
 - 2026-12-27 23:33: NEWS no longer says that an application parameter set cannot be exported under the name ApplicationProtocols. (#1316)
 - 2026-12-28 15:37: Shortened the NEWS bullet on parameter sets to what is new and where to read more. (#1316)
+- 2026-12-28 16:59: Shortened the message for a parameter-set id that another section already uses, removed seven tests that repeat others or are not needed, and regenerated the help pages. (#1316)

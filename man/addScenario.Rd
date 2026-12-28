@@ -44,8 +44,7 @@ from the project's \code{populations} definitions.}
 protocol from the project's \code{applications} definitions.}
 
 \item{parameterSets}{The ids of the scenario's parameter sets, as a
-character vector. They can be of any kind (general or application
-parameter sets). \code{NULL} (default), \code{character(0)} and an empty list all
+character vector. \code{NULL} (default), \code{character(0)} and an empty list all
 mean none.}
 
 \item{initialConditions}{The ids of the scenario's initial-condition sets,
