@@ -904,24 +904,72 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
-messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
-  cliBullets(
-    "Excel workbooks already exist in {.path {outputDir}}.",
-    "x" = "Exporting overwrites {.file Project.xlsx} and the \\
-    {.file Configurations} workbooks, discarding any hand-edits they carry.",
-    "i" = "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
-    export into a different {.arg outputDir}."
+# Raised from `.excelToProjectJson()`.
+messages$excelConfigurationsFolderWrong <- function(projectConfigPath) {
+  cliFormat(
+    "Cannot import the project: the {.field configurationsFolder} in \\
+    {.file {basename(projectConfigPath)}} is missing or does not exist."
   )
 }
 
-# Raised by `exportProjectToExcel()` before it writes anything.
-messages$exportWouldOverwritePopulationFiles <- function(fileNames, folder) {
+# `files` are the files of the export that already exist: Excel workbooks, or
+# CSV files of populations added with `addPopulationObject()`.
+messages$exportWouldOverwriteFiles <- function(files) {
   cliBullets(
-    "x" = "{cli::qty(fileNames)}The CSV file{?s} {.file {fileNames}} already \\
-    exist{?s/} in {.path {folder}}.",
-    "i" = "Pass {.code overwrite = TRUE} to replace \\
-    {cli::qty(fileNames)}{?it/them}, or export into a different \\
-    {.arg outputDir}."
+    "{cli::qty(files)}The export would replace {?a file that already \\
+    exists/files that already exist}.",
+    "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
+    lost.",
+    "i" = "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace \\
+    {?it/them}, or export into a different {.arg outputDir}."
+  )
+}
+
+# Raised by `.excelExportFiles()`.
+messages$exportFolderVariableNotSet <- function(folder, variables) {
+  cliBullets(
+    "Cannot export the Excel workbooks to {.val {folder}}.",
+    "x" = "{cli::qty(variables)}The environment variable{?s} \\
+    {.envvar {variables}} {?is/are} not set.",
+    "i" = "{cli::qty(variables)}Set {?it/them}, for example with \\
+    {.fn Sys.setenv}, or change {.field configurationsFolder} in the \\
+    {.field excel} settings of the project file."
+  )
+}
+
+# Raised by `.excelExportFiles()`. `fields` are the properties of the `excel`
+# block that give the `names`.
+messages$exportWorkbookNotXlsx <- function(fields, names) {
+  cliBullets(
+    "The export writes only {.file .xlsx} workbooks.",
+    stats::setNames(
+      sprintf(
+        "{.field {fields[[%1$d]]}} names {.file {names[[%1$d]]}}.",
+        seq_along(names)
+      ),
+      rep("x", length(names))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook a name that ends in {.file .xlsx}."
+  )
+}
+
+# Raised by `.excelExportFiles()`. Each element of `clashes` holds the names
+# that lead to one file, each named by the property of the `excel` block that
+# gives it.
+messages$exportWorkbooksShareFile <- function(clashes) {
+  cliBullets(
+    "Cannot export two Excel workbooks to the same file.",
+    stats::setNames(
+      sprintf(
+        "{.field {names(clashes[[%1$d]])}}: {.file {unique(clashes[[%1$d]])}}.",
+        seq_along(clashes)
+      ),
+      rep("x", length(clashes))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook its own name. Names that differ only in upper and lower case \\
+    count as one name."
   )
 }
 
@@ -2216,9 +2264,9 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
 
 # Raised by `add*ParameterSet()` when the id is already a set of another
 # parameter-set section; `label` names that section's kind ("general parameter
-# set", "application parameter set"). All sections share one set of ids, so the
-# set cannot be replaced from here, `overwrite` or not. Built with
-# `cliBullets()`, since an id may hold `{` or `}`.
+# set", "individual parameter set", "application parameter set"). All sections
+# share one set of ids, so the set cannot be replaced from here, `overwrite` or
+# not. Built with `cliBullets()`, since an id may hold `{` or `}`.
 messages$parameterSetExistsInOtherSection <- function(id, label) {
   article <- if (grepl("^[aeiou]", label)) "an" else "a"
   cliBullets(
@@ -2238,34 +2286,6 @@ messages$parameterSetIdInTwoFolders <- function(id, folders) {
     "i" = "Delete one of the two files, or give one set a new id: change its \\
     file name and the {.field id} in the file.",
     "i" = "After changing an id, also change it wherever that set is used."
-  )
-}
-
-# Raised by `exportProjectToExcel()` when it removes a parameter-set workbook
-# that an earlier export wrote and this project no longer fills, because its
-# sets were removed or now belong to another kind.
-messages$exportRemovedStaleWorkbooks <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "i" = "Removed {n} workbook{?s} of an earlier export that this project no \\
-    longer fills, so a re-import does not read {?it/them}: {.file {files}}."
-  )
-}
-
-# Raised by `exportProjectToExcel()` when a parameter-set workbook of an
-# earlier export that this project no longer fills cannot be deleted. `files`
-# are the workbooks' file names in the `Configurations` folder. Worded like
-# `failedToRemoveStaleDefinitionFiles`.
-messages$exportFailedToRemoveStaleWorkbooks <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "Failed to delete {n} workbook{?s} of an earlier export from the \\
-    {.file Configurations} folder.",
-    "x" = "{.file {files}}",
-    "i" = "{cli::qty(n)}The project no longer fills {?it/them}, and a \\
-    re-import would read {?its/their} parameter sets. Delete {?it/them} \\
-    manually, or close the program that has {?it/them} open, then export \\
-    again."
   )
 }
 

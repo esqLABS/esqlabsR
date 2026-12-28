@@ -25,6 +25,7 @@
 #   individuals              -> individuals/                one per individual
 #   populations              -> populations/                one per population
 #   parameterSets            -> parameter-sets/             one per set
+#   individualParameterSets  -> individual-parameter-sets/  one per set
 #   applicationParameterSets -> application-parameter-sets/ one per set
 #   initialConditions        -> initial-conditions/         one per set
 #   applications             -> applications/               one per application
@@ -182,6 +183,7 @@
     ),
     # The parameter-set sections share one file format and one set of ids.
     parameterSets = .parameterSetTreeSpec("parameterSets"),
+    individualParameterSets = .parameterSetTreeSpec("individualParameterSets"),
     applicationParameterSets = .parameterSetTreeSpec(
       "applicationParameterSets"
     ),
@@ -566,9 +568,9 @@
   out
 }
 
-# Parameter-set sections (`parameterSets`, `applicationParameterSets`): one
-# file per set, `{id, parameters: [entries]}`. `definitionLabel` names the
-# section's kind in an error.
+# Parameter-set sections (`parameterSets`, `individualParameterSets`,
+# `applicationParameterSets`): one file per set, `{id, parameters: [entries]}`.
+# `definitionLabel` names the section's kind in an error.
 #
 # @keywords internal
 # @noRd

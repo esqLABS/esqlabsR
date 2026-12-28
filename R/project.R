@@ -1,24 +1,5 @@
 # Project R6 class ----
 
-# The container path fields that belong to the Excel import/export bridge
-# (the `excel` block), as opposed to the live working folders
-# (`simulationsFolder`, `dataFolder`, `outputFolder`, `populationsFolder`) that
-# the runtime reads
-# (the `filePaths` block). A legacy `Project.json` carries both sets in one
-# flat `filePaths` block; this fixed mapping is what splits them on read and
-# routes each to its own container block on write.
-.excelFilePathFields <- c(
-  "configurationsFolder",
-  "modelParamsFile",
-  "individualsFile",
-  "populationsFile",
-  "scenariosFile",
-  "applicationsFile",
-  "plotsFile",
-  "parameterIdentificationFile",
-  "initialConditionsFile"
-)
-
 #' @title Project
 #' @docType class
 #' @description An R6 class representing an esqlabsR project.
@@ -201,9 +182,9 @@ Project <- R6::R6Class(
 
     #' @field definitions The project's definition sections, as a read-only
     #'   field group. Each section is one field: `outputPaths`, `scenarios`,
-    #'   `parameterSets`, `applicationParameterSets`, `initialConditions`,
-    #'   `individuals`, `populations`,
-    #'   `applications`, `observedDataSources`, `dataCombined`, `plots`, `plotGrids`,
+    #'   `parameterSets`, `individualParameterSets`, `applicationParameterSets`,
+    #'   `initialConditions`, `individuals`, `populations`, `applications`,
+    #'   `observedDataSources`, `dataCombined`, `plots`, `plotGrids`,
     #'   `parameterIdentification`. Read a section with
     #'   `project$definitions$scenarios` (returned as a printable, read-only
     #'   named list keyed by id).
@@ -431,6 +412,17 @@ Project <- R6::R6Class(
     #' @description Add a parameter set. See [addParameterSet()].
     addParameterSet = function(id, overwrite = FALSE) {
       private$.impl(.addParameterSet_impl, id, overwrite)
+    },
+
+    #' @description Add an individual parameter set. See
+    #'   [addIndividualParameterSet()].
+    addIndividualParameterSet = function(id, overwrite = FALSE) {
+      private$.impl(
+        .addParameterSet_impl,
+        id,
+        overwrite,
+        "individualParameterSets"
+      )
     },
 
     #' @description Add an application parameter set. See
@@ -871,6 +863,7 @@ Project <- R6::R6Class(
     .outputPaths = NULL,
     .scenarios = NULL,
     .parameterSets = NULL,
+    .individualParameterSets = NULL,
     .applicationParameterSets = NULL,
     .initialConditions = NULL,
     .individuals = NULL,
@@ -1250,6 +1243,9 @@ Project <- R6::R6Class(
         "Individuals" = length(private$.individuals),
         "Populations" = length(private$.populations),
         "Parameter Sets" = length(private$.parameterSets),
+        "Individual Parameter Sets" = length(
+          private$.individualParameterSets
+        ),
         "Application Parameter Sets" = length(
           private$.applicationParameterSets
         ),

@@ -378,6 +378,7 @@ validationSummary <- function(validationResults) {
   scenarios = ".scenariosValidatorAdapter",
   outputPaths = ".outputPathsValidatorAdapter",
   parameterSets = ".parameterSetsValidatorAdapter",
+  individualParameterSets = ".individualParameterSetsValidatorAdapter",
   applicationParameterSets = ".applicationParameterSetsValidatorAdapter",
   initialConditions = ".initialConditionsValidatorAdapter",
   applications = ".applicationsValidatorAdapter",
@@ -588,6 +589,7 @@ validationSummary <- function(validationResults) {
     populations = sc$population,
     applications = sc$application,
     parameterSets = setIds,
+    individualParameterSets = setIds,
     applicationParameterSets = setIds,
     initialConditions = unlist(sc$initialConditions),
     outputPaths = names(sc$outputPaths)
@@ -965,10 +967,11 @@ validationSummary <- function(validationResults) {
 #' Validate a parameter-set structure
 #'
 #' Shared body used by the adapters of the parameter-set sections
-#' (`parameterSets`, `applicationParameterSets`). Each parameter set is the
-#' array-of-records shape the parser and the `addParameterEntry()` mutator
-#' produce: a list of `list(containerPath, parameterName, value, units)`
-#' entries. The full parameter path is `containerPath|parameterName`.
+#' (`parameterSets`, `individualParameterSets`, `applicationParameterSets`).
+#' Each parameter set is the array-of-records shape the parser and the
+#' `addParameterEntry()` mutator produce: a list of
+#' `list(containerPath, parameterName, value, units)` entries. The full
+#' parameter path is `containerPath|parameterName`.
 #'
 #' @param warnIfEmpty Whether an empty section is a warning. The adapters
 #'   pass `TRUE` for one section only, and only when the project has no

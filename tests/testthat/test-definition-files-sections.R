@@ -150,9 +150,9 @@ test_that("adding parameter sets one at a time serializes nothing until saveProj
   )
 
   # The counters do see serialization: saving writes each parameter-set section
-  # (general and application) once, through the same functions.
+  # (general, individual and application) once, through the same functions.
   saveProject(project)
-  expect_identical(calls[["section"]], 2L)
+  expect_identical(calls[["section"]], 3L)
 })
 
 test_that("addPITask writes a per-task definition file; removePITask deletes it", {
@@ -587,11 +587,12 @@ test_that("a PI task whose $id differs from its map key aborts", {
   )
 })
 
-# Application parameter sets ----
+# Parameter-set folders ----
 #
-# Application parameter sets live in their own folder,
+# Individual and application parameter sets live in their own folders,
+# `definitions/individual-parameter-sets/` and
 # `definitions/application-parameter-sets/`, beside the general
-# `definitions/parameter-sets/`. Both folders hold the same file format and
+# `definitions/parameter-sets/`. All three folders hold the same file format and
 # share one set of ids, so a reference resolves whichever folder holds the set.
 
 test_that("the same set id in two folders stops loadProject()", {

@@ -27,6 +27,7 @@ with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

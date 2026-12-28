@@ -21,8 +21,8 @@ if it does not exist yet.}
 project with just the directory structure, \code{"example"} creates a project
 with example data, models, and configurations.}
 
-\item{createExcel}{If \code{TRUE} (default), generates Excel configuration files
-from the JSON. Set to \code{FALSE} for a JSON-only workflow.}
+\item{createExcel}{If \code{TRUE} (default), generates Excel configuration files: \code{Project.xlsx} and the workbooks in the \code{Configurations}
+folder.}
 
 \item{overwrite}{If TRUE, overwrites existing project without asking for
 permission. If FALSE and a project already exists, asks user for permission
@@ -38,12 +38,10 @@ Invisibly returns \code{destination}, the path the project was
 initialized in.
 }
 \description{
-Creates a new JSON-based esqlabsR project in \code{destination}: a
-\code{Project.json} file plus a \verb{definitions/} folder holding one file per
-definition, alongside the working folders (\verb{Models/}, \verb{Data/},
-\verb{Populations/}, \verb{Results/}). By default it also writes the optional Excel
-configuration files from the JSON; set \code{createExcel = FALSE} for a
-JSON-only project.
+Creates a new esqlabsR project in \code{destination}: a \code{Project.json}
+file plus a \verb{definitions/} folder holding one file per definition, alongside
+the working folders (\verb{Models/}, \verb{Data/}, \verb{Populations/}, \verb{Results/}). By
+default it also writes the Excel configuration files.
 }
 \seealso{
 Other projectPersistence:

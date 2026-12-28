@@ -103,6 +103,7 @@ reference:
       - addPlotGrid
       - removePlotGrid
       - addParameterSet
+      - addIndividualParameterSet
       - addApplicationParameterSet
       - removeParameterSet
       - addParameterEntry

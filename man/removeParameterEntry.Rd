@@ -21,12 +21,14 @@ The \code{project} object, invisibly.
 \description{
 \code{containerPath} and \code{parameterName} accept vectors of equal length N to
 remove all N entries in a single call. The set can be of any kind: a general
-set (\code{\link[=addParameterSet]{addParameterSet()}}) or an application parameter set
+set (\code{\link[=addParameterSet]{addParameterSet()}}), an individual parameter set
+(\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}) or an application parameter set
 (\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}).
 }
 \seealso{
 Other parameters:
 \code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

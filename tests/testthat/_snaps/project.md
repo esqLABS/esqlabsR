@@ -30,7 +30,8 @@
         * Scenarios: 3
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 3
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
@@ -49,6 +50,8 @@
         * Scenarios File: Scenarios.xlsx
         * Applications File: Applications.xlsx
         * Plots File: Plots.xlsx
+        * Parameter Identification File: ParameterIdentification.xlsx
+        * Initial Conditions File: InitialConditions.xlsx
 
 # Project$print() omits zero-count definition sections
 
@@ -184,7 +187,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 3
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
@@ -223,7 +227,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 3
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
@@ -262,7 +267,8 @@
         * Scenarios: 4
         * Individuals: 1
         * Populations: 2
-        * Parameter Sets: 3
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
         * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
@@ -294,10 +300,9 @@
       print(project$definitions$parameterSets)
     Output
       <DefinitionList>
-      parameterSets (3 definitions):
+      parameterSets (2 definitions):
         * aciclovir
         * global
-        * indiv1_default
 
 # an empty section accessor prints zero definitions
 

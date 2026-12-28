@@ -687,12 +687,10 @@ isProjectInitialized <- function(destination = ".") {
 #'
 #' @description
 #'
-#' Creates a new JSON-based esqlabsR project in `destination`: a
-#' `Project.json` file plus a `definitions/` folder holding one file per
-#' definition, alongside the working folders (`Models/`, `Data/`,
-#' `Populations/`, `Results/`). By default it also writes the optional Excel
-#' configuration files from the JSON; set `createExcel = FALSE` for a
-#' JSON-only project.
+#' Creates a new esqlabsR project in `destination`: a `Project.json`
+#' file plus a `definitions/` folder holding one file per definition, alongside
+#' the working folders (`Models/`, `Data/`, `Populations/`, `Results/`). By
+#' default it also writes the Excel configuration files.
 #'
 #' @param destination A string defining the path where to initialize the
 #'   project. Defaults to the current working directory. The folder is created
@@ -700,8 +698,8 @@ isProjectInitialized <- function(destination = ".") {
 #' @param type Type of project to create: `"minimal"` (default) creates an empty
 #'   project with just the directory structure, `"example"` creates a project
 #'   with example data, models, and configurations.
-#' @param createExcel If `TRUE` (default), generates Excel configuration files
-#'   from the JSON. Set to `FALSE` for a JSON-only workflow.
+#' @param createExcel If `TRUE` (default), generates Excel configuration files: `Project.xlsx` and the workbooks in the `Configurations`
+#'   folder.
 #' @param overwrite If TRUE, overwrites existing project without asking for
 #'   permission. If FALSE and a project already exists, asks user for permission
 #'   to overwrite.

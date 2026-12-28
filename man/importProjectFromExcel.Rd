@@ -57,18 +57,9 @@ first project rather than sitting alongside it. Give each project its own
 Invisibly returns the path to the created project file.
 }
 \description{
-Reads all Excel configuration files in an esqlabsR project and
-converts them to the JSON project format: a \code{Project.json} project file
-plus one file per definition in the \verb{definitions/} folder. The result is a
-ready-to-use project: \code{loadProject("<outputDir>/Project.json")} can open it
-directly. This is the migration path from Excel-based projects to the
-JSON-primary workflow.
-
-The \code{configurationsFolder} and the per-section workbook filenames are read
-from the Excel file and must stay under the project folder: a value that
-escapes it (a \verb{../} climb or an absolute path) aborts naming the field. A
-folder deliberately placed outside the project with the \verb{$\{VAR\}}
-environment-variable form is still allowed.
+Imports the Excel configuration files of a project and writes
+them as a \code{Project.json} file and a \verb{definitions/} folder. Open the result
+with \code{\link[=loadProject]{loadProject()}}.
 
 The \code{DefaultSolverSettings} sheet of the workbook, when there is one,
 becomes the project's \code{defaultSolverSettings}. It is checked the way
@@ -83,17 +74,22 @@ the \code{Demographics} sheet, and those read from a CSV file in the
 the name of its file in the populations folder in \code{file}.
 
 Each parameter sheet becomes a parameter set of the kind its workbook
-holds: every sheet of \code{ModelParameters.xlsx}, and every sheet of
-\code{Individuals.xlsx} other than \code{IndividualBiometrics}, becomes a general
-parameter set (\code{project$definitions$parameterSets}); every sheet of
-\code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
+holds: every sheet of \code{ModelParameters.xlsx} becomes a general parameter
+set (\code{project$definitions$parameterSets}); every sheet of
+\code{Individuals.xlsx} other than \code{IndividualBiometrics} becomes an individual
+parameter set (\code{project$definitions$individualParameterSets}); every sheet
+of \code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
 application parameter set (\code{project$definitions$applicationParameterSets}).
-The \code{ApplicationProtocols} sheet is optional: without it, as in workbooks
-of esqlabsR 5.x, each parameter sheet is read as an application parameter
-set and also becomes an application of the same name. All parameter sets
-share one list of ids, so when two workbooks use the same sheet name, the
-sheet read later is renamed (\code{Indiv1} becomes \code{Indiv1_2}) and a warning
-names it.
+An individual applies the sets named in its \code{ParameterSets} cell in
+\code{IndividualBiometrics}. The \code{ApplicationProtocols} sheet is optional:
+without it, as in workbooks of esqlabsR 5.x, each parameter sheet is read
+as an application parameter set and also becomes an application of the same
+name. All parameter sets share one list of ids, so when two workbooks use
+the same sheet name, the sheet read later is renamed (\code{Indiv1} becomes
+\code{Indiv1_2}).
+
+An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
+\code{InitialConditions.xlsx} is not imported.
 }
 \seealso{
 Other projectPersistence:

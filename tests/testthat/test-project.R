@@ -236,15 +236,20 @@ test_that("loadProject() parses scenarios into Scenario objects keyed by name", 
   expect_identical(first$parameterSets, c("global", "aciclovir"))
 })
 
-test_that("loadProject() reads the general and the application parameter sets", {
+test_that("loadProject() reads the general, individual and application parameter sets", {
   project <- exampleProject()
 
-  # The general sets (model and individual) are in `parameterSets`; the
-  # application set is in `applicationParameterSets`. Both are keyed by set id.
+  # The general sets are in `parameterSets`, the individual set in
+  # `individualParameterSets` and the application set in
+  # `applicationParameterSets`. All are keyed by set id.
   expect_named(
     project$definitions$parameterSets,
-    c("global", "aciclovir", "adult_male_default"),
+    c("global", "aciclovir"),
     ignore.order = TRUE
+  )
+  expect_named(
+    project$definitions$individualParameterSets,
+    "adult_male_default"
   )
   expect_named(
     project$definitions$applicationParameterSets,
@@ -256,7 +261,9 @@ test_that("loadProject() reads the general and the application parameter sets", 
     "EHC continuous fraction"
   )
   expect_identical(
-    project$definitions$parameterSets$adult_male_default[[1L]]$parameterName,
+    project$definitions$individualParameterSets$adult_male_default[[
+      1L
+    ]]$parameterName,
     "GFR"
   )
   expect_identical(
@@ -633,7 +640,7 @@ test_that("setting definitionsFolder to an escaping value is rejected", {
   expect_identical(project$paths$definitionsFolder, "definitions")
 })
 
-test_that("excel exposes the seven Excel-bridge sheet-name fields", {
+test_that("excel exposes the Excel-bridge folder and file-name fields", {
   project <- exampleProject()
   expect_named(
     project$rawExcel(),
@@ -644,7 +651,9 @@ test_that("excel exposes the seven Excel-bridge sheet-name fields", {
       "populationsFile",
       "scenariosFile",
       "applicationsFile",
-      "plotsFile"
+      "plotsFile",
+      "parameterIdentificationFile",
+      "initialConditionsFile"
     ),
     ignore.order = TRUE
   )

@@ -241,6 +241,13 @@ test_that("every add*() function rejects an overwrite that is not a single TRUE 
         overwrite = overwrite
       )
     },
+    addIndividualParameterSet = function(project, overwrite) {
+      addIndividualParameterSet(
+        project,
+        "indiv1_default",
+        overwrite = overwrite
+      )
+    },
     addDataCombined = function(project, overwrite) {
       addDataCombined(
         project,

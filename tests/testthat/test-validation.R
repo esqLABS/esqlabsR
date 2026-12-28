@@ -1950,6 +1950,7 @@ test_that("a scenario lists the parameter sets it uses under every parameter-set
       populations = character(),
       applications = "iv_250mg",
       parameterSets = setIds,
+      individualParameterSets = setIds,
       applicationParameterSets = setIds,
       initialConditions = character(),
       outputPaths = character()
@@ -1969,6 +1970,33 @@ test_that("the run gate validates the application parameter sets a scenario appl
       iv_250mg = list(parameterSets = "iv_250mg_default")
     ),
     applicationParameterSets = list(iv_250mg_default = brokenSet)
+  )
+  expect_snapshot(error = TRUE, buildSimulations(project))
+})
+
+# Individual parameter sets ----
+
+test_that("the run gate validates the individual parameter sets a scenario applies", {
+  sc <- Scenario(id = "adult_male_iv")
+  sc$modelFile <- "Aciclovir.pkml"
+  sc$individual <- "adult_male"
+  # A kidney function set without its container path.
+  brokenSet <- .asParameterSet(list(list(
+    containerPath = "",
+    parameterName = "GFR",
+    value = 90,
+    units = "ml/min"
+  )))
+  project <- .fakeProject(
+    scenarios = list(adult_male_iv = sc),
+    individuals = list(
+      adult_male = list(
+        species = "Human",
+        gender = "MALE",
+        parameterSets = "adult_male_default"
+      )
+    ),
+    individualParameterSets = list(adult_male_default = brokenSet)
   )
   expect_snapshot(error = TRUE, buildSimulations(project))
 })
