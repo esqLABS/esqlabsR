@@ -5560,30 +5560,25 @@ test_that("exportProjectToExcel aborts over existing workbooks unless overwrite 
     loadProject(file.path(out, "Trial.json")),
     list(configurationsFolder = "Workbooks", plotsFile = "MyPlots.xlsx")
   )
-  workbook <- file.path(out, "Workbooks", "MyPlots.xlsx")
-  writexl::write_xlsx(data.frame(Note = "typed in Excel"), workbook)
-  before <- tools::md5sum(workbook)
+  existing <- c("Trial.xlsx", "Workbooks/MyPlots.xlsx")
+  workbooks <- file.path(out, existing)
+  for (workbook in workbooks) {
+    writexl::write_xlsx(data.frame(Note = "typed in Excel"), workbook)
+  }
+  before <- tools::md5sum(workbooks)
 
+  # The error names only the files that exist.
   expect_snapshot(
     error = TRUE,
     transform = .redactStudyDir,
     exportProjectToExcel(project)
   )
-  expect_identical(excelFiles(out), "Workbooks/MyPlots.xlsx")
-  expect_identical(tools::md5sum(workbook), before)
+  expect_setequal(excelFiles(out), existing)
+  expect_identical(tools::md5sum(workbooks), before)
 
   exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
   expect_length(excelFiles(out), 9L)
-  expect_in("plotConfiguration", readxl::excel_sheets(workbook))
-
-  # The error names only the files that exist.
-  kept <- c("Trial.xlsx", "Workbooks/MyPlots.xlsx")
-  unlink(file.path(out, setdiff(excelFiles(out), kept)))
-  expect_snapshot(
-    error = TRUE,
-    transform = .redactStudyDir,
-    exportProjectToExcel(project)
-  )
+  expect_in("plotConfiguration", readxl::excel_sheets(workbooks[[2]]))
 })
 
 # CSV populations ----

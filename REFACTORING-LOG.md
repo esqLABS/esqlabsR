@@ -1132,3 +1132,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:21: Shorter help text for initProject() and clearer code comments on renamed and skipped parameter sheets. (#1316)
 - 2026-12-28 23:21: NEWS no longer says that the Excel import links an individual to a sheet named after it. (#1316)
 - 2026-12-28 23:28: The Excel export no longer checks whether a workbook has the same path as the top-level workbook, because the case is too unlikely. (#1316)
+- 2026-12-28 23:30: The test that an Excel export does not replace existing workbooks checks one case with two workbooks instead of two cases. (#1316)

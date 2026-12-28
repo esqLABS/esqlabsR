@@ -399,16 +399,6 @@
       exportProjectToExcel(project)
     Condition
       Error in `exportProjectToExcel()`:
-      ! The export would replace a file that already exists.
-      x '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in this file would be lost.
-      i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
-
----
-
-    Code
-      exportProjectToExcel(project)
-    Condition
-      Error in `exportProjectToExcel()`:
       ! The export would replace files that already exist.
       x '<tmp>/Study/Trial.xlsx' and '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in these files would be lost.
       i Pass `overwrite = TRUE` to replace them, or export into a different `outputDir`.
