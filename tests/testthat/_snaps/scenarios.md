@@ -507,6 +507,8 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>
@@ -593,6 +595,8 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>
