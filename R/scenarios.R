@@ -69,7 +69,9 @@
 #'   form; [addScenario()] and [setScenario()] also take a single interval as
 #'   `c(start, end, resolution)` or a `"start, end, resolution"` string and
 #'   parse it to this shape.
-#' @param simulationTimeUnit Character. Time unit for `simulationTime`.
+#' @param simulationTimeUnit Character or `NULL`. Time unit for
+#'   `simulationTime`. A scenario in a project always has one when it has a
+#'   `simulationTime`.
 #' @param steadyStateTime Numeric. Steady-state time **in base unit (minutes)**.
 #' @param steadyStateTimeUnit Character or `NULL`. The unit the steady-state
 #'   time is written in to the definition file; `steadyStateTime` itself is held
@@ -1063,16 +1065,15 @@ buildSimulations <- function(
 #'   `"start, end, resolution; start, end, resolution"`, or in a list of
 #'   length-3 numeric vectors, which is the shape a scenario's parsed
 #'   `simulationTime` carries.
-#' @param simulationTimeUnit Character scalar. Time unit of `simulationTime`.
-#'   Default `"min"`.
+#' @param simulationTimeUnit A time unit. The unit of `simulationTime`. Default
+#'   `"min"`. See the section on time units.
 #' @param steadyState `TRUE` or `FALSE`. Whether the scenario is first brought
 #'   to steady state. Default `FALSE`.
 #' @param steadyStateTime A single number. How long the steady-state run lasts,
-#'   in `steadyStateTimeUnit`. Default `1000`.
-#' @param steadyStateTimeUnit A time unit that OSPS knows, such as `"min"`,
-#'   `"h"` or `"day(s)"`. The unit of `steadyStateTime`. Default `"min"`. A
-#'   scenario with `steadyState = TRUE` or a steady-state time other than 1000
-#'   min that would have no unit gets `"min"`, also if you pass `NULL`.
+#'   in `steadyStateTimeUnit`. Default `1000`. It cannot be negative, and with
+#'   `steadyState = TRUE` it must be greater than 0.
+#' @param steadyStateTimeUnit A time unit. The unit of `steadyStateTime`.
+#'   Default `"min"`. See the section on time units.
 #' @param overwriteFormulasInSS `TRUE` or `FALSE`. Whether molecules and
 #'   parameters whose start value is a formula get their steady-state value
 #'   instead. Default `FALSE`: they keep the formula.
@@ -1088,6 +1089,19 @@ buildSimulations <- function(
 #'   scenario.
 #' @param overwrite Logical scalar. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing scenario is replaced.
+#'
+#' @section Time units:
+#'   `simulationTimeUnit` and `steadyStateTimeUnit` take a time unit that OSPS
+#'   knows, such as `"min"`, `"h"` or `"day(s)"`. Anything else stops with an
+#'   error.
+#'
+#'   A scenario with a `simulationTime` always has a `simulationTimeUnit`, and a
+#'   scenario with `steadyState = TRUE` or a steady-state time other than 1000
+#'   min always has a `steadyStateTimeUnit`. Where that unit would be missing,
+#'   also because you pass `NULL`, it is `"min"`.
+#'
+#'   [setScenario()] describes what changes when you give a scenario another
+#'   unit.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1530,10 +1544,20 @@ removeScenario <- function(project, id) {
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
 #'   `solverSettings`, `label`. An optional field passed as `NULL` is cleared;
 #'   `modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS`
-#'   always need a value. A scenario with `steadyState = TRUE` or a steady-state
-#'   time other than 1000 min that would have no `steadyStateTimeUnit` gets
-#'   `"min"`, also if you pass `NULL`. Each value must be one [addScenario()]
-#'   accepts. Any other field is an error.
+#'   always need a value. Each value must be one [addScenario()] accepts. Any
+#'   other field is an error.
+#'
+#' @section Changing a time unit:
+#'   If you change only the unit, the two times behave differently:
+#'
+#'   * `steadyStateTimeUnit`: the duration stays the same. A steady-state time
+#'     of 2 h becomes 120 min.
+#'   * `simulationTimeUnit`: the numbers of `simulationTime` stay the same, so
+#'     the duration changes. A simulation from 0 to 24 h becomes one from 0 to
+#'     24 min. To keep the duration, also pass `simulationTime` in the new unit.
+#'
+#'   `NULL` does the same as `"min"` for a scenario that needs the unit: see the
+#'   section on time units in [addScenario()].
 #'
 #' @returns The `project` object, invisibly.
 #' @export
