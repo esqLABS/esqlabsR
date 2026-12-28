@@ -1119,3 +1119,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:11: The run-gate test of individual parameter sets builds its set in place, because the helper for it had one caller left. (#1316)
 - 2026-12-28 20:14: Removed the early return for no records from the helper that builds the plot sheets of the Excel export, because the rest of the helper gives the same empty table. (#1316)
 - 2026-12-28 20:17: The Excel export writes the three parameter-set workbooks in place, and the list of parameter-set sections no longer holds the workbook and sheet of each section. (#1316)
+- 2026-12-28 20:20: The Excel import follows a renamed parameter sheet in the helper that drops references to skipped sheets, instead of in a block of its own for individuals and for applications. (#1316)

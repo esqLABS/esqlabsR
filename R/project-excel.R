@@ -117,27 +117,15 @@
             jsonData$scenarios,
             file
           )
+          # The references an individual carries name sheets of *this*
+          # workbook, so a sheet the appender had to rename is followed to its
+          # new id rather than left pointing at the earlier workbook's set that
+          # took the plain id.
           jsonData$individuals <- .dropSkippedSheetRefs(
             jsonData$individuals,
-            setdiff(paramSheetNames, setSheetNames)
+            setdiff(paramSheetNames, setSheetNames),
+            appended$renames
           )
-          jsonData$individuals <- lapply(jsonData$individuals, function(indiv) {
-            # The references an individual carries name sheets of *this*
-            # workbook, so a sheet the appender had to rename is followed to its
-            # new id rather than left pointing at the earlier workbook's set that
-            # took the plain id. Guarded on a rename having happened, so an
-            # individual that declares no sets keeps the field absent rather than
-            # gaining an empty one.
-            if (
-              length(appended$renames) > 0L && !is.null(indiv$parameterSets)
-            ) {
-              indiv$parameterSets <- as.list(.applyIdRenames(
-                unlist(indiv$parameterSets),
-                appended$renames
-              ))
-            }
-            indiv
-          })
         }
         jsonData
       }
@@ -183,30 +171,15 @@
               file
             )
             jsonData <- appended$jsonData
-            # A `ParameterSets` cell naming a skipped sheet points at a set that
-            # was never created, so drop that reference before following any
-            # rename (a skipped sheet is never renamed, so the order is free).
+            # The `ParameterSets` column names sheets of this workbook. A cell
+            # naming a skipped sheet points at a set that was never created, so
+            # that reference is dropped, and a renamed sheet is followed to its
+            # new id.
             jsonData$applications <- .dropSkippedSheetRefs(
               jsonData$applications,
-              setdiff(paramSheetNames, names(parsedSets))
+              setdiff(paramSheetNames, names(parsedSets)),
+              appended$renames
             )
-            # The `ParameterSets` column names sheets of this workbook, so follow
-            # a renamed sheet to its new id. Guarded on a rename having happened,
-            # so a protocol that declares no sets keeps the field absent.
-            if (length(appended$renames) > 0L) {
-              jsonData$applications <- lapply(
-                jsonData$applications,
-                function(app) {
-                  if (!is.null(app$parameterSets)) {
-                    app$parameterSets <- as.list(.applyIdRenames(
-                      unlist(app$parameterSets),
-                      appended$renames
-                    ))
-                  }
-                  app
-                }
-              )
-            }
           }
         } else if (length(sheets) > 0) {
           parsedSets <- .parseExcelParameterSheets(file, sheetNames = sheets)
@@ -2573,24 +2546,34 @@ projectStatus <- function(project, silent = FALSE) {
   ifelse(is.na(mapped), ids, mapped)
 }
 
-#' Drop references to sheets of this workbook that were not parameter sheets
+#' Drop references to skipped sheets of a workbook and follow renamed ones
 #'
 #' A definition's `parameterSets` cell names sheets of its own workbook, so a
 #' sheet `.parseExcelParameterSheets()` skipped leaves a reference to a set that
 #' was never created. Only those references are dropped: the same cell may name
 #' a set defined in another workbook, which is a separate question answered
-#' elsewhere. Matching is on the canonical id, since that is what both the
-#' definition and the reference become.
+#' elsewhere. A reference to a sheet that was renamed is replaced by the new id
+#' (see `.applyIdRenames()`). Matching is on the canonical id, since that is
+#' what both the definition and the reference become.
 #'
 #' @param definitions Named list of records that may carry `parameterSets`.
 #' @param skippedSheets Sheet names the parser skipped.
-#' @returns `definitions`, each dangling reference removed and the field dropped
-#'   entirely where nothing is left, so a definition that referenced only
-#'   skipped sheets ends up without the field rather than with an empty one.
+#' @param renames The renamed sheets, as `.applyIdRenames()` takes them.
+#' @returns `definitions`, each dangling reference removed, each renamed one
+#'   replaced, and the field dropped entirely where nothing is left, so a
+#'   definition that referenced only skipped sheets ends up without the field
+#'   rather than with an empty one.
 #' @keywords internal
 #' @noRd
-.dropSkippedSheetRefs <- function(definitions, skippedSheets) {
-  if (length(definitions) == 0L || length(skippedSheets) == 0L) {
+.dropSkippedSheetRefs <- function(
+  definitions,
+  skippedSheets,
+  renames = character()
+) {
+  if (
+    (length(definitions) == 0L || length(skippedSheets) == 0L) &&
+      length(renames) == 0L
+  ) {
     return(definitions)
   }
   skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
@@ -2600,7 +2583,7 @@ projectStatus <- function(project, silent = FALSE) {
       return(definition)
     }
     dangling <- vapply(refs, .canonicalizeOneId, character(1)) %in% skipped
-    kept <- refs[!dangling]
+    kept <- .applyIdRenames(refs[!dangling], renames)
     definition$parameterSets <- if (length(kept) > 0L) as.list(kept) else NULL
     definition
   })
