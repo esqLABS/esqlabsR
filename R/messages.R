@@ -2281,22 +2281,6 @@ messages$parameterSetRemovedStillReferenced <- function(id, holders) {
   )
 }
 
-# Warned by `addParameterSet()` / `addInitialConditions()` when
-# `overwrite = TRUE` replaces a set that a definition still uses: the set is
-# replaced by an empty one, so those definitions lose its entries. `kind` is
-# "parameter set" or "initial-condition set", `holders` the definitions already
-# labeled by kind (`scenario 'a'`), and `entryFn` the function that fills the
-# set again.
-messages$setReplacedStillUsed <- function(kind, id, holders, entryFn) {
-  cliBullets(
-    "The {kind} {.val {id}} was replaced by an empty set, but \\
-    {length(holders)} definition{?s} still use{?s/} it:",
-    "*" = "{holders}",
-    "i" = "Add its entries again with {.fn {entryFn}}, or update \\
-    {cli::qty(length(holders))}{?this/these} definition{?s}."
-  )
-}
-
 messages$scenarioRemovedUsedByDataCombined <- function(id, dataCombinedIds) {
   cliBullets(
     "Removed scenario {.val {id}} is still referenced by \\

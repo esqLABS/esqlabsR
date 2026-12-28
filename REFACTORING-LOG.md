@@ -1030,6 +1030,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:27: Removed the test that .resolvePathValue() reads an empty value as the base directory, which the tests of project$paths and of the Excel export cover. (#1533)
 - 2026-12-25 14:29: Removed an assertion on the populations folder of an imported project, which reading the population through that folder covers. (#1533)
 - 2026-12-25 14:29: Removed two tests that the simulations and data folders of the example project resolve against the project folder, which the test of loadProject() covers. (#1533)
+- 2026-12-28 16:33: addParameterSet() and addInitialConditions() no longer warn when overwrite = TRUE replaces a set that is still used.
 - 2026-12-25 14:49: Merged v6; an application parameter set without entries stays in the project, like a general one. (#1316, #1522)
 - 2026-12-27 22:57: Removed the check that stopped the Excel export when an application parameter set is named like the protocols sheet, because the case is too unlikely. (#1316)
 - 2026-12-27 22:59: A project file no longer loads parameter sets from the modelParameterSets and individualParameterSets keys, which only earlier development builds wrote. (#1316)
@@ -1042,3 +1043,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:33: NEWS no longer says that an application parameter set cannot be exported under the name ApplicationProtocols. (#1316)
 - 2026-12-28 15:37: Shortened the NEWS bullet on parameter sets to what is new and where to read more. (#1316)
 - 2026-12-28 16:59: Shortened the message for a parameter-set id that another section already uses, removed seven tests that repeat others or are not needed, and regenerated the help pages. (#1316)
+- 2026-12-28 17:20: Merged v6; replacing an application parameter set with `overwrite = TRUE` does not warn either. (#1316)
