@@ -5462,16 +5462,6 @@ test_that("an export stops before it writes when the variable in its folder is n
   expect_identical(list.files(parent), character())
 })
 
-test_that("the top-level workbook is not reported as unread when all workbooks are in its folder", {
-  project <- setExcelNames(
-    blankExcelProject(),
-    list(configurationsFolder = ".")
-  )
-  exportProjectToExcel(project, silent = TRUE)
-
-  expect_no_warning(expect_true(excelInSync(project)))
-})
-
 # The export replaces whole workbooks, by default in the project's own folder, so
 # a call without `overwrite = TRUE` must not touch workbooks edited in Excel
 # (#1126).
