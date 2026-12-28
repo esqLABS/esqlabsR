@@ -15,7 +15,8 @@ removePlot(project, id)
 The \code{project} object, invisibly.
 }
 \description{
-Remove one or more plot configurations from a Project
+Removes the plots with these ids. An id that is not in the project is skipped
+with a warning.
 }
 \seealso{
 Other plots:

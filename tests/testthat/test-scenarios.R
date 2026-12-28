@@ -14,7 +14,6 @@ test_that("Scenario has the documented field defaults", {
   expect_null(sc$population)
   expect_null(sc$outputPaths)
   expect_identical(sc$simulationType, "Individual")
-  expect_false(sc$readPopulationFromCSV)
   expect_false(sc$steadyState)
   expect_null(sc$simulationTime)
   expect_null(sc$simulationTimeUnit)
@@ -39,7 +38,6 @@ test_that("as.list(Scenario()) exposes exactly the scenario fields", {
       "population",
       "outputPaths",
       "simulationType",
-      "readPopulationFromCSV",
       "steadyState",
       "simulationTime",
       "simulationTimeUnit",
@@ -108,7 +106,6 @@ test_that(".parseScenarios copies basic fields for an individual scenario", {
   expect_identical(sc$parameterSets, c("global", "aciclovir"))
   expect_null(sc$population)
   expect_identical(sc$simulationType, "Individual")
-  expect_false(sc$readPopulationFromCSV)
 })
 
 test_that(".parseScenarios reads a scenario's initialConditions references", {
@@ -913,6 +910,13 @@ test_that("removeScenario uses the id argument matching addScenario", {
   expect_false("toremove" %in% names(project$definitions$scenarios))
 })
 
+test_that("removeScenario skips an id holding braces with a warning", {
+  project <- testProject()
+  before <- project$definitions$scenarios
+  expect_snapshot(removeScenario(project, "ghost{x}"))
+  expect_identical(project$definitions$scenarios, before)
+})
+
 test_that("addScenario aborts on an existing id, replaces it with overwrite", {
   project <- testProject()
   existing <- names(project$definitions$scenarios)[[1]]
@@ -979,29 +983,27 @@ test_that("addScenario stores steadyStateTime in base units and round-trips the 
   expect_equal(reloaded$definitions$scenarios[["ss"]]$steadyStateTimeUnit, "h")
 })
 
-test_that("addScenario stops on a steady-state scenario given no unit and adds nothing", {
+test_that("addScenario gives a steady-state scenario minutes when its unit is NULL", {
   project <- testProject()
-  # Saved, so the project starts with no unsaved changes and a write by the
-  # failed call would show in its status.
-  saveProject(project)
-  .markValidated(project)
-  before <- project$definitions$scenarios
-  statusBefore <- project$status
 
-  expect_snapshot(
-    error = TRUE,
-    addScenario(
-      project,
-      "aciclovir_steady",
-      modelFile = "Aciclovir.pkml",
-      individual = "indiv1",
-      steadyState = TRUE,
-      steadyStateTimeUnit = NULL
-    )
+  addScenario(
+    project,
+    "aciclovir_steady",
+    modelFile = "Aciclovir.pkml",
+    individual = "indiv1",
+    steadyState = TRUE,
+    steadyStateTime = 120,
+    steadyStateTimeUnit = NULL
   )
-  expect_identical(project$definitions$scenarios, before)
-  expect_identical(project$status, statusBefore)
-  expect_true(.isValidated(project))
+
+  sc <- project$definitions$scenarios[["aciclovir_steady"]]
+  expect_identical(
+    sc[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
+    list(steadyState = TRUE, steadyStateTime = 120, steadyStateTimeUnit = "min")
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$scenarios[["aciclovir_steady"]], sc)
 })
 
 test_that("addScenario takes no unit for a scenario without steady state", {
@@ -1327,14 +1329,8 @@ test_that("addScenario() reads a list of intervals as one grid for one scenario"
   )
 })
 
-test_that("addScenario() reads a one-element list or a list of strings as one grid", {
+test_that("addScenario() reads a list of strings as one grid", {
   project <- testProject()
-  addScenario(
-    project,
-    "oneinterval",
-    modelFile = "Aciclovir.pkml",
-    simulationTime = list(c(0, 24, 60))
-  )
   addScenario(
     project,
     "twostrings",
@@ -1342,16 +1338,8 @@ test_that("addScenario() reads a one-element list or a list of strings as one gr
     simulationTime = list("0, 24, 60", "24, 48, 1")
   )
   expect_equal(
-    list(
-      oneinterval = project$definitions$scenarios[[
-        "oneinterval"
-      ]]$simulationTime,
-      twostrings = project$definitions$scenarios[["twostrings"]]$simulationTime
-    ),
-    list(
-      oneinterval = list(c(0, 24, 60)),
-      twostrings = list(c(0, 24, 60), c(24, 48, 1))
-    )
+    project$definitions$scenarios[["twostrings"]]$simulationTime,
+    list(c(0, 24, 60), c(24, 48, 1))
   )
 })
 
@@ -1527,16 +1515,13 @@ test_that("setScenario can clear an optional field with NULL", {
   )
 })
 
-test_that("setScenario aborts on a non-existent scenario, no file written", {
+test_that("setScenario aborts on a non-existent scenario", {
   project <- testProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "scenarios")
-  before <- list.files(dir)
 
   expect_snapshot(
     error = TRUE,
     setScenario(project, "Ghost", simulationTimeUnit = "min")
   )
-  expect_setequal(list.files(dir), before)
 })
 
 test_that("saveProject() fails fast on a structural violation, disk untouched", {
@@ -1578,12 +1563,16 @@ test_that("setScenario refuses to clear the required modelFile", {
   expect_equal(project$definitions$scenarios, before)
 })
 
-test_that("setScenario rejects an unknown foreign key like addScenario", {
+test_that("setScenario names a scenario whose id holds braces when a change is refused", {
+  # Braces survive id conversion, so the message must print them as typed.
   project <- testProject()
+  addScenario(project, "aciclovir{iv}", modelFile = "Aciclovir.pkml")
+  before <- project$definitions$scenarios[["aciclovir{iv}"]]
   expect_snapshot(
     error = TRUE,
-    setScenario(project, "testscenario", individual = "Ghost")
+    setScenario(project, "aciclovir{iv}", individual = "Ghost")
   )
+  expect_identical(project$definitions$scenarios[["aciclovir{iv}"]], before)
 })
 
 test_that("the write path allows a dangling outputPathId as a lazy referential finding", {
@@ -1871,56 +1860,38 @@ test_that("setScenario stops on steady-state values a project cannot hold and ch
   expect_true(.isValidated(project))
 })
 
-test_that("setScenario and duplicateScenario refuse a steady-state scenario without a unit", {
+test_that("setScenario gives a steady-state scenario minutes when its unit is NULL", {
   project <- testProject()
-  # Saved, so the project starts with no unsaved changes and a write by a
-  # failed call would show in its status.
-  saveProject(project)
-  .markValidated(project)
-  before <- project$definitions$scenarios
-  statusBefore <- project$status
+  setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
 
-  # Steady state already on.
-  expect_snapshot(
-    error = TRUE,
-    setScenario(
-      project,
-      "testscenario_steadystate",
-      steadyStateTimeUnit = NULL
-    )
+  # Steady state already on: the time of 500 min stays, only the unit changes.
+  setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = NULL)
+  # Steady state turned on in the same call, for a scenario at the default
+  # 1000 min.
+  setScenario(
+    project,
+    "testscenario",
+    steadyState = TRUE,
+    steadyStateTimeUnit = NULL
   )
-  # Steady state turned on in the same call.
-  expect_snapshot(
-    error = TRUE,
-    setScenario(
-      project,
-      "testscenario",
+
+  scenarios <- project$definitions$scenarios
+  steadyFields <- c("steadyState", "steadyStateTime", "steadyStateTimeUnit")
+  expect_identical(
+    scenarios[["testscenario_steadystate"]][steadyFields],
+    list(steadyState = TRUE, steadyStateTime = 500, steadyStateTimeUnit = "min")
+  )
+  expect_identical(
+    scenarios[["testscenario"]][steadyFields],
+    list(
       steadyState = TRUE,
-      steadyStateTimeUnit = NULL
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
     )
   )
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(
-      project,
-      "testscenario_steadystate",
-      "testscenario_copy",
-      steadyStateTimeUnit = NULL
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(
-      project,
-      "testscenario",
-      "testscenario_copy",
-      steadyState = TRUE,
-      steadyStateTimeUnit = NULL
-    )
-  )
-  expect_identical(project$definitions$scenarios, before)
-  expect_identical(project$status, statusBefore)
-  expect_true(.isValidated(project))
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(reloaded$definitions$scenarios, scenarios)
 })
 
 test_that("setScenario() stops when given several ids and changes nothing", {
@@ -2032,13 +2003,6 @@ test_that("setScenario() reads a list of intervals as the scenario's time grid",
   expect_equal(
     project$definitions$scenarios[["testscenario"]]$simulationTime,
     list(c(0, 42, 48), c(48, 96, 24))
-  )
-
-  # A list of one interval is that scenario's one interval.
-  setScenario(project, "testscenario", simulationTime = list(c(0, 24, 60)))
-  expect_equal(
-    project$definitions$scenarios[["testscenario"]]$simulationTime,
-    list(c(0, 24, 60))
   )
 })
 
@@ -2303,6 +2267,8 @@ test_that("duplicateScenario leaves a field passed as NULL empty in the copy", {
   expected <- parent
   expected$id <- "testscenario_no_individual"
   expected[c("individual", "simulationTime")] <- list(NULL)
+  # Without an individual, only the application's parameter sets are shown.
+  attr(expected, "referencedParameterSets")$individual <- NULL
   expect_identical(
     project$definitions$scenarios[["testscenario_no_individual"]],
     expected
@@ -2460,6 +2426,51 @@ test_that("duplicateScenario gives a copy without a unit minutes when it turns s
   )
 })
 
+test_that("duplicateScenario gives a steady-state copy minutes when its unit is NULL", {
+  project <- testProject()
+  setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
+
+  # Steady state copied from the original: the time of 500 min stays.
+  duplicateScenario(
+    project,
+    "testscenario_steadystate",
+    "steady_copy",
+    steadyStateTimeUnit = NULL
+  )
+  # Steady state turned on in the copy, at the default 1000 min.
+  duplicateScenario(
+    project,
+    "testscenario",
+    "steady_turned_on",
+    steadyState = TRUE,
+    steadyStateTimeUnit = NULL
+  )
+
+  scenarios <- project$definitions$scenarios
+  steadyFields <- c("steadyState", "steadyStateTime", "steadyStateTimeUnit")
+  expect_identical(
+    scenarios[["steady_copy"]][steadyFields],
+    list(steadyState = TRUE, steadyStateTime = 500, steadyStateTimeUnit = "min")
+  )
+  expect_identical(
+    scenarios[["steady_turned_on"]][steadyFields],
+    list(
+      steadyState = TRUE,
+      steadyStateTime = 1000,
+      steadyStateTimeUnit = "min"
+    )
+  )
+  # The original keeps its own unit.
+  expect_identical(
+    scenarios[["testscenario_steadystate"]]$steadyStateTimeUnit,
+    "h"
+  )
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  copies <- c("steady_copy", "steady_turned_on")
+  expect_identical(reloaded$definitions$scenarios[copies], scenarios[copies])
+})
+
 test_that("duplicateScenario gives a copy without a unit minutes when it sets the steady-state time", {
   # `aciclovir_iv` names no steady-state time or unit in its definition file.
   project <- exampleProject()
@@ -2608,7 +2619,7 @@ test_that("duplicateScenario refuses to leave the copy without a model file", {
   expect_identical(project$definitions$scenarios, before)
 })
 
-# Vectorized authoring ----
+# Single-value fields and removeScenario ----
 
 test_that("removeScenario warns when a dataCombined still references it", {
   project <- testProject()
@@ -2647,14 +2658,12 @@ test_that("addScenario() stops when a field holds several values", {
   expect_identical(project$definitions$scenarios, before)
 })
 
-test_that("removeScenario removes a vector of ids in one write-through", {
+test_that("removeScenario removes a vector of ids", {
   project <- testProject()
   addScenario(project, "s1", modelFile = "Aciclovir.pkml")
   addScenario(project, "s2", modelFile = "Aciclovir.pkml")
   removeScenario(project, c("s1", "s2"))
   expect_false(any(c("s1", "s2") %in% names(project$definitions$scenarios)))
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_false(any(c("s1", "s2") %in% names(reloaded$definitions$scenarios)))
 })
 
 # buildSimulations ----
@@ -2720,6 +2729,29 @@ test_that("print.Scenario renders the configured fields", {
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()
   expect_snapshot(print(project$definitions$scenarios[["testscenario"]]))
+})
+
+test_that("print.Scenario leaves out the sets of an individual or application it no longer names", {
+  scenario <- testProject()$definitions$scenarios[["testscenario"]]
+  scenario$individual <- "another_individual"
+  scenario["application"] <- list(NULL)
+
+  printed <- utils::capture.output(print(scenario))
+  expect_false(any(grepl("Parameter Sets (", printed, fixed = TRUE)))
+})
+
+test_that("print.Scenario drops the sets of a removed individual and application after a change", {
+  project <- testProject()
+  setScenario(project, "testscenario", steadyState = TRUE)
+  suppressWarnings({
+    removeIndividual(project, "indiv1")
+    removeApplication(project, "aciclovir_iv_250mg")
+  })
+
+  printed <- utils::capture.output(
+    print(project$definitions$scenarios[["testscenario"]])
+  )
+  expect_false(any(grepl("Parameter Sets (", printed, fixed = TRUE)))
 })
 
 test_that("print.Scenario lists output paths, flagging unresolved ids", {

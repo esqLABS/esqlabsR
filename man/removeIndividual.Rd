@@ -9,16 +9,14 @@ removeIndividual(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of individual ids to remove. Each is
-canonicalized the same way \code{\link[=addIndividual]{addIndividual()}} canonicalizes it.}
+\item{id}{Character vector of individual ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the individuals with matching ids in one in-memory edit. Warns (and
-skips) any id not present, and warns when a removed individual is still
-referenced.
+Removes the individuals with these ids. An id that is not in the project is
+skipped with a warning.
 }
 \seealso{
 Other individual:

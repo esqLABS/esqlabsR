@@ -20,7 +20,6 @@ addScenario(
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
   overwriteFormulasInSS = FALSE,
-  readPopulationFromCSV = FALSE,
   solverSettings = NULL,
   label = NULL,
   overwrite = FALSE
@@ -31,27 +30,27 @@ addScenario(
 
 \item{id}{Character, the id of the new scenario.}
 
-\item{modelFile}{Character, name of the \code{.pkml} model file
-(relative to model folder).}
+\item{modelFile}{Character, name of the \code{.pkml} model file (relative to model
+folder).}
 
-\item{individual}{Character scalar or \code{NULL} (default). Id of an individual from the
-project's \code{individuals} definitions.}
+\item{individual}{Character scalar or \code{NULL} (default). Id of an individual
+from the project's \code{individuals} definitions.}
 
-\item{population}{Character scalar or \code{NULL} (default). Id of a population from the
-project's \code{populations} definitions.}
+\item{population}{Character scalar or \code{NULL} (default). Id of a population
+from the project's \code{populations} definitions.}
 
 \item{application}{Character scalar or \code{NULL} (default). Id of an application
 protocol from the project's \code{applications} definitions.}
 
-\item{parameterSets}{The ids of the scenario's parameter sets, from the
-project's \code{parameterSets} definitions, as a character vector.
-\code{NULL} (default), \code{character(0)} and an empty list all mean none.}
+\item{parameterSets}{The ids of the scenario's parameter sets, as a
+character vector. \code{NULL} (default), \code{character(0)} and an empty list all
+mean none.}
 
 \item{initialConditions}{The ids of the scenario's initial-condition sets,
 from the project's \code{initialConditions} definitions.}
 
-\item{outputPaths}{The ids of the scenario's output paths, from the
-project's \code{outputPaths} definitions.}
+\item{outputPaths}{The ids of the scenario's output paths, from the project's
+\code{outputPaths} definitions.}
 
 \item{simulationTime}{The simulation time grid, or \code{NULL} (default) to keep
 the one the model file carries. One interval is a length-3 numeric vector
@@ -71,37 +70,28 @@ to steady state. Default \code{FALSE}.}
 in \code{steadyStateTimeUnit}. Default \code{1000}.}
 
 \item{steadyStateTimeUnit}{A time unit that OSPS knows, such as \code{"min"},
-\code{"h"} or \code{"day(s)"}. The unit of \code{steadyStateTime}. Default \code{"min"}.
-\code{NULL} is an error when \code{steadyState = TRUE}. Otherwise \code{NULL} reads
-\code{steadyStateTime} in minutes, and a scenario whose time is not the default
-1000 min gets \code{"min"}, so the time is kept when the project is saved. A
-steady-state scenario read from a definition file that gives neither a
-steady-state time nor a unit, or switched to steady state with
-\code{\link[=setScenario]{setScenario()}} or \code{\link[=duplicateScenario]{duplicateScenario()}} while it has none, gets \code{"min"}
-too.}
+\code{"h"} or \code{"day(s)"}. The unit of \code{steadyStateTime}. Default \code{"min"}. A
+scenario with \code{steadyState = TRUE} or a steady-state time other than 1000
+min that would have no unit gets \code{"min"}, also if you pass \code{NULL}.}
 
 \item{overwriteFormulasInSS}{\code{TRUE} or \code{FALSE}. Whether molecules and
 parameters whose start value is a formula get their steady-state value
 instead. Default \code{FALSE}: they keep the formula.}
 
-\item{readPopulationFromCSV}{Logical scalar. Load population from CSV.
-Default \code{FALSE}.}
-
 \item{solverSettings}{How the solver behaves, as a named list of
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}
 values: any of \code{absTol}, \code{relTol}, \code{h0}, \code{hMin}, \code{hMax}, \code{mxStep},
 \code{useJacobian} and \code{checkForNegativeValues}, for example
-\code{list(relTol = 1e-6)}.
-A setting given here wins over the project's \code{defaultSolverSettings}. A
-setting you leave out keeps the project's value, or the value stored in
-the model file where the project gives none. \code{NULL} (default) leaves every
-setting to those two.}
+\code{list(relTol = 1e-6)}. A setting given here wins over the project's
+\code{defaultSolverSettings}. A setting you leave out keeps the project's value,
+or the value stored in the model file where the project gives none. \code{NULL}
+(default) leaves every setting to those two.}
 
 \item{label}{Character scalar or \code{NULL} (default). A free-text name for the
 scenario.}
 
-\item{overwrite}{Logical scalar. \code{FALSE} (default): an id that already
-exists stops with an error. \code{TRUE}: the existing scenario is replaced.}
+\item{overwrite}{Logical scalar. \code{FALSE} (default): an id that already exists
+stops with an error. \code{TRUE}: the existing scenario is replaced.}
 }
 \value{
 The \code{project} object, invisibly.

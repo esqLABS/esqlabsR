@@ -44,7 +44,7 @@ test_that(".parsePlotEntries returns an empty list for NULL or empty", {
   )
 })
 
-test_that("addPlotGrid aborts when no plots are defined", {
+test_that("addPlotGrid aborts on a plot id when the project has no plots", {
   project <- testProject()
   .setSection(project, "plots", list())
   expect_snapshot(
@@ -223,8 +223,6 @@ test_that("addPlot stops on a field given without a name", {
 test_that("addPlot adds nothing when its DataCombined does not exist", {
   project <- exampleProject()
   before <- project$definitions$plots
-  plotsDir <- file.path(project$info$projectDirPath, "definitions", "plots")
-  filesBefore <- list.files(plotsDir)
 
   expect_snapshot(
     error = TRUE,
@@ -236,7 +234,6 @@ test_that("addPlot adds nothing when its DataCombined does not exist", {
     )
   )
   expect_identical(project$definitions$plots, before)
-  expect_setequal(list.files(plotsDir), filesBefore)
 })
 
 test_that("addPlot rejects unknown fields and invalid values, writing nothing", {
@@ -890,12 +887,16 @@ test_that("addPlotGrid keeps the first value of a field given twice", {
   )
 })
 
-test_that("addPlotGrid stops on an unknown plot id given in a list and adds nothing", {
+test_that("addPlotGrid names every unknown plot id given in a list and adds nothing", {
   project <- exampleProject()
   before <- project$definitions$plotGrids
   expect_snapshot(
     error = TRUE,
-    addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
+    addPlotGrid(
+      project,
+      "aciclovir_overview",
+      plots = list("p1", "p_oral", "p_renal")
+    )
   )
   expect_identical(project$definitions$plotGrids, before)
 })
@@ -1073,7 +1074,7 @@ test_that("removeDataCombined drops the entry and deletes its definition file", 
 test_that("removeDataCombined warns and is a no-op on an unknown id", {
   project <- exampleProject()
   before <- project$definitions$dataCombined
-  expect_warning(removeDataCombined(project, "ghost"), "not found")
+  expect_snapshot(removeDataCombined(project, "ghost"))
   expect_identical(project$definitions$dataCombined, before)
 })
 

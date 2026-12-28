@@ -1,14 +1,15 @@
-# addPlotGrid aborts when no plots are defined
+# addPlotGrid aborts on a plot id when the project has no plots
 
     Code
       addPlotGrid(project, "G1", plots = "MissingPlot")
     Condition
       Warning:
-      Canonicalized 1 id to a safe form:
+      Canonicalized 2 ids to a safe form:
       * "G1" -> "g1"
+      * "MissingPlot" -> "missingplot"
       Error in `addPlotGrid()`:
-      ! no plots are defined; add plots before creating a plot grid.
-      i use `addPlot()` to add plots referenced by `plots`.
+      ! Plot "missingplot" is not in the project.
+      i Add it first with `addPlot()`.
 
 # addDataCombined aborts on an existing id, replaces it with overwrite
 
@@ -25,7 +26,7 @@
       addPlot(project, "p", "dc", "population", title = "second")
     Condition
       Error in `addPlot()`:
-      ! plot "p" already exists.
+      ! Plot "p" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addPlotGrid aborts on an existing id, replaces it with overwrite
@@ -34,7 +35,7 @@
       addPlotGrid(project, "g", plots = "p", title = "second")
     Condition
       Error in `addPlotGrid()`:
-      ! plot grid "g" already exists.
+      ! Plot grid "g" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addPlot stops when several ids are given
@@ -100,8 +101,8 @@
       addPlot(project, "aciclovir_profile", "aciclovir_individual", "timeProfile")
     Condition
       Error in `addPlot()`:
-      ! Invalid plotType "timeProfile".
-      i Must be one of: "individual", "population", "observedVsSimulated", "residualsVsSimulated", and "residualsVsTime".
+      ! `plotType` must be one of "individual", "population", "observedVsSimulated", "residualsVsSimulated", or "residualsVsTime".
+      x It is "timeProfile".
 
 # addPlot stops on a field given without a name
 
@@ -121,7 +122,8 @@
         plotType = "individual")
     Condition
       Error in `addPlot()`:
-      ! dataCombined "aciclovir_renal" not found in project
+      ! DataCombined "aciclovir_renal" is not in the project.
+      i Add it first with `addDataCombined()`.
 
 # addPlot rejects unknown fields and invalid values, writing nothing
 
@@ -201,22 +203,23 @@
       x No name on field 1.
       i Pass each field as `name = value`.
 
-# addPlotGrid stops on an unknown plot id given in a list and adds nothing
+# addPlotGrid names every unknown plot id given in a list and adds nothing
 
     Code
-      addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral"))
+      addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral",
+        "p_renal"))
     Condition
       Error in `addPlotGrid()`:
-      ! `plots` references unknown plot ids:
-      x "p_oral"
+      ! Plots "p_oral" and "p_renal" are not in the project.
+      i Add them first with `addPlot()`.
 
 # addPlotGrid stops on an empty list of plot ids and adds nothing
 
     Code
       addPlotGrid(project, "aciclovir_overview", plots = list())
     Condition
-      Error in `.requireNonEmptyStringVector()`:
-      ! `plots` must be a non-empty character vector
+      Error in `addPlotGrid()`:
+      ! `plots` must list at least one plot id, as a character vector or a list of ids.
 
 # .validatePlots names the closest existing id for a dangling reference
 
@@ -303,6 +306,14 @@
       Removed plots "p2" and "p3" are still listed in 1 plot grid:
       * pair
       i Update or remove this plot grid.
+
+# removeDataCombined warns and is a no-op on an unknown id
+
+    Code
+      removeDataCombined(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no DataCombined with this id in the project.
 
 # print.Plot renders a single plot configuration
 

@@ -70,7 +70,7 @@
         0, 42))
     Condition
       Error in `addScenario()`:
-      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give a different grid per id, pass a list with one element per id.
+      ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). Several intervals can also be given as a list of length-3 numeric vectors.
 
 # setScenario aborts eagerly on a dangling initialConditions ref
 
@@ -78,7 +78,7 @@
       setScenario(project, "sc", initialConditions = "ghostset")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "sc":
+      ! Cannot change scenario "sc":
       x initialConditions not found in project$definitions$initialConditions: ghostset
 
 # addScenario rejects NA-valued FK args
@@ -105,7 +105,7 @@
       * "Output1" -> "output1"
       Error in `addScenario()`:
       ! Cannot add scenario "s":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
 
 # addScenario keeps rejecting a reference list holding a non-string
 
@@ -115,7 +115,15 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "badlist":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
+
+# removeScenario skips an id holding braces with a warning
+
+    Code
+      removeScenario(project, "ghost{x}")
+    Condition
+      Warning:
+      Skipped "ghost{x}": no scenario with this id in the project.
 
 # addScenario aborts on an existing id, replaces it with overwrite
 
@@ -123,18 +131,8 @@
       addScenario(project, id = existing, modelFile = "Aciclovir.pkml")
     Condition
       Error in `addScenario()`:
-      ! scenario "populationscenario" already exists.
+      ! Scenario "populationscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
-
-# addScenario stops on a steady-state scenario given no unit and adds nothing
-
-    Code
-      addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
-        individual = "indiv1", steadyState = TRUE, steadyStateTimeUnit = NULL)
-    Condition
-      Error in `addScenario()`:
-      ! Cannot add scenario "aciclovir_steady":
-      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
 
 # addScenario stops on steady-state values a project cannot hold and adds nothing
 
@@ -186,8 +184,9 @@
       project$setScenario("testscenario", simulationType = "Population")
     Condition
       Error:
-      ! `setScenario()` cannot set simulationType.
-      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+      ! Cannot change scenario "testscenario":
+      x Unknown field: "simulationType".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
 
 # setScenario requires its fields to be named
 
@@ -216,7 +215,7 @@
       setScenario(project, "testscenario", solverSettings = list(hMax = "big"))
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x solverSettings$hMax must be a single non-negative number
 
 # addScenario() and setScenario() stop when given a Scenario record as id
@@ -276,7 +275,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x parameterSets must be a non-empty character vector with no NA or empty entries
+      x parameterSets must be a character vector or a list of ids, with no NA or empty id
 
 ---
 
@@ -286,7 +285,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
 
 ---
 
@@ -296,7 +295,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_iv":
-      x initialConditions must be a non-empty character vector with no NA or empty entries
+      x initialConditions must be a character vector or a list of ids, with no NA or empty id
 
 # addScenario() stops when given several ids and adds nothing
 
@@ -316,7 +315,7 @@
       ! `id` must be a single id, but 2 were given.
       i `addScenario()` adds one scenario per call. Call it once for each scenario.
 
-# setScenario aborts on a non-existent scenario, no file written
+# setScenario aborts on a non-existent scenario
 
     Code
       setScenario(project, "Ghost", simulationTimeUnit = "min")
@@ -325,8 +324,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot modify scenario "ghost": it does not exist.
-      i Use `addScenario()` to create it first.
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 # setScenario refuses to clear the required modelFile
 
@@ -334,7 +333,7 @@
       setScenario(project, "testscenario", modelFile = NULL)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
 ---
@@ -343,7 +342,7 @@
       setScenario(project, "testscenario", modelFile = NA)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
 ---
@@ -352,19 +351,19 @@
       setScenario(project, "testscenario", modelFile = "")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
-# setScenario rejects an unknown foreign key like addScenario
+# setScenario names a scenario whose id holds braces when a change is refused
 
     Code
-      setScenario(project, "testscenario", individual = "Ghost")
+      setScenario(project, "aciclovir{iv}", individual = "Ghost")
     Condition
       Warning:
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "aciclovir{iv}":
       x individual 'ghost' not found in individuals
 
 # setScenario stops on steady-state values a project cannot hold and changes nothing
@@ -374,49 +373,11 @@
         steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x steadyState must be a single `TRUE` or `FALSE`
       x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
-
-# setScenario and duplicateScenario refuse a steady-state scenario without a unit
-
-    Code
-      setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = NULL)
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario_steadystate":
-      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
-
----
-
-    Code
-      setScenario(project, "testscenario", steadyState = TRUE, steadyStateTimeUnit = NULL)
-    Condition
-      Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
-
----
-
-    Code
-      duplicateScenario(project, "testscenario_steadystate", "testscenario_copy",
-        steadyStateTimeUnit = NULL)
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario_steadystate" as "testscenario_copy":
-      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
-
----
-
-    Code
-      duplicateScenario(project, "testscenario", "testscenario_copy", steadyState = TRUE,
-        steadyStateTimeUnit = NULL)
-    Condition
-      Error in `duplicateScenario()`:
-      ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
-      x steadyStateTimeUnit cannot be `NULL` when steadyState is `TRUE`; give a time unit such as "min"
 
 # setScenario() stops when given several ids and changes nothing
 
@@ -471,8 +432,8 @@
         "aciclovir")))
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x parameterSets must be a non-empty character vector with no NA or empty entries
+      ! Cannot change scenario "testscenario":
+      x parameterSets must be a character vector or a list of ids, with no NA or empty id
 
 ---
 
@@ -481,8 +442,8 @@
         "aciclovir_fat_cell")))
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x outputPaths must be a non-empty character vector with no NA or empty entries
+      ! Cannot change scenario "testscenario":
+      x outputPaths must be a character vector or a list of ids, with no NA or empty id
 
 ---
 
@@ -491,8 +452,8 @@
         "testinitialset", "testinitialset")))
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
-      x initialConditions must be a non-empty character vector with no NA or empty entries
+      ! Cannot change scenario "testscenario":
+      x initialConditions must be a character vector or a list of ids, with no NA or empty id
 
 # renameScenario errors clearly on a non-existent id
 
@@ -559,8 +520,9 @@
       duplicateScenario(project, "testscenario", "testscenario_v2", modelfile = "Aciclovir_v2.pkml")
     Condition
       Error in `duplicateScenario()`:
-      ! `duplicateScenario()` cannot set modelfile.
-      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x Unknown field: "modelfile".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
 
 ---
 
@@ -568,8 +530,9 @@
       duplicateScenario(project, "testscenario", "testscenario_v2", overwrite = TRUE)
     Condition
       Error in `duplicateScenario()`:
-      ! `duplicateScenario()` cannot set overwrite.
-      i The settable fields are modelFile, label, individual, population, application, parameterSets, initialConditions, outputPaths, simulationTime, simulationTimeUnit, steadyState, steadyStateTime, steadyStateTimeUnit, overwriteFormulasInSS, readPopulationFromCSV, and solverSettings.
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x Unknown field: "overwrite".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
 
 ---
 
@@ -676,6 +639,8 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>
@@ -745,7 +710,7 @@
       setScenario(project, "testscenario", label = NA)
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x label must be a single non-empty string or `NULL`; set it to `NULL` to remove it
 
 ---
@@ -754,7 +719,7 @@
       setScenario(project, "testscenario", label = "")
     Condition
       Error in `setScenario()`:
-      ! Cannot modify scenario "testscenario":
+      ! Cannot change scenario "testscenario":
       x label must be a single non-empty string or `NULL`; set it to `NULL` to remove it
 
 # print shows a scenario's label after its id, and the section lists it
@@ -771,6 +736,8 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>

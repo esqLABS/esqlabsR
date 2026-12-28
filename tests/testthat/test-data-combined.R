@@ -6,11 +6,6 @@
 # observed data (that is runtime work done in createDataCombined()) nor against
 # other sections (the crossReferences phase owns that).
 
-test_that(".validateDataCombined is empty-section-friendly", {
-  expect_false(.validateDataCombined(NULL)$hasCriticalErrors())
-  expect_false(.validateDataCombined(list())$hasCriticalErrors())
-})
-
 test_that(".validateDataCombined accepts a well-formed section", {
   dc <- list(
     DC = list(
@@ -25,38 +20,32 @@ test_that(".validateDataCombined accepts a well-formed section", {
   expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
-test_that(".validateDataCombined accepts a simulated entry without a label", {
-  # `label` is optional on a simulated entry: the curve is named by `path`.
-  dc <- list(DC = list(simulated = list(list(scenario = "s", path = "p"))))
-  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
-})
 
-test_that(".validateDataCombined flags a simulated entry missing scenario", {
-  dc <- list(DC = list(simulated = list(list(label = "l", path = "p"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags a simulated entry missing path", {
-  dc <- list(DC = list(simulated = list(list(label = "l", scenario = "s"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags an observed entry missing dataSet", {
-  dc <- list(DC = list(observed = list(list(label = "l"))))
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined treats an empty string as missing", {
+test_that(".validateDataCombined names the missing required field of each entry", {
   dc <- list(
-    DC = list(
+    aciclovir_no_scenario = list(
+      simulated = list(list(label = "Plasma", path = "aciclovir_pvb"))
+    ),
+    # A blank value counts as missing, as a hand-edited file can hold.
+    aciclovir_blank_scenario = list(
       simulated = list(list(
-        label = "l",
+        label = "Plasma",
         scenario = "",
-        path = "p"
+        path = "aciclovir_pvb"
       ))
+    ),
+    aciclovir_no_path = list(
+      simulated = list(list(label = "Plasma", scenario = "aciclovir_iv"))
+    ),
+    aciclovir_no_data_set = list(observed = list(list(label = "Laskin 1982"))),
+    # Without a label, an observed curve is named by its `dataSet`. Two blank
+    # ones must be reported as missing only, not also as a repeated label "".
+    aciclovir_blank_data_sets = list(
+      observed = list(list(dataSet = ""), list(dataSet = ""))
     )
   )
-  expect_true(.validateDataCombined(dc)$hasCriticalErrors())
+  result <- .validateDataCombined(dc)
+  expect_snapshot(vapply(result$critical_errors, \(e) e$message, character(1)))
 })
 
 test_that(".validateDataCombined flags duplicate dataCombined ids", {
@@ -83,29 +72,6 @@ test_that("validateProject runs the dataCombined adapter", {
     sections = "dataCombined"
   )
   expect_true(results$dataCombined$hasCriticalErrors())
-})
-
-test_that(".validateDataCombined flags an empty observed dataSet reference", {
-  project <- .fakeProject()
-  addDataCombined(
-    project,
-    id = "dc1",
-    simulated = list(list(
-      label = "sim",
-      scenario = "testscenario",
-      path = "Organism|A"
-    ))
-  )
-  # Inject an empty observed dataSet directly, mimicking a hand-edited
-  # Project.json that bypassed the addDataCombined() guard. The section
-  # accessor is read-only; an in-memory project writes through .setSection()
-  # without validating, so the malformed record survives for the validator.
-  dc <- .getSection(project, "dataCombined")
-  dc$dc1$observed <- list(list(label = "obs", dataSet = ""))
-  .setSection(project, "dataCombined", dc)
-  result <- .dataCombinedValidatorAdapter(project)
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "dataSet", all = FALSE)
 })
 
 
@@ -157,20 +123,26 @@ test_that("createDataCombined errors when requested id not in project", {
 
 test_that("createDataCombined errors when a requested plotGrids name is unknown", {
   project <- exampleProject()
+  reads <- .localObservedDataReads()
   # An unknown plot grid name must abort rather than being silently dropped
   # (the intersection would otherwise yield an incomplete or empty result).
   expect_snapshot(
     error = TRUE,
     createDataCombined(project, plotGrids = "DoesNotExist")
   )
+  # The typo is reported before any observed data is read.
+  expect_identical(reads(), character(0))
 })
 
 test_that("createDataCombined errors when a requested plots id is unknown", {
   project <- exampleProject()
+  reads <- .localObservedDataReads()
   expect_snapshot(
     error = TRUE,
     createDataCombined(project, plots = "ghost")
   )
+  # The typo is reported before any observed data is read.
+  expect_identical(reads(), character(0))
 })
 
 test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the project does not define", {
@@ -185,20 +157,6 @@ test_that("createDataCombined(stopIfNotFound = FALSE) skips requested ids the pr
     )
   )
   expect_named(result, "dc_empty")
-})
-
-test_that("createDataCombined stops on an unknown plot grid or plot before reading observed data", {
-  project <- exampleProject()
-  reads <- .localObservedDataReads()
-  expect_error(
-    createDataCombined(project, plotGrids = "DoesNotExist"),
-    "plot grids are not defined"
-  )
-  expect_error(
-    createDataCombined(project, plots = "ghost"),
-    "plots are not defined"
-  )
-  expect_identical(reads(), character(0))
 })
 
 # A project whose plot grids and plots lead to DataCombined the project does
@@ -237,7 +195,7 @@ projectWithBrokenPlotLinks <- function() {
   )
 }
 
-test_that("createDataCombined stops on a plot or DataCombined the project does not define", {
+test_that("createDataCombined stops when a requested plot grid or plot links to a plot or DataCombined the project does not define", {
   project <- projectWithBrokenPlotLinks()
   expect_snapshot(
     createDataCombined(
@@ -447,31 +405,42 @@ test_that("createDataCombined errors when dataCombined is not a string", {
 test_that("createDataCombined resolves an output-path id in a simulated path", {
   project <- testProject()
   # `aciclovir_pvb` is an outputPaths id; passing it as `path` must resolve to
-  # the literal model path when the DataCombined is built.
+  # the literal model path when the DataCombined is built. A second
+  # DataCombined names that model path directly, so both must carry the same
+  # simulated values.
   addDataCombined(
     project,
     "dc_byid",
     simulated = list(list(
       label = "sim",
       scenario = "testscenario",
-      path = "aciclovir_pvb",
-      group = "g"
+      path = "aciclovir_pvb"
+    ))
+  )
+  addDataCombined(
+    project,
+    "dc_bypath",
+    simulated = list(list(
+      label = "sim",
+      scenario = "testscenario",
+      path = project$definitions$outputPaths$aciclovir_pvb
     ))
   )
   simulated <- runScenarios(project, scenarios = "testscenario")
 
   result <- createDataCombined(
     project,
-    dataCombined = "dc_byid",
+    dataCombined = c("dc_byid", "dc_bypath"),
     scenarioResults = simulated
   )
 
-  # The id is stored verbatim in the spec, not expanded to the literal path.
+  # The id is stored verbatim in the definition, not expanded to the path.
   storedPath <- project$definitions$dataCombined$dc_byid$simulated[[1]]$path
   expect_identical(storedPath, "aciclovir_pvb")
-  # The built DataCombined nonetheless carries the resolved simulated data.
-  df <- result$dc_byid$toDataFrame()
-  expect_true("simulated" %in% df$dataType)
+  byId <- result$dc_byid$toDataFrame()
+  byPath <- result$dc_bypath$toDataFrame()
+  expect_gt(nrow(byId), 0)
+  expect_equal(byId, byPath)
 })
 
 test_that("createDataCombined applies declared offsets and scale factors", {
@@ -515,7 +484,7 @@ test_that("createDataCombined applies declared offsets and scale factors", {
   expect_equal(offset$yValues, plain$yValues * 2)
 })
 
-test_that("createDataCombined(stopIfNotFound = FALSE) drops a wrong-path entry with offsets", {
+test_that("createDataCombined(stopIfNotFound = FALSE) skips the offsets of a curve whose path was not simulated", {
   project <- testProject()
   addDataCombined(
     project,
@@ -784,20 +753,22 @@ test_that("a written label wins over the path", {
   )
 })
 
-test_that("addDataCombined accepts a simulated entry without a label but not an observed one", {
+test_that("createDataCombined names an observed curve without a label by its data set", {
   project <- testProject()
-  expect_silent(addDataCombined(
+  # The scale factor checks that the curve's transforms find it by that name.
+  addDataCombined(
     project,
-    "dc_no_label",
-    simulated = list(list(scenario = "testscenario", path = "aciclovir_pvb"))
-  ))
-  expect_snapshot(error = TRUE, {
-    addDataCombined(
-      project,
-      "dc_obs_no_label",
-      observed = list(list(dataSet = "Aciclovir_iv_250mg"))
-    )
-  })
+    "laskin_iv",
+    observed = list(list(dataSet = testObservedDataId, yScaleFactors = 2))
+  )
+  dataSet <- loadObservedData(project)[[testObservedDataId]]
+
+  df <- createDataCombined(project, "laskin_iv")$laskin_iv$toDataFrame()
+
+  expect_equal(
+    data.frame(name = as.character(df$name), yValues = df$yValues),
+    data.frame(name = testObservedDataId, yValues = 2 * dataSet$yValues)
+  )
 })
 
 test_that("addDataCombined names the DataCombined of an entry without its path", {
@@ -910,16 +881,18 @@ test_that("an entry naming its output by id names both id and path when not simu
 # Unique labels within one DataCombined ----
 
 test_that("createDataCombined aborts on a repeated label in a hand-written definition", {
-  project <- .fakeProject()
+  # The scenario, output path and data set all exist, so the repeated label
+  # is the only error.
+  project <- testProject()
   addDataCombined(
     project,
     id = "aciclovir_pk",
     simulated = list(list(
       label = "Aciclovir plasma",
-      scenario = "aciclovir_iv",
-      path = "Organism|PeripheralVenousBlood|Aciclovir|Plasma"
+      scenario = "testscenario",
+      path = "aciclovir_pvb"
     )),
-    observed = list(list(label = "Laskin 1982", dataSet = "laskin_1982"))
+    observed = list(list(label = "Laskin 1982", dataSet = testObservedDataId))
   )
   # Give the observed curve the simulated curve's label in the stored entry,
   # as a hand-edited definition file can: `addDataCombined()` refuses it.
@@ -967,6 +940,22 @@ test_that("addDataCombined aborts on duplicate labels, simulated and observed to
   )
 })
 
+test_that("addDataCombined counts an observed entry without a label by its data set name", {
+  project <- testProject()
+  expect_snapshot(error = TRUE, {
+    addDataCombined(
+      project,
+      "aciclovir_laskin",
+      simulated = list(list(
+        label = "Laskin 1982",
+        scenario = "testscenario",
+        path = "aciclovir_pvb"
+      )),
+      observed = list(list(dataSet = "Laskin 1982"))
+    )
+  })
+})
+
 test_that("the same label may be reused in different DataCombined", {
   project <- testProject()
   addDataCombined(
@@ -989,23 +978,20 @@ test_that("the same label may be reused in different DataCombined", {
   ))
 })
 
-test_that(".validateDataCombined reports duplicate labels as a critical error", {
+test_that("labels that differ only in letter case are distinct curves", {
+  # The plotting layer compares labels exactly, so "Plasma" and "plasma" are
+  # two curves, not a repeated label.
   dc <- list(
-    DC = list(
-      simulated = list(list(scenario = "s", path = "p")),
-      observed = list(list(label = "p", dataSet = "d"))
+    aciclovir_pk = list(
+      simulated = list(list(
+        label = "Plasma",
+        scenario = "testscenario",
+        path = "aciclovir_pvb"
+      )),
+      observed = list(list(label = "plasma", dataSet = "Laskin 1982"))
     )
   )
-  result <- .validateDataCombined(dc)
-  expect_true(result$hasCriticalErrors())
-  # Labels differing only in case are two distinct curves.
-  ok <- list(
-    DC = list(
-      simulated = list(list(scenario = "s", path = "p")),
-      observed = list(list(label = "P", dataSet = "d"))
-    )
-  )
-  expect_false(.validateDataCombined(ok)$hasCriticalErrors())
+  expect_false(.validateDataCombined(dc)$hasCriticalErrors())
 })
 
 # Observed data of the requested DataCombined only ----

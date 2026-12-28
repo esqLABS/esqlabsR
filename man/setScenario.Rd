@@ -15,22 +15,19 @@ setScenario(project, id, ...)
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. An optional field
-passed as \code{NULL} is cleared. \code{modelFile}, \code{steadyState}, \code{steadyStateTime}
-and \code{overwriteFormulasInSS} always need a value, and \code{steadyStateTimeUnit}
-cannot be cleared while the scenario has \code{steadyState = TRUE}. A scenario
-that would be left without a steady-state time unit gets \code{"min"} when it
-has \code{steadyState = TRUE}, or when its steady-state time is not 1000 min,
-also if you pass \code{steadyStateTimeUnit = NULL} in that second case; its
-time is then kept in minutes. Each value must be one \code{\link[=addScenario]{addScenario()}}
+\code{solverSettings}, \code{label}. An optional field passed as \code{NULL} is cleared;
+\code{modelFile}, \code{steadyState}, \code{steadyStateTime} and \code{overwriteFormulasInSS}
+always need a value. A scenario with \code{steadyState = TRUE} or a steady-state
+time other than 1000 min that would have no \code{steadyStateTimeUnit} gets
+\code{"min"}, also if you pass \code{NULL}. Each value must be one \code{\link[=addScenario]{addScenario()}}
 accepts. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Changes fields of an existing scenario. Only the fields you pass in \code{...} change; every other field keeps its
-value.
+Changes fields of an existing scenario. Only the fields you pass
+in \code{...} change; every other field keeps its value.
 }
 \seealso{
 Other scenario:
