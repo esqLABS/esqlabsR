@@ -1297,7 +1297,7 @@ test_that("setScenario rejects an unsound solverSettings block", {
 
 # A Scenario record is not an id ----
 
-test_that("addScenario() and setScenario() stop when given a Scenario record as id", {
+test_that("addScenario(), setScenario() and duplicateScenario() stop when given a Scenario record as id", {
   # A record read out of the project is not an id; copying a scenario is
   # `duplicateScenario()`. The error comes before `addScenario()` would miss its
   # `modelFile`, so it names the actual mistake.
@@ -1308,6 +1308,7 @@ test_that("addScenario() and setScenario() stop when given a Scenario record as 
   expect_snapshot(error = TRUE, addScenario(project, sc, overwrite = TRUE))
   expect_snapshot(error = TRUE, setScenario(project, sc))
   expect_snapshot(error = TRUE, project$setScenario(sc))
+  expect_snapshot(error = TRUE, duplicateScenario(project, sc, "copied"))
   expect_identical(project$definitions$scenarios, before)
 })
 
