@@ -4900,20 +4900,12 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .individualsToExcelDf <- function(individuals) {
-  rows <- list(data.frame(
-    IndividualId = character(0),
-    Species = character(0),
-    Population = character(0),
-    Gender = character(0),
-    `Weight [kg]` = double(0),
-    `Height [cm]` = double(0),
-    `Age [year(s)]` = double(0),
-    Seed = double(0),
-    `Protein Ontogenies` = character(0),
-    ParameterSets = character(0),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  ))
+  if (length(individuals) == 0L) {
+    # The columns of a placeholder row, without the row.
+    placeholder <- list(placeholder = list(species = NA, gender = NA))
+    return(.individualsToExcelDf(placeholder)[0L, ])
+  }
+  rows <- list()
   for (indivId in names(individuals)) {
     ic <- individuals[[indivId]]
     ontoStr <- .formatOntogeniesToCell(ic$proteinOntogenies)
