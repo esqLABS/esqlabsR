@@ -1976,22 +1976,17 @@ test_that("the run gate validates the application parameter sets a scenario appl
 
 # Individual parameter sets ----
 
-# A kidney function set as an individual parameter set holds it.
-.renalSet <- function() {
-  .asParameterSet(list(list(
-    containerPath = "Organism|Kidney",
-    parameterName = "GFR",
-    value = 90,
-    units = "ml/min"
-  )))
-}
-
 test_that("the run gate validates the individual parameter sets a scenario applies", {
   sc <- Scenario(id = "adult_male_iv")
   sc$modelFile <- "Aciclovir.pkml"
   sc$individual <- "adult_male"
-  brokenSet <- .renalSet()
-  brokenSet[[1]]$containerPath <- ""
+  # A kidney function set without its container path.
+  brokenSet <- .asParameterSet(list(list(
+    containerPath = "",
+    parameterName = "GFR",
+    value = 90,
+    units = "ml/min"
+  )))
   project <- .fakeProject(
     scenarios = list(adult_male_iv = sc),
     individuals = list(
