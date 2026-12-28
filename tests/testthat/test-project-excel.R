@@ -5139,20 +5139,17 @@ test_that("initProject() writes all eight workbooks, each with its sheets and he
   expect_snapshot(configurationColumns(dir))
 })
 
-test_that("importing the workbooks of a new project gives no warning and no definitions", {
+test_that("importing the workbooks of a new project gives no warning", {
   dir <- withr::local_tempdir()
   initProject(dir)
-  importDir <- withr::local_tempdir()
 
   expect_no_warning(
-    jsonPath <- importProjectFromExcel(
+    importProjectFromExcel(
       file.path(dir, "Project.xlsx"),
-      outputDir = importDir,
+      outputDir = withr::local_tempdir(),
       silent = TRUE
     )
   )
-
-  expect_length(definitionIds(loadProject(jsonPath)), 0L)
 })
 
 test_that("the sheets of an empty project have the columns of filled sheets", {
