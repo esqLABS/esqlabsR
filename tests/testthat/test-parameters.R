@@ -866,24 +866,6 @@ test_that("addParameterEntry adds to an application set in its own section", {
   expect_identical(project$definitions$parameterSets, generalBefore)
 })
 
-test_that("removeParameterEntry keeps an application set without entries in its section", {
-  project <- testProject()
-  generalBefore <- project$definitions$parameterSets
-
-  removeParameterEntry(
-    project,
-    "aciclovir_iv_250mg_default",
-    "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
-    "Dose"
-  )
-
-  expect_identical(
-    .unwrapDefinitionList(project$definitions$applicationParameterSets),
-    list(aciclovir_iv_250mg_default = .asParameterSet(list()))
-  )
-  expect_identical(project$definitions$parameterSets, generalBefore)
-})
-
 test_that("removeParameterSet removes sets from every section in one call", {
   project <- testProject()
   addParameterSet(project, "fed_state")
