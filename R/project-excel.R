@@ -2677,9 +2677,6 @@ projectStatus <- function(project, silent = FALSE) {
   ids <- character()
   sheets <- character()
   for (individual in individuals) {
-    if (is.na(.canonicalizeOneId(as.character(individual$id)))) {
-      next
-    }
     referenced <- vapply(
       as.character(unlist(individual$parameterSets)),
       .canonicalizeOneId,

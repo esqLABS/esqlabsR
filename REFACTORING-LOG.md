@@ -1121,3 +1121,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:17: The Excel export writes the three parameter-set workbooks in place, and the list of parameter-set sections no longer holds the workbook and sheet of each section. (#1316)
 - 2026-12-28 20:20: The Excel import follows a renamed parameter sheet in the helper that drops references to skipped sheets, instead of in a block of its own for individuals and for applications. (#1316)
 - 2026-12-28 20:22: The Excel export takes the columns of an empty IndividualBiometrics sheet from a placeholder row, as it does for populations and scenarios, instead of listing them twice. (#1316)
+- 2026-12-28 20:24: The import warning about individuals that lose a parameter sheet no longer leaves out a row without an IndividualId, because the import stops on such a row anyway. (#1316)
