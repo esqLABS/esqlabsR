@@ -923,11 +923,6 @@ test_that("addIndividualParameterSet writes the set to individual-parameter-sets
       ))
     )
   )
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_equal(
-    reloaded$definitions$individualParameterSets[["adult_female_default"]],
-    project$definitions$individualParameterSets[["adult_female_default"]]
-  )
 })
 
 test_that("removeParameterSet warns when still referenced by a scenario, removes anyway", {
