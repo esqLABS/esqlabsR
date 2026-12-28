@@ -4772,9 +4772,6 @@ projectStatus <- function(project, silent = FALSE) {
 # @keywords internal
 # @noRd
 .recordsToExcelDf <- function(records) {
-  if (length(records) == 0) {
-    return(data.frame())
-  }
   allCols <- unique(unlist(lapply(records, names)))
   # A column every record holds a single number in is written as numbers, so a
   # number survives the round trip as a number: collapsing it to text would make

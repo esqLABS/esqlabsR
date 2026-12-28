@@ -1117,3 +1117,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:10: The test of workbooks in the project folder keeps only the status check, because the import it also ran raises the unread-workbook warning from the same code. (#1316)
 - 2026-12-28 20:11: The test that a new individual parameter set is saved to its folder no longer compares the reloaded set with the set in the project, which could not show a set in the wrong section. (#1316)
 - 2026-12-28 20:11: The run-gate test of individual parameter sets builds its set in place, because the helper for it had one caller left. (#1316)
+- 2026-12-28 20:14: Removed the early return for no records from the helper that builds the plot sheets of the Excel export, because the rest of the helper gives the same empty table. (#1316)
