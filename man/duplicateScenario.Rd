@@ -16,8 +16,8 @@ duplicateScenario(project, id, newId, ...)
 already belong to an existing scenario.}
 
 \item{...}{Named fields that differ in the copy, with the names and rules of
-\code{\link[=setScenario]{setScenario()}}: a field you leave out is copied from \code{id}, a field passed
-as \code{NULL} is left empty, and any other name is an error.}
+\code{\link[=setScenario]{setScenario()}}: a field you leave out is copied from \code{id}, \code{NULL} clears a
+field as it does there, and any other name is an error.}
 }
 \value{
 The \code{project} object, invisibly.

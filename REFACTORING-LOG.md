@@ -1161,3 +1161,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
 - 2026-12-29 00:10: Merged v6; duplicateScenario() uses v6's shared field checks and unknown-field message, and checks parameter sets in all three sections. (#1505)
 - 2026-12-29 00:13: Merged the updated branch of #1505, with v6; the steady-state unit errors of setScenario() use v6's wording. (#1516)
+- 2026-12-29 00:16: steadyStateTimeUnit = NULL gives a steady-state scenario minutes in addScenario(), setScenario() and duplicateScenario() instead of an error. (#1516)

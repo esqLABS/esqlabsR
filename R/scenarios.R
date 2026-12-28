@@ -1065,11 +1065,8 @@ buildSimulations <- function(
 #' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
-#'   Default `"min"`. A scenario with `steadyState = TRUE` always has a unit, so
-#'   `NULL` is then an error. A steady-state scenario read from a definition file
-#'   that gives neither a steady-state time nor a unit, or switched to steady
-#'   state with [setScenario()] or [duplicateScenario()] while it has none, gets
-#'   `"min"`.
+#'   Default `"min"`. A scenario with `steadyState = TRUE` that would have no
+#'   unit gets `"min"`, also if you pass `NULL`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during steady
 #'   state. Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
@@ -1203,26 +1200,14 @@ addScenario <- function(
 }
 
 # The unit of a scenario's steady-state time. A steady-state scenario always
-# has one: with none declared it is `"min"`, the base unit of time and the unit
-# `steadyStateTime` is stored in. A scenario without steady state keeps an
-# empty unit.
+# has one: with none declared, or with one given as `NULL`, it is `"min"`, the
+# base unit of time and the unit `steadyStateTime` is stored in. A scenario
+# without steady state keeps an empty unit.
 #
 # @keywords internal
 # @noRd
 .steadyStateTimeUnitOrBase <- function(steadyState, unit) {
   if (isTRUE(steadyState) && is.null(unit)) "min" else unit
-}
-
-# The problem line for a steady-state scenario whose unit was given as `NULL`,
-# or none when the scenario has a unit or no steady state.
-#
-# @keywords internal
-# @noRd
-.steadyStateUnitProblem <- function(steadyState, unit) {
-  if (isTRUE(steadyState) && is.null(unit)) {
-    return(messages$scenarioSteadyStateUnitRequired())
-  }
-  character()
 }
 
 # Build one `Scenario` record from its id and field list, running the
@@ -1265,9 +1250,7 @@ addScenario <- function(
       parameterSets = parameterSets,
       initialConditions = initialConditions,
       outputPaths = outputPaths,
-      solverSettings = fields$solverSettings,
-      steadyState = fields$steadyState,
-      steadyStateTimeUnit = fields$steadyStateTimeUnit
+      solverSettings = fields$solverSettings
     )
   )
 
@@ -1281,7 +1264,10 @@ addScenario <- function(
     )
   }
 
-  steadyStateTimeUnit <- fields$steadyStateTimeUnit
+  steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+    fields$steadyState,
+    fields$steadyStateTimeUnit
+  )
   Scenario(
     id = id,
     label = fields$label,
@@ -1313,9 +1299,9 @@ addScenario <- function(
 
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, unsound solver settings, and a steady-state
-# scenario without a steady-state unit. The references in `fields` must already
-# be canonical. Fields are read with `[[`, which never partially matches.
+# no definition in `project`, and unsound solver settings. The references in
+# `fields` must already be canonical. Fields are read with `[[`, which never
+# partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1366,11 +1352,7 @@ addScenario <- function(
       project$definitions$outputPaths,
       "outputPaths"
     ),
-    .checkSolverSettings(fields[["solverSettings"]]),
-    .steadyStateUnitProblem(
-      fields[["steadyState"]],
-      fields[["steadyStateTimeUnit"]]
-    )
+    .checkSolverSettings(fields[["solverSettings"]])
   )
 }
 
@@ -1419,10 +1401,9 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `solverSettings`, `label`. A field passed as `NULL` is cleared.
-#'   `steadyStateTimeUnit` cannot be cleared while the scenario has
-#'   `steadyState = TRUE`; a scenario that gets `steadyState = TRUE` and has no
-#'   unit gets `"min"`. Any other field is an error.
+#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. A scenario
+#'   with `steadyState = TRUE` that would have no `steadyStateTimeUnit` gets
+#'   `"min"`, also if you pass `NULL`. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1678,19 +1659,6 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
-  # A steady-state scenario keeps a unit: one with steady state on, already or
-  # in this call, cannot be given an empty one.
-  if ("steadyStateTimeUnit" %in% supplied) {
-    steadyState <- if ("steadyState" %in% supplied) {
-      fields[["steadyState"]]
-    } else {
-      sc[["steadyState"]]
-    }
-    errors <- c(
-      errors,
-      .steadyStateUnitProblem(steadyState, fields[["steadyStateTimeUnit"]])
-    )
-  }
 
   if (length(errors) > 0L) {
     cli::cli_abort(
@@ -1889,8 +1857,8 @@ renameScenario <- function(project, id, newId) {
 #' @param newId Character. Id for the new copy; its canonical form must not
 #'   already belong to an existing scenario.
 #' @param ... Named fields that differ in the copy, with the names and rules of
-#'   [setScenario()]: a field you leave out is copied from `id`, a field passed
-#'   as `NULL` is left empty, and any other name is an error.
+#'   [setScenario()]: a field you leave out is copied from `id`, `NULL` clears a
+#'   field as it does there, and any other name is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @examples
