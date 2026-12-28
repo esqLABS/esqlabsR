@@ -305,8 +305,9 @@
 # `parameterSets` -> application `parameterSets` -> caller-supplied
 # `customParams`. Each of those reference fields is a
 # list of set ids, iterated in listed order; every id is looked up in
-# the project's single `parameterSets` section. Unknown ids are silently
-# skipped (consistent across all three layers).
+# all of the project's parameter-set sections (general and application sets
+# alike). Unknown ids are silently skipped (consistent across all three
+# layers).
 #
 # Every layer here is authored by the user, which is what lets
 # `initializeSimulation()` apply the merged result strictly: a path the user
@@ -320,9 +321,9 @@
 # @noRd
 .mergeScenarioParameters <- function(scenario, project, customParams = NULL) {
   params <- NULL
-  # Read the unified parameter-sets section once; the three layers below all
-  # resolve their set ids against it.
-  parameterSets <- project$definitions$parameterSets
+  # Read every parameter-set section once; the three layers below all resolve
+  # their set ids against them.
+  parameterSets <- .allParameterSets(project)
 
   # 1. scenario parameterSets
   params <- .extendWithParameterSets(
@@ -786,7 +787,7 @@
       "individuals",
       "populations",
       "applications",
-      "parameterSets",
+      .parameterSetSectionNames(),
       "initialConditions",
       "crossReferences"
     ),

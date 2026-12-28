@@ -193,9 +193,10 @@
     Code
       cat(renameWarning)
     Output
-      ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
+      ! 1 parameter set from 'Individuals.xlsx' was renamed, because its id is already used by another set:
       * "Global" -> "Global_2"
-      i The three former parameter-set kinds now share one parameterSets namespace, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet in Excel to choose the id yourself.
+      i In the project, everything from 'Individuals.xlsx' that used this set now uses the new id. The Excel file is not changed.
+      i To choose the id yourself, rename the sheet in Excel and import again.
 
 # projectStatus() reports the Excel axis as NA (and warns) when the side-car is unreadable
 
@@ -243,6 +244,25 @@
       ! 2 imported data combinations have an observed curve that names no data set: "plasma" and "fat".
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
+
+# a re-export removes Applications.xlsx and says so when no application set is left
+
+    Code
+      exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
+    Message
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'Applications.xlsx'.
+
+# a re-export stops when a workbook it should remove cannot be deleted
+
+    Code
+      exportProjectToExcel(project, outputDir = out, overwrite = TRUE)
+    Message
+      i Removed 1 workbook of an earlier export that this project no longer fills, so a re-import does not read it: 'ModelParameters.xlsx'.
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Failed to delete 1 workbook of an earlier export from the 'Configurations' folder.
+      x 'Applications.xlsx'
+      i The project no longer fills it, and a re-import would read its parameter sets. Delete it manually, or close the program that has it open, then export again.
 
 # a project with only CSV populations survives an Excel export and import
 

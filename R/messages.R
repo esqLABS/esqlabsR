@@ -381,15 +381,15 @@ messages$importUncopiedAssetFiles <- function(files) {
 # to the singular no matter how many sets were renamed.
 messages$importRenamedDuplicateParameterSets <- function(bullets) {
   c(
-    "!" = "{renamedCount} parameter set{?s} in {.file {sourceLabel}} \\
-    {cli::qty(renamedCount)}reuse{?s/} an id that is already taken, so \\
-    {?it was/they were} renamed:",
+    "!" = "{renamedCount} parameter set{?s} from {.file {sourceLabel}} \\
+    {cli::qty(renamedCount)}{?was/were} renamed, because \\
+    {?its id is/their ids are} already used by another set:",
     bullets,
-    "i" = "The three former parameter-set kinds now share one \\
-    {.field parameterSets} namespace, so one sheet name cannot serve two sets. \\
-    References made in {.file {sourceLabel}} point at the \\
-    {cli::qty(renamedCount)}renamed set{?s}; rename the sheet in Excel to \\
-    choose the id yourself."
+    "i" = "In the project, everything from {.file {sourceLabel}} that used \\
+    {cli::qty(renamedCount)}{?this set/these sets} now uses the new \\
+    id{?s}. The Excel file is not changed.",
+    "i" = "To choose the id{cli::qty(renamedCount)}{?s} yourself, rename the \\
+    sheet{?s} in Excel and import again."
   )
 }
 
@@ -2211,6 +2211,61 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
     {length(scenarioIds)} scenario{?s}:",
     "*" = "{scenarioIds}",
     "i" = "Update {cli::qty(length(scenarioIds))}{?this/these} scenario{?s}."
+  )
+}
+
+# Raised by `add*ParameterSet()` when the id is already a set of another
+# parameter-set section; `label` names that section's kind ("general parameter
+# set", "application parameter set"). All sections share one set of ids, so the
+# set cannot be replaced from here, `overwrite` or not. Built with
+# `cliBullets()`, since an id may hold `{` or `}`.
+messages$parameterSetExistsInOtherSection <- function(id, label) {
+  article <- if (grepl("^[aeiou]", label)) "an" else "a"
+  cliBullets(
+    "Parameter set {.val {id}} already exists as {article} {label}.",
+    "i" = "Choose another id."
+  )
+}
+
+# Raised by the project load when one set id is found in two parameter-set
+# sections. `folders` names the folders of the two sections, e.g.
+# "parameter-sets" and "application-parameter-sets".
+messages$parameterSetIdInTwoFolders <- function(id, folders) {
+  cliBullets(
+    "Parameter set {.val {id}} is defined in two folders: {.val {folders}}.",
+    "i" = "All parameter sets share one list of ids, so each id can be used \\
+    only once.",
+    "i" = "Delete one of the two files, or give one set a new id: change its \\
+    file name and the {.field id} in the file.",
+    "i" = "After changing an id, also change it wherever that set is used."
+  )
+}
+
+# Raised by `exportProjectToExcel()` when it removes a parameter-set workbook
+# that an earlier export wrote and this project no longer fills, because its
+# sets were removed or now belong to another kind.
+messages$exportRemovedStaleWorkbooks <- function(files) {
+  n <- length(files)
+  cliBullets(
+    "i" = "Removed {n} workbook{?s} of an earlier export that this project no \\
+    longer fills, so a re-import does not read {?it/them}: {.file {files}}."
+  )
+}
+
+# Raised by `exportProjectToExcel()` when a parameter-set workbook of an
+# earlier export that this project no longer fills cannot be deleted. `files`
+# are the workbooks' file names in the `Configurations` folder. Worded like
+# `failedToRemoveStaleDefinitionFiles`.
+messages$exportFailedToRemoveStaleWorkbooks <- function(files) {
+  n <- length(files)
+  cliBullets(
+    "Failed to delete {n} workbook{?s} of an earlier export from the \\
+    {.file Configurations} folder.",
+    "x" = "{.file {files}}",
+    "i" = "{cli::qty(n)}The project no longer fills {?it/them}, and a \\
+    re-import would read {?its/their} parameter sets. Delete {?it/them} \\
+    manually, or close the program that has {?it/them} open, then export \\
+    again."
   )
 }
 

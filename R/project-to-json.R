@@ -30,8 +30,9 @@
 #'   persisted as a definition tree alongside the container, not inline. Ignored
 #'   when `containerOnly` is `TRUE` (every section is emptied then).
 #' @param containerOnly Logical. When `TRUE`, every tree-owned section
-#'   (scenarios, individuals, populations, parameterSets, initialConditions,
-#'   applications, outputPaths, observedDataSources, dataCombined, plots, plotGrids,
+#'   (scenarios, individuals, populations, parameterSets,
+#'   applicationParameterSets, initialConditions, applications, outputPaths,
+#'   observedDataSources, dataCombined, plots, plotGrids,
 #'   parameterIdentification) is emitted in its canonical empty shape rather
 #'   than serialized, leaving only the container itself (metadata, filePaths,
 #'   defaultSolverSettings, excel). This is the on-disk `Project.json`
@@ -75,8 +76,12 @@
       observedDataSources = .observedDataToJson(project),
       outputPaths = .outputPathsToJson(project),
       scenarios = if (includeScenarios) .scenariosToJson(project) else list(),
-      parameterSets = .parameterSetsToJson(project),
-      initialConditions = .initialConditionsToJson(project),
+      parameterSets = .parameterSetsToJson(project, "parameterSets"),
+      applicationParameterSets = .parameterSetsToJson(
+        project,
+        "applicationParameterSets"
+      ),
+      initialConditions = .parameterSetsToJson(project, "initialConditions"),
       individuals = .individualsToJson(project),
       populations = .populationsToJson(project),
       applications = .applicationsToJson(project),
@@ -126,9 +131,10 @@
 # `definitions/<kind>/` tree owning the sections. Each value matches what the
 # section's serializer returns for an empty project: the array-shaped sections
 # (`observedDataSources`, `scenarios`, `individuals`, `populations`) emit `[]`; the
-# map-shaped sections (`outputPaths`, `parameterSets`, `initialConditions`,
-# `applications`) emit `{}`; the sections that round-trip an absent key
-# (`dataCombined`, `plots`, `plotGrids`, `parameterIdentification`) emit `NULL`.
+# map-shaped sections (`outputPaths`, the parameter-set sections,
+# `initialConditions`, `applications`) emit `{}`; the sections that round-trip
+# an absent key (`dataCombined`, `plots`, `plotGrids`,
+# `parameterIdentification`) emit `NULL`.
 #
 # @keywords internal
 # @noRd
@@ -140,6 +146,7 @@
     outputPaths = emptyObject,
     scenarios = emptyArray,
     parameterSets = emptyObject,
+    applicationParameterSets = emptyObject,
     initialConditions = emptyObject,
     individuals = emptyArray,
     populations = emptyArray,
@@ -374,25 +381,14 @@
   entry
 }
 
-# JSON object (map of parameter-set id → array of parameter entries). The
-# single unified parameter-set section; a scenario / individual / application
-# all reference into it.
-.parameterSetsToJson <- function(project) {
-  sets <- project$definitions$parameterSets
-  # Strip the `ParameterSet` class wrapper from each set's array-of-entries so
-  # it never reaches JSON (the wrapper exists only for the print method).
-  sets <- lapply(sets, unclass)
-  .asJsonObject(sets)
-}
-
-# JSON object (map of initial-condition set id → array of `{path, value, unit}`
-# records). Applied to a scenario's simulation via its `initialConditions`
-# field.
-.initialConditionsToJson <- function(project) {
-  sets <- project$definitions$initialConditions
-  # Strip the `InitialConditionSet` class wrapper from each set's array-of-
-  # entries so it never reaches JSON (the wrapper exists only for the print
-  # method).
+# JSON object (map of set id → array of entries) of one section that holds sets
+# of entries: a parameter-set section (`parameterSets`,
+# `applicationParameterSets`) or `initialConditions`.
+.parameterSetsToJson <- function(project, section) {
+  sets <- project$definitions[[section]]
+  # Strip the `ParameterSet` / `InitialConditionSet` class wrapper from each
+  # set's array-of-entries so it never reaches JSON (the wrapper exists only for
+  # the print method).
   sets <- lapply(sets, unclass)
   .asJsonObject(sets)
 }
