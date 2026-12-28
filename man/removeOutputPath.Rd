@@ -9,16 +9,14 @@ removeOutputPath(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of output-path ids to remove. Each is
-canonicalized the same way \code{\link[=addOutputPath]{addOutputPath()}} canonicalizes it.}
+\item{id}{Character vector of output-path ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the output paths with matching ids in one in-memory edit. Warns (and
-skips) any id not present, and warns when a removed output path is still
-referenced.
+Removes the output paths with these ids. An id that is not in the project is
+skipped with a warning.
 }
 \seealso{
 Other outputPath:

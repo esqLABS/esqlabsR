@@ -31,6 +31,8 @@ MyProject/
 │   ├── individuals/
 │   ├── populations/
 │   ├── parameter-sets/
+│   ├── individual-parameter-sets/
+│   ├── application-parameter-sets/
 │   ├── initial-conditions/
 │   ├── applications/
 │   ├── output-paths/
@@ -53,7 +55,7 @@ Each working folder ships with a short `README.md` so it stays under version con
 
 ## Definition sections and their folders
 
-Twelve sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
+Fourteen sections. Each is a folder under `definitions/` holding one JSON file per definition, named after that definition's id: the scenario with id `aciclovir_iv` is `definitions/scenarios/aciclovir_iv.json`.
 
 | Section on the project | Folder under `definitions/` |
 | --- | --- |
@@ -61,6 +63,8 @@ Twelve sections. Each is a folder under `definitions/` holding one JSON file per
 | `project$definitions$individuals` | `individuals/` |
 | `project$definitions$populations` | `populations/` |
 | `project$definitions$parameterSets` | `parameter-sets/` |
+| `project$definitions$individualParameterSets` | `individual-parameter-sets/` |
+| `project$definitions$applicationParameterSets` | `application-parameter-sets/` |
 | `project$definitions$initialConditions` | `initial-conditions/` |
 | `project$definitions$applications` | `applications/` |
 | `project$definitions$outputPaths` | `output-paths/` |
@@ -89,7 +93,7 @@ Every section is a named list keyed by id, so one definition is `project$definit
 
 ### `filePaths`
 
-Four folders, each a path relative to the project folder unless written as an absolute path.
+Four folders, each a path relative to the project folder unless written as an absolute path. An empty value (`""`) means the project folder itself.
 
 | Field | Holds | Conventional value |
 | --- | --- | --- |
@@ -135,7 +139,7 @@ These are defaults, so a scenario or a single run can still say otherwise. For e
 
 ### `excel`
 
-Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder.
+Present only for a project that keeps an Excel side-car. Each field names a workbook; the file names resolve against `configurationsFolder`, which itself resolves against the project folder. While `configurationsFolder` is not set, a file name read through `project$excel` is `NULL`, unless it is an absolute path. `exportProjectToExcel()` writes the Excel files to this folder and under these names, and uses the standard names (such as `Configurations/` and `ModelParameters.xlsx`) for fields that are not set. If you export to another `outputDir`, the folder is created there, unless it is set as a full path.
 
 `configurationsFolder`, `modelParamsFile`, `individualsFile`, `populationsFile`, `scenariosFile`, `applicationsFile`, `plotsFile`, `parameterIdentificationFile`, `initialConditionsFile`.
 
@@ -149,7 +153,7 @@ The `Project` object gathers these fields into five groups.
 | `project$paths` | `project$paths$dataFolder` | yes | the four `filePaths` folders plus `definitionsFolder` |
 | `project$excel` | `project$excel$modelParamsFile` | yes | the Excel workbook names |
 | `project$defaultSolverSettings` | direct | yes | the solver-settings list, or `NULL` |
-| `project$definitions` | `project$definitions$scenarios` | no | the twelve definition sections |
+| `project$definitions` | `project$definitions$scenarios` | no | the fourteen definition sections |
 
 Two asymmetries to note when reading and writing paths:
 

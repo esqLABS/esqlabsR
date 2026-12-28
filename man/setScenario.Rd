@@ -15,18 +15,17 @@ setScenario(project, id, ...)
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{readPopulationFromCSV}, \code{solverSettings}, \code{label}. A field passed as
-\code{NULL} is cleared. \code{steadyStateTimeUnit} cannot be cleared while the
-scenario has \code{steadyState = TRUE}; a scenario that gets
-\code{steadyState = TRUE} and has no unit gets \code{"min"}. Any other field is an
-error.}
+\code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared.
+\code{steadyStateTimeUnit} cannot be cleared while the scenario has
+\code{steadyState = TRUE}; a scenario that gets \code{steadyState = TRUE} and has no
+unit gets \code{"min"}. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Changes fields of an existing scenario. Only the fields you pass in \code{...} change; every other field keeps its
-value.
+Changes fields of an existing scenario. Only the fields you pass
+in \code{...} change; every other field keeps its value.
 }
 \seealso{
 Other scenario:

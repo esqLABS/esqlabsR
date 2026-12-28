@@ -26,9 +26,9 @@ print.Application <- function(x, ...) {
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application protocol.
-#' @param parameterSets Optional ids of the parameter sets the protocol uses,
-#'   from the project's `parameterSets` definitions, as a character vector; an unknown id stops with an error.  `NULL` (default), `character(0)` and an empty list all mean the protocol uses no
-#'   parameter sets.
+#' @param parameterSets Optional ids of the parameter sets the protocol uses, as
+#'   a character vector (see [addApplicationParameterSet()]). `NULL` (default), `character(0)` and an empty list all mean the
+#'   protocol uses no parameter sets.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists
 #'   stops with an error. `TRUE`: the existing application protocol is
 #'   replaced.
@@ -60,7 +60,6 @@ addApplication <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addApplication", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(
@@ -79,13 +78,11 @@ addApplication <- function(
 
 #' Remove one or more application protocols from a Project
 #'
-#' Drop the protocols with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed protocol is still
-#' referenced.
+#' Removes the application protocols with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of application ids to remove. Each is
-#'   canonicalized the same way [addApplication()] canonicalizes it.
+#' @param id Character vector of application ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -100,14 +97,11 @@ removeApplication <- function(project, id) {
 # @noRd
 .removeApplication_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$applications))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("application {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$applications))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$applications),
+    "application"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -126,9 +120,8 @@ removeApplication <- function(project, id) {
 #' @param id Character, the id of the application to change. The application must already
 #'   exist.
 #' @param parameterSets Ids of the parameter sets the application uses,
-#'   replacing its current ones, from the project's `parameterSets`
-#'   definitions. `NULL`, `character(0)` and an empty list remove all its
-#'   parameter sets.
+#'   replacing its current ones. `NULL`, `character(0)` and an empty list
+#'   remove all its parameter sets.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family application
@@ -155,10 +148,11 @@ setApplicationParameterSets <- function(
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "setApplicationParameterSets", "application")
-  .assertIdVector(id)
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$applications)) {
-    cli::cli_abort("application {.val {id}} not found")
+    cli::cli_abort(
+      messages$definitionsNotInProject("application", id, "addApplication")
+    )
   }
   resolved <- .resolveParameterSetRefs(self, parameterSets, call = .call)
 
@@ -172,10 +166,10 @@ setApplicationParameterSets <- function(
 
 # Validate and canonicalize a `parameterSets` reference vector for an
 # application or an individual, checking it is a character vector of ids that
-# resolve against `parameterSets` definitions, and returning the canonicalized
-# ids (`NULL` when there are none). The single source of truth for this check,
-# shared by `.buildApplicationEntry()` and `.buildIndividualEntry()` (the add
-# paths) and `setApplicationParameterSets()`
+# resolve against the project's parameter sets (of any section), and returning
+# the canonicalized ids (`NULL` when there are none). The single source of truth
+# for this check, shared by `.buildApplicationEntry()` and
+# `.buildIndividualEntry()` (the add paths) and `setApplicationParameterSets()`
 # (the set path) so their messages cannot drift. `.canonicalizeIdRef()` runs
 # inside `.canonicalizeVectorIdRef()` and records each converted id with the
 # canonicalization collector every authoring call runs in (`private$.impl()`,
@@ -204,13 +198,10 @@ setApplicationParameterSets <- function(
       call = call
     )
   }
-  bad <- setdiff(sets, names(project$definitions$parameterSets %||% list()))
+  bad <- setdiff(sets, .parameterSetIds(project))
   if (length(bad) > 0L) {
     cli::cli_abort(
-      c(
-        "{.arg parameterSets} references undefined parameter sets:",
-        "x" = "{.val {bad}}"
-      ),
+      messages$definitionsNotInProject("parameter set", bad, "addParameterSet"),
       call = call
     )
   }

@@ -14,38 +14,31 @@ exportProjectToExcel(
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{outputDir}{Directory where the Excel files will be created. Defaults
-to the directory of the source JSON file.}
+\item{outputDir}{Directory where the Excel files will be created. Defaults to
+the directory of the source JSON file.}
 
-\item{overwrite}{Logical. Guards against silently overwriting existing Excel
-workbooks. With \code{overwrite = FALSE} (default), the export aborts when the
-project's own workbook or any \verb{Configurations/} workbook already exists in
-\code{outputDir}, because the export replaces each workbook wholesale and would
-discard any hand-edits it carries. Pass \code{overwrite = TRUE} to replace the
-existing workbooks.}
+\item{overwrite}{Logical. If \code{TRUE}, existing Excel files are replaced. If
+\code{FALSE} (default), the export stops with an error when a file it would
+write already exists.}
 
-\item{silent}{Logical. If \code{TRUE}, suppresses informational messages.
-Defaults to \code{FALSE}.}
+\item{silent}{Logical. If \code{TRUE}, suppresses informational messages. Defaults
+to \code{FALSE}.}
 }
 \value{
 Invisibly returns the path to the created workbook.
 }
 \description{
-Writes Excel configuration files from a \code{Project}
-object (typically loaded from JSON). This is the reverse of
-\code{importProjectFromExcel()}.
+Writes a \code{Project} as Excel configuration files.
+
+The output folder, and the names of the Excel files, are set in the \code{excel}
+settings of the project.
 
 The top-level workbook is named after the project file, so a project loaded
-from \code{MyStudy.json} exports \code{MyStudy.xlsx} (and one loaded from the
-canonical \code{Project.json} exports \code{Project.xlsx}). That is the pairing
-\code{\link[=projectStatus]{projectStatus()}} reads back, so the workbook this writes is the one the
-status check then compares the project against.
+from \code{MyStudy.json} exports \code{MyStudy.xlsx}.
 
-The project's \code{defaultSolverSettings} are written to a \code{DefaultSolverSettings}
-sheet of that workbook, one row per setting, and \code{\link[=importProjectFromExcel]{importProjectFromExcel()}}
-reads them back. A scenario's own \code{solverSettings} has no column in the
-scenario sheet, so it is not written, and the export warns naming the
-scenarios that carry one.
+The project's \code{defaultSolverSettings} are written to a
+\code{DefaultSolverSettings} sheet of that workbook, one row per setting. A
+scenario's own \code{solverSettings} are not written and are lost on re-import.
 }
 \seealso{
 Other projectPersistence:

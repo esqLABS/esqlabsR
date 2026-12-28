@@ -13,7 +13,6 @@ Scenario(
   population = NULL,
   outputPaths = NULL,
   simulationType = if (is.null(population)) "Individual" else "Population",
-  readPopulationFromCSV = FALSE,
   steadyState = FALSE,
   simulationTime = NULL,
   simulationTimeUnit = NULL,
@@ -31,36 +30,31 @@ Scenario(
 \item{label}{Character or \code{NULL}. Free-text name of the scenario, kept
 exactly as typed. \code{NULL} when the scenario has none.}
 
-\item{modelFile}{Character. Name of the \code{.pkml} model file (relative to
-the model folder).}
+\item{modelFile}{Character. Name of the \code{.pkml} model file (relative to the
+model folder).}
 
 \item{application}{Character or \code{NULL}. Id referencing \code{applications}
 definitions.}
 
-\item{individual}{Character or \code{NULL}. Id referencing
-\code{individuals} definitions.}
+\item{individual}{Character or \code{NULL}. Id referencing \code{individuals}
+definitions.}
 
-\item{population}{Character or \code{NULL}. Id referencing
-\code{populations} definitions.}
+\item{population}{Character or \code{NULL}. Id referencing \code{populations}
+definitions.}
 
-\item{outputPaths}{Named character vector of literal output paths.
-Names are the ids referencing \code{outputPaths} definitions; values are the
-literal paths. \code{NULL} when the scenario declares no outputs.
-Round-trip serialization reads \code{names(outputPaths)} to rebuild the
-\code{outputPaths} id array, so the named-vector invariant must be preserved.
-The project keeps only the ids: a scenario read from \code{scenarios}
-definitions shows the path each id has in \code{outputPaths} definitions at
-that moment.}
+\item{outputPaths}{Named character vector of literal output paths. Names are
+the ids referencing \code{outputPaths} definitions; values are the literal
+paths. \code{NULL} when the scenario declares no outputs. Round-trip
+serialization reads \code{names(outputPaths)} to rebuild the \code{outputPaths} id
+array, so the named-vector invariant must be preserved. The project keeps
+only the ids: a scenario read from \code{scenarios} definitions shows the path
+each id has in \code{outputPaths} definitions at that moment.}
 
-\item{simulationType}{Character. \code{"Individual"} or \code{"Population"}.
-Defaults to \code{"Population"} when \code{population} is set,
-\code{"Individual"} otherwise.}
+\item{simulationType}{Character. \code{"Individual"} or \code{"Population"}. Defaults
+to \code{"Population"} when \code{population} is set, \code{"Individual"} otherwise.}
 
-\item{readPopulationFromCSV}{Logical. If \code{TRUE}, load population from
-CSV.}
-
-\item{steadyState}{Logical. If \code{TRUE}, run steady-state before
-the main simulation.}
+\item{steadyState}{Logical. If \code{TRUE}, run steady-state before the main
+simulation.}
 
 \item{simulationTime}{The parsed time grid: a list of length-3 numeric
 vectors \code{c(start, end, resolution)}, one per interval. This is the stored
@@ -70,18 +64,16 @@ parse it to this shape.}
 
 \item{simulationTimeUnit}{Character. Time unit for \code{simulationTime}.}
 
-\item{steadyStateTime}{Numeric. Steady-state time \strong{in base unit
-(minutes)}.}
+\item{steadyStateTime}{Numeric. Steady-state time \strong{in base unit (minutes)}.}
 
 \item{steadyStateTimeUnit}{Character or \code{NULL}. The unit the steady-state
-time is written in to the definition file; \code{steadyStateTime} itself is
-held in minutes. A steady-state scenario in a project always has one.}
+time is written in to the definition file; \code{steadyStateTime} itself is held
+in minutes. A steady-state scenario in a project always has one.}
 
-\item{overwriteFormulasInSS}{Logical. Overwrite formula parameters
-during steady-state.}
+\item{overwriteFormulasInSS}{Logical. Overwrite formula parameters during
+steady-state.}
 
-\item{parameterSets}{Character vector. Parameter-set ids
-referencing \code{parameterSets} definitions.}
+\item{parameterSets}{Character vector. Ids of parameter sets applied to the simulation.}
 
 \item{initialConditions}{Character vector. Initial-condition set ids
 referencing \code{initialConditions} definitions.}
@@ -90,24 +82,22 @@ referencing \code{initialConditions} definitions.}
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}
 values: any of \code{absTol}, \code{relTol}, \code{h0}, \code{hMin}, \code{hMax}, \code{mxStep},
 \code{useJacobian} and \code{checkForNegativeValues}, for example
-\code{list(relTol = 1e-6)}.
-A setting given here wins over the project's \code{defaultSolverSettings}. A
-setting you leave out keeps the project's value, or the value stored in
-the model file where the project gives none. \code{NULL} (default) leaves every
-setting to those two.}
+\code{list(relTol = 1e-6)}. A setting given here wins over the project's
+\code{defaultSolverSettings}. A setting you leave out keeps the project's value,
+or the value stored in the model file where the project gives none. \code{NULL}
+(default) leaves every setting to those two.}
 }
 \value{
-A \code{Scenario} object: a named list carrying exactly the fields
-above.
+A \code{Scenario} object: a named list carrying exactly the fields above.
 }
 \description{
-Builds a plain-data \code{Scenario} record holding the
-configuration fields of a v2.0 \code{Project.json} scenario entry. It does
-not create or hold ospsuite runtime objects; the runtime is built by
-\code{\link[=runScenarios]{runScenarios()}} at execution time.
+Builds a plain-data \code{Scenario} record holding the configuration
+fields of a v2.0 \code{Project.json} scenario entry. It does not create or hold
+ospsuite runtime objects; the runtime is built by \code{\link[=runScenarios]{runScenarios()}} at
+execution time.
 
-A \code{Scenario} is a named list with copy semantics: an entry extracted
-from \code{scenarios} definitions is an independent copy, and changing it does
-not change the project. To change a scenario, pass its id and the new
-values to \code{\link[=setScenario]{setScenario()}}; \code{\link[=saveProject]{saveProject()}} then writes it to disk.
+A \code{Scenario} is a named list with copy semantics: an entry extracted from
+\code{scenarios} definitions is an independent copy, and changing it does not
+change the project. To change a scenario, pass its id and the new values to
+\code{\link[=setScenario]{setScenario()}}; \code{\link[=saveProject]{saveProject()}} then writes it to disk.
 }

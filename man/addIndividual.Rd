@@ -11,11 +11,12 @@ addIndividual(project, id, species, ...)
 
 \item{id}{Character, the id of the new individual.}
 
-\item{species}{Character, the species name. One of \code{ospsuite::Species}.}
+\item{species}{Character, the species name. One of \code{ospsuite::Species}. When "Human", the \code{population} field is required.}
 
 \item{...}{Optional named fields:
 \itemize{
-\item \code{population}: the PK-Sim population the individual belongs to, one of \code{ospsuite::HumanPopulation}.
+\item \code{population}: the PK-Sim population the individual belongs to, one of
+\code{ospsuite::HumanPopulation}. Required when \code{species} is \code{"Human"}.
 \item \code{gender}: one of \link[ospsuite:Gender]{ospsuite::Gender}. Without it, the gender is
 \code{"UNKNOWN"}, the only valid gender for some animal species.
 \item \code{weight}, \code{height}, \code{age}: numbers, in kg, cm and years. Without them,
@@ -30,8 +31,9 @@ entry each (e.g. \code{c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")}), or the same
 pairs as one comma-separated string, as in the Excel sheets. The ontogeny
 name must be one of \link[ospsuite:StandardOntogeny]{ospsuite::StandardOntogeny}.
 \item \code{parameterSets}: the ids of the parameter sets applied to this
-individual, in the order they are applied, as a character vector .
-\code{NULL}, \code{character(0)} and an empty list all mean the individual uses no parameter sets.
+individual, in the order they are applied, as a character vector.
+\code{NULL}, \code{character(0)} and an empty list all mean the individual uses no
+parameter sets.
 \item \code{overwrite}: logical. \code{FALSE} (default): an id that already
 exists stops with an error. \code{TRUE}: the existing individual is
 replaced.

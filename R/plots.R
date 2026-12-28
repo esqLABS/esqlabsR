@@ -215,12 +215,6 @@ print.DataCombined <- function(x, ...) {
   dataCombinedKeys <- names(dataCombined %||% list())
   links <- .undefinedPlotLinks(plotGrids, plotConfig, dataCombinedKeys)
 
-  # The shape of each `dataCombined` entry (required `label`/`scenario`/`path`
-  # on simulated, `label`/`dataSet` on observed) is validated by the
-  # `dataCombined` adapter (`.validateDataCombined()`, `R/data-combined.R`).
-  # Here `dataCombined` is used only as the set of known ids the plot list may
-  # reference (see the `dataCombined` check below).
-
   if (length(plotConfig) == 0) {
     result$addWarning("Data", "plotConfiguration is empty")
   } else {
@@ -1071,18 +1065,18 @@ print.DataCombined <- function(x, ...) {
   errors
 }
 
-# Abort with every field problem of the given Plot definitions, one bullet per
+# Abort with every field problem of the given Plot definition, one bullet per
 # problem. Each bullet interpolates its message as a value, so a field name
 # holding `{` or `}` is printed as is.
 #
-# @param entries A list of Plot definitions.
-# @returns `entries`, invisibly, when no definition has a field problem.
+# @param entry A Plot definition.
+# @returns `entry`, invisibly, when it has no field problem.
 # @keywords internal
 # @noRd
-.abortOnPlotEntryFieldErrors <- function(entries, call = rlang::caller_env()) {
-  problems <- unlist(lapply(entries, .plotEntryFieldErrors))
+.abortOnPlotEntryFieldErrors <- function(entry, call = rlang::caller_env()) {
+  problems <- .plotEntryFieldErrors(entry)
   if (length(problems) == 0L) {
-    return(invisible(entries))
+    return(invisible(entry))
   }
   bullets <- rlang::set_names(
     sprintf("{problems[[%d]]}", seq_along(problems)),
@@ -1097,53 +1091,27 @@ print.DataCombined <- function(x, ...) {
   )
 }
 
-# Reject a character vector argument (e.g. the id vector that sets N) uniformly
-# across the plot add/remove fns. It must be a non-empty character vector with
-# no NA / empty element. The caller canonicalizes ids separately.
+# Read the `...` of `addPlot()` / `addPlotGrid()`. Every field must be named; a
+# field given twice keeps its first value. `overwrite` arrives through `...`
+# too, and is taken out and checked so it is not stored as a field. The other
+# fields are normalized by `.namedDotsAsFields()` and stored as plain values,
+# without the names a value picked from a named vector carries, as a definition
+# read back from its file has none. Returns `list(fields =, overwrite =)`.
 #
 # @keywords internal
 # @noRd
-.requireNonEmptyStringVector <- function(x, arg) {
-  if (
-    !is.character(x) ||
-      length(x) == 0L ||
-      any(is.na(x)) ||
-      any(nchar(x) == 0)
-  ) {
-    cli::cli_abort("{.arg {arg}} must be a non-empty character vector")
-  }
-  invisible(x)
+.plotFieldsFromDots <- function(dots, call = rlang::caller_env()) {
+  .assertAuthoringFieldsNamed(dots, call = call)
+  dots <- dots[!duplicated(names(dots))]
+  overwrite <- .validateOverwriteFlag(dots[["overwrite"]], call = call)
+  dots[["overwrite"]] <- NULL
+  list(
+    fields = lapply(do.call(.namedDotsAsFields, dots), .plainFieldValue),
+    overwrite = overwrite
+  )
 }
 
-# Build the N per-definition `...` field sets for a vectorized plot / grid add. A
-# `...` field that is a list of length N aligns by position (one element per
-# definition); any other `...` field (a scalar, or an atomic vector, e.g.
-# `quantiles = c(0.05, 0.5, 0.95)`) is a whole-per-definition value applied to
-# every definition. This matches the recycling rule: vector-valued-per-definition
-# fields are applied whole, never split positionally; to vary a multi-valued
-# field per definition, pass a length-N list. Each per-definition set is normalized
-# via `.namedDotsAsFields` (NULL dropped, atomic vector collapsed to CSV).
-#
-# @keywords internal
-# @noRd
-.dotsToPerDefinitionFields <- function(dots, n) {
-  perDefinition <- vector("list", n)
-  for (i in seq_len(n)) {
-    fields <- list()
-    for (nm in names(dots)) {
-      value <- dots[[nm]]
-      fields[[nm]] <- if (is.list(value) && length(value) == n) {
-        value[[i]]
-      } else {
-        value
-      }
-    }
-    perDefinition[[i]] <- do.call(.namedDotsAsFields, fields)
-  }
-  perDefinition
-}
-
-# Normalise `...` into a keyed list of optional plot / grid fields:
+# Normalize `...` into a keyed list of optional plot / grid fields:
 # - NULL fields are dropped (an absent optional field is simply absent from
 #   the entry list).
 # - A multi-element atomic vector is collapsed to a comma-separated string
@@ -1192,20 +1160,17 @@ print.DataCombined <- function(x, ...) {
     (length(val) == 1L && (is.na(val) || identical(as.character(val), "")))
 }
 
-# The required fields of a DataCombined entry, by data type. One definition
+# The required fields of a DataCombined entry, by data type (simulated or observed). One definition
 # shared by the write-time gate (`.checkDataCombinedEntry()`) and the load-time
-# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`) so the
-# two can never disagree on what a well-formed entry must carry.
+# validator (`.checkDataCombinedEntryFields()` in `R/data-combined.R`).
 #
 # @keywords internal
 # @noRd
 .requiredDataCombinedFields <- function(dataType) {
   if (dataType == "simulated") {
-    # `label` is optional on a simulated entry: it defaults to the `path` value
-    # exactly as written (see `.effectiveSimulatedLabel()`).
     c("scenario", "path")
   } else {
-    c("label", "dataSet")
+    "dataSet"
   }
 }
 
@@ -1337,43 +1302,35 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 ) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlot", "plot")
-  .requireNonEmptyStringVector(id, "id")
-  .assertSingleValueFields(list(
+  required <- .assertSingleValueFields(list(
     dataCombined = dataCombined,
     plotType = plotType
   ))
   .assertNonEmptyString(dataCombined, "dataCombined")
   .assertNonEmptyString(plotType, "plotType")
   id <- .canonicalizeId(id)
-  # A definition file stores no names, so a named value such as
-  # `plotType = c(type = "individual")` is stored without its name and
-  # reloads equal.
-  dataCombined <- .canonicalizeIdRef(unname(dataCombined))
-  plotType <- unname(plotType)
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A field given twice keeps its first value.
-  dots <- dots[!duplicated(names(dots))]
-  # `overwrite` arrives through `...`; pull it out before building fields so it
-  # is not stored as a plot field.
-  overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
-  dots[["overwrite"]] <- NULL
-  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
+  dataCombined <- .canonicalizeIdRef(required$dataCombined)
+  plotType <- required$plotType
+  parsed <- .plotFieldsFromDots(list(...))
 
-  .assertNoOverwriteClash(id, names(self$definitions$plots), "plot", overwrite)
+  .assertNoOverwriteClash(
+    id,
+    names(self$definitions$plots),
+    "plot",
+    parsed$overwrite
+  )
   if (!dataCombined %in% names(self$definitions$dataCombined)) {
-    cli::cli_abort("dataCombined {.val {dataCombined}} not found in project")
-  }
-  if (!plotType %in% .validPlotTypes) {
-    # cli reads `{.validPlotTypes}` as a style, so the list goes in a local.
-    validTypes <- .validPlotTypes
-    cli::cli_abort(c(
-      "Invalid plotType {.val {plotType}}.",
-      "i" = "Must be one of: {.val {validTypes}}."
+    cli::cli_abort(messages$definitionsNotInProject(
+      "DataCombined",
+      dataCombined,
+      "addDataCombined"
     ))
   }
-  entry <- .buildPlotEntry(id, dataCombined, plotType, fields)
-  .abortOnPlotEntryFieldErrors(list(entry), call = .call)
+  if (!plotType %in% .validPlotTypes) {
+    cli::cli_abort(messages$invalidPlotType(plotType, .validPlotTypes))
+  }
+  entry <- .buildPlotEntry(id, dataCombined, plotType, parsed$fields)
+  .abortOnPlotEntryFieldErrors(entry, call = .call)
 
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
   plotConfig[[id]] <- entry
@@ -1401,6 +1358,9 @@ addPlot <- function(project, id, dataCombined, plotType, ...) {
 
 #' Remove one or more plot configurations from a Project
 #'
+#' Removes the plots with these ids. An id that is not in the project is skipped
+#' with a warning.
+#'
 #' @param project A `Project` object.
 #' @param id Character vector of plot ids to remove.
 #' @returns The `project` object, invisibly.
@@ -1417,15 +1377,8 @@ removePlot <- function(project, id) {
 # @noRd
 .removePlot_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
-  id <- .canonicalizeId(id)
-
   plotConfig <- .unwrapDefinitionList(private$.getSection("plots")) %||% list()
-  missingIds <- setdiff(id, names(plotConfig))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("plot {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(plotConfig))
+  toRemove <- .idsToRemove(id, names(plotConfig), "plot")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1482,49 +1435,30 @@ addPlotGrid <- function(project, id, plots, ...) {
 .addPlotGrid_impl <- function(self, private, id, plots, ..., .call) {
   rlang::local_error_call(.call)
   .assertSingleId(id, "addPlotGrid", "plot grid")
-  .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
-  dots <- list(...)
-  .assertAuthoringFieldsNamed(dots)
-  # A field given twice keeps its first value.
-  dots <- dots[!duplicated(names(dots))]
-  # `overwrite` arrives through `...`; pull it out before building fields so it
-  # is not stored as a grid field.
-  overwrite <- .validateOverwriteFlag(dots[["overwrite"]])
-  dots[["overwrite"]] <- NULL
-  # A value picked from a named vector keeps its name; a grid read back from its
-  # file has none, so neither does the stored one.
-  fields <- lapply(do.call(.namedDotsAsFields, dots), unname)
+  parsed <- .plotFieldsFromDots(list(...))
 
   .assertNoOverwriteClash(
     id,
     names(self$definitions$plotGrids),
     "plot grid",
-    overwrite
+    parsed$overwrite
   )
-  existingPlotIDs <- names(self$definitions$plots)
-  if (is.null(existingPlotIDs)) {
-    cli::cli_abort(c(
-      "no plots are defined; add plots before creating a plot grid.",
-      "i" = "use {.fn addPlot} to add plots referenced by {.arg plots}."
-    ))
-  }
   # A definition file's JSON array of plot ids is read as a list; it holds the
   # grid's plot ids like a character vector does.
   if (is.list(plots)) {
     plots <- unlist(plots, use.names = FALSE)
   }
-  .requireNonEmptyStringVector(plots, "plots")
+  if (!.isIdVector(plots)) {
+    cli::cli_abort(messages$plotGridPlotsInvalid())
+  }
   plots <- unname(.canonicalizeIdRef(plots))
-  unknown <- setdiff(unique(plots), existingPlotIDs)
+  unknown <- setdiff(unique(plots), names(self$definitions$plots))
   if (length(unknown) > 0L) {
-    cli::cli_abort(c(
-      "{.arg plots} references unknown plot ids:",
-      "x" = "{.val {unknown}}"
-    ))
+    cli::cli_abort(messages$definitionsNotInProject("plot", unknown, "addPlot"))
   }
 
-  entry <- c(list(id = id, plots = plots), fields)
+  entry <- c(list(id = id, plots = plots), parsed$fields)
   class(entry) <- c("PlotGrid", "list")
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
@@ -1535,12 +1469,11 @@ addPlotGrid <- function(project, id, plots, ...) {
 
 #' Remove one or more plot grids from a Project
 #'
-#' Drop the entries with matching `id`s. Warns (and skips) any `id`
-#' not present. All removals are written through in a single pass.
+#' Removes the plot grids with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of plot-grid ids. Each is canonicalized the same
-#'   way [addPlotGrid()] canonicalizes it.
+#' @param id Character vector of plot-grid ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family plots
@@ -1555,16 +1488,9 @@ removePlotGrid <- function(project, id) {
 # @noRd
 .removePlotGrid_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
-  id <- .canonicalizeId(id)
-
   plotGrids <- .unwrapDefinitionList(private$.getSection("plotGrids")) %||%
     list()
-  missingIds <- setdiff(id, names(plotGrids))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("plot grid {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(plotGrids))
+  toRemove <- .idsToRemove(id, names(plotGrids), "plot grid")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -1576,8 +1502,9 @@ removePlotGrid <- function(project, id) {
 
 #' Add a DataCombined definition to a Project
 #'
-#' Adds one DataCombined definition, with one or more simulated and/or observed entries,
-#' to the project.#'
+#' Adds one DataCombined definition, with one or more simulated and/or observed
+#' entries, to the project.
+#'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new DataCombined.
 #' @param simulated A list of the DataCombined's simulated entries, each a
@@ -1587,15 +1514,16 @@ removePlotGrid <- function(project, id) {
 #'   `simulated = list(list(scenario = "aciclovir_iv", path = "aciclovir_pvb"))`.
 #'   `path` may be either a model quantity path or an output-path id (a key of
 #'   the project's `outputPaths` definitions); an id is resolved to its model
-#'   path when the DataCombined is built by [createDataCombined()]. When `label` is left
-#'   out, the curve is named by whatever is written in `path`. The labels of the data sets (observed and simulated) in one
-#' DataCombined must be distinct.
+#'   path when the DataCombined is built by [createDataCombined()]. When
+#'   `label` is not specified, it is set to whatever is written in `path`.
 #' @param observed A list of the DataCombined's observed entries, each a named
-#'   list including `label` and `dataSet` (optional, `group`,
+#'   list including `dataSet`, the name of the observed data set as
+#'   [getObservedDataNames()] lists it (optional `label`, `group`,
 #'   `xOffsets`, `xOffsetsUnits`, `yOffsets`, `yOffsetsUnits`,
 #'   `xScaleFactors`, `yScaleFactors`). Wrap even a single entry
 #'   in `list()`:
-#'   `observed = list(list(label = "Laskin 1982", dataSet = "Laskin 1982"))`.
+#'   `observed = list(list(dataSet = "Laskin 1982"))`. When `label` is not specified,
+#'   it is set to the `dataSet` name.
 #' @param overwrite Logical. `FALSE` (default): an id of a DataCombined definition that already
 #'   exists stops with an error. `TRUE`: the existing DataCombined is replaced.
 #' @returns The `project` object, invisibly.
@@ -1628,7 +1556,6 @@ addDataCombined <- function(
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
   .assertSingleId(id, "addDataCombined", "DataCombined")
-  .requireNonEmptyStringVector(id, "id")
   id <- .canonicalizeId(id)
 
   .assertNoOverwriteClash(
@@ -1638,9 +1565,7 @@ addDataCombined <- function(
     overwrite
   )
   if (length(simulated) == 0L && length(observed) == 0L) {
-    cli::cli_abort(
-      "addDataCombined requires at least one simulated or observed entry"
-    )
+    cli::cli_abort(messages$dataCombinedWithoutEntries())
   }
   for (e in simulated) {
     .checkDataCombinedEntry(e, "simulated", id)
@@ -1673,15 +1598,13 @@ addDataCombined <- function(
   invisible(self)
 }
 
-#' Remove one or more DataCombined from a Project
+#' Remove one or more DataCombined definitions from a Project
 #'
-#' Drop the named entries from `dataCombined` definitions. Warns (and skips) any
-#' `id` not present, and warns about any plot entries that still reference a
-#' removed id. All removals are written through in one pass.
+#' Removes the DataCombined definitions with these ids. An id that is not in the
+#' project is skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of DataCombined ids to remove. Each is
-#'   canonicalized the same way [addDataCombined()] canonicalizes it.
+#' @param id Character vector of DataCombined ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family dataCombined
@@ -1696,18 +1619,11 @@ removeDataCombined <- function(project, id) {
 # @noRd
 .removeDataCombined_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .requireNonEmptyStringVector(id, "id")
-  id <- .canonicalizeId(id)
-
   dataCombined <- .unwrapDefinitionList(private$.getSection(
     "dataCombined"
   )) %||%
     list()
-  missingIds <- setdiff(id, names(dataCombined))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("DataCombined {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(dataCombined))
+  toRemove <- .idsToRemove(id, names(dataCombined), "DataCombined")
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
