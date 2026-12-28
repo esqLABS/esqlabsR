@@ -872,6 +872,7 @@ test_that("removeParameterSet removes sets from every section in one call", {
   addParameterSet(project, "fasted_state")
   addIndividualParameterSet(project, "adult_female_default")
   addApplicationParameterSet(project, "oral_500mg_fed")
+  saveProject(project)
 
   removeParameterSet(
     project,

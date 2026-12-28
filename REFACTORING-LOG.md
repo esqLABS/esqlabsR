@@ -1141,3 +1141,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:39: Removed the export and import tests of a project with only CSV populations and of one without them, because the tests with all kinds of populations and with none cover them. (#1316)
 - 2026-12-28 23:46: Removed three tests of the Excel export, import and sync status that other tests cover or that check an unlikely case, and shortened the one for a project without an excel block. (#1316)
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
+- 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
