@@ -1047,3 +1047,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 17:20: Merged v6, where application parameter sets have their own folder. (#1316)
 - 2026-12-28 17:20: Merged v6; replacing an application parameter set with `overwrite = TRUE` does not warn either. (#1316)
 - 2026-12-28 17:53: Merged v6, where replacing a set with `overwrite = TRUE` no longer warns. (#1316)
+- 2026-12-28 18:50: Removed a scenario print test that repeats an existing one. (#1316)

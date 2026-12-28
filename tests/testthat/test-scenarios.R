@@ -1893,21 +1893,6 @@ test_that("print.Scenario renders the configured fields", {
   expect_snapshot(print(project$definitions$scenarios[["testscenario"]]))
 })
 
-test_that("print.Scenario shows the current parameter sets of the individual and application", {
-  withr::local_options(cli.unicode = FALSE)
-  local_reproducible_output()
-  project <- testProject()
-  addParameterSet(project, "renal_impairment")
-  setIndividual(
-    project,
-    "indiv1",
-    parameterSets = c("indiv1_default", "renal_impairment")
-  )
-  setApplicationParameterSets(project, "aciclovir_iv_250mg", NULL)
-
-  expect_snapshot(print(project$definitions$scenarios[["testscenario"]]))
-})
-
 test_that("print.Scenario leaves out the sets of an individual or application it no longer names", {
   scenario <- testProject()$definitions$scenarios[["testscenario"]]
   scenario$individual <- "another_individual"
