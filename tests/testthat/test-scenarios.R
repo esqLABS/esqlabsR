@@ -1893,6 +1893,29 @@ test_that("print.Scenario renders the configured fields", {
   expect_snapshot(print(project$definitions$scenarios[["testscenario"]]))
 })
 
+test_that("print.Scenario leaves out the sets of an individual or application it no longer names", {
+  scenario <- testProject()$definitions$scenarios[["testscenario"]]
+  scenario$individual <- "another_individual"
+  scenario["application"] <- list(NULL)
+
+  printed <- utils::capture.output(print(scenario))
+  expect_false(any(grepl("Parameter Sets (", printed, fixed = TRUE)))
+})
+
+test_that("print.Scenario drops the sets of a removed individual and application after a change", {
+  project <- testProject()
+  setScenario(project, "testscenario", steadyState = TRUE)
+  suppressWarnings({
+    removeIndividual(project, "indiv1")
+    removeApplication(project, "aciclovir_iv_250mg")
+  })
+
+  printed <- utils::capture.output(
+    print(project$definitions$scenarios[["testscenario"]])
+  )
+  expect_false(any(grepl("Parameter Sets (", printed, fixed = TRUE)))
+})
+
 test_that("print.Scenario lists output paths, flagging unresolved ids", {
   withr::local_options(cli.unicode = FALSE)
   local_reproducible_output()

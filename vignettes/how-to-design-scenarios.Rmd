@@ -56,7 +56,7 @@ project$definitions$scenarios[["aciclovir_as_exported"]]
 
 `modelFile` names the exported simulation file in the project's simulations folder (`Models/Simulations` in the example project). This one field is enough to run the scenario: `runScenarios(project, scenarios = "aciclovir_as_exported")`, covered in `vignette("how-to-run-simulations")`.
 
-Printing a scenario shows its settings. `Id` is the scenario's id, `Type` says whether it simulates an individual or a population, and `Administration Protocol` is its application. A field shown as `<empty string>` (or  `<empty vector>`) is not set, so what the model file carries is used instead. The time grid can be printed with `project$definitions$scenarios[["aciclovir_as_exported"]]$simulationTime`: `NULL` means the model file's own time grid is used.
+Printing a scenario shows its settings. `Id` is the scenario's id, `Type` says whether it simulates an individual or a population, and `Administration Protocol` is its application. `Parameter Sets` are the sets the scenario itself names; the lines `Parameter Sets (individual)` and `Parameter Sets (application)` show the sets that its individual and its application add. They are applied in this order, so if two sets change the same parameter, the later one wins. A field shown as `<empty string>` (or  `<empty vector>`) is not set, so what the model file carries is used instead. The time grid can be printed with `project$definitions$scenarios[["aciclovir_as_exported"]]$simulationTime`: `NULL` means the model file's own time grid is used.
 
 ```{r}
 # Print scenario information
