@@ -109,18 +109,20 @@
       Error in `importProjectFromExcel()`:
       x '<tmp-path>' is not an Excel file. `importProjectFromExcel()` reads the 'Project.xlsx' or 'ProjectConfiguration.xlsx' workbook of a project.
 
-# importProjectFromExcel reads no workbook when the project names no configurationsFolder
+# importProjectFromExcel stops when configurationsFolder is empty or names no folder
 
     Code
-      importProjectFromExcel(file.path(work, "ProjectConfiguration.xlsx"), outputDir = out)
-    Message
-      Imported '<tmp-path>' into the JSON project '<tmp-path>'.
-      -- Definitions -----------------------------------------------------------------
-        * Observed Data Sources: 1
-      11 sections imported no definitions: applications, dataCombined, individuals, initialConditions, outputPaths, parameterIdentification, parameterSets, plotGrids, plots, populations, and scenarios.
+      importProjectFromExcel(file.path(empty, "ProjectConfiguration.xlsx"),
+      outputDir = out)
     Condition
-      Warning:
-      1 folder named by the project configuration was not copied: 'PopulationsCSV'. It is absent from the Excel project, points outside it, or already holds files in the new project (pass `overwrite = TRUE` to replace it). A definition pointing into it will not resolve until you place it in the new project.
+      Error in `importProjectFromExcel()`:
+      ! Cannot import the project: the configurationsFolder in 'ProjectConfiguration.xlsx' is missing or does not exist.
+    Code
+      importProjectFromExcel(file.path(wrong, "ProjectConfiguration.xlsx"),
+      outputDir = out)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! Cannot import the project: the configurationsFolder in 'ProjectConfiguration.xlsx' is missing or does not exist.
 
 # the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column
 

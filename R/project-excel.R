@@ -544,18 +544,21 @@ importProjectFromExcel <- function(
       c("schemaVersion", "esqlabsRVersion", "name", "description")
   ]
 
-  configsFolder <- .resolveConfigurationsFolder(
-    prop("configurationsFolder"),
-    pcDir,
-    call = .call
-  )
+  configsFolder <- prop("configurationsFolder")
+  if (!is.null(configsFolder)) {
+    configsFolder <- .resolveConfigurationsFolder(
+      configsFolder,
+      pcDir,
+      call = .call
+    )
+  }
+  if (is.null(configsFolder) || !dir.exists(configsFolder)) {
+    cli::cli_abort(messages$excelConfigurationsFolderWrong(projectConfigPath))
+  }
 
   # Helper to resolve a config file path, contained under `configsFolder`.
   resolveConfigFile <- function(fileName, fieldName = "configuration file") {
     if (is.null(fileName) || is.na(fileName) || fileName == "") {
-      return(NULL)
-    }
-    if (is.null(configsFolder)) {
       return(NULL)
     }
     # Abort if the author-controlled filename escapes the configurations folder
@@ -1109,10 +1112,10 @@ exportProjectToExcel <- function(
 #'
 #' The `${VAR}` form is the sanctioned way to name a folder outside the project.
 #'
-#' @param folder The value of `configurationsFolder`, or `NULL`.
+#' @param folder The value of `configurationsFolder`.
 #' @param baseDir The folder of the top-level workbook.
 #' @param call The frame an error is attributed to.
-#' @returns The absolute path of the folder, or `NULL` when `folder` is `NULL`.
+#' @returns The absolute path of the folder.
 #' @keywords internal
 #' @noRd
 .resolveConfigurationsFolder <- function(
@@ -1120,9 +1123,6 @@ exportProjectToExcel <- function(
   baseDir,
   call = rlang::caller_env()
 ) {
-  if (is.null(folder)) {
-    return(NULL)
-  }
   resolved <- if (.declaresEnvVarPath(folder)) {
     .resolvePathValue(folder, baseDir)
   } else {
@@ -2075,8 +2075,7 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' @param filePathProps The project's raw `filePaths` properties.
 #' @param pcDir Absolute path to the Excel project's folder.
-#' @param configsFolder Absolute path to the resolved configurations folder, or
-#'   `NULL` when the project declares none.
+#' @param configsFolder Absolute path to the resolved configurations folder.
 #' @returns `filePathProps`, with `populationsFolder` rewritten when the folder
 #'   was found under the configurations folder rather than at the project root.
 #' @keywords internal
@@ -2091,7 +2090,6 @@ projectStatus <- function(project, silent = FALSE) {
     is.null(value) ||
       is.na(value) ||
       !nzchar(value) ||
-      is.null(configsFolder) ||
       # A `${VAR}` or an absolute value names a location the author placed
       # deliberately, and is resolved (or exempted) as spelled.
       .declaresEnvVarPath(value) ||
@@ -2564,15 +2562,12 @@ projectStatus <- function(project, silent = FALSE) {
 #' plots, 2 populations, ...) that imported as nothing at all, and the summary,
 #' counting only what the root set produced, read as complete.
 #'
-#' @param configsFolder The resolved configurations folder, or NULL.
+#' @param configsFolder The resolved configurations folder.
 #' @param readWorkbooks The absolute paths of the workbooks the import read.
 #' @returns The unread workbooks as paths relative to `configsFolder`.
 #' @keywords internal
 #' @noRd
 .unconsumedExcelWorkbooks <- function(configsFolder, readWorkbooks) {
-  if (is.null(configsFolder) || !dir.exists(configsFolder)) {
-    return(character())
-  }
   present <- list.files(
     configsFolder,
     pattern = "\\.xlsx$",

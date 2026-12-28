@@ -1230,17 +1230,22 @@ test_that("a ${VAR} configurationsFolder that gives a relative path is read next
   expect_named(project$definitions$individuals, "indiv1")
 })
 
-test_that("importProjectFromExcel reads no workbook when the project names no configurationsFolder", {
-  work <- .excelFixtureWithProperty("configurationsFolder", NA_character_)
+test_that("importProjectFromExcel stops when configurationsFolder is empty or names no folder", {
+  empty <- .excelFixtureWithProperty("configurationsFolder", NA_character_)
+  wrong <- .excelFixtureWithProperty("configurationsFolder", "Configuration/")
   out <- withr::local_tempdir()
 
-  expect_snapshot(
-    transform = .redactTmpDir,
+  expect_snapshot(error = TRUE, transform = .redactTmpDir, {
     importProjectFromExcel(
-      file.path(work, "ProjectConfiguration.xlsx"),
+      file.path(empty, "ProjectConfiguration.xlsx"),
       outputDir = out
     )
-  )
+    importProjectFromExcel(
+      file.path(wrong, "ProjectConfiguration.xlsx"),
+      outputDir = out
+    )
+  })
+  expect_identical(list.files(out), character())
 })
 
 # Pin the imported content to the known TestProjectExcel fixture rather than

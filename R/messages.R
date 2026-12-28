@@ -904,6 +904,14 @@ messages$excelProjectFileUnreadable <- function(projectConfigPath) {
   )
 }
 
+# Raised from `.excelToProjectJson()`.
+messages$excelConfigurationsFolderWrong <- function(projectConfigPath) {
+  cliFormat(
+    "Cannot import the project: the {.field configurationsFolder} in \\
+    {.file {basename(projectConfigPath)}} is missing or does not exist."
+  )
+}
+
 # `files` are the files of the export that already exist: Excel workbooks, or
 # CSV files of populations added with `addPopulationObject()`.
 messages$exportWouldOverwriteFiles <- function(files) {
