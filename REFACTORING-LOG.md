@@ -1099,3 +1099,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 15:37: Merged the application parameter-set branch; the shorter NEWS bullet names all three kinds of parameter sets. (#1316)
 - 2026-12-28 16:59: Shortened the message for a parameter-set id that another section already uses, removed seven tests that repeat others or are not needed, and regenerated the help pages. (#1316)
 - 2026-12-28 17:07: Merged the application parameter-set branch; the help of addIndividualParameterSet() and addIndividual() uses the same shorter wording, and the individual parameter sets have no repeated tests either. (#1316)
+- 2026-12-28 17:20: Merged v6, where application parameter sets have their own folder; the files of this branch stay as they are. (#1316)
