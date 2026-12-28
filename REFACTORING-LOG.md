@@ -1040,3 +1040,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:04: The test of an empty containerPath or parameterName in a parameter set also holds the set with both fields empty, which had a test of its own. (#1316)
 - 2026-12-27 23:05: Regenerated the help pages of exportProjectToExcel() and addApplication(). (#1316)
 - 2026-12-27 23:33: NEWS no longer says that an application parameter set cannot be exported under the name ApplicationProtocols. (#1316)
+- 2026-12-28 15:37: Shortened the NEWS bullet on parameter sets to what is new and where to read more. (#1316)
