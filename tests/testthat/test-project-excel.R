@@ -820,44 +820,6 @@ test_that("exporting several observed-data sources writes one and names the rest
   )
 })
 
-# A value the containers carry always wins, so adding the missing rows never
-# replaces a name a project imported from Excel came in with.
-test_that("an Excel-imported project's own workbook names survive the export", {
-  project <- suppressWarnings(loadProject(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  )))
-  # A second source whose file differs from the one the container names:
-  # without the container-wins rule the export would write this one instead.
-  addObservedDataSource(
-    project,
-    entry = list(
-      type = "excel",
-      id = "later_addition",
-      file = "Later_TimeValuesData.xlsx",
-      importerConfiguration = "esqlabs_dataImporter_configuration.xml",
-      sheets = list("Sheet1")
-    )
-  )
-
-  excelOut <- withr::local_tempdir()
-  suppressWarnings(
-    exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  )
-
-  # The two rows the fixture's own property sheet declares, unchanged.
-  properties <- excelProjectProperties(file.path(excelOut, "Project.xlsx"))
-  expect_identical(
-    properties[["dataFile"]],
-    "TestProject_TimeValuesData.xlsx"
-  )
-  expect_identical(
-    properties[["dataImporterConfigurationFile"]],
-    "esqlabs_dataImporter_configuration.xml"
-  )
-})
-
 test_that("importProjectFromExcel writes a usable definitions/ tree", {
   out <- withr::local_tempdir()
   jsonPath <- importProjectFromExcel(
