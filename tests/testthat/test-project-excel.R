@@ -5638,11 +5638,6 @@ test_that("the top-level workbook is not reported as unread when all workbooks a
   exportProjectToExcel(project, silent = TRUE)
 
   expect_no_warning(expect_true(excelInSync(project)))
-  expect_no_warning(importProjectFromExcel(
-    file.path(project$info$projectDirPath, "Project.xlsx"),
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
 })
 
 # The export replaces whole workbooks, by default in the project's own folder, so

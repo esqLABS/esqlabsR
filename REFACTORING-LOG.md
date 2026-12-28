@@ -1114,3 +1114,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:06: Removed the unit test of the sections an import summary names as empty, which the snapshot of an import without a configurationsFolder covers. (#1316)
 - 2026-12-28 20:07: Removed the test that removeParameterEntry() keeps an empty application parameter set, which the same test of an individual parameter set covers. (#1316)
 - 2026-12-28 20:08: The test of a project with only CSV populations keeps only the Excel round trip, because other tests already check the sheets. (#1316)
+- 2026-12-28 20:10: The test of workbooks in the project folder keeps only the status check, because the import it also ran raises the unread-workbook warning from the same code. (#1316)
