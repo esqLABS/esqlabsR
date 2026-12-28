@@ -232,12 +232,7 @@
 
 #' Import project configuration from Excel files
 #'
-#' @description Reads all Excel configuration files in an esqlabsR project and
-#'   converts them to the JSON project format: a `Project.json` project file
-#'   plus one file per definition in the `definitions/` folder. The result is a
-#'   ready-to-use project: `loadProject("<outputDir>/Project.json")` can open it
-#'   directly. This is the migration path from Excel-based projects to the
-#'   JSON-primary workflow.
+#' @description Reads Excel configuration files in an esqlabsR `Project`. `loadProject("<outputDir>/Project.json")` can open it.
 #'
 #'   The `configurationsFolder` and the per-section workbook filenames are read
 #'   from the Excel file and must stay under the project folder: a value that

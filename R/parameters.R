@@ -927,7 +927,7 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #'
 #' Fill it with [addParameterEntry()].
 #'
-#' All parameter sets share one list of ids, so an id can be used only once
+#' All parameter sets (global, individual, and applications) share one list of ids, so an id can be used only once
 #' across them.
 #'
 #' @param project A `Project` object.
@@ -1091,9 +1091,7 @@ removeParameterSet <- function(project, id) {
 #' ([addApplicationParameterSet()]). `containerPath`, `parameterName`, `value`,
 #' and `units` accept vectors of equal length N to add all N entries in a single
 #' call. If the specified parameter set does not exist yet, it is created on
-#' demand as a general set; to start an individual or application parameter
-#' set, create it first with [addIndividualParameterSet()] or
-#' [addApplicationParameterSet()]. A duplicate `(containerPath, parameterName)`
+#' demand as a general set. A duplicate `(containerPath, parameterName)`
 #' pair (already in the set, or repeated within one call) aborts unless
 #' `overwrite = TRUE`, in which case the last value wins.
 #'
