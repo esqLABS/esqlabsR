@@ -1130,3 +1130,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 22:47: Shorter and clearer help texts and code comments for the Excel import and for addIndividualParameterSet(). (#1316)
 - 2026-12-28 23:21: importProjectFromExcel() stops with an error when the configurationsFolder of the project is empty or does not exist. (#1316)
 - 2026-12-28 23:21: Shorter help text for initProject() and clearer code comments on renamed and skipped parameter sheets. (#1316)
+- 2026-12-28 23:21: NEWS no longer says that the Excel import links an individual to a sheet named after it. (#1316)
