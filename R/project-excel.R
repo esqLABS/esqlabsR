@@ -2665,11 +2665,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' @returns Nothing, called for its warning.
 #' @keywords internal
 #' @noRd
-.warnUnparametrizedIndividuals <- function(
-  individuals,
-  skippedSheets,
-  file
-) {
+.warnUnparametrizedIndividuals <- function(individuals, skippedSheets, file) {
   if (length(individuals) == 0L || length(skippedSheets) == 0L) {
     return(invisible(NULL))
   }

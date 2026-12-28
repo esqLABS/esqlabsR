@@ -1123,3 +1123,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:22: The Excel export takes the columns of an empty IndividualBiometrics sheet from a placeholder row, as it does for populations and scenarios, instead of listing them twice. (#1316)
 - 2026-12-28 20:24: The import warning about individuals that lose a parameter sheet no longer leaves out a row without an IndividualId, because the import stops on such a row anyway. (#1316)
 - 2026-12-28 20:25: Removed the import test of a hand-made sheet that is not a parameter sheet and has the name of an individual, because the case is too unlikely. (#1316)
+- 2026-12-28 20:26: The signature of the helper that warns about individuals that lose a parameter sheet is on one line again, as on v6. (#1316)
