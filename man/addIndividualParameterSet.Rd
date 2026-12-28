@@ -13,8 +13,7 @@ addIndividualParameterSet(project, id, overwrite = FALSE)
 
 \item{overwrite}{Logical. \code{FALSE} (default): an id that already exists stops
 with an error. \code{TRUE}: the existing individual parameter set is replaced
-with an empty one. A set of another kind (for example a general parameter
-set) is never replaced: its id always stops with an error.}
+with an empty one.}
 }
 \value{
 The \code{project} object, invisibly.
@@ -22,22 +21,12 @@ The \code{project} object, invisibly.
 \description{
 Adds one empty parameter set for an individual to the project. It is listed
 under \code{project$definitions$individualParameterSets} and saved in
-\verb{definitions/individual-parameter-sets/}, apart from the general sets of
-\code{\link[=addParameterSet]{addParameterSet()}}, so the parameters that describe each individual are
-easy to find, even when an individual changes only one or two of them.
+\verb{definitions/individual-parameter-sets/}.
 
-An individual parameter set works like any other parameter set. Fill it
-with \code{\link[=addParameterEntry]{addParameterEntry()}}, take entries out with \code{\link[=removeParameterEntry]{removeParameterEntry()}},
-and remove the whole set with \code{\link[=removeParameterSet]{removeParameterSet()}}. An individual applies
-it when the set's id is among the individual's \code{parameterSets}: name it when
-you create the individual with \code{\link[=addIndividual]{addIndividual()}}, or choose the sets of an
-existing individual with \code{\link[=setIndividual]{setIndividual()}}. A scenario or an application can
-name it in its \code{parameterSets} too.
+Fill it with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 
 All parameter sets share one list of ids, so an id can be used only once
-across them. Moving a set's file between the parameter-set folders
-(\verb{definitions/parameter-sets/}, \verb{definitions/individual-parameter-sets/} and
-\verb{definitions/application-parameter-sets/}) keeps the project working.
+across them.
 }
 \examples{
 project <- loadProject(exampleProjectPath())

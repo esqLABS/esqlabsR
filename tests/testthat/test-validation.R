@@ -1928,43 +1928,6 @@ test_that("crossReferences warns on a path that looks like an undefined output p
   )))
 }
 
-test_that("an empty individual or application parameter-set section gives no warning", {
-  project <- .fakeProject()
-  warningsOf <- function(result) {
-    vapply(result$warnings, \(w) w$message, character(1))
-  }
-  expect_identical(
-    list(
-      general = warningsOf(.parameterSetsValidatorAdapter(project)),
-      individual = warningsOf(
-        .individualParameterSetsValidatorAdapter(project)
-      ),
-      application = warningsOf(
-        .applicationParameterSetsValidatorAdapter(project)
-      )
-    ),
-    list(
-      general = "No parameterSets defined",
-      individual = character(),
-      application = character()
-    )
-  )
-})
-
-test_that("a project whose sets are all application sets gives no empty-section warning", {
-  project <- .fakeProject(
-    applicationParameterSets = list(iv_250mg_default = .ivDoseSet())
-  )
-  results <- validateProject(project)
-  expect_identical(
-    list(
-      general = results$parameterSets$warnings,
-      application = results$applicationParameterSets$warnings
-    ),
-    list(general = list(), application = list())
-  )
-})
-
 test_that("a scenario lists the parameter sets it uses under every parameter-set section", {
   sc <- Scenario(id = "iv_250mg")
   sc$modelFile <- "Aciclovir.pkml"

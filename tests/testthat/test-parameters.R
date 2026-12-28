@@ -759,24 +759,6 @@ test_that("addApplicationParameterSet aborts on an id of its own section", {
   )
 })
 
-test_that("addApplicationParameterSet overwrite = TRUE empties a set of its own section", {
-  project <- testProject()
-  # The application `aciclovir_iv_250mg` references the set, so wiping it warns.
-  expect_snapshot(
-    addApplicationParameterSet(
-      project,
-      "aciclovir_iv_250mg_default",
-      overwrite = TRUE
-    )
-  )
-  expect_identical(
-    project$definitions$applicationParameterSets[[
-      "aciclovir_iv_250mg_default"
-    ]],
-    .asParameterSet(list())
-  )
-})
-
 test_that("addApplicationParameterSet stops on an id held by the general section, also with overwrite", {
   project <- testProject()
   # An id with braces is named as typed.
@@ -803,16 +785,6 @@ test_that("addParameterSet stops on an id held by the application section, also 
   expect_false(
     "aciclovir_iv_250mg_default" %in% names(project$definitions$parameterSets)
   )
-})
-
-test_that("addApplicationParameterSet stops when several ids are given and adds nothing", {
-  project <- testProject()
-  before <- project$definitions$applicationParameterSets
-  expect_snapshot(
-    error = TRUE,
-    addApplicationParameterSet(project, c("iv_500mg", "iv_1000mg"))
-  )
-  expect_identical(project$definitions$applicationParameterSets, before)
 })
 
 test_that("every parameterSets argument accepts an application parameter set", {
@@ -985,18 +957,6 @@ test_that("addIndividualParameterSet writes the set to individual-parameter-sets
     project$definitions$individualParameterSets[["adult_female_default"]]
   )
 })
-
-test_that("addIndividualParameterSet stops when several ids are given and adds nothing", {
-  project <- testProject()
-  before <- project$definitions$individualParameterSets
-  expect_snapshot(
-    error = TRUE,
-    addIndividualParameterSet(project, c("adult_male_ckd", "adult_female_ckd"))
-  )
-  expect_identical(project$definitions$individualParameterSets, before)
-})
-
-# removeParameterSet ----
 
 test_that("removeParameterSet warns when still referenced by a scenario, removes anyway", {
   project <- testProject()

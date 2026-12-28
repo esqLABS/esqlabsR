@@ -912,22 +912,14 @@ print.InitialConditionSet <- function(x, ...) {
 #' @description
 #' Adds one empty general parameter set to the project. It is listed under
 #' `project$definitions$parameterSets` and saved in
-#' `definitions/parameter-sets/`. A scenario, an individual or an application
-#' uses a set by naming its id in its `parameterSets` field. Fill the new set
+#' `definitions/parameter-sets/`. Fill the new set
 #' with [addParameterEntry()].
-#'
-#' Parameter sets can also be kept with the definitions they belong to: use
-#' [addIndividualParameterSet()] for the sets of an individual and
-#' [addApplicationParameterSet()] for the sets of an application. All parameter
-#' sets share one list of ids, so an id can be used only once across them, and
-#' every `parameterSets` field can name a set of any kind.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already
 #'   exists stops with an error. `TRUE`: the existing parameter set is replaced
-#'   with an empty one. A set of another kind (for example an application
-#'   parameter set) is never replaced: its id always stops with an error.
+#'   with an empty one.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family parameters
@@ -941,29 +933,18 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #' @description
 #' Adds one empty parameter set for an individual to the project. It is listed
 #' under `project$definitions$individualParameterSets` and saved in
-#' `definitions/individual-parameter-sets/`, apart from the general sets of
-#' [addParameterSet()], so the parameters that describe each individual are
-#' easy to find, even when an individual changes only one or two of them.
+#' `definitions/individual-parameter-sets/`.
 #'
-#' An individual parameter set works like any other parameter set. Fill it
-#' with [addParameterEntry()], take entries out with [removeParameterEntry()],
-#' and remove the whole set with [removeParameterSet()]. An individual applies
-#' it when the set's id is among the individual's `parameterSets`: name it when
-#' you create the individual with [addIndividual()], or choose the sets of an
-#' existing individual with [setIndividual()]. A scenario or an application can
-#' name it in its `parameterSets` too.
+#' Fill it with [addParameterEntry()].
 #'
 #' All parameter sets share one list of ids, so an id can be used only once
-#' across them. Moving a set's file between the parameter-set folders
-#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
-#' `definitions/application-parameter-sets/`) keeps the project working.
+#' across them.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new individual parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing individual parameter set is replaced
-#'   with an empty one. A set of another kind (for example a general parameter
-#'   set) is never replaced: its id always stops with an error.
+#'   with an empty one.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' project <- loadProject(exampleProjectPath())
@@ -1000,29 +981,19 @@ addIndividualParameterSet <- function(project, id, overwrite = FALSE) {
 #' @description
 #' Adds one empty parameter set for an application to the project. It is listed
 #' under `project$definitions$applicationParameterSets` and saved in
-#' `definitions/application-parameter-sets/`, apart from the general sets of
-#' [addParameterSet()], so the dose and protocol settings of each application
-#' are easy to find.
+#' `definitions/application-parameter-sets/`.
 #'
-#' An application parameter set works like any other parameter set. Fill it
-#' with [addParameterEntry()], take entries out with [removeParameterEntry()],
-#' and remove the whole set with [removeParameterSet()]. An application
-#' applies it when the set's id is among the application's `parameterSets`:
-#' name it when you create the application with [addApplication()], or choose
-#' the sets of an existing application with [setApplicationParameterSets()]. A
-#' scenario or an individual can name it in its `parameterSets` too.
+#' Fill it
+#' with [addParameterEntry()].
 #'
 #' All parameter sets share one list of ids, so an id can be used only once
-#' across them. Moving a set's file between the parameter-set folders
-#' (`definitions/parameter-sets/`, `definitions/individual-parameter-sets/` and
-#' `definitions/application-parameter-sets/`) keeps the project working.
+#' across them.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new application parameter set.
 #' @param overwrite Logical. `FALSE` (default): an id that already exists stops
 #'   with an error. `TRUE`: the existing application parameter set is replaced
-#'   with an empty one. A set of another kind (for example a general parameter
-#'   set) is never replaced: its id always stops with an error.
+#'   with an empty one.
 #' @returns The `project` object, invisibly.
 #' @examples
 #' project <- loadProject(exampleProjectPath())

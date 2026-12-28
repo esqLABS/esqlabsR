@@ -73,8 +73,7 @@ preserved for round-trip serialization.}
 \item{overwriteFormulasInSS}{Logical. Overwrite formula parameters during
 steady-state.}
 
-\item{parameterSets}{Character vector. Ids of parameter sets of any kind
-(general, individual or application parameter sets).}
+\item{parameterSets}{Character vector. Ids of parameter sets applied to the simulation.}
 
 \item{initialConditions}{Character vector. Initial-condition set ids
 referencing \code{initialConditions} definitions.}

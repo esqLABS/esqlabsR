@@ -2262,10 +2262,7 @@ messages$parameterSetExistsInOtherSection <- function(id, label) {
   article <- if (grepl("^[aeiou]", label)) "an" else "a"
   cliBullets(
     "Parameter set {.val {id}} already exists as {article} {label}.",
-    "i" = "Choose another id, or add parameters to the existing set with \\
-    {.fn addParameterEntry}.",
-    "i" = "To replace the set, remove it first with {.fn removeParameterSet}. \\
-    This deletes its entries."
+    "i" = "Choose another id."
   )
 }
 
