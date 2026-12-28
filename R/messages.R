@@ -1468,13 +1468,13 @@ messages$scenarioSteadyStateTimeNotNumber <- function() {
 }
 
 # One problem line of the `addScenario()` / `setScenario()` /
-# `duplicateScenario()` abort, for a `steadyStateTimeUnit` that is not a time
-# unit. Built with `cliBullets()` because the value is the user's and may hold
-# `{` or `}`.
-messages$scenarioSteadyStateUnitUnknown <- function(unit) {
+# `duplicateScenario()` abort, for a unit (`field`: `simulationTimeUnit` or
+# `steadyStateTimeUnit`) that is not a time unit. Built with `cliBullets()`
+# because the value is the user's and may hold `{` or `}`.
+messages$scenarioTimeUnitUnknown <- function(field, unit) {
   cliBullets(
-    "{.field steadyStateTimeUnit} must be a time unit such as {.val min}, \\
-    {.val h} or {.val day(s)}, not {.val {unit}}"
+    "{.field {field}} must be a time unit such as {.val min}, {.val h} or \\
+    {.val day(s)}, not {.val {unit}}"
   )
 }
 

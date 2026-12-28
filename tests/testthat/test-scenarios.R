@@ -1030,10 +1030,10 @@ test_that("addScenario takes no unit for a scenario without steady state", {
   )
 })
 
-# Steady-state values that no saved project can hold, each with the field its
-# error names. Shared by the `addScenario()`, `setScenario()` and
-# `duplicateScenario()` tests below.
-invalidSteadyStateValues <- list(
+# Time units and steady-state values that `addScenario()`, `setScenario()` and
+# `duplicateScenario()` stop on, each with the field its error names. Shared by the
+# tests of the three functions below.
+invalidScenarioValues <- list(
   list(steadyState = "yes"),
   list(steadyState = 1),
   list(steadyState = NA),
@@ -1044,13 +1044,17 @@ invalidSteadyStateValues <- list(
   list(steadyStateTime = Inf),
   list(steadyStateTime = "120"),
   list(steadyStateTime = TRUE),
+  list(simulationTimeUnit = "banana"),
+  list(simulationTimeUnit = "mg"),
+  list(simulationTimeUnit = ""),
+  list(simulationTimeUnit = NA_character_),
   list(steadyStateTimeUnit = ""),
   list(steadyStateTimeUnit = NA_character_),
   list(overwriteFormulasInSS = "yes"),
   list(overwriteFormulasInSS = 1)
 )
 
-test_that("addScenario stops on steady-state values a project cannot hold and adds nothing", {
+test_that("addScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -1066,6 +1070,7 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
       "aciclovir_steady",
       modelFile = "Aciclovir.pkml",
       individual = "indiv1",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
@@ -1092,7 +1097,7 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
       steadyStateTimeUnit = NA_character_
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(
         addScenario,
@@ -1801,35 +1806,41 @@ test_that("addScenario and setScenario keep a time unit as it is typed", {
     "aciclovir_two_hours",
     modelFile = "Aciclovir.pkml",
     individual = "indiv1",
+    simulationTime = c(0, 24, 10),
+    simulationTimeUnit = "H",
     steadyStateTime = 2,
     steadyStateTimeUnit = "H"
   )
-  expect_identical(
-    project$definitions$scenarios[["aciclovir_two_hours"]][c(
-      "steadyStateTime",
-      "steadyStateTimeUnit"
-    )],
-    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
-  )
-
   setScenario(
     project,
     "testscenario",
+    simulationTimeUnit = "H",
     steadyStateTime = 2,
     steadyStateTimeUnit = "H"
   )
 
-  sc <- project$definitions$scenarios[["testscenario"]]
-  expect_identical(
-    sc[c("steadyStateTime", "steadyStateTimeUnit")],
-    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
-  )
+  scenarios <- project$definitions$scenarios
+  for (id in c("aciclovir_two_hours", "testscenario")) {
+    expect_identical(
+      scenarios[[id]][c(
+        "simulationTimeUnit",
+        "steadyStateTime",
+        "steadyStateTimeUnit"
+      )],
+      list(
+        simulationTimeUnit = "H",
+        steadyStateTime = 120,
+        steadyStateTimeUnit = "H"
+      )
+    )
+  }
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(reloaded$definitions$scenarios[["testscenario"]], sc)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
 })
 
-test_that("setScenario stops on steady-state values a project cannot hold and changes nothing", {
+test_that("setScenario stops on time units and steady-state values a scenario cannot be simulated with and changes nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -1843,13 +1854,14 @@ test_that("setScenario stops on steady-state values a project cannot hold and ch
     setScenario(
       project,
       "testscenario",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
       overwriteFormulasInSS = NA
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(setScenario, c(list(project, "testscenario"), value)),
       regexp = paste(names(value), "must be a")
@@ -2538,7 +2550,7 @@ test_that("duplicateScenario keeps a steady-state time in minutes when it clears
   )
 })
 
-test_that("duplicateScenario stops on steady-state values a project cannot hold and adds nothing", {
+test_that("duplicateScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -2553,13 +2565,14 @@ test_that("duplicateScenario stops on steady-state values a project cannot hold 
       project,
       "testscenario",
       "testscenario_copy",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
       overwriteFormulasInSS = NA
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(
         duplicateScenario,
@@ -2617,6 +2630,34 @@ test_that("duplicateScenario refuses to leave the copy without a model file", {
     )
   )
   expect_identical(project$definitions$scenarios, before)
+})
+
+test_that("duplicateScenario stops on a time unit copied from a definition file", {
+  projectDir <- .copyTestProjectDir()
+  scenarioFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(scenarioFile)
+  entry$simulationTimeUnit <- "banana"
+  jsonlite::write_json(
+    entry,
+    scenarioFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  before <- project$definitions$scenarios
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "testscenario_steadystate", "steady_copy")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_false(project$isModified())
 })
 
 # Single-value fields and removeScenario ----

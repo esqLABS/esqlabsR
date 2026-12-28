@@ -1243,13 +1243,32 @@ addScenario <- function(
   if (needsUnit && is.null(unit)) "min" else unit
 }
 
-# The problem lines for steady-state values a definition file cannot hold: a
-# flag that is not `TRUE` or `FALSE`, a time that is not one finite number, or
-# a unit that is not a time unit. Only the fields present in `fields` are
-# checked, so it serves a whole scenario as well as the fields one call
-# changes. A `NULL` unit is no problem: `.steadyStateTimeUnitOrBase()` fills it
-# in where one is needed. Fields are read with `[[`, which never partially
-# matches.
+# The problem line for a time unit OSPS does not know, in the field `field`
+# (`simulationTimeUnit` or `steadyStateTimeUnit`) of `fields`; none when the
+# unit is fine. A `NULL` unit is no problem.
+#
+# @keywords internal
+# @noRd
+.timeUnitProblems <- function(fields, field) {
+  unit <- fields[[field]]
+  # `hasUnit()` matches the unit whatever its letter case, as the unit
+  # conversion does, and fails on a value that is not a string, so the string
+  # check comes first.
+  isTimeUnit <- is.null(unit) ||
+    (.isNonEmptyString(unit) &&
+      ospsuite::hasUnit(unit, ospsuite::ospDimensions$Time))
+  if (isTimeUnit) {
+    character()
+  } else {
+    messages$scenarioTimeUnitUnknown(field, unit)
+  }
+}
+
+# The problem lines for steady-state values a scenario cannot be simulated
+# with: a flag that is not `TRUE` or `FALSE`, a unit that is not a time unit, or
+# a time that is not one finite number. Only the fields present in `fields` are checked, so it serves a whole
+# scenario as well as the fields one call changes. Fields are read with `[[`,
+# which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1267,17 +1286,7 @@ addScenario <- function(
       problems <- c(problems, messages$scenarioSteadyStateTimeNotNumber())
     }
   }
-  unit <- fields[["steadyStateTimeUnit"]]
-  # `hasUnit()` matches the unit whatever its letter case, as the unit
-  # conversion does, and fails on a value that is not a string, so the string
-  # check comes first.
-  if (
-    !is.null(unit) &&
-      !(.isNonEmptyString(unit) &&
-        ospsuite::hasUnit(unit, ospsuite::ospDimensions$Time))
-  ) {
-    problems <- c(problems, messages$scenarioSteadyStateUnitUnknown(unit))
-  }
+  problems <- c(problems, .timeUnitProblems(fields, "steadyStateTimeUnit"))
   if (
     "overwriteFormulasInSS" %in%
       present &&
@@ -1332,6 +1341,7 @@ addScenario <- function(
       initialConditions = initialConditions,
       outputPaths = outputPaths,
       solverSettings = fields$solverSettings,
+      simulationTimeUnit = fields$simulationTimeUnit,
       steadyState = fields$steadyState,
       steadyStateTime = fields$steadyStateTime,
       steadyStateTimeUnit = fields$steadyStateTimeUnit,
@@ -1385,9 +1395,10 @@ addScenario <- function(
 
 # The problems `addScenario()` reports for a scenario's fields, one string
 # each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, unsound solver settings, and a steady-state value
-# a definition file cannot hold. The references in `fields` must already be
-# canonical. Fields are read with `[[`, which never partially matches.
+# no definition in `project`, unsound solver settings, a simulation time unit
+# that is not a time unit, and a steady-state value the scenario cannot be
+# simulated with. The references in `fields` must already be canonical. Fields
+# are read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1439,6 +1450,7 @@ addScenario <- function(
       "outputPaths"
     ),
     .checkSolverSettings(fields[["solverSettings"]]),
+    .timeUnitProblems(fields, "simulationTimeUnit"),
     .steadyStateValueProblems(fields)
   )
 }
@@ -1749,7 +1761,11 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
-  errors <- c(errors, .steadyStateValueProblems(fields))
+  errors <- c(
+    errors,
+    .timeUnitProblems(fields, "simulationTimeUnit"),
+    .steadyStateValueProblems(fields)
+  )
 
   if (length(errors) > 0L) {
     cli::cli_abort(

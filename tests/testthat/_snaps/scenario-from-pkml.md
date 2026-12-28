@@ -164,6 +164,16 @@
       Error in `createScenariosFromPKML()`:
       ! `simulationTime` must be a length-3 numeric vector `c(start, end, resolution)`, or the same grid as a string "0, 42, 48" (several intervals separated by ";"). To give each scenario its own grid, pass a list with one grid per scenario.
 
+# createScenariosFromPKML stops on a simulation unit that is not a time unit and adds nothing
+
+    Code
+      createScenariosFromPKML(pkml, project = project, scenarios = c("hours",
+        "no_unit"), simulationTimeUnit = c("h", NA))
+    Condition
+      Error in `project$createScenariosFromPKML()`:
+      ! Cannot add scenario "no_unit":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not NA
+
 # createScenariosFromPKML stops on a steady-state unit that is not a time unit and adds nothing
 
     Code
