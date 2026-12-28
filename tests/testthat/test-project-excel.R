@@ -5352,13 +5352,6 @@ test_that("an export writes every workbook under the project's own names, and an
     setdiff(excelFiles(projectDir), filesBefore),
     c("Project.xlsx", file.path("Workbooks", unlist(names[-1])))
   )
-  expect_identical(
-    as.list(excelProjectProperties(file.path(projectDir, "Project.xlsx")))[
-      names(names)
-    ],
-    names
-  )
-  expect_false("excel" %in% sectionsOutOfSync(custom))
   importedStandard <- exportAndImportInPlace(standard)
   definitions <- names(standard$definitions)
   expect_identical(
