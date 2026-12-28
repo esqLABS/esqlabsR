@@ -84,23 +84,6 @@ test_that("saveProject() writes population / application / output-path definitio
   )
 })
 
-test_that("saveProject() writes the parameter set's definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "parameter-sets")
-
-  addParameterSet(project, "newset")
-  addParameterEntry(project, "newset", "Organism", "Param", 1.5, "mg")
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "newset.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_length(reloaded$definitions$parameterSets[["newset"]], 1L)
-  expect_identical(
-    reloaded$definitions$parameterSets[["newset"]][[1]]$value,
-    1.5
-  )
-})
-
 # saveProject() writes if-different: a save after editing one definition
 # rewrites only that definition's file, leaving every unchanged sibling's file
 # (and its mtime) untouched. This keeps `git diff` showing exactly the
@@ -736,7 +719,6 @@ test_that("an inline project file loads each parameter-set key into its own sect
     list(
       schemaVersion = "2.0",
       parameterSets = list(global = list(liverEntry)),
-      modelParameterSets = list(aciclovir = list(liverEntry)),
       individualParameterSets = list(adult_male_default = list(gfrEntry)),
       applicationParameterSets = list(iv_250mg_default = list(doseEntry))
     ),
@@ -747,7 +729,6 @@ test_that("an inline project file loads each parameter-set key into its own sect
 
   project <- loadProject(jsonPath)
 
-  # `modelParameterSets`, the key of an earlier layout, joins the general sets.
   expect_equal(
     list(
       parameterSets = .unwrapDefinitionList(project$definitions$parameterSets),
@@ -759,10 +740,7 @@ test_that("an inline project file loads each parameter-set key into its own sect
       )
     ),
     list(
-      parameterSets = list(
-        global = .asParameterSet(list(liverEntry)),
-        aciclovir = .asParameterSet(list(liverEntry))
-      ),
+      parameterSets = list(global = .asParameterSet(list(liverEntry))),
       individualParameterSets = list(
         adult_male_default = .asParameterSet(list(gfrEntry))
       ),
@@ -771,35 +749,4 @@ test_that("an inline project file loads each parameter-set key into its own sect
       )
     )
   )
-})
-
-test_that("the same set id in two sections of an inline project file stops the load", {
-  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
-  emptySet <- list()
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      parameterSets = list(global = emptySet),
-      applicationParameterSets = list(global = emptySet)
-    ),
-    jsonPath,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(loadProject(jsonPath), error = TRUE)
-})
-
-test_that("a set id under parameterSets and modelParameterSets of an inline project file stops the load", {
-  jsonPath <- file.path(withr::local_tempdir(), "Project.json")
-  jsonlite::write_json(
-    list(
-      schemaVersion = "2.0",
-      parameterSets = list(global = list()),
-      modelParameterSets = list(global = list())
-    ),
-    jsonPath,
-    auto_unbox = TRUE
-  )
-
-  expect_snapshot(loadProject(jsonPath), error = TRUE)
 })

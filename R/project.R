@@ -1232,35 +1232,25 @@ Project <- R6::R6Class(
     # says so, rather than leaving the reader to tell an empty project apart from
     # a section accessor that returned nothing.
     .printDefinitionsBlock = function() {
-      # The parameter-set sections are counted one line each, together, in the
-      # order and with the labels `.parameterSetSections` gives them.
-      parameterSetCounts <- lapply(
-        .parameterSetSectionNames(),
-        \(section) length(private$.getSection(section))
-      )
-      names(parameterSetCounts) <- vapply(
-        .parameterSetSections,
-        \(entry) entry$printLabel,
-        character(1),
-        USE.NAMES = FALSE
-      )
-      counts <- c(
-        list(
-          "Scenarios" = length(private$.scenarios),
-          "Individuals" = length(private$.individuals),
-          "Populations" = length(private$.populations)
+      counts <- list(
+        "Scenarios" = length(private$.scenarios),
+        "Individuals" = length(private$.individuals),
+        "Populations" = length(private$.populations),
+        "Parameter Sets" = length(private$.parameterSets),
+        "Individual Parameter Sets" = length(
+          private$.individualParameterSets
         ),
-        parameterSetCounts,
-        list(
-          "Initial Conditions" = length(private$.initialConditions),
-          "Applications" = length(private$.applications),
-          "Output Paths" = length(private$.outputPaths),
-          "Observed Data Sources" = length(private$.observedDataSources),
-          "Data Combined" = length(private$.dataCombined),
-          "Plots" = length(private$.plots),
-          "Plot Grids" = length(private$.plotGrids),
-          "Parameter Identification" = length(private$.parameterIdentification)
-        )
+        "Application Parameter Sets" = length(
+          private$.applicationParameterSets
+        ),
+        "Initial Conditions" = length(private$.initialConditions),
+        "Applications" = length(private$.applications),
+        "Output Paths" = length(private$.outputPaths),
+        "Observed Data Sources" = length(private$.observedDataSources),
+        "Data Combined" = length(private$.dataCombined),
+        "Plots" = length(private$.plots),
+        "Plot Grids" = length(private$.plotGrids),
+        "Parameter Identification" = length(private$.parameterIdentification)
       )
       counts <- Filter(function(n) n > 0L, counts)
       # A DataSet added with `addObservedDataSource()`, or a population added

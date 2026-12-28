@@ -72,26 +72,27 @@
   sections <- if (containerOnly) {
     .emptyTreeSectionsJson()
   } else {
-    c(
-      list(
-        observedDataSources = .observedDataToJson(project),
-        outputPaths = .outputPathsToJson(project),
-        scenarios = if (includeScenarios) .scenariosToJson(project) else list()
+    list(
+      observedDataSources = .observedDataToJson(project),
+      outputPaths = .outputPathsToJson(project),
+      scenarios = if (includeScenarios) .scenariosToJson(project) else list(),
+      parameterSets = .parameterSetsToJson(project, "parameterSets"),
+      individualParameterSets = .parameterSetsToJson(
+        project,
+        "individualParameterSets"
       ),
-      lapply(
-        .parameterSetSectionNames(),
-        \(section) .parameterSetsToJson(project, section)
+      applicationParameterSets = .parameterSetsToJson(
+        project,
+        "applicationParameterSets"
       ),
-      list(
-        initialConditions = .parameterSetsToJson(project, "initialConditions"),
-        individuals = .individualsToJson(project),
-        populations = .populationsToJson(project),
-        applications = .applicationsToJson(project),
-        dataCombined = .dataCombinedSectionToJson(project),
-        plots = .plotsSectionToJson(project),
-        plotGrids = .plotGridsSectionToJson(project),
-        parameterIdentification = .parameterIdentificationToJson(project)
-      )
+      initialConditions = .parameterSetsToJson(project, "initialConditions"),
+      individuals = .individualsToJson(project),
+      populations = .populationsToJson(project),
+      applications = .applicationsToJson(project),
+      dataCombined = .dataCombinedSectionToJson(project),
+      plots = .plotsSectionToJson(project),
+      plotGrids = .plotGridsSectionToJson(project),
+      parameterIdentification = .parameterIdentificationToJson(project)
     )
   }
   out <- c(
@@ -144,23 +145,21 @@
 .emptyTreeSectionsJson <- function() {
   emptyArray <- list()
   emptyObject <- structure(list(), names = character(0L))
-  c(
-    list(
-      observedDataSources = emptyArray,
-      outputPaths = emptyObject,
-      scenarios = emptyArray
-    ),
-    lapply(.parameterSetSectionNames(), \(section) emptyObject),
-    list(
-      initialConditions = emptyObject,
-      individuals = emptyArray,
-      populations = emptyArray,
-      applications = emptyObject,
-      dataCombined = NULL,
-      plots = NULL,
-      plotGrids = NULL,
-      parameterIdentification = NULL
-    )
+  list(
+    observedDataSources = emptyArray,
+    outputPaths = emptyObject,
+    scenarios = emptyArray,
+    parameterSets = emptyObject,
+    individualParameterSets = emptyObject,
+    applicationParameterSets = emptyObject,
+    initialConditions = emptyObject,
+    individuals = emptyArray,
+    populations = emptyArray,
+    applications = emptyObject,
+    dataCombined = NULL,
+    plots = NULL,
+    plotGrids = NULL,
+    parameterIdentification = NULL
   )
 }
 

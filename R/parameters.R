@@ -56,27 +56,27 @@
 # `ParameterSet` records in the same file format and share one set of ids: a
 # reference (a scenario's, an individual's or an application's `parameterSets`)
 # resolves against all of them, so a set file moved from one folder to another
-# keeps working. Code that reads or writes parameter sets goes through the
-# helpers below rather than naming a section: the definition tree, the load,
-# the `Project.json` writer, `print(project)`, the lookups, the run gate and the
-# Excel import all read this list.
+# keeps working. Code that handles the sets of every section goes through the
+# helpers below rather than naming a section: the load, the lookups, the id
+# checks, the scenario run and the Excel import and export all read this list.
 #
-# Each entry, in lookup and print order:
+# Each entry, in lookup order:
 #   - `kind`: the folder under `definitions/`.
 #   - `definitionLabel`: the kind named in a definition-file error.
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
-#   - `printLabel`: the line `print(project)` counts the section under.
 #   - `workbookProperty`: the property that names the workbook the sets are
 #     exported to, one sheet per set. `.conventionalWorkbooks` has its standard
 #     name.
 #   - `sheet`: the workbook's own sheet, which lists the individuals or the
 #     applications. Left out for a workbook that holds nothing but sets.
-#   - `legacyInlineKeys`: the `Project.json` keys of an earlier layout whose
-#     sets load into this section.
 #
-# Besides its entry here, a new section needs what cannot be listed: a private
-# field `.<section>` in `Project` (R/project.R), an `add*` method and exported
+# Besides its entry here, a new section needs a line where the project's
+# sections are named one by one: `.definitionTreeSpecs()`
+# (R/definition-files.R), `.projectToJson()` and `.emptyTreeSectionsJson()`
+# (R/project-to-json.R), the counts of `print(project)` (R/project.R) and
+# `.scenarioUses()` (R/validation.R). It also needs a private field
+# `.<section>` in `Project` (R/project.R), an `add*` method and exported
 # function (R/parameters.R), a validation adapter registered in
 # `.validationAdapters` (R/validation.R), the reading and writing of its
 # workbook (R/project-excel.R), and the docs.
@@ -89,34 +89,28 @@
     definitionLabel = "parameterSet",
     label = "general parameter set",
     addFn = "addParameterSet",
-    printLabel = "Parameter Sets",
-    workbookProperty = "modelParamsFile",
-    legacyInlineKeys = "modelParameterSets"
+    workbookProperty = "modelParamsFile"
   ),
   individualParameterSets = list(
     kind = "individual-parameter-sets",
     definitionLabel = "individualParameterSet",
     label = "individual parameter set",
     addFn = "addIndividualParameterSet",
-    printLabel = "Individual Parameter Sets",
     workbookProperty = "individualsFile",
-    sheet = "IndividualBiometrics",
-    legacyInlineKeys = character()
+    sheet = "IndividualBiometrics"
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
     definitionLabel = "applicationParameterSet",
     label = "application parameter set",
     addFn = "addApplicationParameterSet",
-    printLabel = "Application Parameter Sets",
     workbookProperty = "applicationsFile",
-    sheet = "ApplicationProtocols",
-    legacyInlineKeys = character()
+    sheet = "ApplicationProtocols"
   )
 )
 
-# The parameter-set section names, in lookup and print order. Named by
-# themselves, so `lapply()` over them gives a list keyed by section.
+# The parameter-set section names, in lookup order. Named by themselves, so
+# `lapply()` over them gives a list keyed by section.
 #
 # @keywords internal
 # @noRd
@@ -186,34 +180,25 @@
 }
 
 # Abort when one set id is in more than one parameter-set section of a parsed
-# project (`sections`, as `.parseProjectSections()` builds it), whether the sets
-# came from two folders or from two sections of an inline project file. Runs
-# once every section is parsed, so the check covers both. `fromFolder` says, per
-# section name, whether the section was read from its folder; the message names
-# the two folders when both were, and the two project-file sections otherwise.
+# project (`sections`, as `.parseProjectSections()` builds it). Runs once every
+# section is parsed. The message names the folders of the two sections, also
+# for an inline project file, which holds the sections itself.
 #
 # @keywords internal
 # @noRd
-.assertUniqueParameterSetIds <- function(sections, fromFolder) {
+.assertUniqueParameterSetIds <- function(sections) {
   owner <- character()
   for (section in .parameterSetSectionNames()) {
     for (id in names(sections[[section]])) {
       if (id %in% names(owner)) {
         both <- c(owner[[id]], section)
-        message <- if (all(fromFolder[both])) {
-          messages$parameterSetIdInSeveralPlaces(
+        cli::cli_abort(
+          messages$parameterSetIdInTwoFolders(
             id,
-            "folder",
             vapply(both, \(s) .parameterSetSections[[s]]$kind, character(1))
-          )
-        } else {
-          messages$parameterSetIdInSeveralPlaces(
-            id,
-            "section of the project file",
-            both
-          )
-        }
-        cli::cli_abort(message, call = NULL)
+          ),
+          call = NULL
+        )
       }
       owner[[id]] <- section
     }
@@ -239,59 +224,9 @@
     # empty `{}` becomes an empty record list (parsed to a named-empty list), as
     # for the other map-shaped sections.
     inline = function(jsonData) {
-      .mapSectionToRecords(
-        .mergeParameterSetSections(jsonData, section),
-        .parameterSetMapToRecords
-      )
+      .mapSectionToRecords(jsonData[[section]], .parameterSetMapToRecords)
     }
   )
-}
-
-# The inline sets of one parameter-set section of a parsed `Project.json`: the
-# section's own key, merged with the keys an earlier layout used for the same
-# sets (`legacyInlineKeys`, e.g. `modelParameterSets`). Returns `NULL` when none
-# of the keys is there, so an absent section stays absent. An id that appears
-# under two of the merged keys aborts, since a reference could not tell the two
-# sets apart.
-#
-# @keywords internal
-# @noRd
-.mergeParameterSetSections <- function(jsonData, section) {
-  legacyKeys <- .parameterSetSections[[section]]$legacyInlineKeys
-  legacy <- jsonData[intersect(legacyKeys, names(jsonData))]
-  hasLegacy <- any(vapply(legacy, length, integer(1)) > 0L)
-
-  # No legacy keys to fold in: the section is used as-is, keeping its own shape
-  # (absent -> `NULL`, empty `{}` -> a named empty list, exactly like the other
-  # map sections).
-  if (!hasLegacy) {
-    return(jsonData[[section]])
-  }
-
-  sources <- c(
-    stats::setNames(list(jsonData[[section]]), section),
-    legacy
-  )
-  merged <- list()
-  origin <- character()
-  for (source in names(sources)) {
-    sets <- sources[[source]]
-    for (id in names(sets)) {
-      if (id %in% names(merged)) {
-        cli::cli_abort(
-          messages$parameterSetIdInSeveralPlaces(
-            id,
-            "section of the project file",
-            c(origin[[id]], source)
-          ),
-          call = NULL
-        )
-      }
-      merged[[id]] <- sets[[id]]
-      origin[[id]] <- source
-    }
-  }
-  merged
 }
 
 #' The columns that make an Excel sheet a parameter sheet

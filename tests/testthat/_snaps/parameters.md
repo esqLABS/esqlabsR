@@ -181,7 +181,9 @@
       addApplicationParameterSet(project, "fit_{old}")
     Condition
       Error in `addApplicationParameterSet()`:
-      ! Parameter set "fit_{old}" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+      ! Parameter set "fit_{old}" already exists as a general parameter set.
+      i Choose another id, or add parameters to the existing set with `addParameterEntry()`.
+      i To replace the set, remove it first with `removeParameterSet()`. This deletes its entries.
 
 ---
 
@@ -189,7 +191,9 @@
       addApplicationParameterSet(project, "global", overwrite = TRUE)
     Condition
       Error in `addApplicationParameterSet()`:
-      ! Parameter set "global" already exists as a general parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+      ! Parameter set "global" already exists as a general parameter set.
+      i Choose another id, or add parameters to the existing set with `addParameterEntry()`.
+      i To replace the set, remove it first with `removeParameterSet()`. This deletes its entries.
 
 # addParameterSet stops on an id held by the application section, also with overwrite
 
@@ -197,7 +201,9 @@
       addParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
     Condition
       Error in `addParameterSet()`:
-      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set. Remove it first with `removeParameterSet()`, or choose another id.
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set.
+      i Choose another id, or add parameters to the existing set with `addParameterEntry()`.
+      i To replace the set, remove it first with `removeParameterSet()`. This deletes its entries.
 
 # addApplicationParameterSet stops when several ids are given and adds nothing
 

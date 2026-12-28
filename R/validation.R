@@ -583,18 +583,16 @@ validationSummary <- function(validationResults) {
       unlist(applications[[application]]$parameterSets)
     }
   )
-  .mergeDefinitions(list(c(
-    list(
-      scenarios = scenarioId,
-      individuals = sc$individual,
-      populations = sc$population,
-      applications = sc$application
-    ),
-    lapply(.parameterSetSectionNames(), \(section) setIds),
-    list(
-      initialConditions = unlist(sc$initialConditions),
-      outputPaths = names(sc$outputPaths)
-    )
+  .mergeDefinitions(list(list(
+    scenarios = scenarioId,
+    individuals = sc$individual,
+    populations = sc$population,
+    applications = sc$application,
+    parameterSets = setIds,
+    individualParameterSets = setIds,
+    applicationParameterSets = setIds,
+    initialConditions = unlist(sc$initialConditions),
+    outputPaths = names(sc$outputPaths)
   )))
 }
 

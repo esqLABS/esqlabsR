@@ -216,13 +216,10 @@ loadProject <- function(path = ".") {
   # each `outputPath` reference to the canonical id its definition was filed
   # under. There is no live `Project` yet to hand that parser (it reads
   # `project$definitions$outputPaths`), so a plain list exposing that one
-  # field stands in for it. The `parameterSets` inline fallback merges the
-  # `modelParameterSets` key of an earlier `Project.json` layout into the
-  # general section (a clash aborts the load).
-  # The parameter-set sections are loaded from their list in
-  # `.parameterSetSections`. Once every section is parsed, a set id found in two
-  # parameter-set sections (two folders, or two keys of an inline file) aborts
-  # the load.
+  # field stands in for it. The parameter-set sections are loaded from their
+  # list in `.parameterSetSections`. Once every section is parsed, a set id
+  # found in two parameter-set sections (two folders, or two keys of an inline
+  # file) aborts the load.
   loadSection <- function(kind, project = NULL) {
     spec <- .definitionTreeSpec(kind)
     records <- .loadDefinitionTree(
@@ -234,24 +231,8 @@ loadProject <- function(path = ".") {
     spec$parse(records, project)
   }
   outputPaths <- loadSection("outputPaths")
-  parameterSetSections <- .parameterSetSectionNames()
-  parameterSets <- lapply(parameterSetSections, loadSection)
-  # Whether each parameter-set section was read from its folder, the way
-  # `.loadDefinitionTree()` decides it, so a duplicate id is reported in the
-  # terms of where the sets were found.
-  parameterSetsFromFolder <- vapply(
-    parameterSetSections,
-    function(section) {
-      dir <- .definitionKindDir(
-        projectDirPath,
-        .definitionTreeSpec(section)$kind,
-        definitionsFolder
-      )
-      !is.null(dir) && dir.exists(dir)
-    },
-    logical(1)
-  )
-  .assertUniqueParameterSetIds(parameterSets, parameterSetsFromFolder)
+  parameterSets <- lapply(.parameterSetSectionNames(), loadSection)
+  .assertUniqueParameterSetIds(parameterSets)
 
   sections <- list(
     projectFilePath = jsonPath,

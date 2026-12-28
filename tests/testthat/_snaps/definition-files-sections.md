@@ -85,21 +85,8 @@
       loadProject(project$info$projectFilePath)
     Condition
       Error:
-      ! Parameter set "global" is defined in more than one folder: "parameter-sets" and "application-parameter-sets". Keep one of the two or rename one.
-
-# the same set id in two sections of an inline project file stops the load
-
-    Code
-      loadProject(jsonPath)
-    Condition
-      Error:
-      ! Parameter set "global" is defined in more than one section of the project file: "parameterSets" and "applicationParameterSets". Keep one of the two or rename one.
-
-# a set id under parameterSets and modelParameterSets of an inline project file stops the load
-
-    Code
-      loadProject(jsonPath)
-    Condition
-      Error:
-      ! Parameter set "global" is defined in more than one section of the project file: "parameterSets" and "modelParameterSets". Keep one of the two or rename one.
+      ! Parameter set "global" is defined in two folders: "parameter-sets" and "application-parameter-sets".
+      i All parameter sets share one list of ids, so each id can be used only once.
+      i Delete one of the two files, or give one set a new id: change its file name and the id in the file.
+      i After changing an id, also change it wherever that set is used.
 

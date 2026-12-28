@@ -419,22 +419,14 @@ test_that(".validatePopulations warns on inverted ranges", {
 # exercised against the array-of-records shape the parser and mutators
 # actually produce, never a hand-rolled legacy `paths`/`values` shape.
 
-test_that(".validateParameterSets flags empty paths in a real set", {
+test_that(".validateParameterSets flags an empty containerPath or parameterName in any set", {
   # Real parsed shape: list of {containerPath, parameterName, value, units}.
   # The validator takes the section list directly, so feed it a bad section
   # without putting it on a project (the section accessor is read-only).
   parameterSets <- list(
-    global = list(
+    no_path = list(
       list(containerPath = "", parameterName = "", value = 1, units = NULL)
-    )
-  )
-  result <- .validateParameterSets(parameterSets, "parameterSets")
-  msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_match(msgs, "empty parameter paths", all = FALSE)
-})
-
-test_that(".validateParameterSets flags an empty containerPath or parameterName in any set", {
-  parameterSets <- list(
+    ),
     no_container = list(
       list(containerPath = "", parameterName = "BMI", value = 1, units = NULL)
     ),
@@ -449,7 +441,7 @@ test_that(".validateParameterSets flags an empty containerPath or parameterName 
   )
   result <- .validateParameterSets(parameterSets, "parameterSets")
   msgs <- vapply(result$critical_errors, \(e) e$message, character(1))
-  expect_length(grep("empty parameter paths", msgs), 2L)
+  expect_length(grep("empty parameter paths", msgs), 3L)
 })
 
 test_that(".validateParameterSets flags non-numeric values in a real set", {

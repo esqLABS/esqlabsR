@@ -156,127 +156,124 @@
 # @keywords internal
 # @noRd
 .definitionTreeSpecs <- function() {
-  c(
-    list(
-      scenarios = list(
-        kind = "scenarios",
-        serialize = function(section, project) {
-          .serializeScenarioSet(section)
-        },
-        parse = function(records, project) .parseScenarios(records),
-        inline = function(jsonData) jsonData$scenarios
-      ),
-      individuals = list(
-        kind = "individuals",
-        serialize = function(section, project) {
-          .serializeIndividualSet(section)
-        },
-        parse = function(records, project) .parseIndividuals(records),
-        inline = function(jsonData) jsonData$individuals
-      ),
-      populations = list(
-        kind = "populations",
-        serialize = function(section, project) {
-          .serializePopulationSet(section)
-        },
-        parse = function(records, project) .parsePopulations(records),
-        inline = function(jsonData) jsonData$populations
-      )
+  list(
+    scenarios = list(
+      kind = "scenarios",
+      serialize = function(section, project) {
+        .serializeScenarioSet(section)
+      },
+      parse = function(records, project) .parseScenarios(records),
+      inline = function(jsonData) jsonData$scenarios
     ),
-    # The parameter-set sections share one file format and one set of ids; their
-    # specs come from the list `.parameterSetSections` in `R/parameters.R`. The
-    # general section's inline fallback also merges the `modelParameterSets` key
-    # of an earlier `Project.json` layout into it (a clash aborts).
-    lapply(.parameterSetSectionNames(), .parameterSetTreeSpec),
-    list(
-      initialConditions = list(
-        kind = "initial-conditions",
-        serialize = function(section, project) {
-          .serializeInitialConditionSet(section)
-        },
-        parse = function(records, project) .parseInitialConditionTree(records),
-        # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
-        # present empty `{}` becomes an empty record list so the parser yields a
-        # named-empty list. This preserves the absent-vs-empty distinction the
-        # monolithic parser kept for the map-shaped sections.
-        inline = function(jsonData) {
-          .mapSectionToRecords(
-            jsonData$initialConditions,
-            .initialConditionMapToRecords
-          )
-        }
-      ),
-      applications = list(
-        kind = "applications",
-        serialize = function(section, project) {
-          .serializeApplicationSet(section)
-        },
-        parse = function(records, project) .parseApplicationTree(records),
-        inline = function(jsonData) {
-          .applicationMapToRecords(jsonData$applications)
-        }
-      ),
-      outputPaths = list(
-        kind = "output-paths",
-        serialize = function(section, project) {
-          .serializeOutputPathSet(section)
-        },
-        parse = function(records, project) .parseOutputPathTree(records),
-        # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
-        # present empty `{}` becomes an empty record list so the parser yields a
-        # named-empty list. This preserves the absent-vs-empty distinction the
-        # monolithic parser kept for the map-shaped sections.
-        inline = function(jsonData) {
-          .mapSectionToRecords(jsonData$outputPaths, .outputPathMapToRecords)
-        }
-      ),
-      observedDataSources = list(
-        kind = "observed-data-sources",
-        serialize = function(section, project) {
-          .serializeObservedDataSet(section)
-        },
-        parse = function(records, project) .parseObservedDataTree(records),
-        inline = function(jsonData) jsonData$observedDataSources
-      ),
-      # The plots concern is three independent top-level keyed sections, each
-      # its own `definitions/<kind>/` tree: `dataCombined` (folder
-      # `data-combined`), `plots` (folder `plots`, the plot list keyed by `id`),
-      # and `plotGrids` (folder `plot-grids`). Each `serialize` turns its keyed
-      # list into an `id -> json-record` map; each `parse` rebuilds the keyed
-      # list from the per-file records; each `inline` falls back to its own
-      # top-level section so an inline project file loads each self-contained.
-      dataCombined = list(
-        kind = "data-combined",
-        serialize = function(section, project) {
-          .serializeDataCombinedSet(section)
-        },
-        parse = function(records, project) .parseDataCombinedTree(records),
-        inline = function(jsonData) jsonData$dataCombined
-      ),
-      plots = list(
-        kind = "plots",
-        serialize = function(section, project) {
-          .serializePlotConfigurationSet(section)
-        },
-        parse = function(records, project) .parsePlotConfigurationTree(records),
-        inline = function(jsonData) jsonData$plots
-      ),
-      plotGrids = list(
-        kind = "plot-grids",
-        serialize = function(section, project) {
-          .serializePlotGridSet(section)
-        },
-        parse = function(records, project) .parsePlotGridTree(records),
-        inline = function(jsonData) jsonData$plotGrids
-      ),
-      parameterIdentification = list(
-        kind = "parameter-identification",
-        serialize = function(section, project) {
-          .serializePITaskSet(section)
-        },
-        parse = function(records, project) .parsePITasks(records, project),
-        inline = function(jsonData) jsonData$parameterIdentification
-      )
+    individuals = list(
+      kind = "individuals",
+      serialize = function(section, project) {
+        .serializeIndividualSet(section)
+      },
+      parse = function(records, project) .parseIndividuals(records),
+      inline = function(jsonData) jsonData$individuals
+    ),
+    populations = list(
+      kind = "populations",
+      serialize = function(section, project) {
+        .serializePopulationSet(section)
+      },
+      parse = function(records, project) .parsePopulations(records),
+      inline = function(jsonData) jsonData$populations
+    ),
+    # The parameter-set sections share one file format and one set of ids.
+    parameterSets = .parameterSetTreeSpec("parameterSets"),
+    individualParameterSets = .parameterSetTreeSpec("individualParameterSets"),
+    applicationParameterSets = .parameterSetTreeSpec(
+      "applicationParameterSets"
+    ),
+    initialConditions = list(
+      kind = "initial-conditions",
+      serialize = function(section, project) {
+        .serializeInitialConditionSet(section)
+      },
+      parse = function(records, project) .parseInitialConditionTree(records),
+      # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
+      # present empty `{}` becomes an empty record list so the parser yields a
+      # named-empty list. This preserves the absent-vs-empty distinction the
+      # monolithic parser kept for the map-shaped sections.
+      inline = function(jsonData) {
+        .mapSectionToRecords(
+          jsonData$initialConditions,
+          .initialConditionMapToRecords
+        )
+      }
+    ),
+    applications = list(
+      kind = "applications",
+      serialize = function(section, project) {
+        .serializeApplicationSet(section)
+      },
+      parse = function(records, project) .parseApplicationTree(records),
+      inline = function(jsonData) {
+        .applicationMapToRecords(jsonData$applications)
+      }
+    ),
+    outputPaths = list(
+      kind = "output-paths",
+      serialize = function(section, project) {
+        .serializeOutputPathSet(section)
+      },
+      parse = function(records, project) .parseOutputPathTree(records),
+      # Absent (`NULL`) stays `NULL` so the parser yields a bare `list()`; a
+      # present empty `{}` becomes an empty record list so the parser yields a
+      # named-empty list. This preserves the absent-vs-empty distinction the
+      # monolithic parser kept for the map-shaped sections.
+      inline = function(jsonData) {
+        .mapSectionToRecords(jsonData$outputPaths, .outputPathMapToRecords)
+      }
+    ),
+    observedDataSources = list(
+      kind = "observed-data-sources",
+      serialize = function(section, project) {
+        .serializeObservedDataSet(section)
+      },
+      parse = function(records, project) .parseObservedDataTree(records),
+      inline = function(jsonData) jsonData$observedDataSources
+    ),
+    # The plots concern is three independent top-level keyed sections, each its
+    # own `definitions/<kind>/` tree: `dataCombined` (folder `data-combined`),
+    # `plots` (folder `plots`, the plot list keyed by `id`), and `plotGrids`
+    # (folder `plot-grids`). Each `serialize` turns its keyed list into an
+    # `id -> json-record` map; each `parse` rebuilds the keyed list from the
+    # per-file records; each `inline` falls back to its own top-level section
+    # so an inline project file loads each self-contained.
+    dataCombined = list(
+      kind = "data-combined",
+      serialize = function(section, project) {
+        .serializeDataCombinedSet(section)
+      },
+      parse = function(records, project) .parseDataCombinedTree(records),
+      inline = function(jsonData) jsonData$dataCombined
+    ),
+    plots = list(
+      kind = "plots",
+      serialize = function(section, project) {
+        .serializePlotConfigurationSet(section)
+      },
+      parse = function(records, project) .parsePlotConfigurationTree(records),
+      inline = function(jsonData) jsonData$plots
+    ),
+    plotGrids = list(
+      kind = "plot-grids",
+      serialize = function(section, project) {
+        .serializePlotGridSet(section)
+      },
+      parse = function(records, project) .parsePlotGridTree(records),
+      inline = function(jsonData) jsonData$plotGrids
+    ),
+    parameterIdentification = list(
+      kind = "parameter-identification",
+      serialize = function(section, project) {
+        .serializePITaskSet(section)
+      },
+      parse = function(records, project) .parsePITasks(records, project),
+      inline = function(jsonData) jsonData$parameterIdentification
     )
   )
 }
