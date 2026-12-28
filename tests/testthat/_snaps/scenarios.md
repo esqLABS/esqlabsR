@@ -184,7 +184,7 @@
       ! Cannot change scenario "testscenario":
       x solverSettings$hMax must be a single non-negative number
 
-# addScenario() and setScenario() stop when given a Scenario record as id
+# addScenario(), setScenario() and duplicateScenario() stop when given a Scenario record as id
 
     Code
       addScenario(project, sc)
@@ -223,6 +223,15 @@
       ! `id` must be the id of a scenario, not a <Scenario> record.
       i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
       i To copy a scenario, use `duplicateScenario()`.
+
+---
+
+    Code
+      duplicateScenario(project, sc, "copied")
+    Condition
+      Error in `duplicateScenario()`:
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id; for a record `sc`, that is `sc$id`.
 
 # addScenario() refuses a one-element list for a single-value field
 

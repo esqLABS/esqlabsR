@@ -1162,3 +1162,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 00:10: Merged v6; duplicateScenario() uses v6's shared field checks and unknown-field message, and checks parameter sets in all three sections. (#1505)
 - 2026-12-29 00:13: Merged the updated branch of #1505, with v6; the steady-state unit errors of setScenario() use v6's wording. (#1516)
 - 2026-12-29 00:16: steadyStateTimeUnit = NULL gives a steady-state scenario minutes in addScenario(), setScenario() and duplicateScenario() instead of an error. (#1516)
+- 2026-12-29 00:32: duplicateScenario() stops on a Scenario record given as id with the hint to pass the id, as addScenario() and setScenario() do. (#1505)
