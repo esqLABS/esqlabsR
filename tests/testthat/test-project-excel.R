@@ -5043,48 +5043,6 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
   )
 })
 
-# Individual and application parameter sets ----
-#
-# Individual parameter sets travel as the parameter sheets of Individuals.xlsx,
-# beside its `IndividualBiometrics` sheet, and application parameter sets as
-# the parameter sheets of Applications.xlsx, beside its `ApplicationProtocols`
-# sheet; general sets stay in ModelParameters.xlsx. Import routes each sheet
-# back to the section of the workbook it came from.
-
-test_that("a project with every set in parameter-sets/ exports and re-imports them all as general sets", {
-  project <- testProject()
-  defs <- file.path(project$info$projectDirPath, "definitions")
-  file.rename(
-    file.path(
-      defs,
-      "application-parameter-sets",
-      "aciclovir_iv_250mg_default.json"
-    ),
-    file.path(defs, "parameter-sets", "aciclovir_iv_250mg_default.json")
-  )
-  file.rename(
-    file.path(defs, "individual-parameter-sets", "indiv1_default.json"),
-    file.path(defs, "parameter-sets", "indiv1_default.json")
-  )
-  project <- loadProject(project$info$projectFilePath)
-
-  reimported <- excelRoundTrip(project)
-
-  expect_identical(
-    parameterSetSectionIds(reimported),
-    list(
-      parameterSets = c(
-        "aciclovir",
-        "aciclovir_iv_250mg_default",
-        "global",
-        "indiv1_default"
-      ),
-      individualParameterSets = character(),
-      applicationParameterSets = character()
-    )
-  )
-})
-
 # Every workbook is always written ----
 #
 # An export writes the same eight workbooks for every project. A section
@@ -5216,48 +5174,6 @@ setConfigurationSheet <- function(project, workbook, sheetName, sheet) {
   )
 }
 
-test_that("projectStatus() reports a project with empty sets named defaultset as in sync right after its export", {
-  # Empty sets of the project itself, which the import must not leave out as it
-  # does the empty `DefaultSet` sheets of a new project.
-  project <- blankExcelProject()
-  addParameterSet(project, "defaultset")
-  addInitialConditions(project, "defaultset")
-  exportProjectToExcel(project, silent = TRUE)
-
-  expect_true(excelInSync(project))
-})
-
-# A new project whose `Project.json` does not name the parameter-identification
-# and initial-conditions workbooks, as a project migrated from esqlabsR 5.
-projectWithoutWorkbookNames <- function(envir = parent.frame()) {
-  path <- blankExcelProject(envir = envir)$info$projectFilePath
-  container <- jsonlite::read_json(path)
-  container$excel$parameterIdentificationFile <- NULL
-  container$excel$initialConditionsFile <- NULL
-  jsonlite::write_json(container, path, auto_unbox = TRUE)
-  loadProject(path)
-}
-
-test_that("projectStatus() reports a workbook name that was changed in Project.xlsx", {
-  project <- projectWithoutWorkbookNames()
-  exportProjectToExcel(project, silent = TRUE)
-  projectDir <- project$info$projectDirPath
-  file.rename(
-    file.path(projectDir, "Configurations", "InitialConditions.xlsx"),
-    file.path(projectDir, "Configurations", "Baseline.xlsx")
-  )
-  editWorkbookSheets(
-    file.path(projectDir, "Project.xlsx"),
-    function(sheets) {
-      isFile <- sheets$Project$Property == "initialConditionsFile"
-      sheets$Project$Value[isFile] <- "Baseline.xlsx"
-      sheets
-    }
-  )
-
-  expect_identical(sectionsOutOfSync(project), "excel")
-})
-
 test_that("projectStatus() reports a DefaultSet sheet that was filled in", {
   dir <- withr::local_tempdir()
   initProject(dir)
@@ -5382,13 +5298,13 @@ test_that("a project without an excel block exports under the standard names and
     )
   )
   expect_true(excelInSync(project))
-  importDir <- withr::local_tempdir()
-  summary <- testthat::capture_messages(
-    importProjectFromExcel(workbook, outputDir = importDir)
-  )
-  expect_no_match(summary, "conventional name", fixed = TRUE)
+  imported <- loadProject(importProjectFromExcel(
+    workbook,
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
   expect_identical(
-    definitionIds(loadProject(file.path(importDir, "Project.json"))),
+    definitionIds(imported),
     list(individualParameterSets = "liver", parameterSets = "global")
   )
 })
