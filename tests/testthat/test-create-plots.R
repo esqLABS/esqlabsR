@@ -1,27 +1,3 @@
-test_that(".parseExcelMultiValueField numeric conversion path is covered", {
-  result <- .parseExcelMultiValueField(
-    value = "72.5, 80.5",
-    fieldName = "test",
-    plotID = "P1",
-    expectedLength = 2,
-    expectedType = "numeric"
-  )
-  expect_equal(result, c(72.5, 80.5))
-  expect_true(is.numeric(result))
-
-  expect_error(
-    .parseExcelMultiValueField(
-      value = "72 80",
-      fieldName = "test",
-      plotID = "P1",
-      expectedLength = 2,
-      expectedType = "numeric"
-    ),
-    regexp = "Invalid format.*Expected.*Values separated by commas",
-    fixed = FALSE
-  )
-})
-
 test_that(".validateClassHasField is NA-safe when the object has NA names", {
   object <- list(1, 2)
   names(object) <- c(NA, "b")

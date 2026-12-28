@@ -2,7 +2,6 @@
   "id": "aciclovir_iv",
   "individual": "adult_male",
   "population": null,
-  "readPopulationFromCSV": false,
   "parameterSets": [
     "global",
     "aciclovir"

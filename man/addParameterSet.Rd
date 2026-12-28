@@ -19,11 +19,15 @@ with an empty one.}
 The \code{project} object, invisibly.
 }
 \description{
-Adds one empty parameter set definition to the project's \code{parameterSets}
-A scenario, an individual or an application references the sets through its \code{parameterSets} field. Fill the new set with \code{\link[=addParameterEntry]{addParameterEntry()}}.
+Adds one empty general parameter set to the project. It is listed under
+\code{project$definitions$parameterSets} and saved in
+\verb{definitions/parameter-sets/}. Fill the new set
+with \code{\link[=addParameterEntry]{addParameterEntry()}}.
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},
