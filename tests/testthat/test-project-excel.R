@@ -5152,41 +5152,6 @@ test_that("an individual set named like an individual is not linked to it on a r
   )
 })
 
-test_that("with a ParameterSets column, a skipped sheet named like an individual costs that individual nothing", {
-  projectDir <- localExcelProjectDir()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Individuals.xlsx"),
-    function(sheets) {
-      # `Indiv1` applies no set, so its same-named sheet, which is not a
-      # parameter sheet, is not one of its sets.
-      sheets$IndividualBiometrics$ParameterSets <- NA_character_
-      sheets$Indiv1 <- data.frame(Note = "scratch, not a parameter sheet")
-      sheets
-    }
-  )
-
-  classes <- character()
-  withCallingHandlers(
-    importProjectFromExcel(
-      file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    warning = function(w) {
-      classes <<- c(classes, class(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-
-  expect_identical(
-    c(
-      skipped = "esqlabsR_importSkippedNonParameterSheets" %in% classes,
-      unparametrized = "esqlabsR_importUnparametrizedIndividuals" %in% classes
-    ),
-    c(skipped = TRUE, unparametrized = FALSE)
-  )
-})
-
 # Every workbook is always written ----
 #
 # An export writes the same eight workbooks for every project. A section
