@@ -1068,10 +1068,7 @@ exportProjectToExcel <- function(
   # --- Applications.xlsx ---
   # The `ApplicationProtocols` sheet lists the applications; every other sheet
   # is an application parameter set, which re-importing reads back into
-  # `applicationParameterSets`. The protocols sheet is written even when the
-  # project has no application but has application parameter sets: without it,
-  # re-importing would read the workbook in the 5.x layout and make one
-  # application of every sheet.
+  # `applicationParameterSets`.
   appSheets <- list()
   applications <- project$definitions$applications
   applicationSets <- project$definitions$applicationParameterSets
