@@ -1245,15 +1245,16 @@ addScenario <- function(
 .defaultSteadyStateTimeMinutes <- 1000
 
 # A steady-state time given in `unit`, in minutes, the unit `steadyStateTime`
-# is stored in. A time given without a unit is already in minutes; it is made a
-# double so that a whole number such as `120L` is stored as the loader reads it
-# back.
+# is stored in. A time given without a unit is already in minutes. The time is
+# made a double first, because a conversion from minutes to minutes keeps the
+# type: a whole number such as `120L` is stored as the loader reads it back.
 #
 # @keywords internal
 # @noRd
 .steadyStateTimeInMinutes <- function(time, unit) {
+  time <- as.double(time)
   if (is.null(unit)) {
-    return(as.double(time))
+    return(time)
   }
   ospsuite::toBaseUnit(
     quantityOrDimension = ospsuite::ospDimensions$Time,
@@ -1268,12 +1269,14 @@ addScenario <- function(
 # a unit. With none declared, or with one given as `NULL`, it is `"min"`, the
 # base unit of time and the unit `steadyStateTime` is stored in. Any other
 # scenario keeps the unit it has; with none, its file gets no steady-state time.
+# The time is compared with a tolerance: 1000 min written to a file in another
+# unit is read back with a rounding error.
 #
 # @keywords internal
 # @noRd
 .steadyStateTimeUnitOrBase <- function(steadyState, time, unit) {
   needsUnit <- isTRUE(steadyState) ||
-    isTRUE(time != .defaultSteadyStateTimeMinutes)
+    !isTRUE(all.equal(time, .defaultSteadyStateTimeMinutes))
   if (needsUnit && is.null(unit)) .baseTimeUnit else unit
 }
 
@@ -2059,6 +2062,7 @@ duplicateScenario <- function(project, id, newId, ...) {
 # @noRd
 .duplicateScenario_impl <- function(self, private, id, newId, ..., .call) {
   rlang::local_error_call(.call)
+  .assertScenarioIdNotRecord(id, duplicating = TRUE)
   id <- .assertNonEmptyString(id, "id")
   newId <- .assertNonEmptyString(newId, "newId")
 
@@ -2148,17 +2152,22 @@ duplicateScenario <- function(project, id, newId, ...) {
   invisible(NULL)
 }
 
-# Abort when a `Scenario` record is passed where `addScenario()` or
-# `setScenario()` take the id of one scenario: copying a scenario is
-# `duplicateScenario()`, and a change is passed field by field. Checked with
-# `inherits()` rather than `ospsuite.utils::isOfType()`, which also accepts an
-# empty vector or list as an object of any type.
+# Abort when a `Scenario` record is passed where `addScenario()`,
+# `setScenario()` or `duplicateScenario()` (`duplicating = TRUE`) take the id of
+# one scenario: copying a scenario is `duplicateScenario()`, and a change is
+# passed field by field. Checked with `inherits()` rather than
+# `ospsuite.utils::isOfType()`, which also accepts an empty vector or list as an
+# object of any type.
 #
 # @keywords internal
 # @noRd
-.assertScenarioIdNotRecord <- function(id, call = rlang::caller_env()) {
+.assertScenarioIdNotRecord <- function(
+  id,
+  duplicating = FALSE,
+  call = rlang::caller_env()
+) {
   if (inherits(id, "Scenario")) {
-    cli::cli_abort(messages$scenarioRecordAsId(), call = call)
+    cli::cli_abort(messages$scenarioRecordAsId(duplicating), call = call)
   }
   invisible(NULL)
 }

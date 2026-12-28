@@ -1307,7 +1307,7 @@ test_that("setScenario rejects an unsound solverSettings block", {
 
 # A Scenario record is not an id ----
 
-test_that("addScenario() and setScenario() stop when given a Scenario record as id", {
+test_that("addScenario(), setScenario() and duplicateScenario() stop when given a Scenario record as id", {
   # A record read out of the project is not an id; copying a scenario is
   # `duplicateScenario()`. The error comes before `addScenario()` would miss its
   # `modelFile`, so it names the actual mistake.
@@ -1318,6 +1318,7 @@ test_that("addScenario() and setScenario() stop when given a Scenario record as 
   expect_snapshot(error = TRUE, addScenario(project, sc, overwrite = TRUE))
   expect_snapshot(error = TRUE, setScenario(project, sc))
   expect_snapshot(error = TRUE, project$setScenario(sc))
+  expect_snapshot(error = TRUE, duplicateScenario(project, sc, "copied"))
   expect_identical(project$definitions$scenarios, before)
 })
 
@@ -1717,6 +1718,13 @@ test_that("setScenario gives a scenario without a unit minutes when it sets the 
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
   expect_identical(reloaded$definitions$scenarios[["aciclovir_iv"]], sc)
+
+  # The same for a whole number given to a scenario that has a unit.
+  setScenario(project, "aciclovir_iv", steadyStateTime = 90L)
+  expect_identical(
+    project$definitions$scenarios[["aciclovir_iv"]]$steadyStateTime,
+    90
+  )
 })
 
 test_that("setScenario keeps a steady-state time in minutes when it clears the unit", {
@@ -1804,6 +1812,21 @@ test_that("setScenario leaves a scenario at the default steady-state time withou
   )
   saveProject(project)
   expect_identical(readLines(scenarioFile), fileBefore)
+})
+
+test_that("setScenario clears the unit of a scenario at the default time after a reload in hours", {
+  # `testscenario` has steady state off and the default 1000 min. Written in
+  # hours and read back, the time differs from 1000 min by a rounding error.
+  project <- testProject()
+  setScenario(project, "testscenario", steadyStateTimeUnit = "h")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+
+  setScenario(reloaded, "testscenario", steadyStateTimeUnit = NULL)
+
+  sc <- reloaded$definitions$scenarios[["testscenario"]]
+  expect_equal(sc$steadyStateTime, 1000)
+  expect_null(sc$steadyStateTimeUnit)
 })
 
 test_that("addScenario and setScenario keep a time unit as it is typed", {

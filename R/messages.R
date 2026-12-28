@@ -1360,14 +1360,23 @@ messages$unknownScenarioNamesSkipped <- function(unknownNames) {
   )
 }
 
-# Raised when `addScenario()` or `setScenario()` get a `Scenario` record where
-# the id of a scenario goes. Copying a scenario is `duplicateScenario()`.
-messages$scenarioRecordAsId <- function() {
+# Raised when `addScenario()`, `setScenario()` or `duplicateScenario()` get a
+# `Scenario` record where the id of a scenario goes. With `duplicating = TRUE`,
+# for `duplicateScenario()`, the hint names only the id: a copy takes every
+# field from it, and the caller already uses the function that copies.
+messages$scenarioRecordAsId <- function(duplicating = FALSE) {
+  hints <- if (duplicating) {
+    c("i" = "Pass the id; for a record {.code sc}, that is {.code sc$id}.")
+  } else {
+    c(
+      "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
+      give each field as its own argument.",
+      "i" = "To copy a scenario, use {.fn duplicateScenario}."
+    )
+  }
   cliBullets(
     "{.arg id} must be the id of a scenario, not a {.cls Scenario} record.",
-    "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
-    give each field as its own argument.",
-    "i" = "To copy a scenario, use {.fn duplicateScenario}."
+    hints
   )
 }
 

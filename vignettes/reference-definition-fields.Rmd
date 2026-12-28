@@ -53,7 +53,7 @@ For why definitions are shaped this way, see `vignette("about-the-project-model"
 | `simulationTime` | no | interval string or numeric | The time grid stored in the model file is used. |
 | `simulationTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`; see [Time units](#time-units). |
 | `steadyState` | no | `TRUE` or `FALSE` | `FALSE`, so no steady-state pre-run. |
-| `steadyStateTime` | no | number, not negative; greater than 0 when `steadyState` is `TRUE` | `1000`. |
+| `steadyStateTime` | no | number, not negative; greater than 0 when `steadyState` is `TRUE` | `1000`, read in `steadyStateTimeUnit`. A definition file that gives no time means 1000 min, whatever unit it names. |
 | `steadyStateTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`; see [Time units](#time-units). |
 | `overwriteFormulasInSS` | no | `TRUE` or `FALSE` | `FALSE`. |
 | `solverSettings` | no | named list | The project's `defaultSolverSettings` apply, and for a setting the project does not give, the value stored in the model file. |
