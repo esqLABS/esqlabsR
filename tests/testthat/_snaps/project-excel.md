@@ -355,16 +355,16 @@
     Condition
       Error in `exportProjectToExcel()`:
       ! Cannot export two Excel workbooks to the same file.
-      x modelParamsFile and individualsFile: 'Sets.xlsx'.
+      x modelParamsFile and individualsFile: 'Sets.xlsx' and 'sets.xlsx'.
       x scenariosFile and plotsFile: 'Scenarios.xlsx'.
-      i In the excel settings of the project file, give each workbook its own name.
+      i In the excel settings of the project file, give each workbook its own name. Names that differ only in upper and lower case count as one name.
     Code
       exportProjectToExcel(topLevel, outputDir = out)
     Condition
       Error in `exportProjectToExcel()`:
       ! Cannot export two Excel workbooks to the same file.
-      x scenariosFile and the top-level workbook: 'project.xlsx'.
-      i In the excel settings of the project file, give each workbook its own name.
+      x scenariosFile and the top-level workbook: 'project.xlsx' and 'Project.xlsx'.
+      i In the excel settings of the project file, give each workbook its own name. Names that differ only in upper and lower case count as one name.
 
 # an export stops before it writes when it cannot write a workbook under its name
 

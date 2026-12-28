@@ -954,13 +954,14 @@ messages$exportWorkbooksShareFile <- function(clashes) {
     "Cannot export two Excel workbooks to the same file.",
     stats::setNames(
       sprintf(
-        "{.field {names(clashes[[%1$d]])}}: {.file {clashes[[%1$d]][[1L]]}}.",
+        "{.field {names(clashes[[%1$d]])}}: {.file {unique(clashes[[%1$d]])}}.",
         seq_along(clashes)
       ),
       rep("x", length(clashes))
     ),
     "i" = "In the {.field excel} settings of the project file, give each \\
-    workbook its own name."
+    workbook its own name. Names that differ only in upper and lower case \\
+    count as one name."
   )
 }
 
