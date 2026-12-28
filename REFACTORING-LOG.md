@@ -1125,3 +1125,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:25: Removed the import test of a hand-made sheet that is not a parameter sheet and has the name of an individual, because the case is too unlikely. (#1316)
 - 2026-12-28 20:26: The signature of the helper that warns about individuals that lose a parameter sheet is on one line again, as on v6. (#1316)
 - 2026-12-28 20:29: The error of an Excel export with two workbooks in one file shows both names when they differ only in upper and lower case, and says that such names count as one. (#1316)
+- 2026-12-28 22:37: The Excel import no longer links a sheet of Individuals.xlsx to the individual it is named after; an individual gets only the sets its ParameterSets cell names. (#1316)

@@ -56,36 +56,15 @@
     # sheet is an individual parameter set keyed by sheet name.
     #
     # An individual names its sets in the `ParameterSets` column of the
-    # biometrics sheet. A 5.x workbook has no such column: there, the sheet
-    # named after an individual is that individual's set, so the individual is
-    # read as if its cell named that sheet. A workbook with the column (as
-    # `exportProjectToExcel()` writes it) links only what the column names, so
-    # an individual set that happens to share an individual's id is not added
-    # to that individual.
+    # biometrics sheet.
     list(
       property = "individualsFile",
       parse = function(file, jsonData) {
         sheets <- readxl::excel_sheets(file)
         paramSheetNames <- setdiff(sheets, "IndividualBiometrics")
-        linkBySheetName <- TRUE
         if ("IndividualBiometrics" %in% sheets) {
           indivDf <- readExcel(file, sheet = "IndividualBiometrics")
           jsonData$individuals <- .parseExcelIndividuals(indivDf)
-          linkBySheetName <- !("ParameterSets" %in% names(indivDf))
-        }
-        if (linkBySheetName) {
-          # Matched on the canonical id, so the sheet `Indiv1` is the set of the
-          # individual `indiv1`, whatever the case.
-          sheetIds <- vapply(paramSheetNames, .canonicalizeOneId, character(1))
-          jsonData$individuals <- lapply(jsonData$individuals, function(indiv) {
-            ownSheet <- paramSheetNames[
-              sheetIds %in% .canonicalizeOneId(indiv$id)
-            ]
-            if (length(ownSheet) > 0L) {
-              indiv$parameterSets <- as.list(ownSheet)
-            }
-            indiv
-          })
         }
         if (length(paramSheetNames) > 0) {
           parsedSets <- .parseExcelParameterSheets(
@@ -117,10 +96,10 @@
             jsonData$scenarios,
             file
           )
-          # The references an individual carries name sheets of *this*
-          # workbook, so a sheet the appender had to rename is followed to its
-          # new id rather than left pointing at the earlier workbook's set that
-          # took the plain id.
+          # A `ParameterSets` cell names sheets of this workbook. If the set of
+          # such a sheet got a new id (`indiv1_2`) because an earlier workbook
+          # already has a set `indiv1`, the reference is changed to the new id.
+          # Otherwise the individual would get the set of the other workbook.
           jsonData$individuals <- .dropSkippedSheetRefs(
             jsonData$individuals,
             setdiff(paramSheetNames, setSheetNames),
@@ -286,9 +265,7 @@
 #'   of `Applications.xlsx` other than `ApplicationProtocols` becomes an
 #'   application parameter set (`project$definitions$applicationParameterSets`).
 #'   An individual applies the sets named in its `ParameterSets` cell in
-#'   `IndividualBiometrics`. When that sheet has no `ParameterSets` column, as
-#'   in workbooks of esqlabsR 5.x, a sheet named after an individual is linked
-#'   to that individual instead. The `ApplicationProtocols` sheet is optional:
+#'   `IndividualBiometrics`. The `ApplicationProtocols` sheet is optional:
 #'   without it, as in workbooks of esqlabsR 5.x, each parameter sheet is read
 #'   as an application parameter set and also becomes an application of the same
 #'   name. All parameter sets share one list of ids, so when two workbooks use
@@ -2651,15 +2628,13 @@ projectStatus <- function(project, silent = FALSE) {
 #'
 #' A sheet of the individuals workbook that did not parse as a parameter sheet is
 #' reported on its own (`.parseExcelParameterSheets()`), but that report is about
-#' the sheet. What it costs is not visible from there: an individual parametrized
-#' only through that sheet, whether by name or through its `ParameterSets` cell,
-#' imports with no parametrization at all while its siblings keep theirs, and the
-#' project then validates clean. So the individual is named here, next to the sheet
-#' it lost.
+#' the sheet. What it costs is not visible from there: an individual whose
+#' `ParameterSets` cell names only that sheet imports with no parametrization at
+#' all while its siblings keep theirs, and the project then validates clean. So
+#' the individual is named here, next to the sheet it lost.
 #'
 #' @param individuals The parsed individuals, before their skipped-sheet
-#'   references are dropped. In a workbook without a `ParameterSets` column,
-#'   `parameterSets` holds the sheet named after the individual.
+#'   references are dropped.
 #' @param skippedSheets The sheets of this workbook that produced no parameter set.
 #' @param file The workbook, named in the warning.
 #' @returns Nothing, called for its warning.

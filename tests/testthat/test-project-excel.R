@@ -1911,24 +1911,6 @@ test_that("an absolute dataFolder no longer blocks the import", {
   )
 })
 
-# A sheet named after an individual (the `Indiv1` sheet in the fixture) is that
-# individual's own parameter override. The importer creates it as a parameter
-# set AND links it on the individual, so the override is applied rather than
-# orphaned (#1158).
-test_that("the Excel import links an individual to its own override parameter set", {
-  out <- withr::local_tempdir()
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    testProjectExcelPath(),
-    outputDir = out,
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  expect_true("indiv1" %in% names(project$definitions$individualParameterSets))
-  indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
-  expect_true("indiv1" %in% unlist(indiv$parameterSets))
-})
-
 # The TestProjectExcel fixture uses the 5.x one-sheet-per-protocol layout (no
 # `ApplicationProtocols` sheet). The importer builds one `Application` per
 # protocol sheet, each wrapping the same-named parameter set, so a scenario that
@@ -2104,39 +2086,6 @@ test_that("a non-parameter sheet in the applications workbook becomes neither a 
     names(project$definitions$applications),
     c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
   )
-})
-
-# A sheet named after an individual is normally that individual's own override.
-# When such a sheet is not a parameter sheet it is skipped, so the individual
-# must not gain a `parameterSets` reference to a set that does not exist (#1181).
-test_that("a skipped sheet named after an individual is not linked to that individual", {
-  projectDir <- localExcelProjectDir()
-  indivFile <- file.path(projectDir, "Configurations", "Individuals.xlsx")
-
-  .writeExcel(
-    list(
-      IndividualBiometrics = readExcel(
-        indivFile,
-        sheet = "IndividualBiometrics"
-      ),
-      Indiv1 = data.frame(
-        Note = "scratch, not a parameter sheet",
-        stringsAsFactors = FALSE
-      )
-    ),
-    indivFile
-  )
-
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  expect_false("indiv1" %in% .parameterSetIds(project))
-  indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
-  expect_false("indiv1" %in% unlist(indiv$parameterSets))
 })
 
 # The migration canonicalizes every id to a safe, lowercase form. When two
@@ -2884,13 +2833,8 @@ test_that("importProjectFromExcel renames a duplicate parameter-set id and re-po
     "protocol_250mg_2"
   )
 
-  # The individual still carries its OWN parameter set, not the model-parameters
-  # sheet that took the id.
-  expect_identical(
-    unlist(project$definitions$individuals[["indiv1"]]$parameterSets),
-    "indiv1_2"
-  )
-  # Same for the 5.x application wrapper built around its protocol sheet.
+  # The 5.x application wrapper is built around its own protocol sheet, not the
+  # model-parameters sheet that took the id.
   expect_identical(
     unlist(project$definitions$applications[["protocol_250mg"]]$parameterSets),
     "protocol_250mg_2"
@@ -4578,6 +4522,8 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Individuals.xlsx"),
     function(sheets) {
+      sheets$IndividualBiometrics$ParameterSets <-
+        sheets$IndividualBiometrics$IndividualId
       names(sheets$Child) <- c(
         "Container Path",
         "Parameter Name",
@@ -4589,7 +4535,7 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
   )
   imported <- importLegacyExcelProject(projectDir)
 
-  # `adult` links to its own sheet; `child` has nothing left to link to.
+  # `adult` keeps the sheet its cell names; the sheet of `child` is gone.
   expect_identical(
     unlist(imported$project$definitions$individuals[["adult"]]$parameterSets),
     "adult"
