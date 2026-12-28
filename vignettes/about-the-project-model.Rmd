@@ -108,8 +108,6 @@ The reason for the demotion is that a spreadsheet is a poor authoritative store 
 
 Excel remains a fully supported secondary entrypoint, because handing a workbook to a collaborator is sometimes the only practical option: `importProjectFromExcel()` migrates a legacy project, `exportProjectToExcel()` writes the workbooks back out, and `projectStatus()` reports whether an Excel side-car is still a faithful export.
 
-One asymmetry is worth stating plainly rather than discovering: the export does not give you back your original workbooks verbatim. Each parameter set goes back to the workbook of its kind, one sheet per set (the general sets to the model-parameters workbook, the individual parameter sets to the individuals workbook, the application parameter sets to the applications workbook), but under its new id and in the 6.0.0 layout: the applications workbook gets an `ApplicationProtocols` sheet, and the individuals workbook lists the sets of each individual in a `ParameterSets` column. Exporting a migrated project and re-importing it is stable, but it is not a route back to your old workbooks verbatim. Treat the export as a way to share, not as a way to undo the migration.
-
 ## Where to go next
 
 For the concrete shape of what this article describes, see `vignette("reference-project-file")` (the project file and its folders) and `vignette("reference-definition-fields")` (every definition kind, field by field). To act on any of it, see `vignette("how-to-set-up-a-project")`, `vignette("how-to-design-scenarios")`, and `vignette("how-to-validate-a-project")`. The companion explanation, `vignette("about-the-plotting-model")`, covers how figures and observed data are described.
