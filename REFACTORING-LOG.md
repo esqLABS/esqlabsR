@@ -1109,3 +1109,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 17:53: Merged v6, where replacing a set with `overwrite = TRUE` no longer warns. (#1316)
 - 2026-12-28 18:50: Removed a scenario print test that repeats an existing one. (#1316)
 - 2026-12-28 18:54: Merged v6, where printing a scenario shows the parameter sets of its individual and application. (#1316)
+- 2026-12-28 20:03: Removed the test of a blank IndividualId row, which ran its own copy of import code that is gone and could not fail for a defect in the import. (#1316)

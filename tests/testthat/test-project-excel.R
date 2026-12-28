@@ -1427,43 +1427,6 @@ test_that(".pi5xOptionRows coerces a boolean-string option but keeps numbers num
   expect_identical(o$method, "hessian")
 })
 
-test_that("the individuals import skips a blank IndividualId row rather than injecting NA", {
-  # A trailing blank-id biometrics row plus a parameter-set sheet used to inject
-  # NA into every individual's parameterSets (an all-NA logical index returns a
-  # vector of NAs, not an empty one).
-  indivDf <- data.frame(
-    IndividualId = c("Indiv1", NA),
-    Species = c("Human", NA),
-    Population = c("European_ICRP_2002", NA),
-    Gender = c("MALE", NA),
-    `Weight [kg]` = c(73, NA),
-    `Height [cm]` = c(176, NA),
-    `Age [year(s)]` = c(30, NA),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  individuals <- .parseExcelIndividuals(indivDf)
-  paramSheetNames <- "Indiv1"
-  sheetCanonical <- vapply(paramSheetNames, .canonicalizeOneId, character(1))
-  linked <- lapply(individuals, function(indiv) {
-    indivCanonical <- .canonicalizeOneId(indiv$id)
-    if (is.na(indivCanonical)) {
-      return(indiv)
-    }
-    match <- paramSheetNames[indivCanonical == sheetCanonical]
-    if (length(match) > 0L) {
-      indiv$parameterSets <- as.list(unique(c(
-        unlist(indiv$parameterSets),
-        match
-      )))
-    }
-    indiv
-  })
-  expect_identical(unlist(linked[[1]]$parameterSets), "Indiv1")
-  # The blank-id row gains no parameterSets (no injected NA).
-  expect_null(linked[[2]]$parameterSets)
-})
-
 test_that("the individuals import defaults a blank Gender cell to UNKNOWN", {
   # An animal individual whose only valid PK-Sim gender is UNKNOWN carries no
   # Gender in the sheet; the importer must default it rather than write NA,
