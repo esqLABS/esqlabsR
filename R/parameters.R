@@ -65,11 +65,6 @@
 #   - `definitionLabel`: the kind named in a definition-file error.
 #   - `label`: the set's kind in an authoring message.
 #   - `addFn`: the exported function that adds a set to the section.
-#   - `workbookProperty`: the property that names the workbook the sets are
-#     exported to, one sheet per set. `.conventionalWorkbooks` has its standard
-#     name.
-#   - `sheet`: the workbook's own sheet, which lists the individuals or the
-#     applications. Left out for a workbook that holds nothing but sets.
 #
 # Besides its entry here, a new section needs a line where the project's
 # sections are named one by one: `.definitionTreeSpecs()`
@@ -88,24 +83,19 @@
     kind = "parameter-sets",
     definitionLabel = "parameterSet",
     label = "general parameter set",
-    addFn = "addParameterSet",
-    workbookProperty = "modelParamsFile"
+    addFn = "addParameterSet"
   ),
   individualParameterSets = list(
     kind = "individual-parameter-sets",
     definitionLabel = "individualParameterSet",
     label = "individual parameter set",
-    addFn = "addIndividualParameterSet",
-    workbookProperty = "individualsFile",
-    sheet = "IndividualBiometrics"
+    addFn = "addIndividualParameterSet"
   ),
   applicationParameterSets = list(
     kind = "application-parameter-sets",
     definitionLabel = "applicationParameterSet",
     label = "application parameter set",
-    addFn = "addApplicationParameterSet",
-    workbookProperty = "applicationsFile",
-    sheet = "ApplicationProtocols"
+    addFn = "addApplicationParameterSet"
   )
 )
 

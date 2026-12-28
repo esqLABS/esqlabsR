@@ -908,7 +908,14 @@ exportProjectToExcel <- function(
   # per set. Re-importing reads them all back into the same section. The
   # individual and application parameter sets go to Individuals.xlsx and
   # Applications.xlsx below.
-  .writeParameterSetWorkbook(project, "parameterSets", NULL, files)
+  parameterSets <- project$definitions$parameterSets
+  if (length(parameterSets) == 0L) {
+    parameterSets <- .placeholderSet()
+  }
+  .writeExcel(
+    .parameterStructuresToExcelSheets(parameterSets),
+    files[["modelParamsFile"]]
+  )
 
   # --- InitialConditions.xlsx ---
   # One sheet per initial-condition set. The tolerant columns (`Is Present`,
@@ -928,11 +935,15 @@ exportProjectToExcel <- function(
   # `ParameterSets` column names the sets each one uses. Every other sheet is an
   # individual parameter set. The biometrics sheet is written even when the
   # project has no individual.
-  .writeParameterSetWorkbook(
-    project,
-    "individualParameterSets",
-    .individualsToExcelDf(project$definitions$individuals),
-    files
+  individuals <- .individualsToExcelDf(project$definitions$individuals)
+  .writeExcel(
+    c(
+      list(IndividualBiometrics = individuals),
+      .parameterStructuresToExcelSheets(
+        project$definitions$individualParameterSets
+      )
+    ),
+    files[["individualsFile"]]
   )
 
   # --- Populations.xlsx ---
@@ -971,11 +982,15 @@ exportProjectToExcel <- function(
   # `ParameterSets` column names the sets each one uses. Every other sheet is an
   # application parameter set. The protocols sheet is written even when the
   # project has no application.
-  .writeParameterSetWorkbook(
-    project,
-    "applicationParameterSets",
-    .applicationsToExcelDf(project$definitions$applications),
-    files
+  applications <- .applicationsToExcelDf(project$definitions$applications)
+  .writeExcel(
+    c(
+      list(ApplicationProtocols = applications),
+      .parameterStructuresToExcelSheets(
+        project$definitions$applicationParameterSets
+      )
+    ),
+    files[["applicationsFile"]]
   )
 
   # --- Plots.xlsx ---
@@ -2499,38 +2514,6 @@ projectStatus <- function(project, silent = FALSE) {
     stats::setNames(incoming, newIds)
   )
   list(jsonData = jsonData, renames = renames)
-}
-
-#' Write the workbook of one parameter-set section
-#'
-#' Writes the workbook `.parameterSetSections` lists for `section`: its own
-#' sheet (`ownSheet`, such as the `IndividualBiometrics` rows), if it has one,
-#' followed by one sheet per parameter set of `section`. The own sheet is
-#' written even when it has no row, so re-importing reads the workbook in the
-#' layout the export writes. A workbook that would have no sheet at all
-#' (`ModelParameters.xlsx` of a project without general parameter sets) gets one
-#' sheet with only the headers.
-#'
-#' @param project The `Project` being exported.
-#' @param section A parameter-set section listed in `.parameterSetSections`.
-#' @param ownSheet The data frame of the workbook's own sheet, or `NULL` for a
-#'   workbook that has none (`ModelParameters.xlsx`).
-#' @param files The path of each workbook, by its property.
-#' @returns Nothing, called for the workbook it writes.
-#' @keywords internal
-#' @noRd
-.writeParameterSetWorkbook <- function(project, section, ownSheet, files) {
-  target <- .parameterSetSections[[section]]
-  sets <- project$definitions[[section]]
-  if (is.null(target$sheet) && length(sets) == 0L) {
-    sets <- .placeholderSet()
-  }
-  sheets <- c(
-    if (!is.null(target$sheet)) stats::setNames(list(ownSheet), target$sheet),
-    .parameterStructuresToExcelSheets(sets)
-  )
-  .writeExcel(sheets, files[[target$workbookProperty]])
-  invisible(NULL)
 }
 
 # The sheet of a workbook that has one sheet per set and no set to write. It
