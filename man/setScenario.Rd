@@ -19,8 +19,9 @@ setScenario(project, id, ...)
 \code{modelFile}, \code{steadyState}, \code{steadyStateTime} and \code{overwriteFormulasInSS}
 always need a value. A scenario with \code{steadyState = TRUE} or a steady-state
 time other than 1000 min that would have no \code{steadyStateTimeUnit} gets
-\code{"min"}, also if you pass \code{NULL}. Each value must be one \code{\link[=addScenario]{addScenario()}}
-accepts. Any other field is an error.}
+\code{"min"}, also if you pass \code{NULL}. Changing only \code{steadyStateTimeUnit} keeps
+the duration, for example 2 h becomes 120 min. Each value must be one
+\code{\link[=addScenario]{addScenario()}} accepts. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.

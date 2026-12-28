@@ -1211,15 +1211,16 @@ addScenario <- function(
 .defaultSteadyStateTimeMinutes <- 1000
 
 # A steady-state time given in `unit`, in minutes, the unit `steadyStateTime`
-# is stored in. A time given without a unit is already in minutes; it is made a
-# double so that a whole number such as `120L` is stored as the loader reads it
-# back.
+# is stored in. A time given without a unit is already in minutes. The time is
+# made a double first, because a conversion from minutes to minutes keeps the
+# type: a whole number such as `120L` is stored as the loader reads it back.
 #
 # @keywords internal
 # @noRd
 .steadyStateTimeInMinutes <- function(time, unit) {
+  time <- as.double(time)
   if (is.null(unit)) {
-    return(as.double(time))
+    return(time)
   }
   ospsuite::toBaseUnit(
     quantityOrDimension = ospsuite::ospDimensions$Time,
@@ -1234,12 +1235,14 @@ addScenario <- function(
 # a unit. With none declared, or with one given as `NULL`, it is `"min"`, the
 # base unit of time and the unit `steadyStateTime` is stored in. Any other
 # scenario keeps the unit it has; with none, its file gets no steady-state time.
+# The time is compared with a tolerance: 1000 min written to a file in another
+# unit is read back with a rounding error.
 #
 # @keywords internal
 # @noRd
 .steadyStateTimeUnitOrBase <- function(steadyState, time, unit) {
   needsUnit <- isTRUE(steadyState) ||
-    isTRUE(time != .defaultSteadyStateTimeMinutes)
+    !isTRUE(all.equal(time, .defaultSteadyStateTimeMinutes))
   if (needsUnit && is.null(unit)) "min" else unit
 }
 
@@ -1492,8 +1495,9 @@ removeScenario <- function(project, id) {
 #'   `modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS`
 #'   always need a value. A scenario with `steadyState = TRUE` or a steady-state
 #'   time other than 1000 min that would have no `steadyStateTimeUnit` gets
-#'   `"min"`, also if you pass `NULL`. Each value must be one [addScenario()]
-#'   accepts. Any other field is an error.
+#'   `"min"`, also if you pass `NULL`. Changing only `steadyStateTimeUnit` keeps
+#'   the duration, for example 2 h becomes 120 min. Each value must be one
+#'   [addScenario()] accepts. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
