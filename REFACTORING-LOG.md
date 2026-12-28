@@ -1095,3 +1095,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-27 23:05: Regenerated the help pages of exportProjectToExcel() and addApplication(). (#1316)
 - 2026-12-27 23:33: NEWS no longer says that an application parameter set cannot be exported under the name ApplicationProtocols. (#1316)
 - 2026-12-28 00:23: Merged 1316-application-parameter-sets; print(project), the project file writer, the run check and the definition tree name the individual parameter-set section too. (#1316)
+- 2026-12-28 15:37: Shortened the NEWS bullet on parameter sets to what is new and where to read more. (#1316)
+- 2026-12-28 15:37: Merged the application parameter-set branch; the shorter NEWS bullet names all three kinds of parameter sets. (#1316)
