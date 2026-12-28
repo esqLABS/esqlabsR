@@ -1127,3 +1127,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 20:29: The error of an Excel export with two workbooks in one file shows both names when they differ only in upper and lower case, and says that such names count as one. (#1316)
 - 2026-12-28 22:37: The Excel import no longer links a sheet of Individuals.xlsx to the individual it is named after; an individual gets only the sets its ParameterSets cell names. (#1316)
 - 2026-12-28 22:37: Shorter help texts for addIndividualParameterSet(), addParameterEntry() and importProjectFromExcel(). (#1316)
+- 2026-12-28 22:47: Shorter and clearer help texts and code comments for the Excel import and for addIndividualParameterSet(). (#1316)

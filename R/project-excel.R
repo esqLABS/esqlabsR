@@ -232,13 +232,9 @@
 
 #' Import project configuration from Excel files
 #'
-#' @description Reads Excel configuration files in an esqlabsR `Project`. `loadProject("<outputDir>/Project.json")` can open it.
-#'
-#'   The `configurationsFolder` and the per-section workbook filenames are read
-#'   from the Excel file and must stay under the project folder: a value that
-#'   escapes it (a `../` climb or an absolute path) aborts naming the field. A
-#'   folder deliberately placed outside the project with the `${VAR}`
-#'   environment-variable form is still allowed.
+#' @description Imports the Excel configuration files of a project and writes
+#'   them as a `Project.json` file and a `definitions/` folder. Open the result
+#'   with [loadProject()].
 #'
 #'   The `DefaultSolverSettings` sheet of the workbook, when there is one,
 #'   becomes the project's `defaultSolverSettings`. It is checked the way
@@ -265,7 +261,7 @@
 #'   as an application parameter set and also becomes an application of the same
 #'   name. All parameter sets share one list of ids, so when two workbooks use
 #'   the same sheet name, the sheet read later is renamed (`Indiv1` becomes
-#'   `Indiv1_2`) and a warning names it.
+#'   `Indiv1_2`).
 #'
 #'   An empty sheet named `DefaultSet` in `ModelParameters.xlsx` or
 #'   `InitialConditions.xlsx` is not imported.
@@ -610,8 +606,7 @@ importProjectFromExcel <- function(
   # general `parameterSets` from the model-parameters workbook, the
   # `individualParameterSets` from the non-biometrics sheets of the individuals
   # workbook, the `applicationParameterSets` from the parameter sheets of the
-  # applications workbook. Seed them here so the section descriptors below can
-  # append to them. The sections share one set of ids, so the appender renames
+  # applications workbook. The sections share one set of ids, so the appender renames
   # a sheet whose id another section already holds.
   for (section in .parameterSetSectionNames()) {
     jsonData[[section]] <- list()
@@ -639,8 +634,9 @@ importProjectFromExcel <- function(
   conventionWorkbooks <- character()
   readWorkbooks <- character()
   for (section in sections) {
-    # A section whose property is missing or blank is read from the workbook
-    # with the standard name, if there is one.
+    # When `Project.xlsx` does not name the workbook of a section (no row for
+    # it, or an empty `Value` cell), look for the standard file name, such as
+    # `Plots.xlsx`.
     named <- prop(section$property)
     file <- resolveConfigFile(
       named %||% .conventionalWorkbooks[[section$property]],
@@ -1088,9 +1084,8 @@ exportProjectToExcel <- function(
 }
 
 # The standard folder and names of the Excel workbooks, by property. They are
-# used for each name a project does not give: the `excel` block of
-# `Project.json` is optional, and a project from esqlabsR 5 does not name an
-# initial-conditions workbook.
+# used for each name a project does not give, because the `excel` block of
+# `Project.json` is optional.
 #
 # @keywords internal
 # @noRd

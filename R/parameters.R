@@ -927,8 +927,8 @@ addParameterSet <- function(project, id, overwrite = FALSE) {
 #'
 #' Fill it with [addParameterEntry()].
 #'
-#' All parameter sets (global, individual, and applications) share one list of ids, so an id can be used only once
-#' across them.
+#' All parameter sets (general, individual, and application) share one list of
+#' ids, so an id can be used only once across them.
 #'
 #' @param project A `Project` object.
 #' @param id Character, the id of the new individual parameter set.
