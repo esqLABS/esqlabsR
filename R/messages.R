@@ -1468,6 +1468,22 @@ messages$scenarioSteadyStateTimeNotNumber <- function() {
 }
 
 # One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `steadyStateTime` below 0.
+messages$scenarioSteadyStateTimeNegative <- function() {
+  ospsuite.utils::cliFormat("{.field steadyStateTime} must not be negative")
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `steadyStateTime` of 0 with steady state on.
+# It names both fields, since the call may have changed only one of them.
+messages$scenarioSteadyStateTimeZero <- function() {
+  ospsuite.utils::cliFormat(
+    "{.field steadyStateTime} must be greater than 0 when \\
+    {.field steadyState} is {.code TRUE}"
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
 # `duplicateScenario()` abort, for a unit (`field`: `simulationTimeUnit` or
 # `steadyStateTimeUnit`) that is not a time unit. Built with `cliBullets()`
 # because the value is the user's and may hold `{` or `}`.

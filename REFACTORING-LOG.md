@@ -1173,3 +1173,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 00:24: Merged the updated branch of #1516, with v6; one rule gives minutes to a scenario that would have no steady-state unit, also when NULL is passed. (#1524)
 - 2026-12-29 00:38: addScenario(), setScenario(), duplicateScenario() and createScenariosFromPKML() stop on a simulationTimeUnit that is not a time unit, with the check and message of steadyStateTimeUnit. (#1541)
 - 2026-12-29 00:40: The default simulation time unit is minutes: a scenario with a simulation time and no unit gets "min" when it is added, changed, duplicated, loaded or imported from Excel. (#1541)
+- 2026-12-29 00:41: A scenario cannot get a negative steady-state time, or a steady-state time of 0 while steady state is on. (#1541)

@@ -1033,7 +1033,7 @@ test_that("addScenario takes no unit for a scenario without steady state", {
 })
 
 # Time units and steady-state values that `addScenario()`, `setScenario()` and
-# `duplicateScenario()` stop on, each with the field its error names. Shared by the
+# `duplicateScenario()` stop on. The error names the first field. Shared by the
 # tests of the three functions below.
 invalidScenarioValues <- list(
   list(steadyState = "yes"),
@@ -1046,6 +1046,9 @@ invalidScenarioValues <- list(
   list(steadyStateTime = Inf),
   list(steadyStateTime = "120"),
   list(steadyStateTime = TRUE),
+  list(steadyStateTime = -5),
+  list(steadyStateTime = -5, steadyState = TRUE),
+  list(steadyStateTime = 0, steadyState = TRUE),
   list(simulationTimeUnit = "banana"),
   list(simulationTimeUnit = "mg"),
   list(simulationTimeUnit = ""),
@@ -1113,7 +1116,7 @@ test_that("addScenario stops on time units and steady-state values a scenario ca
           value
         )
       ),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -1868,7 +1871,7 @@ test_that("setScenario stops on time units and steady-state values a scenario ca
   for (value in invalidScenarioValues) {
     expect_error(
       do.call(setScenario, c(list(project, "testscenario"), value)),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -2582,7 +2585,7 @@ test_that("duplicateScenario stops on time units and steady-state values a scena
         duplicateScenario,
         c(list(project, "testscenario", "testscenario_copy"), value)
       ),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -2636,7 +2639,7 @@ test_that("duplicateScenario refuses to leave the copy without a model file", {
   expect_identical(project$definitions$scenarios, before)
 })
 
-# Default time unit ----
+# Default time unit and positive steady-state time ----
 
 test_that("a scenario with a simulation time and no unit gets minutes in addScenario(), setScenario() and duplicateScenario()", {
   project <- testProject()
@@ -2792,7 +2795,87 @@ test_that("a definition file with a simulation time and no unit loads in minutes
   )
 })
 
-test_that("duplicateScenario stops on a time unit copied from a definition file", {
+test_that("a scenario with steady state on needs a steady-state time greater than 0", {
+  project <- testProject()
+  # Accepted while steady state is off.
+  addScenario(
+    project,
+    "zero_off",
+    modelFile = "Aciclovir.pkml",
+    steadyStateTime = 0
+  )
+  expect_identical(
+    project$definitions$scenarios[["zero_off"]]$steadyStateTime,
+    0
+  )
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  # The time comes from the call, and is negative or 0.
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "negative",
+      modelFile = "Aciclovir.pkml",
+      steadyStateTime = -5
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "zero",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTime = 0
+    )
+  )
+  # Steady state is already on and the call gives only the time.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario_steadystate", steadyStateTime = 0)
+  )
+  # The time is already 0 and the call only turns steady state on.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "zero_off", steadyState = TRUE)
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "zero_off", "zero_on", steadyState = TRUE)
+  )
+  # A time that is not a number gives one problem line, not two.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      steadyState = TRUE,
+      steadyStateTime = "abc"
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+
+  # A time given together with the flag lets the call through, and other fields
+  # of the scenario can still change.
+  setScenario(project, "zero_off", label = "No steady state")
+  setScenario(project, "zero_off", steadyState = TRUE, steadyStateTime = 60)
+  expect_identical(
+    project$definitions$scenarios[["zero_off"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 60, steadyStateTimeUnit = "min")
+  )
+})
+
+test_that("duplicateScenario stops on a time unit or steady-state time copied from a definition file", {
   projectDir <- .copyTestProjectDir()
   scenarioFile <- file.path(
     projectDir,
@@ -2802,6 +2885,7 @@ test_that("duplicateScenario stops on a time unit copied from a definition file"
   )
   entry <- jsonlite::read_json(scenarioFile)
   entry$simulationTimeUnit <- "banana"
+  entry$steadyStateTime <- 0
   jsonlite::write_json(
     entry,
     scenarioFile,

@@ -602,7 +602,63 @@
       ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
       x modelFile is required and cannot be cleared; give the name of a '.pkml' file
 
-# duplicateScenario stops on a time unit copied from a definition file
+# a scenario with steady state on needs a steady-state time greater than 0
+
+    Code
+      addScenario(project, "negative", modelFile = "Aciclovir.pkml", steadyStateTime = -
+        5)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "negative":
+      x steadyStateTime must not be negative
+
+---
+
+    Code
+      addScenario(project, "zero", modelFile = "Aciclovir.pkml", steadyState = TRUE,
+        steadyStateTime = 0)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "zero":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTime = 0)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "zero_off", steadyState = TRUE)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "zero_off":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      duplicateScenario(project, "zero_off", "zero_on", steadyState = TRUE)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "zero_off" as "zero_on":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "testscenario", steadyState = TRUE, steadyStateTime = "abc")
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario":
+      x steadyStateTime must be a single finite number
+
+# duplicateScenario stops on a time unit or steady-state time copied from a definition file
 
     Code
       duplicateScenario(project, "testscenario_steadystate", "steady_copy")
@@ -610,7 +666,8 @@
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario_steadystate" as "steady_copy":
       x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
-      i This value is copied from scenario "testscenario_steadystate". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+      i These values are copied from scenario "testscenario_steadystate". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
 # removeScenario warns when a dataCombined still references it
 

@@ -1287,7 +1287,8 @@ addScenario <- function(
 
 # The problem lines for steady-state values a scenario cannot be simulated
 # with: a flag that is not `TRUE` or `FALSE`, a unit that is not a time unit, or
-# a time that is not one finite number. Only the fields present in `fields` are checked, so it serves a whole
+# a time that is not one finite number, is negative, or is 0 with steady state
+# on. Only the fields present in `fields` are checked, so it serves a whole
 # scenario as well as the fields one call changes. Fields are read with `[[`,
 # which never partially matches.
 #
@@ -1305,6 +1306,10 @@ addScenario <- function(
     # set", so `NA` and a number written as a string are refused too.
     if (!(is.numeric(time) && length(time) == 1L && is.finite(time))) {
       problems <- c(problems, messages$scenarioSteadyStateTimeNotNumber())
+    } else if (time < 0) {
+      problems <- c(problems, messages$scenarioSteadyStateTimeNegative())
+    } else if (time == 0 && isTRUE(fields[["steadyState"]])) {
+      problems <- c(problems, messages$scenarioSteadyStateTimeZero())
     }
   }
   problems <- c(problems, .timeUnitProblems(fields, "steadyStateTimeUnit"))
@@ -1784,10 +1789,18 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
+  # Whether a steady-state time of 0 is a problem depends on the flag, so when
+  # the call gives only one of the two, the other is the scenario's own.
+  steadyFields <- fields
+  steadyPair <- c("steadyState", "steadyStateTime")
+  if (any(steadyPair %in% supplied)) {
+    unchanged <- setdiff(steadyPair, supplied)
+    steadyFields[unchanged] <- sc[unchanged]
+  }
   errors <- c(
     errors,
     .timeUnitProblems(fields, "simulationTimeUnit"),
-    .steadyStateValueProblems(fields)
+    .steadyStateValueProblems(steadyFields)
   )
 
   if (length(errors) > 0L) {
