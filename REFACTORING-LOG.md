@@ -1135,3 +1135,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:30: The test that an Excel export does not replace existing workbooks checks one case with two workbooks instead of two cases. (#1316)
 - 2026-12-28 23:31: Removed the test that a set with the id of an individual is not linked to it on an Excel round trip, because the import no longer links by sheet name. (#1316)
 - 2026-12-28 23:33: The test that imports the workbooks of a new project checks only that there is no warning; another test covers that no definitions are imported. (#1316)
+- 2026-12-28 23:34: Removed the test that compares the Excel columns of an empty and a filled project, because the snapshot of a new project and the export and import tests cover it. (#1316)

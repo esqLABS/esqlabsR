@@ -5152,54 +5152,6 @@ test_that("importing the workbooks of a new project gives no warning", {
   )
 })
 
-test_that("the sheets of an empty project have the columns of filled sheets", {
-  filled <- exampleProject()
-  # Fields beyond the common columns, which the filled sheets carry behind them.
-  addPlot(
-    filled,
-    "p2",
-    "aciclovir_individual",
-    "individual",
-    legendPosition = "bottom"
-  )
-  addPlotGrid(filled, "both_plots", c("p1", "p2"), tagLevels = "A")
-  setPITask(
-    filled,
-    "aciclovirsimple",
-    configuration = list(
-      algorithmOptions = list(maxeval = 50),
-      algorithm = "BOBYQA"
-    )
-  )
-  filledDir <- withr::local_tempdir()
-  exportProjectToExcel(filled, outputDir = filledDir, silent = TRUE)
-  emptyDir <- withr::local_tempdir()
-  exportProjectToExcel(blankExcelProject(), outputDir = emptyDir, silent = TRUE)
-
-  expected <- configurationColumns(emptyDir)
-  parameterSet <- expected$ModelParameters.xlsx$DefaultSet
-  expected$ModelParameters.xlsx <- list(
-    aciclovir = parameterSet,
-    global = parameterSet
-  )
-  expected$Individuals.xlsx$adult_male_default <- parameterSet
-  expected$Applications.xlsx$aciclovir_iv_250mg_default <- parameterSet
-  names(expected$InitialConditions.xlsx) <- "testinitialset"
-  expected$Plots.xlsx$plotConfiguration <- c(
-    expected$Plots.xlsx$plotConfiguration,
-    "legendPosition"
-  )
-  expected$Plots.xlsx$plotGrids <- c(
-    expected$Plots.xlsx$plotGrids,
-    "tagLevels"
-  )
-  expected$ParameterIdentification.xlsx$PITasks <- c(
-    expected$ParameterIdentification.xlsx$PITasks,
-    "config.algorithmOptions.maxeval"
-  )
-  expect_identical(configurationColumns(filledDir), expected)
-})
-
 test_that("definitions removed from a project do not come back after a re-export and an import", {
   project <- exampleProject()
   # Every section has a definition, so each one is tested.
