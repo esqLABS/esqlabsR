@@ -144,7 +144,10 @@ print.Scenario <- function(x, ...) {
         "Individual" = x$individual %||% "",
         "Population" = x$population %||% "",
         "Administration Protocol" = x$application %||% "",
-        "Parameter Sets" = paste(x$parameterSets, collapse = ", "),
+        "Parameter Sets" = paste(x$parameterSets, collapse = ", ")
+      ),
+      .scenarioReferencedParameterSetItems(x),
+      list(
         "Initial Conditions" = paste(x$initialConditions, collapse = ", "),
         "Steady State" = x$steadyState %||% FALSE,
         "Solver Settings" = paste(names(x$solverSettings), collapse = ", ")
@@ -154,6 +157,27 @@ print.Scenario <- function(x, ...) {
   )
   .printScenarioOutputPaths(x$outputPaths)
   invisible(x)
+}
+
+# The `print.Scenario()` lines naming the parameter sets that the scenario's
+# individual and application apply on top of its own `parameterSets`, in the
+# order they are applied. Only a scenario read from a project knows them (see
+# `.attachReferencedParameterSets()`). A line is left out when the individual or
+# application is not defined, or when it was changed on the copy after reading,
+# since the sets known then belong to the former one.
+#
+# @keywords internal
+# @noRd
+.scenarioReferencedParameterSetItems <- function(x) {
+  referenced <- attr(x, "referencedParameterSets", exact = TRUE)
+  items <- list()
+  for (kind in names(referenced)) {
+    if (identical(x[[kind]], referenced[[kind]]$id)) {
+      items[[paste0("Parameter Sets (", kind, ")")]] <-
+        paste(referenced[[kind]]$parameterSets, collapse = ", ")
+    }
+  }
+  items
 }
 
 # The `Output Paths` block of `print.Scenario()`: an `Output Paths:` bullet
@@ -371,6 +395,41 @@ print.Scenario <- function(x, ...) {
         character(1)
       )
       sc$outputPaths <- stats::setNames(paths, ids)
+    }
+    sc
+  })
+}
+
+# Attach to each scenario the parameter sets its individual and its application
+# name, so `print.Scenario()` can show every set applied to the simulation. They
+# are an attribute and not a field: the scenario does not hold them, and a copy
+# passed back to `setScenario()` must not take them over as its own. The id is
+# kept with the sets so the print can tell when the copy names another
+# individual or application by now.
+#
+# @keywords internal
+# @noRd
+.attachReferencedParameterSets <- function(
+  scenarios,
+  individuals,
+  applications
+) {
+  sections <- list(individual = individuals, application = applications)
+  lapply(scenarios, function(sc) {
+    referenced <- list()
+    for (kind in names(sections)) {
+      id <- sc[[kind]]
+      if (.isNonEmptyString(id) && id %in% names(sections[[kind]])) {
+        referenced[[kind]] <- list(
+          id = id,
+          parameterSets = unlist(sections[[kind]][[id]]$parameterSets)
+        )
+      }
+    }
+    # Cleared when nothing is found: `setScenario()` stores the record as it
+    # read it, attribute included, and that one may be out of date by now.
+    attr(sc, "referencedParameterSets") <- if (length(referenced) > 0L) {
+      referenced
     }
     sc
   })

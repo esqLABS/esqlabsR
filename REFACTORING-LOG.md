@@ -1000,3 +1000,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-25 14:27: Removed the test that .resolvePathValue() reads an empty value as the base directory, which the tests of project$paths and of the Excel export cover. (#1533)
 - 2026-12-25 14:29: Removed an assertion on the populations folder of an imported project, which reading the population through that folder covers. (#1533)
 - 2026-12-25 14:29: Removed two tests that the simulations and data folders of the example project resolve against the project folder, which the test of loadProject() covers. (#1533)
+- 2026-12-28 16:33: Printing a scenario also shows the parameter sets of its individual and application.

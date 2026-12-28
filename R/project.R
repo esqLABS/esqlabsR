@@ -1113,11 +1113,17 @@ Project <- R6::R6Class(
           get = function() {
             section <- private$.getSection(kind)
             # A stored scenario holds only its output-path ids; each read fills
-            # in the paths the `outputPaths` section holds now.
+            # in the paths the `outputPaths` section holds now, and attaches the
+            # parameter sets of its individual and application for printing.
             if (identical(kind, "scenarios")) {
               section <- .fillScenarioOutputPaths(
                 section,
                 private$.outputPaths
+              )
+              section <- .attachReferencedParameterSets(
+                section,
+                private$.individuals,
+                private$.applications
               )
             }
             .asDefinitionList(section, kind)

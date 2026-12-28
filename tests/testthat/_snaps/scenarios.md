@@ -507,6 +507,29 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
+        * Initial Conditions: testinitialset
+        * Steady State: FALSE
+        * Solver Settings: <empty string>
+        * Output Paths:
+          * Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)
+
+# print.Scenario shows the current parameter sets of the individual and application
+
+    Code
+      print(project$definitions$scenarios[["testscenario"]])
+    Output
+      <Scenario>
+        * Id: testscenario
+        * Model: Aciclovir.pkml
+        * Type: Individual
+        * Individual: indiv1
+        * Population: <empty string>
+        * Administration Protocol: aciclovir_iv_250mg
+        * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default, renal_impairment
+        * Parameter Sets (application): <empty string>
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>
@@ -593,6 +616,8 @@
         * Population: <empty string>
         * Administration Protocol: aciclovir_iv_250mg
         * Parameter Sets: global
+        * Parameter Sets (individual): indiv1_default
+        * Parameter Sets (application): aciclovir_iv_250mg_default
         * Initial Conditions: testinitialset
         * Steady State: FALSE
         * Solver Settings: <empty string>
