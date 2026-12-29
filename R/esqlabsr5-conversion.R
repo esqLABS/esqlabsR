@@ -156,6 +156,39 @@
   )
 }
 
+.esqlabsR5Messages$skippedNonParameterSheets <- function(filePath, sheets) {
+  cliBullets(
+    "!" = "{cli::qty(length(sheets))}Skipped {?sheet/sheets} {.val {sheets}} \\
+    in {.file {filePath}}: {cli::qty(length(sheets))}not \\
+    {?a parameter sheet/parameter sheets}.",
+    "i" = "A parameter sheet has the columns {.field {(.parameterSheetColumns)}}."
+  )
+}
+
+.esqlabsR5Messages$skippedNonNumericRows <- function(
+  filePath,
+  sheets,
+  rows,
+  values
+) {
+  n <- length(rows)
+  cliBullets(
+    "!" = "{cli::qty(n)}Skipped {n} {?row/rows} in {.file {filePath}}: \\
+    the {.field Value} cell is not a number.",
+    # One bullet per row, so each can be found in the workbook and corrected.
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
+        {.val {values[[%1$d]]}}.",
+        seq_len(n)
+      ),
+      rep("x", n)
+    ),
+    "i" = "A blank cell is allowed; any other cell has to hold a number, with \\
+    {.val .} as the decimal separator."
+  )
+}
+
 .esqlabsR5Messages$unparametrizedIndividuals <- function(
   filePath,
   ids,
@@ -1302,7 +1335,7 @@ convertProjectToV6 <- function(
   modelParams <- sections$modelParamsFile
   if (!is.null(modelParams)) {
     renamed <- .v5RenameParameterSets(
-      .parseExcelParameterSheets(modelParams$path),
+      .v5ParseParameterSheets(modelParams$path),
       taken,
       modelParams$path
     )
@@ -1332,9 +1365,103 @@ convertProjectToV6 <- function(
   })
 }
 
+# Read the parameter sheets of an esqlabsR 5 workbook.
+#
+# esqlabsR 5 opens only the sheets a scenario, an individual or a protocol
+# names, so its workbooks often keep a notes, organ-list or fit-bounds sheet
+# beside the parameter sheets. Such a sheet is recognized by its columns and
+# skipped with a warning, and so is a row whose `Value` is text (a fit-bounds
+# sheet copied from a parameter sheet holds `lower` and `upper` there). The
+# import stops at both, so the v6 workbooks are written without them.
+#
+# @param filePath The workbook.
+# @param sheetNames The sheets to read, all by default.
+# @returns Named list by sheet name, holding only the sheets that are parameter
+#   sheets: one `list(containerPath, parameterName, value, units)` per row.
+# @keywords internal
+# @noRd
+.v5ParseParameterSheets <- function(
+  filePath,
+  sheetNames = readxl::excel_sheets(filePath)
+) {
+  result <- list()
+  skipped <- character()
+  # Parallel accumulators for the skipped rows, so one warning covers the whole
+  # workbook rather than one per row.
+  badSheets <- character()
+  badRows <- integer()
+  badValues <- character()
+  for (sheet in sheetNames) {
+    df <- readExcel(filePath, sheet = sheet)
+    # The check belongs to the sheet, not the cell: a missing column reads as
+    # `NULL`, which the row loop below would turn into an empty `containerPath`
+    # / `parameterName` and a value-less entry rather than an error, so guarding
+    # per cell would trade a loud abort for a silently corrupted section.
+    if (!all(.parameterSheetColumns %in% names(df))) {
+      skipped <- c(skipped, sheet)
+      next
+    }
+    # Where each kept row sits in the workbook, so a row reported to the user can
+    # be found there. Blank rows were dropped on read, which makes `i` untrue as a
+    # workbook coordinate; the fallback covers a frame with no such record.
+    sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
+    entries <- list()
+    if (nrow(df) > 0) {
+      for (i in seq_len(nrow(df))) {
+        value <- df[["Value"]][[i]]
+        if (.isUnusableNumericCell(value)) {
+          badSheets <- c(badSheets, sheet)
+          # +1 for the header, so the number is the row Excel shows.
+          badRows <- c(badRows, sheetRow[[i]] + 1L)
+          badValues <- c(badValues, as.character(value))
+          next
+        }
+        entry <- list(
+          containerPath = as.character(df[["Container Path"]][[i]]),
+          parameterName = as.character(df[["Parameter Name"]][[i]]),
+          # A blank cell stays an absent value.
+          value = if (.isBlankCell(value)) NA_real_ else as.numeric(value),
+          units = if (is.na(df[["Units"]][[i]]) || df[["Units"]][[i]] == "") {
+            NULL
+          } else {
+            as.character(df[["Units"]][[i]])
+          }
+        )
+        entries[[length(entries) + 1L]] <- entry
+      }
+    }
+    # A sheet that had rows but kept none describes no parameter at all, so it is
+    # left out rather than becoming an empty parameter set, and nothing refers to
+    # it. A header-only sheet is a different thing, a real set that happens to be
+    # empty, and still comes through.
+    if (nrow(df) > 0 && length(entries) == 0L) {
+      next
+    }
+    result[[sheet]] <- entries
+  }
+  if (length(skipped) > 0L) {
+    cli::cli_warn(
+      .esqlabsR5Messages$skippedNonParameterSheets(filePath, skipped),
+      class = "esqlabsR_convertSkippedNonParameterSheets"
+    )
+  }
+  if (length(badRows) > 0L) {
+    cli::cli_warn(
+      .esqlabsR5Messages$skippedNonNumericRows(
+        filePath,
+        badSheets,
+        badRows,
+        badValues
+      ),
+      class = "esqlabsR_convertSkippedNonNumericRows"
+    )
+  }
+  result
+}
+
 # Parameter sets as the sheets of a workbook, by sheet name.
 #
-# @param sets The sets as `.parseExcelParameterSheets()` returns them.
+# @param sets The sets as `.v5ParseParameterSheets()` returns them.
 # @keywords internal
 # @noRd
 .v5ParameterSetSheets <- function(sets) {
@@ -1496,7 +1623,7 @@ convertProjectToV6 <- function(
   }
   paramSheetNames <- setdiff(sheetNames, "IndividualBiometrics")
   parsed <- if (length(paramSheetNames) > 0L) {
-    .parseExcelParameterSheets(file, sheetNames = paramSheetNames)
+    .v5ParseParameterSheets(file, sheetNames = paramSheetNames)
   } else {
     list()
   }
@@ -1566,7 +1693,7 @@ convertProjectToV6 <- function(
   sheetNames <- readxl::excel_sheets(file)
   paramSheetNames <- setdiff(sheetNames, "ApplicationProtocols")
   parsed <- if (length(paramSheetNames) > 0L) {
-    .parseExcelParameterSheets(file, sheetNames = paramSheetNames)
+    .v5ParseParameterSheets(file, sheetNames = paramSheetNames)
   } else {
     list()
   }
@@ -1648,7 +1775,7 @@ convertProjectToV6 <- function(
 # Report the individuals a skipped sheet leaves without their parameter set.
 #
 # A sheet of the individuals workbook that is not a parameter sheet is reported
-# on its own (`.parseExcelParameterSheets()`), but not what it costs: an
+# on its own (`.v5ParseParameterSheets()`), but not what it costs: an
 # individual parametrized through that sheet, by its name or through its
 # `ParameterSets` cell, is converted without the set, and the project still
 # validates.

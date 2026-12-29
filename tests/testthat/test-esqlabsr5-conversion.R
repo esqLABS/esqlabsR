@@ -765,6 +765,171 @@ test_that("the conversion summary names each folder value it rewrote", {
   )
 }
 
+# esqlabsR 5 opens only the sheets a scenario names, so a workbook can hold a
+# notes sheet beside its parameter sheets. The conversion leaves it out and says
+# so, while the import stops at such a sheet (#1181).
+test_that(".v5ParseParameterSheets skips a sheet without the parameter columns", {
+  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
+  .writeExcel(
+    list(
+      Global = data.frame(
+        `Container Path` = "Organism",
+        `Parameter Name` = "Age",
+        Value = 30,
+        Units = "year(s)",
+        check.names = FALSE,
+        stringsAsFactors = FALSE
+      ),
+      `Organ notes` = data.frame(
+        Organ = c("Liver", "Kidney"),
+        Comment = c("see ref", "TBD"),
+        stringsAsFactors = FALSE
+      )
+    ),
+    path
+  )
+
+  expect_warning(
+    result <- .v5ParseParameterSheets(path),
+    "Organ notes"
+  )
+  expect_named(result, "Global")
+  expect_length(result$Global, 1L)
+})
+
+# A sheet name is free text, so it can hold braces. The warning must quote it and
+# not evaluate it.
+test_that("the skipped-sheet warning quotes a sheet name containing braces", {
+  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
+  .writeExcel(
+    list(`Notes {draft}` = data.frame(Organ = "Liver", Comment = "x")),
+    path
+  )
+
+  expect_warning(
+    result <- .v5ParseParameterSheets(path),
+    "Notes \\{draft\\}"
+  )
+  expect_length(result, 0L)
+})
+
+# A `Value` cell with text in it, as in a fit-bounds sheet copied from a parameter
+# sheet, skips its row, and the warning names the sheet, the row and the cell
+# (#1189).
+test_that(".v5ParseParameterSheets skips a non-numeric Value cell", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  df <- data.frame(
+    `Container Path` = "Organism|A",
+    `Parameter Name` = c("P", "Q", "R"),
+    Value = c("not_a_number", "1,5", "2"),
+    Units = "mg",
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  .writeExcel(list(Global = df), paramFile)
+
+  # Not a snapshot: the warning names the workbook, whose path is a temp file
+  # here, so a snapshot would record a machine-specific string.
+  expect_warning(
+    parsed <- .v5ParseParameterSheets(paramFile),
+    class = "esqlabsR_convertSkippedNonNumericRows"
+  )
+  # Each skipped row is named with its sheet, row and cell. The rows are the
+  # workbook's, so the first data row is row 2, below the header.
+  expect_warning(
+    .v5ParseParameterSheets(paramFile),
+    'row 2: "not_a_number"'
+  )
+  expect_warning(.v5ParseParameterSheets(paramFile), 'row 3: "1,5"')
+  # Only the numeric row survives; a comma-decimal is text, so it is skipped
+  # rather than silently read as 1.
+  expect_length(parsed$Global, 1L)
+  expect_identical(parsed$Global[[1]]$value, 2)
+})
+
+# Blank rows are dropped on read, so the parsed-frame index is not the row Excel
+# shows. Findability is the whole purpose of the reported number, so it is the
+# workbook row: blank rows above the offender counted, header included.
+test_that("a skipped row is reported at its workbook row", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  df <- data.frame(
+    `Container Path` = c("Organism|A", NA, NA, "Organism|A"),
+    `Parameter Name` = c("P", NA, NA, "Q"),
+    Value = c("1", NA, NA, "lower"),
+    Units = c("mg", NA, NA, "mg"),
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  .writeExcel(list(Global = df), paramFile)
+
+  # The offending cell is on sheet row 5: header, one data row, two blank rows.
+  expect_warning(.v5ParseParameterSheets(paramFile), "row 5")
+})
+
+# A sheet that had rows but kept none describes no parameter, so it becomes no
+# definition.
+test_that("a sheet whose every row is skipped becomes no parameter set", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  .writeExcel(
+    list(
+      Global = data.frame(
+        `Container Path` = "Organism|A",
+        `Parameter Name` = "P",
+        Value = "1",
+        Units = "mg",
+        check.names = FALSE
+      ),
+      RefConc_fit = data.frame(
+        `Container Path` = "Target",
+        `Parameter Name` = c("Reference concentration", "Kd"),
+        Value = c("lower", "upper"),
+        Units = "nmol/l",
+        check.names = FALSE
+      )
+    ),
+    paramFile
+  )
+
+  expect_warning(
+    parsed <- .v5ParseParameterSheets(paramFile),
+    class = "esqlabsR_convertSkippedNonNumericRows"
+  )
+  expect_named(parsed, "Global")
+})
+
+# The v6 workbooks are written without the skipped sheets and rows, because the
+# import stops at them.
+test_that("a project with a notes sheet and a fit-bounds sheet converts", {
+  projectDir <- .esqlabsR5LegacyProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ModelParameters.xlsx"),
+    function(sheets) {
+      sheets[["Organ notes"]] <- data.frame(Organ = "Liver", Comment = "TBD")
+      sheets[["RefConc_fit"]] <- data.frame(
+        `Container Path` = "Target",
+        `Parameter Name` = c("Reference concentration", "Kd", "koff"),
+        Value = c("lower", "2.5", "upper"),
+        Units = c("nmol/l", "nmol/l", "1/min"),
+        check.names = FALSE
+      )
+      sheets
+    }
+  )
+
+  converted <- convertExcelProject(projectDir)
+
+  expect_length(converted$warnings, 2L)
+  expect_match(converted$warnings[[1]], "Organ notes")
+  expect_match(converted$warnings[[2]], "RefConc_fit")
+  sets <- .unwrapDefinitionList(converted$project$definitions$parameterSets)
+  expect_false("organ_notes" %in% names(sets))
+  expect_length(sets$refconc_fit, 1L)
+  expect_identical(
+    unclass(sets$refconc_fit[[1]])[c("parameterName", "value")],
+    list(parameterName = "Kd", value = 2.5)
+  )
+})
+
 test_that("convertProjectToV6() keeps each parameter set in its workbook and links it", {
   projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)

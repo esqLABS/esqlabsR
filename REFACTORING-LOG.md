@@ -1226,3 +1226,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 11:14: convertProjectToV6() leaves the parameter sheets of the individuals and applications workbooks there, as v6 does, and makes a population of each CSV file that scenarios with ReadPopulationFromCSV read. (#1426)
 - 2026-12-29 11:14: The migration article and NEWS describe how the conversion handles the three kinds of parameter sets and CSV populations. (#1426)
 - 2026-12-29 11:25: Merged the updated convertProjectToV6() branch, and with it v6. The import reads the parameter sheets of all three workbooks again, stops when two sheets give one id, and stops at an Applications.xlsx without its ApplicationProtocols sheet; the v6 test fixtures are generated again. (#1423)
+- 2026-12-29 11:30: convertProjectToV6() has its own reader for parameter sheets, which skips a notes sheet or a row with text as its value and says so. (#1423)
