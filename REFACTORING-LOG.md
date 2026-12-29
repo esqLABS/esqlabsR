@@ -1203,3 +1203,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 22:12: The converter tests use the shared helpers for editing a workbook, setting a property and collecting the summary. (#1426)
 - 2026-12-29 22:13: Three converter test cases that another test already has are removed. (#1426)
 - 2026-12-29 22:14: Seven converter tests that asserted single values of the two unchanged test projects are removed; the two whole-project snapshots pin the same values. (#1426)
+- 2026-12-29 22:16: An unreadable yes/no cell of the PIConfiguration sheet and a missing column of the OutputPaths or DataCombined sheet are reported as errors of convertProjectToV6(), the first with the workbook. (#1426)

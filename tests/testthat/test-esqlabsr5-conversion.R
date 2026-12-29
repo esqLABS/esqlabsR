@@ -2845,12 +2845,12 @@ test_that(".v5ToLogical reads logical, numeric and blank cells", {
   expect_identical(
     vapply(
       list(TRUE, 1, 0, "  ", NA, NULL),
-      function(x) .v5ToLogical(x, "SteadyState"),
+      function(x) .v5ToLogical(x, "SteadyState", "Scenarios.xlsx"),
       logical(1)
     ),
     c(TRUE, TRUE, FALSE, NA, NA, NA)
   )
-  expect_error(.v5ToLogical(2, "SteadyState"), "SteadyState")
+  expect_error(.v5ToLogical(2, "SteadyState", "Scenarios.xlsx"), "SteadyState")
 })
 
 test_that(".v5ParsePIConfig nests the objective function and run options", {
@@ -2868,7 +2868,13 @@ test_that(".v5ParsePIConfig nests the objective function and run options", {
   )
 
   expect_identical(
-    .v5ParsePIConfig(configDf, NULL, NULL, "t1"),
+    .v5ParsePIConfig(
+      configDf,
+      NULL,
+      NULL,
+      "t1",
+      "ParameterIdentification.xlsx"
+    ),
     list(
       algorithm = "BOBYQA",
       autoEstimateCI = TRUE,

@@ -468,14 +468,9 @@
 }
 
 .esqlabsR5Messages$notLogical <- function(field, value, file) {
-  where <- if (is.null(file)) {
-    "Cannot read the {.field {field}} value {.val {value}} as true or false."
-  } else {
-    "Cannot read the {.field {field}} value {.val {value}} in {.file {file}} \\
-    as true or false."
-  }
   cliBullets(
-    "x" = where,
+    "x" = "Cannot read the {.field {field}} value {.val {value}} in \\
+    {.file {file}} as true or false.",
     "i" = "Use {.code TRUE} / {.code FALSE}, {.code 1} / {.code 0} or \\
     {.code Yes} / {.code No}, then convert again."
   )
@@ -898,7 +893,7 @@ convertProjectToV6 <- function(
   )
   readers <- list(
     initialConditionsFile = .v5ReadInitialConditionsWorkbook,
-    plotsFile = .v5ReadPlotsWorkbook,
+    plotsFile = function(file) .v5ReadPlotsWorkbook(file, .call),
     parameterIdentificationFile = function(file) {
       .v5ReadPIWorkbook(file, scenarios, observedData$sheets, .call)
     }
@@ -2267,7 +2262,7 @@ convertProjectToV6 <- function(
     read$sections$scenarios <- .v5ReadScenarios(sheets$Scenarios, file, .call)
   }
   if (!is.null(sheets$OutputPaths)) {
-    paths <- .v5ReadOutputPaths(sheets$OutputPaths, file)
+    paths <- .v5ReadOutputPaths(sheets$OutputPaths, file, .call)
     read$sections$outputPaths <- paths$outputPaths
     read$sections$scenarios <- lapply(
       read$sections$scenarios,
@@ -2360,12 +2355,19 @@ convertProjectToV6 <- function(
 #
 # @param df The sheet.
 # @param file The workbook, named when the sheet cannot be read.
+# @param .call The frame an abort is attributed to.
 # @returns `list(outputPaths, ids)`: the paths by their id, and for each
 #   `OutputPathId` of the sheet the ids that now stand for it.
 # @keywords internal
 # @noRd
-.v5ReadOutputPaths <- function(df, file) {
-  .v5RequireColumns(df, c("OutputPathId", "OutputPath"), "OutputPaths", file)
+.v5ReadOutputPaths <- function(df, file, .call = NULL) {
+  .v5RequireColumns(
+    df,
+    c("OutputPathId", "OutputPath"),
+    "OutputPaths",
+    file,
+    .call
+  )
   df <- .v5TypedColumns(
     .v5DropRowsWithoutId(df, "OutputPathId"),
     "OutputPaths",
@@ -2397,7 +2399,8 @@ convertProjectToV6 <- function(
 #
 # @param x One cell.
 # @param field The column, for the abort.
-# @param file The workbook, for the abort, or `NULL`.
+# @param file The workbook, for the abort. `NULL` only where the caller catches
+#   the abort.
 # @param .call The frame the abort is attributed to.
 # @keywords internal
 # @noRd
@@ -2469,11 +2472,12 @@ convertProjectToV6 <- function(
 # sheet that holds rows is reported.
 #
 # @param file The esqlabsR 5 plots workbook.
+# @param .call The frame an abort is attributed to.
 # @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the
 #   sheets not converted that no warning names.
 # @keywords internal
 # @noRd
-.v5ReadPlotsWorkbook <- function(file) {
+.v5ReadPlotsWorkbook <- function(file, .call = NULL) {
   sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadSheets(
     file,
@@ -2491,7 +2495,8 @@ convertProjectToV6 <- function(
       sheets$DataCombined,
       "DataCombinedName",
       "DataCombined",
-      file
+      file,
+      .call
     )
     sheets$DataCombined <- .v5TypedColumns(
       .v5DropRowsWithoutId(sheets$DataCombined, "DataCombinedName"),
@@ -2836,7 +2841,7 @@ convertProjectToV6 <- function(
     intersect(names(.v5PIColumns), sheetNames),
     .call
   )
-  tasks <- .v5ParsePI(sheets, scenarios)
+  tasks <- .v5ParsePI(sheets, scenarios, file, .call)
   .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
   list(
     sections = list(parameterIdentification = tasks),
@@ -2925,10 +2930,12 @@ convertProjectToV6 <- function(
 # @param sheets The workbook's sheets of the layout, by name.
 # @param scenarios The scenario records, which the oldest mapping layout takes
 #   its output paths from.
+# @param file The workbook, named when a boolean cell cannot be read.
+# @param .call The frame that abort is attributed to.
 # @returns An unnamed list of task records (empty when no sheet names a task).
 # @keywords internal
 # @noRd
-.v5ParsePI <- function(sheets, scenarios) {
+.v5ParsePI <- function(sheets, scenarios, file, .call = NULL) {
   # A task is one that has parameters or output mappings, as in esqlabsR 5.
   # Gathered unquoted, as `.v5PITaskRows()` matches them, so a sheet quoting a
   # task name still describes the same task.
@@ -2956,7 +2963,9 @@ convertProjectToV6 <- function(
         sheets$PIConfiguration,
         sheets$AlgorithmOptions,
         sheets$CIOptions,
-        task
+        task,
+        file,
+        .call
       )
     )
   })
@@ -3179,25 +3188,25 @@ convertProjectToV6 <- function(
 # One task's `configuration`, from its `PIConfiguration` row and its
 # `AlgorithmOptions` / `CIOptions` rows. Blank values are left out.
 #
+# @param configDf,algDf,ciDf The three sheets, or `NULL`.
+# @param task The task id.
+# @param file The workbook, named when a boolean cell cannot be read.
+# @param .call The frame that abort is attributed to.
 # @keywords internal
 # @noRd
-.v5ParsePIConfig <- function(configDf, algDf, ciDf, task) {
+.v5ParsePIConfig <- function(configDf, algDf, ciDf, task, file, .call = NULL) {
   configuration <- list()
   configRows <- .v5PITaskRows(configDf, task)
   if (nrow(configRows) > 0L) {
     row <- configRows[1, ]
+    flag <- function(column) {
+      .naToNull(.v5ToLogical(row[[column]], column, file, .call))
+    }
     configuration <- .dropNull(list(
       algorithm = .naToNull(as.character(row[["Algorithm"]])),
       ciMethod = .naToNull(as.character(row[["CIMethod"]])),
-      printEvaluationFeedback = .naToNull(
-        .v5ToLogical(
-          row[["PrintEvaluationFeedback"]],
-          "PrintEvaluationFeedback"
-        )
-      ),
-      autoEstimateCI = .naToNull(
-        .v5ToLogical(row[["AutoEstimateCI"]], "AutoEstimateCI")
-      )
+      printEvaluationFeedback = flag("PrintEvaluationFeedback"),
+      autoEstimateCI = flag("AutoEstimateCI")
     ))
 
     objective <- .dropNull(list(
@@ -3206,7 +3215,7 @@ convertProjectToV6 <- function(
         as.character(row[["ResidualWeightingMethod"]])
       ),
       robustMethod = .naToNull(as.character(row[["RobustMethod"]])),
-      scaleVar = .naToNull(.v5ToLogical(row[["ScaleVar"]], "ScaleVar")),
+      scaleVar = flag("ScaleVar"),
       linScaleCV = .naToNull(as.numeric(row[["LinScaleCV"]])),
       logScaleSD = .naToNull(as.numeric(row[["LogScaleSD"]]))
     ))
@@ -3216,9 +3225,7 @@ convertProjectToV6 <- function(
 
     runOptions <- .dropNull(list(
       numberOfCores = .naToNull(as.numeric(row[["numberOfCores"]])),
-      checkForNegativeValues = .naToNull(
-        .v5ToLogical(row[["checkForNegativeValues"]], "checkForNegativeValues")
-      )
+      checkForNegativeValues = flag("checkForNegativeValues")
     ))
     if (length(runOptions) > 0L) {
       configuration$simulationRunOptions <- runOptions
