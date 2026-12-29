@@ -926,35 +926,7 @@ test_that("a workbook that holds the sheets of two others is converted once for 
 # esqlabsR 5 opens only the sheets a scenario names, so a workbook can hold a
 # notes sheet beside its parameter sheets. The conversion leaves it out and says
 # so (#1181).
-test_that(".v5ParseParameterSheets skips a sheet without the parameter columns", {
-  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism",
-        `Parameter Name` = "Age",
-        Value = 30,
-        Units = "year(s)",
-        check.names = FALSE,
-        stringsAsFactors = FALSE
-      ),
-      `Organ notes` = data.frame(
-        Organ = c("Liver", "Kidney"),
-        Comment = c("see ref", "TBD"),
-        stringsAsFactors = FALSE
-      )
-    ),
-    path
-  )
-
-  expect_warning(
-    result <- .v5ParseParameterSheets(path),
-    "Organ notes"
-  )
-  expect_named(result$sets, "Global")
-  expect_length(result$sets$Global, 1L)
-})
-
+#
 # A sheet name is free text, so it can hold braces. The warning must quote it and
 # not evaluate it.
 test_that("the skipped-sheet warning quotes a sheet name containing braces", {
@@ -1957,22 +1929,15 @@ test_that(".v5ParsePI parses the 5.x PITaskName layout", {
 test_that(".v5PIPath drops a blank parameter name instead of building a `|NA` path", {
   expect_null(.v5PIPath("Aciclovir", NA))
   expect_null(.v5PIPath("Aciclovir", ""))
+  expect_null(.v5PIPath(NULL, NULL))
+  expect_null(.v5PIPath(character(0), character(0)))
   expect_identical(
     .v5PIPath("Aciclovir", "Lipophilicity"),
     "Aciclovir|Lipophilicity"
   )
   # A blank container with a real parameter still yields the parameter alone.
   expect_identical(.v5PIPath(NA, "Lipophilicity"), "Lipophilicity")
-})
-
-test_that(".v5PIPath tolerates an absent container or parameter cell", {
-  expect_null(.v5PIPath(NULL, NULL))
-  expect_null(.v5PIPath(character(0), character(0)))
-  expect_null(.v5PIPath("Organism", NA))
-  # A blank container yields the bare parameter name.
-  expect_identical(.v5PIPath(NA, "Param"), "Param")
-  expect_identical(.v5PIPath("   ", "Param"), "Param")
-  expect_identical(.v5PIPath("Organism", "Param"), "Organism|Param")
+  expect_identical(.v5PIPath("   ", "Lipophilicity"), "Lipophilicity")
 })
 
 test_that(".v5PIOptionRows coerces a boolean-string option but keeps numbers numeric", {
@@ -2004,10 +1969,7 @@ test_that(".v5PIOptionRows leaves out an option without a value", {
   )
 })
 
-test_that(".v5PIOptionRows tolerates a sheet without the option columns", {
-  noColumns <- data.frame(PITaskName = "t1", stringsAsFactors = FALSE)
-  expect_identical(.v5PIOptionRows(noColumns, "t1"), list())
-
+test_that(".v5PIOptionRows leaves out a row without an option name", {
   blankName <- data.frame(
     PITaskName = c("t1", "t1"),
     OptionName = c("MaxIterations", NA),

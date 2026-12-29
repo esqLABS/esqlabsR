@@ -1201,3 +1201,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 22:10: The check of the ObservedDataSheet column reads the column itself instead of through a two-line helper. (#1426)
 - 2026-12-29 22:11: The converter gets the id of each name through one helper instead of ten copies of the same line. (#1426)
 - 2026-12-29 22:12: The converter tests use the shared helpers for editing a workbook, setting a property and collecting the summary. (#1426)
+- 2026-12-29 22:13: Three converter test cases that another test already has are removed. (#1426)
