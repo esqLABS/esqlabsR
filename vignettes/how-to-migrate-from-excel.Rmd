@@ -74,7 +74,7 @@ Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabs
 
 The conversion refuses, before changing anything:
 
-* a folder that already holds a 6.0.0 project (`Project.json`, `Project.xlsx` or definition files (`.json`) in `definitions/`) or an earlier conversion (`esqlabsR5/`);
+* a folder that already holds `Project.json`, `Project.xlsx`, a `definitions/` folder or an `esqlabsR5/` folder: a 6.0.0 project, an earlier conversion, or a folder of your own with one of these names, which you move or rename first;
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
 * a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;

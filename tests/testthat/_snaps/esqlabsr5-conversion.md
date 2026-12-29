@@ -48,9 +48,9 @@
       convertProjectToV6(configPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' already holds a v6 project or an earlier conversion: 'Project.json' and 'definitions'.
-      i Load the v6 project with `loadProject()`.
-      i To convert the esqlabsR 5 workbooks again, first move 'Project.json' and 'definitions' out of the folder.
+      x '<tmp-path>' already holds 'Project.json' and 'definitions', names a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
+      i To convert the esqlabsR 5 workbooks, first move 'Project.json' and 'definitions' out of the folder or rename them.
 
 ---
 
@@ -58,8 +58,8 @@
       convertProjectToV6(configPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' already holds a v6 project or an earlier conversion: 'Project.xlsx' and 'esqlabsR5'.
-      i Load the v6 project with `loadProject()`.
+      x '<tmp-path>' already holds 'Project.xlsx' and 'esqlabsR5', names a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
       i To convert the esqlabsR 5 workbooks again, follow "Converting again" in `?convertProjectToV6`.
 
 # convertProjectToV6() stops on two scenario names that give one id, and changes nothing
@@ -94,6 +94,16 @@
       i Fix what the error below points at, then convert again. A workbook that is open in Excel cannot be moved, so close it first.
       Caused by error in `fail()`:
       ! The disk is full.
+
+# convertProjectToV6() refuses a folder with a definitions folder of the user
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' already holds 'definitions', a name a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
+      i To convert the esqlabsR 5 workbooks, first move 'definitions' out of the folder or rename it.
 
 # a file the restore cannot move back is named, and kept in esqlabsR5/
 
@@ -1262,8 +1272,8 @@
       convertProjectToV6(configPath)
     Condition
       Error in `convertProjectToV6()`:
-      x plotsFile "../Plots.xlsx" resolves outside the project folder.
-      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+      x plotsFile points outside configurationsFolder: '../Plots.xlsx'.
+      i Move the file into that folder, or point configurationsFolder at the folder that holds it, then convert again.
 
 # convertProjectToV6() refuses a project whose workbooks it cannot find
 
@@ -1412,9 +1422,6 @@
       ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
       * "IV_5mg" -> "IV_5mg_2"
       i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
-      ! 1 application protocol in 'Applications.xlsx' has the same id as an earlier one, so it was renamed:
-      * "IV_5mg" -> "IV_5mg_2"
-      i The scenarios that use this protocol name the new id.
 
 # an Individual Parameter Sets cell naming another set is reported
 
@@ -1524,7 +1531,7 @@
       cat(conditionMessage(warning))
     Output
       ! A sheet named in the ObservedDataSheet column of the PIOutputMappings sheet is not in the data workbook: "Laskin 1982.Group B".
-      i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project: the mapping's DataSet does not resolve, and `validateProject()` reports it.
+      i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project, and `validateProject()` reports the mapping that names it.
       i Add the data with `addObservedDataSource()`.
 
 # a missing data workbook is reported once, not for each ObservedDataSheet
