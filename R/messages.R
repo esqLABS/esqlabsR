@@ -1361,22 +1361,13 @@ messages$unknownScenarioNamesSkipped <- function(unknownNames) {
 }
 
 # Raised when `addScenario()`, `setScenario()` or `duplicateScenario()` get a
-# `Scenario` record where the id of a scenario goes. With `duplicating = TRUE`,
-# for `duplicateScenario()`, the hint names only the id: a copy takes every
-# field from it, and the caller already uses the function that copies.
-messages$scenarioRecordAsId <- function(duplicating = FALSE) {
-  hints <- if (duplicating) {
-    c("i" = "Pass the id; for a record {.code sc}, that is {.code sc$id}.")
-  } else {
-    c(
-      "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
-      give each field as its own argument.",
-      "i" = "To copy a scenario, use {.fn duplicateScenario}."
-    )
-  }
+# `Scenario` record where the id of a scenario goes.
+messages$scenarioRecordAsId <- function() {
   cliBullets(
     "{.arg id} must be the id of a scenario, not a {.cls Scenario} record.",
-    hints
+    "i" = "Pass the id (for a record {.code sc}, that is {.code sc$id}) and \\
+    give each field as its own argument.",
+    "i" = "To copy a scenario, pass its id to {.fn duplicateScenario}."
   )
 }
 
@@ -1442,19 +1433,12 @@ messages$authoringFieldNotSingleValue <- function(field, value) {
   )
 }
 
-# One problem line of the `addScenario()` / `duplicateScenario()` abort, for a
-# scenario without a model file.
-messages$scenarioModelFileMissing <- function() {
-  ospsuite.utils::cliFormat("modelFile must be a non-empty string")
-}
-
-# One problem line of the `setScenario()` abort, for a `modelFile` passed as
-# `NULL`, `NA` or `""`. The model file is the one required scenario field, so
-# unlike the optional ones it cannot be cleared.
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a scenario without a model file: the one
+# required scenario field, so it cannot be left out or cleared.
 messages$scenarioModelFileRequired <- function() {
   ospsuite.utils::cliFormat(
-    "{.field modelFile} is required and cannot be cleared; give the name \\
-    of a {.file .pkml} file"
+    "{.field modelFile} is required; give the name of a {.file .pkml} file"
   )
 }
 

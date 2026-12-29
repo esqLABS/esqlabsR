@@ -148,7 +148,7 @@ format.DefinitionList <- function(x, ...) {
   cli::cli_abort(
     c(
       paste0(section, " is read-only and cannot be assigned into."),
-      "i" = "To change a definition, use the authoring functions of its \\
+      "i" = "To change a definition, use the functions of its \\
       section, such as \\
       {.code setScenario(project, \"id\", modelFile = \"new.pkml\")}, \\
       {.fn addScenario} or {.fn removeScenario}, or edit its {.file .json} \\
