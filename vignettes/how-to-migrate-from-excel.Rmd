@@ -30,13 +30,13 @@ The code below is shown but not run; substitute your own paths.
 
 An esqlabsR 5 project is a `ProjectConfiguration.xlsx` workbook pointing at a folder of configuration workbooks, one per concern (`Scenarios.xlsx`, `ModelParameters.xlsx`, `Individuals.xlsx`, `Populations.xlsx`, `Applications.xlsx`, `Plots.xlsx`, `ParameterIdentification.xlsx`). The migration keeps the same information and reshapes where it lives. `vignette("about-the-project-model")` explains why; three of the changes are ones you will notice while checking the result.
 
-* **The workbooks become one `Project.json` plus a `definitions/` folder.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file. The workbooks stay: in 6.0.0 they are the way to edit the project in Excel and import the edits.
+* **The workbooks become one `Project.json` plus a `definitions/` folder.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file. Excel stays an option: esqlabsR writes the workbooks from the project when you want to edit it there, and imports your edits.
 
-* **Parameter sets share one list of ids.** esqlabsR 5 kept them in three workbooks (model parameters, individuals and applications), each with its own sheet names. In 6.0.0 they stay in these workbooks, as general, individual and application parameter sets, but no two sets may have the same id, because a scenario, an individual or an application can name a set of any kind.
+* **Parameter sets share one list of ids.** esqlabsR 5 kept them in three workbooks (model parameters, individuals and applications), each with its own sheet names. In 6.0.0 they are general, individual and application parameter sets, but no two sets may have the same id, because a scenario, an individual or an application can name a set of any kind.
 
 * **Ids are lowercased and made filename-safe.** A scenario you called `MyScenario` gets the id `myscenario`, and every reference to it is rewritten the same way, so it still resolves. This matters when anything outside the project refers to an id by its old spelling.
 
-The migration takes three steps: convert the esqlabsR 5 project, check the result and edit the workbooks where needed, and import the edited workbooks.
+The migration takes two steps: convert the esqlabsR 5 project, and check the result. A third step writes the Excel files, if you want to keep working in Excel.
 
 ## Step 1: convert the esqlabsR 5 project
 
@@ -51,36 +51,40 @@ jsonPath <- convertProjectToV6("MyProject/ProjectConfiguration.xlsx")
 Afterwards the folder holds:
 
 * `esqlabsR5/`, with `ProjectConfiguration.xlsx`, the `ProjectConfiguration.json` that `snapshotProjectConfiguration()` saved beside it if there is one, and the esqlabsR 5 workbooks it named, at the same places inside it (`esqlabsR5/Configurations/Scenarios.xlsx`, ...). Nothing in them is changed.
-* `Project.xlsx` and the `Configurations/` workbooks, in the layout of 6.0.0. These are the workbooks you edit from now on.
-* `Project.json` and the `definitions/` folder, which `importProjectFromExcel()` wrote from those workbooks.
+* `Project.json` and the `definitions/` folder: the project of 6.0.0, with one file per scenario, individual, population and so on.
 
-Models, observed data and population files are not moved. If any step fails, or you interrupt it, the folder is put back as it was, and the error tells you why.
+The conversion writes no Excel files. Models, observed data and population files are not moved. If any step fails, or you interrupt it, the folder is put back as it was, and the error tells you why.
 
-What the conversion changes in the workbooks:
+The simulations stay the same. These parts of the project look different afterwards:
 
-* **Parameter sets.** The parameter sheets stay in their workbooks. The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. The applications workbook gets an `ApplicationProtocols` sheet with one row per protocol, naming the protocol's parameter set. An individual now gets only the sets that its cell in the `ParameterSets` column of `IndividualBiometrics` names, so the conversion enters the sheet with exactly the individual's name there. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name, and one workbook two names that give the same id (`Dose A` and `Dose_A`). The later sheet is renamed (`Indiv1` becomes `Indiv1_2`), the references to it follow, and a warning names each rename. Two protocols whose sheet names give the same id are handled the same way.
-* **Populations.** In esqlabsR 5, `ReadPopulationFromCSV` in the scenarios workbook decided whether a scenario creates its population from the demographics or reads it from `<PopulationId>.csv`. In 6.0.0 the population decides: each CSV file a scenario reads becomes a row of the `CSVPopulations` sheet of the populations workbook, and the scenario only names the population. If some scenarios create a population from the demographics and others read a CSV file with the same `PopulationId`, the population read from the file gets its own id (`TestPopulation_CSV`), and the summary names it.
-* **Ontogenies.** The `Protein` and `Ontogeny` column pair becomes the single `Protein Ontogenies` column (`CYP3A4:CYP3A4,CYP2D6:CYP2C8`).
-* **Scenarios.** `Yes`/`No` and `1`/`0` become `TRUE`/`FALSE`. A scenario name that the id does not keep, such as `Aciclovir IV 2.5 mg/kg`, goes into the new `Label` column, so the project keeps the name as you typed it.
+* **Parameter sets.** The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. Each protocol becomes an application that uses the parameter set of its sheet. As in esqlabsR 5, an individual uses the sheet with exactly the individual's name. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name, and one workbook two names that give the same id (`Dose A` and `Dose_A`). The later sheet is renamed (`Indiv1` becomes `Indiv1_2`), the references to it follow, and a warning names each rename. Two protocols whose sheet names give the same id are handled the same way.
+* **Populations.** In esqlabsR 5, `ReadPopulationFromCSV` in the scenarios workbook decided whether a scenario creates its population from the demographics or reads it from `<PopulationId>.csv`. In 6.0.0 the population decides: each CSV file a scenario reads becomes a population, and the scenario only names it. If some scenarios create a population from the demographics and others read a CSV file with the same `PopulationId`, the population read from the file gets its own id (`TestPopulation_CSV`), and the summary names it.
+* **Scenarios.** A scenario name that the id does not keep, such as `Aciclovir IV 2.5 mg/kg`, becomes the scenario's `label`, so the project keeps the name as you typed it.
 * **Output paths.** An output path now has an id of its own. If the `OutputPaths` sheet lists one `OutputPathId` for several paths, the later rows become `<OutputPathId>_2`, `<OutputPathId>_3`, and so on, and a scenario with this id gets all of them, as in esqlabsR 5.
-* **Rows without an id.** A row of the `IndividualBiometrics` or `Demographics` sheet without an id, such as a remark below the table, is left out. esqlabsR 5 did not use it either.
-* **Plots.** The columns `plotID`, `DataCombinedName`, `name` and `plotIDs` become `plotId`, `dataCombined`, `plotGridId` and `plots`, and an axis scale written `"lin"` becomes `"linear"`.
-* **Parameter identification.** The sheets keyed by `PITaskName` become the `PITasks`, `PIParameters` and `PIOutputMappings` sheets. The rows of a `PIParameters` sheet that share a `Group` become one parameter estimated across their scenarios. The `ObservedDataSheet` column is not needed any more: the project imports every sheet of the data workbook and finds a data set by its name.
+* **Plots.** An axis scale written `"lin"` becomes `"linear"`.
+* **Parameter identification.** The rows of a `PIParameters` sheet that share a `Group` become one parameter estimated across their scenarios.
 * **Folders.** `modelFolder` becomes `simulationsFolder`, and `populationsFolder`, which esqlabsR 5 read inside the configurations folder, becomes its path from the project folder (`Configurations/PopulationsCSV`). A folder that names an environment variable as part of its path (`SHARED/Data`, with `SHARED` set) is written as `${SHARED}/Data`, which 6.0.0 reads; a part containing "path" is kept as written, as esqlabsR 5 did, and a rewritten `populationsFolder` stays inside the configurations folder (`Configurations/${POPCSV}`). The summary lists each value it rewrote.
 
-Some content has no place in 6.0.0. The conversion warns when a sheet that holds rows is not carried over: the `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), the `UserDefinedVariability` sheet of the populations workbook, and an `Individual Parameter Sets` cell naming a set other than the individual's own sheet. It also warns about filled columns of the `Demographics` sheet that 6.0.0 does not read, such as `ageUnit`: ages are read in years, so enter `ageMin` and `ageMax` in years in the new workbook. The summary names the other sheets it does not carry over: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, an empty `exportConfiguration` or `UserDefinedVariability` sheet, and any other sheet the 6.0.0 workbooks have no place for. All of them stay in the workbooks in `esqlabsR5/`.
+Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabsR5/`.
+
+* **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added, and the sheets that are not converted: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, an empty `exportConfiguration` or `UserDefinedVariability` sheet, and any other sheet without a counterpart.
+* **A warning names** content that esqlabsR 5 used, or that you filled in to be used: the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), a filled `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), a filled `UserDefinedVariability` sheet of the populations workbook, and an `Individual Parameter Sets` cell naming a set other than the individual's own sheet.
+* **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet, and each parameter row whose `Value` cell holds text (`lower`, or `1,5` with a comma). Check this warning: a row left out because of a typing error is a parameter your simulations no longer set.
+* **Rows without an id**, such as a remark below the table, are left out without a message. esqlabsR 5 did not use them either.
 
 The conversion refuses, before changing anything:
 
 * a folder that already holds a 6.0.0 project (`Project.json`, `Project.xlsx` or definition files (`.json`) in `definitions/`) or an earlier conversion (`esqlabsR5/`);
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
-* a workbook name that points outside the configurations folder;
+* a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
 * a project whose configurations folder holds no esqlabsR 5 workbook.
 
+If you correct an esqlabsR 5 workbook afterwards, you can convert the project again. Delete `Project.json`, the `definitions/` folder and the Excel files you exported, if any, move the content of `esqlabsR5/` back into the project folder, and delete the empty `esqlabsR5/` folder. This discards every change you made to the project since the first conversion.
+
 If all you have is the JSON file that `snapshotProjectConfiguration()` saved in esqlabsR 5, usually `ProjectConfiguration.json`, get the workbooks back first: in esqlabsR 5.7.0, run `restoreProjectConfiguration()` on that file, then update to this version and convert the restored `ProjectConfiguration.xlsx`.
 
-## Step 2: check the project and edit the workbooks
+## Step 2: check the project
 
 Load the project and validate it.
 
@@ -100,11 +104,26 @@ if (isAnyCriticalErrors(results)) {
 Global (did you mean 'global'?)
 ```
 
-Fix what the report and the warnings of the conversion point at in the workbooks of 6.0.0: `Project.xlsx` and the `Configurations/` workbooks. Their layout is the one `exportProjectToExcel()` writes, so a workbook you export later looks the same.
+Fix what the report and the warnings of the conversion point at in R, with the `add*`, `set*` and `remove*` functions, and save the project. Or write the Excel files first, as step 3 describes, and fix it there.
 
-## Step 3: import the edited workbooks
+```{r fix}
+setIndividual(project, "adult", parameterSets = c("adult", "global"))
+saveProject(project)
+```
 
-Import the workbooks again to bring `Project.json` and `definitions/` in line with them.
+Repeat this step until the project validates with no critical errors; then you can run scenarios (`vignette("how-to-run-simulations")`) and create plots (`vignette("how-to-plot-results")`) as normal. If you do not need Excel, the migration ends here.
+
+## Step 3: write the Excel files, if you work in Excel
+
+`exportProjectToExcel()` writes the workbooks from the project.
+
+```{r export}
+exportProjectToExcel(project)
+```
+
+It writes `Project.xlsx` beside `Project.json`, and the workbooks into the configurations folder, under the names the esqlabsR 5 workbooks had. They are in the layout of 6.0.0, so some sheets and columns differ from the ones you know: for example, `Applications.xlsx` lists the applications in an `ApplicationProtocols` sheet, `Populations.xlsx` lists the CSV files in a `CSVPopulations` sheet, and the plot sheets name a plot in a `plotId` column.
+
+After editing the workbooks, import them to bring `Project.json` and `definitions/` in line with them.
 
 ```{r import}
 jsonPath <- importProjectFromExcel(
@@ -114,7 +133,7 @@ jsonPath <- importProjectFromExcel(
 project <- loadProject(jsonPath)
 ```
 
-The import replaces the project in the folder with the content of the workbooks, which deletes any definition you created only on the JSON side. It therefore stops when a project already exists, unless you pass `overwrite = TRUE`. Repeat steps 2 and 3 until the project validates with no critical errors; then you can run scenarios (`vignette("how-to-run-simulations")`) and create plots (`vignette("how-to-plot-results")`) as normal.
+The import replaces the project in the folder with the content of the workbooks, which deletes any definition you created only in R. It therefore stops when a project already exists, unless you pass `overwrite = TRUE`.
 
 From then on, edit the project either in R (every `add*`, `set*` and `remove*` function, followed by `saveProject()`) or in the workbooks followed by an import. `projectStatus(project)` tells you whether the workbooks still describe the project you loaded:
 
@@ -139,10 +158,10 @@ When `excel_in_sync` is `FALSE`, `status$details` describes the difference, and 
 
 * **A scenario's `solverSettings` is JSON only.** The scenario sheet has no solver-settings columns, so a scenario carrying a `solverSettings` block cannot be written to a workbook. `exportProjectToExcel()` warns and names those scenarios, and `projectStatus()` reports the project as out of sync with its workbooks for as long as the block is there. The project-wide `defaultSolverSettings` do travel: `exportProjectToExcel()` writes them to a `DefaultSolverSettings` sheet of `Project.xlsx`, and `importProjectFromExcel()` reads them back. A converted project has none until you set them.
 
-* **Keep the `esqlabsR5/` folder until you trust the new project.** It holds the workbooks exactly as esqlabsR 5 used them, including the sheets the conversion did not carry over. If the project's `configurationsFolder` is the project folder itself (`.`), each `importProjectFromExcel()` warns that the workbooks in `esqlabsR5/` were not read; the warning stops once you move `esqlabsR5/` out of the project.
+* **Keep the `esqlabsR5/` folder until you trust the new project.** It holds the workbooks exactly as esqlabsR 5 used them, including the sheets and columns that were not converted. If the project's `configurationsFolder` is the project folder itself (`.`), each `importProjectFromExcel()` warns that the workbooks in `esqlabsR5/` were not read; the warning stops once you move `esqlabsR5/` out of the project.
 
 ## Where to go next
 
 With the project validating, work with it as any other: `vignette("how-to-design-scenarios")` to describe what to simulate, `vignette("how-to-run-simulations")` to run, `vignette("how-to-plot-results")` to plot. To hand the whole thing to a colleague, copy or zip the project folder.
 
-For the layout the import writes, see `vignette("reference-project-file")`. For why the workbooks are now a way to edit the project rather than its source of truth, see `vignette("about-the-project-model")`.
+For the layout of the project files, see `vignette("reference-project-file")`. For why the workbooks are now a way to edit the project rather than its source of truth, see `vignette("about-the-project-model")`.

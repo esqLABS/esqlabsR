@@ -13,8 +13,8 @@ convertProjectToV6(
 \item{projectConfigPath}{Path to the esqlabsR 5 project configuration
 workbook. Defaults to \code{"ProjectConfiguration.xlsx"}.}
 
-\item{silent}{Logical. If \code{TRUE}, the summary of the conversion and of the
-import is not shown. Warnings are shown either way. Defaults to \code{FALSE}.}
+\item{silent}{Logical. If \code{TRUE}, the summary of the conversion is not shown.
+Warnings are shown either way. Defaults to \code{FALSE}.}
 }
 \value{
 The path to the \code{Project.json} the conversion wrote, invisibly.
@@ -23,56 +23,92 @@ The path to the \code{Project.json} the conversion wrote, invisibly.
 Turns a project made with esqlabsR 5 into a project this version
 of esqlabsR loads, in the project's own folder. It reads the
 \code{ProjectConfiguration.xlsx} workbook and the workbooks of the
-\verb{Configurations/} folder it names, writes them again in the v6 layout, and
-then runs \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} on them, which writes \code{Project.json} and
-the \verb{definitions/} folder.
+\verb{Configurations/} folder it names, and writes \code{Project.json} and the
+\verb{definitions/} folder.
+
+The conversion does not write Excel files. To work with the converted project
+in Excel, load it with \code{\link[=loadProject]{loadProject()}} and write its Excel files with
+\code{\link[=exportProjectToExcel]{exportProjectToExcel()}}. The workbooks in the configurations folder get the
+names the esqlabsR 5 workbooks had, and the project configuration workbook is
+called \code{Project.xlsx}.
 
 The conversion changes the folder in this order:
 \enumerate{
-\item It reads every esqlabsR 5 workbook and prepares the v6 workbooks. Nothing
-in the folder changes yet, and the conversion's own warnings come from
-this step.
+\item It reads every esqlabsR 5 workbook and prepares the v6 project. Nothing in
+the folder changes yet, and all warnings about the project come from this
+step.
 \item It moves \code{ProjectConfiguration.xlsx}, the \code{ProjectConfiguration.json}
 that \code{snapshotProjectConfiguration()} of esqlabsR 5 saved beside it if
 there is one, and the esqlabsR 5 workbooks it read into an \verb{esqlabsR5/}
 subfolder, keeping their paths inside it, so
 \code{Configurations/Scenarios.xlsx} becomes
 \code{esqlabsR5/Configurations/Scenarios.xlsx}.
-\item It writes the v6 workbooks: \code{Project.xlsx} beside where
-\code{ProjectConfiguration.xlsx} was, and the \verb{Configurations/} workbooks
-under the names the project gave them.
-\item It runs \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} on \code{Project.xlsx}, which can add
-warnings of its own.
+\item It writes \code{Project.json} beside where \code{ProjectConfiguration.xlsx} was, and
+the \verb{definitions/} folder.
 }
+
+If any step fails, or the conversion is interrupted, the folder is put back
+as it was before and the error is shown.
 
 Models, observed data and population files are not moved. A folder value
 that names an environment variable the esqlabsR 5 way, as a part of the path
 (\code{SHARED/Data} with \code{SHARED} set), is written as \verb{$\{SHARED\}/Data}, which this
 version reads; a part containing "path" is kept as written, as esqlabsR 5
-did. If any step fails, or the conversion is interrupted, the folder is put
-back as it was before and the error is shown.
+did.
+}
+\section{What is not converted}{
 
-The conversion refuses, before changing anything:
+A v6 project has no place for these parts of an esqlabsR 5 project. The
+workbooks in \verb{esqlabsR5/} keep them.
+\itemize{
+\item Columns you added to a sheet, such as a comment column. The summary of the
+conversion lists them.
+\item Sheets without a counterpart, such as the lists of plot types. The summary
+lists them too.
+\item Sheets beside the parameter sheets that are not parameter sheets, such as a
+notes sheet, and parameter rows with text in the \code{Value} cell. A warning
+names them.
+\item The gestational age of a population. A warning names the columns.
+\item The size and file name of a figure (\code{exportConfiguration}), and the
+\code{UserDefinedVariability} sheet. A warning says so if they are filled.
+}
+}
+
+\section{When the conversion refuses to start}{
+
+The conversion stops, before changing anything, for:
 \itemize{
 \item a folder that already holds a v6 project (\code{Project.json}, \code{Project.xlsx}
 or definition files (\code{.json}) in \verb{definitions/}) or an earlier conversion
 (an \verb{esqlabsR5/} folder);
 \item a project configuration workbook that is already in the v6 layout (it has
 a \code{schemaVersion} row);
-\item a workbook name that points outside the configurations folder;
+\item a workbook name that points outside the configurations folder, a data file
+outside the data folder, or a population file outside the populations
+folder;
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
 \item a project whose configurations folder holds no esqlabsR 5 workbook.
 }
-
-Afterwards, edit the v6 workbooks and import them with
-\code{\link[=importProjectFromExcel]{importProjectFromExcel()}}, or work with the project in R.
 }
+
+\section{Converting again}{
+
+A converted project can be converted a second time, for example after you
+corrected an esqlabsR 5 workbook. Delete \code{Project.json}, the \verb{definitions/}
+folder and the Excel files you exported, if any. Then move the content of
+\verb{esqlabsR5/} back into the project folder, delete the empty \verb{esqlabsR5/}
+folder, and convert. This discards every change you made to the v6 project.
+}
+
 \examples{
 \dontrun{
 jsonPath <- convertProjectToV6("MyProject/ProjectConfiguration.xlsx")
 project <- loadProject(jsonPath)
+
+# Only to work with the project in Excel
+exportProjectToExcel(project)
 }
 }
 \seealso{
