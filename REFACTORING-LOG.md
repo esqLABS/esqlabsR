@@ -1207,3 +1207,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 22:17: A workbook name that points outside the configurations folder is reported with the wording used for a data file outside the data folder. (#1426)
 - 2026-12-29 22:18: Three converter warnings say in plain words what a missing individual, a missing data set and a figure to save mean for the user. (#1426)
 - 2026-12-29 22:20: Two protocol sheets whose names give one id are reported once, by the warning about the renamed parameter set. (#1426)
+- 2026-12-29 22:22: After a failed conversion the esqlabsR5 folder is removed only when no file is left anywhere in it, so the restore never deletes a file. (#1426)

@@ -463,6 +463,34 @@ test_that("a file the restore cannot move back is named, and kept in esqlabsR5/"
   expect_false(file.exists(file.path(projectDir, "Project.json")))
 })
 
+# The restore removes `esqlabsR5/` only when nothing but folders is left in it.
+test_that("the restore keeps esqlabsR5/ while a file is left anywhere in it", {
+  restore <- function(leftFile = NULL) {
+    projectDir <- withr::local_tempdir()
+    archive <- file.path(projectDir, "esqlabsR5", "Configurations")
+    dir.create(archive, recursive = TRUE)
+    if (!is.null(leftFile)) {
+      writeLines("notes", file.path(archive, leftFile))
+    }
+    .v5RestoreFolder(rlang::env(
+      projectDir = projectDir,
+      moved = character(),
+      definitionsBefore = NULL
+    ))
+    .folderState(projectDir)
+  }
+
+  expect_length(restore(), 0L)
+  expect_named(
+    restore(".notes"),
+    c(
+      "esqlabsR5",
+      "esqlabsR5/Configurations",
+      "esqlabsR5/Configurations/.notes"
+    )
+  )
+})
+
 test_that("convertProjectToV6() puts the folder back when it is interrupted", {
   projectDir <- .esqlabsR5LegacyProject()
   before <- .folderState(projectDir)

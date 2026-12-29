@@ -1425,7 +1425,6 @@ convertProjectToV6 <- function(
   state <- rlang::env(
     projectDir = projectDir,
     moved = character(),
-    createdDirs = character(),
     # `NULL` when there is nothing of that name, so the restore removes it.
     definitionsBefore = if (file.exists(definitionsDir)) {
       list.files(
@@ -1454,7 +1453,7 @@ convertProjectToV6 <- function(
           .esqlabsR5Folder,
           fs::path_rel(from, projectDir)
         )
-        .v5CreateDir(dirname(to), state)
+        dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
         state$moved[[from]] <- to
         fs::file_move(from, to)
       }
@@ -1476,29 +1475,15 @@ convertProjectToV6 <- function(
   jsonPath
 }
 
-# Create `dir` and the folders above it that do not exist, recording each one
-# before it is created so a restore can remove it again.
-#
-# @keywords internal
-# @noRd
-.v5CreateDir <- function(dir, state) {
-  missing <- character()
-  while (!dir.exists(dir)) {
-    missing <- c(dir, missing)
-    dir <- dirname(dir)
-  }
-  for (folder in missing) {
-    state$createdDirs <- c(state$createdDirs, folder)
-    dir.create(folder)
-  }
-  invisible(NULL)
-}
-
 # Put the project folder back as it was before the conversion: remove what the
-# conversion wrote, move the esqlabsR 5 files back, and remove the
-# folders the conversion created. Each step goes ahead when an earlier one
-# fails, so as much as possible is restored; a file that cannot be moved back is
-# named in a warning, and the folder holding it is kept.
+# conversion wrote, move the esqlabsR 5 files back, and remove `esqlabsR5/`.
+# Each step goes ahead when an earlier one fails, so as much as possible is
+# restored; a file that cannot be moved back is named in a warning.
+#
+# `esqlabsR5/` is not there before the conversion, so every folder in it was
+# created by the conversion. It is removed only when it holds nothing but
+# folders: a file or a link left anywhere in it, hidden ones included, keeps
+# the whole folder, so the restore never deletes a file.
 #
 # @keywords internal
 # @noRd
@@ -1543,10 +1528,11 @@ convertProjectToV6 <- function(
       notRestored <- c(notRestored, from)
     }
   }
-  for (dir in rev(state$createdDirs)) {
-    isEmpty <- length(list.files(dir, all.files = TRUE, no.. = TRUE)) == 0L
-    if (dir.exists(dir) && isEmpty) {
-      unlink(dir, recursive = TRUE)
+  archive <- file.path(projectDir, .esqlabsR5Folder)
+  if (dir.exists(archive)) {
+    left <- fs::dir_info(archive, recurse = TRUE, all = TRUE)
+    if (all(left$type == "directory")) {
+      unlink(archive, recursive = TRUE)
     }
   }
   if (length(notRestored) > 0L) {
