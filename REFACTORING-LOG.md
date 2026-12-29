@@ -1192,3 +1192,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 11:14: convertProjectToV6() resolves the data folder with the shared .resolvePathValue(). (#1426)
 - 2026-12-29 11:14: convertProjectToV6() leaves the parameter sheets of the individuals and applications workbooks there, as v6 does, and makes a population of each CSV file that scenarios with ReadPopulationFromCSV read. (#1426)
 - 2026-12-29 11:14: The migration article and NEWS describe how the conversion handles the three kinds of parameter sets and CSV populations. (#1426)
+- 2026-12-29 12:14: convertProjectToV6() keeps each reference on its own sheet when two sheet names give one id, keeps every path of a repeated OutputPathId, reads the populations folder where esqlabsR 5 did, leaves out rows without an id, and warns about Demographics columns the import does not read. (#1426)

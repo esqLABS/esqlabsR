@@ -149,8 +149,8 @@
     {?it was/they were} renamed:",
     bullets,
     "i" = "All parameter sets of a v6 project share one list of ids, so one \\
-    sheet name cannot serve two sets. References made in \\
-    {.file {sourceLabel}} point at the {cli::qty(renamedCount)}renamed \\
+    sheet name cannot serve two sets. The references to \\
+    {cli::qty(renamedCount)}{?this sheet/these sheets} point at the renamed \\
     set{?s}; rename the sheet and its references in the v6 workbooks to \\
     choose the id yourself."
   )
@@ -235,6 +235,38 @@
       ),
       rep("*", length(dropped))
     )
+  )
+}
+
+.esqlabsR5Messages$demographicsColumns <- function(filePath, columns) {
+  n <- length(columns)
+  cliBullets(
+    "!" = "{cli::qty(n)}{n} column{?s} of the {.field Demographics} sheet in \\
+    {.file {filePath}} {cli::qty(n)}{?is/are} not read by a v6 project: \\
+    {.field {columns}}.",
+    "i" = "esqlabsR 5 used {cli::qty(n)}{?it/them} to create the \\
+    population, so the converted population can differ.",
+    if ("ageUnit" %in% columns) {
+      c(
+        "i" = "Ages are read in years. Enter {.field ageMin} and \\
+        {.field ageMax} in years in the v6 workbook and import it again."
+      )
+    }
+  )
+}
+
+.esqlabsR5Messages$renamedProtocols <- function(filePath, from, to) {
+  n <- length(from)
+  cliBullets(
+    "!" = "{cli::qty(n)}{n} application protocol{?s} in {.file {filePath}} \\
+    {cli::qty(n)}{?has/have} the same id as an earlier one, so \\
+    {?it was/they were} renamed:",
+    stats::setNames(
+      sprintf("{.val {from[[%1$d]]}} -> {.val {to[[%1$d]]}}", seq_len(n)),
+      rep("*", n)
+    ),
+    "i" = "The scenarios that use {cli::qty(n)}{?this protocol/these \\
+    protocols} name the new {?id/ids}."
   )
 }
 
@@ -616,13 +648,18 @@ convertProjectToV6 <- function(
     scenariosWorkbook$sheets$Scenarios,
     demographics
   )
-  scenariosWorkbook$sheets$Scenarios <- csvPopulations$scenarios
+  scenarios <- .v5ScenarioRecords(csvPopulations$scenarios)
+  parameterWorkbooks <- .v5ConvertParameterWorkbooks(sections, scenarios)
+  scenariosWorkbook$sheets$Scenarios <- .v5RenameScenarioSheets(
+    csvPopulations$scenarios,
+    parameterWorkbooks$modelParameterNames,
+    parameterWorkbooks$protocolNames
+  )
   scenarioSheets <- scenariosWorkbook$sheets
   if (!is.null(sections$scenariosFile)) {
     addConverted("scenariosFile", scenariosWorkbook)
   }
-  scenarios <- .v5ScenarioRecords(scenarioSheets$Scenarios)
-  for (converted in .v5ConvertParameterWorkbooks(sections, scenarios)) {
+  for (converted in parameterWorkbooks$workbooks) {
     addConverted(converted$property, converted)
   }
   # A project whose scenarios all read their population from a CSV file needs no
@@ -909,10 +946,10 @@ convertProjectToV6 <- function(
 #
 # esqlabsR 5 reads `populationsFolder` as a folder under the configurations
 # folder (`PopulationsCSV`), while a v6 project reads every working folder from
-# the project folder. A folder of that name in the project folder is taken as
-# written; otherwise, when the folder is under the configurations folder, the
-# value becomes its path from the project folder. A `${VAR}` value, an absolute
-# value, and a folder found in neither place are kept as written.
+# the project folder. When the folder is under the configurations folder, the
+# value becomes its path from the project folder, also when the project folder
+# has a folder of the same name, which esqlabsR 5 did not read. Any other value
+# is kept as written.
 #
 # @param value The `populationsFolder` value.
 # @param projectDir The project folder.
@@ -929,16 +966,12 @@ convertProjectToV6 <- function(
   ) {
     return(value)
   }
-  root <- projectDir
-  if (fs::dir_exists(fs::path(root, value))) {
-    return(value)
-  }
   underConfigs <- fs::path(configsFolder, value)
   if (!fs::dir_exists(underConfigs)) {
     return(value)
   }
-  relative <- as.character(fs::path_rel(underConfigs, root))
-  if (.pathEscapesRoot(relative, root)) {
+  relative <- as.character(fs::path_rel(underConfigs, projectDir))
+  if (.pathEscapesRoot(relative, projectDir)) {
     return(value)
   }
   relative
@@ -1293,18 +1326,23 @@ convertProjectToV6 <- function(
 # The three workbooks had a sheet namespace each, while the parameter sets of a
 # v6 project share one list of ids, so a sheet name can be taken by an earlier
 # workbook, in the order the import reads them in: the later sheet is renamed,
-# and the references its own workbook makes follow it (see
-# `.v5RenameParameterSets()`).
+# and the references to it follow (see `.v5RenameParameterSets()`). Only
+# scenarios name sheets of the model-parameters workbook and protocols, so the
+# new names of both are returned for `.v5RenameScenarioSheets()`.
 #
 # @param sections The esqlabsR 5 workbooks read, by property.
 # @param scenarios The scenario records (`.v5ScenarioRecords()`).
-# @returns One `list(property, sheets)` for each of the model-parameters,
-#   individuals and applications workbooks the project has.
+# @returns A list: `workbooks`, one `list(property, sheets)` for each of the
+#   model-parameters, individuals and applications workbooks the project has;
+#   and `modelParameterNames` and `protocolNames`, the new names of the
+#   model-parameters sheets and of the protocols by their old ones.
 # @keywords internal
 # @noRd
 .v5ConvertParameterWorkbooks <- function(sections, scenarios) {
   taken <- character()
   converted <- list()
+  modelParameterNames <- character()
+  protocolNames <- character()
 
   modelParams <- sections$modelParamsFile
   if (!is.null(modelParams)) {
@@ -1314,6 +1352,7 @@ convertProjectToV6 <- function(
       modelParams$path
     )
     taken <- renamed$taken
+    modelParameterNames <- renamed$newNames
     converted$modelParamsFile <- .v5ParameterSetSheets(renamed$sets)
   }
   individuals <- sections$individualsFile
@@ -1328,15 +1367,18 @@ convertProjectToV6 <- function(
   }
   applications <- sections$applicationsFile
   if (!is.null(applications)) {
-    converted$applicationsFile <- .v5ConvertApplicationsWorkbook(
-      applications$path,
-      taken
-    )
+    workbook <- .v5ConvertApplicationsWorkbook(applications$path, taken)
+    protocolNames <- workbook$protocolNames
+    converted$applicationsFile <- workbook$sheets
   }
 
-  lapply(names(converted), function(property) {
-    list(property = property, sheets = converted[[property]])
-  })
+  list(
+    workbooks = lapply(names(converted), function(property) {
+      list(property = property, sheets = converted[[property]])
+    }),
+    modelParameterNames = modelParameterNames,
+    protocolNames = protocolNames
+  )
 }
 
 # Parameter sets as the sheets of a workbook, by sheet name.
@@ -1402,32 +1444,25 @@ convertProjectToV6 <- function(
 # @param sets The sets of one workbook, by sheet name.
 # @param taken The canonical ids of the sets read so far.
 # @param source The workbook `sets` was read from, named in the warning.
-# @returns `list(sets, renames, taken)`: `sets` by their new sheet names, a
-#   named character vector mapping each renamed set's canonical id to its new
-#   sheet name, which `.v5ApplyIdRenames()` applies to the references the
-#   workbook makes, and `taken` with the ids of `sets` added.
+# @returns `list(sets, newNames, taken)`: `sets` by their new sheet names, a
+#   named character vector mapping every old sheet name to the new one, which
+#   `.v5ApplyNewNames()` applies to the references to the workbook's sheets, and
+#   `taken` with the ids of `sets` added.
 # @keywords internal
 # @noRd
 .v5RenameParameterSets <- function(sets, taken, source) {
   oldNames <- names(sets)
   newNames <- character(length(sets))
-  renames <- character()
   for (i in seq_along(sets)) {
     newNames[[i]] <- .v5UniqueSheetName(oldNames[[i]], taken)
     taken <- c(taken, .canonicalizeOneId(newNames[[i]]))
-    if (!identical(newNames[[i]], oldNames[[i]])) {
-      renames <- c(
-        renames,
-        stats::setNames(newNames[[i]], .canonicalizeOneId(oldNames[[i]]))
-      )
-    }
   }
 
-  if (length(renames) > 0L) {
-    renamed <- newNames != oldNames
+  renamed <- newNames != oldNames
+  if (any(renamed)) {
     rendered <- .canonicalizedIdBullets(oldNames[renamed], newNames[renamed])
     rendered$envir$sourceLabel <- basename(source)
-    rendered$envir$renamedCount <- length(renames)
+    rendered$envir$renamedCount <- sum(renamed)
     cli::cli_warn(
       .esqlabsR5Messages$renamedParameterSets(rendered$bullets),
       .envir = rendered$envir,
@@ -1437,29 +1472,72 @@ convertProjectToV6 <- function(
 
   list(
     sets = stats::setNames(sets, newNames),
-    renames = renames,
+    newNames = stats::setNames(newNames, oldNames),
     taken = taken
   )
 }
 
 # Point parameter-set references at the sets `.v5RenameParameterSets()` renamed.
 #
-# Matched on the canonical id, as the rename was: a cell spelling `indiv1` for a
-# sheet named `Indiv1` names that sheet.
+# A reference means the sheet with exactly its name, as in esqlabsR 5: `Dose A`
+# and `Dose_A` are two sheets, although both names give the id `dose_a`. Only a
+# reference that is the name of no sheet is matched on the canonical id, so a
+# cell with `indiv1` names the sheet `Indiv1`.
 #
-# @param ids Referenced parameter-set ids.
-# @param renames Named character vector, canonical old id -> new sheet name.
-# @returns `ids` with every renamed entry replaced.
+# @param ids Referenced sheet names.
+# @param newNames Named character vector, old sheet name -> new sheet name.
+# @returns `ids` with each reference to a renamed sheet replaced.
 # @keywords internal
 # @noRd
-.v5ApplyIdRenames <- function(ids, renames) {
-  if (length(renames) == 0L || length(ids) == 0L) {
+.v5ApplyNewNames <- function(ids, newNames) {
+  if (length(newNames) == 0L || length(ids) == 0L) {
     return(ids)
   }
+  canonical <- function(x) {
+    vapply(x, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
+  }
   ids <- as.character(ids)
-  canonical <- vapply(ids, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
-  mapped <- unname(renames[canonical])
-  ifelse(is.na(mapped), ids, mapped)
+  oldNames <- names(newNames)
+  sheet <- match(ids, oldNames)
+  inexact <- is.na(sheet)
+  sheet[inexact] <- match(canonical(ids[inexact]), canonical(oldNames))
+  renamed <- !is.na(sheet) & newNames[sheet] != oldNames[sheet]
+  ids[renamed] <- unname(newNames[sheet[renamed]])
+  ids
+}
+
+# Point the `ModelParameterSheets` and `ApplicationProtocol` cells of a Scenarios
+# sheet at the renamed sheets.
+#
+# @param df The Scenarios sheet, or `NULL`.
+# @param modelParameterNames,protocolNames Named character vectors, old name ->
+#   new name.
+# @keywords internal
+# @noRd
+.v5RenameScenarioSheets <- function(df, modelParameterNames, protocolNames) {
+  if (
+    "ModelParameterSheets" %in%
+      names(df) &&
+      any(modelParameterNames != names(modelParameterNames))
+  ) {
+    df$ModelParameterSheets <- vapply(
+      df$ModelParameterSheets,
+      function(cell) {
+        .formatArrayToCommaList(
+          .v5ApplyNewNames(.parseCommaListToArray(cell), modelParameterNames)
+        )
+      },
+      character(1),
+      USE.NAMES = FALSE
+    )
+  }
+  if ("ApplicationProtocol" %in% names(df)) {
+    df$ApplicationProtocol <- .v5ApplyNewNames(
+      df$ApplicationProtocol,
+      protocolNames
+    )
+  }
+  df
 }
 
 # Drop the references to sheets of a workbook that are not parameter sheets.
@@ -1496,9 +1574,12 @@ convertProjectToV6 <- function(
   sheetNames <- readxl::excel_sheets(file)
   biometrics <- NULL
   if ("IndividualBiometrics" %in% sheetNames) {
-    biometrics <- as.data.frame(
-      readExcel(file, sheet = "IndividualBiometrics"),
-      check.names = FALSE
+    biometrics <- .v5TextIds(
+      .v5DropRowsWithoutId(
+        .v5ReadSheets(file, "IndividualBiometrics")[[1L]],
+        "IndividualId"
+      ),
+      c("IndividualId", "ParameterSets")
     )
   }
   paramSheetNames <- setdiff(sheetNames, "IndividualBiometrics")
@@ -1533,19 +1614,14 @@ convertProjectToV6 <- function(
     "IndividualId"
   )
 
-  sheetCanonical <- vapply(setSheetNames, .canonicalizeOneId, character(1))
   parameterSets <- vapply(
     seq_along(ids),
     function(i) {
       refs <- .v5DropSkippedSheetRefs(declared[[i]], skippedSheets)
-      refs <- .v5ApplyIdRenames(refs, renamed$renames)
-      # A sheet named after the individual is the individual's own set.
-      own <- .canonicalizeOneId(ids[[i]])
-      if (!is.na(own)) {
-        match <- setSheetNames[own == sheetCanonical]
-        refs <- unique(c(refs, .v5ApplyIdRenames(match, renamed$renames)))
-      }
-      .formatArrayToCommaList(refs)
+      # The sheet named exactly like the individual is the individual's own set,
+      # as in esqlabsR 5.
+      refs <- c(refs, intersect(ids[[i]], setSheetNames))
+      .formatArrayToCommaList(unique(.v5ApplyNewNames(refs, renamed$newNames)))
     },
     character(1)
   )
@@ -1565,8 +1641,9 @@ convertProjectToV6 <- function(
 #
 # @param file The esqlabsR 5 applications workbook.
 # @param taken The canonical ids of the parameter sets read so far.
-# @returns The sheets to write, none when the workbook holds no parameter sheet
-#   and no `ApplicationProtocols` sheet.
+# @returns `list(sheets, protocolNames)`: the sheets to write, none when the
+#   workbook holds no parameter sheet and no `ApplicationProtocols` sheet, and
+#   the new names of the protocols by their old ones.
 # @keywords internal
 # @noRd
 .v5ConvertApplicationsWorkbook <- function(file, taken) {
@@ -1592,19 +1669,23 @@ convertProjectToV6 <- function(
         function(i) {
           refs <- .parseCommaListToArray(protocols$ParameterSets[[i]])
           refs <- .v5DropSkippedSheetRefs(refs, skippedSheets)
-          .formatArrayToCommaList(.v5ApplyIdRenames(refs, renamed$renames))
+          .formatArrayToCommaList(.v5ApplyNewNames(refs, renamed$newNames))
         },
         character(1)
       )
     }
-    return(c(list(ApplicationProtocols = protocols), setSheets))
+    return(list(
+      sheets = c(list(ApplicationProtocols = protocols), setSheets),
+      protocolNames = character()
+    ))
   }
 
   if (length(parsed) == 0L) {
-    return(list())
+    return(list(sheets = list(), protocolNames = character()))
   }
+  protocolNames <- .v5ProtocolNames(names(parsed), file)
   protocols <- data.frame(
-    ApplicationId = names(parsed),
+    ApplicationId = unname(protocolNames),
     ParameterSets = vapply(
       names(renamed$sets),
       .formatArrayToCommaList,
@@ -1613,7 +1694,39 @@ convertProjectToV6 <- function(
     ),
     stringsAsFactors = FALSE
   )
-  c(list(ApplicationProtocols = protocols), setSheets)
+  list(
+    sheets = c(list(ApplicationProtocols = protocols), setSheets),
+    protocolNames = protocolNames
+  )
+}
+
+# The id of each protocol: the name of its sheet, or, when an earlier sheet name
+# gives the same id (`IV 5mg`, `IV_5mg`), that name with `_2`, `_3`, ...
+#
+# @param sheetNames The protocol sheets.
+# @param file The workbook, named in the warning.
+# @returns Named character vector, sheet name -> protocol id.
+# @keywords internal
+# @noRd
+.v5ProtocolNames <- function(sheetNames, file) {
+  ids <- character(length(sheetNames))
+  taken <- character()
+  for (i in seq_along(sheetNames)) {
+    ids[[i]] <- .v5UniqueSheetName(sheetNames[[i]], taken)
+    taken <- c(taken, .canonicalizeOneId(ids[[i]]))
+  }
+  renamed <- ids != sheetNames
+  if (any(renamed)) {
+    cli::cli_warn(
+      .esqlabsR5Messages$renamedProtocols(
+        basename(file),
+        sheetNames[renamed],
+        ids[renamed]
+      ),
+      class = "esqlabsR_convertRenamedProtocols"
+    )
+  }
+  stats::setNames(ids, sheetNames)
 }
 
 # Report the sets an `Individual Parameter Sets` cell names besides the
@@ -1679,17 +1792,12 @@ convertProjectToV6 <- function(
   lostIds <- character()
   lostSheets <- character()
   for (i in seq_along(ids)) {
-    id <- .canonicalizeOneId(ids[[i]])
-    if (is.na(id)) {
-      next
-    }
-    referenced <- c(
-      id,
-      if (length(declared[[i]]) > 0L) {
-        vapply(declared[[i]], .canonicalizeOneId, character(1))
-      }
+    named <- vapply(
+      as.character(declared[[i]]),
+      .canonicalizeOneId,
+      character(1)
     )
-    lost <- skippedSheets[skipped %in% referenced]
+    lost <- skippedSheets[skippedSheets == ids[[i]] | skipped %in% named]
     lostIds <- c(lostIds, rep(ids[[i]], length(lost)))
     lostSheets <- c(lostSheets, lost)
   }
@@ -1771,12 +1879,81 @@ convertProjectToV6 <- function(
     intersect(sheetNames, c("Scenarios", "OutputPaths"))
   )
   if (!is.null(sheets$Scenarios)) {
-    sheets$Scenarios <- .v5ConvertScenariosSheet(sheets$Scenarios, file, .call)
+    sheets$Scenarios <- .v5ConvertScenariosSheet(
+      .v5TextIds(
+        sheets$Scenarios,
+        c(
+          "IndividualId",
+          "PopulationId",
+          "ModelParameterSheets",
+          "ApplicationProtocol"
+        )
+      ),
+      file,
+      .call
+    )
   }
+  sheets <- .v5SplitOutputPathIds(sheets)
   list(
     sheets = sheets,
     dropped = setdiff(sheetNames, c("Scenarios", "OutputPaths"))
   )
+}
+
+# Give each path of an `OutputPathId` listed for several paths an id of its own.
+#
+# esqlabsR 5 reads every row of the id a scenario names, so the scenario has all
+# those paths. A v6 output path has one path: the first row keeps the id, a later
+# one gets `<OutputPathId>_2`, `_3`, ..., and a scenario naming the id names all
+# of them.
+#
+# @param sheets The `Scenarios` and `OutputPaths` sheets, by name.
+# @returns `sheets`, changed only when an id is listed more than once.
+# @keywords internal
+# @noRd
+.v5SplitOutputPathIds <- function(sheets) {
+  paths <- sheets$OutputPaths
+  if (!all(c("OutputPathId", "OutputPath") %in% names(paths))) {
+    return(sheets)
+  }
+  paths <- paths[
+    !duplicated(paths[c("OutputPathId", "OutputPath")]),
+    ,
+    drop = FALSE
+  ]
+  ids <- as.character(paths$OutputPathId)
+  repeated <- which(duplicated(ids) & !is.na(ids))
+  sheets$OutputPaths <- paths
+  if (length(repeated) == 0L) {
+    return(sheets)
+  }
+
+  newIds <- ids
+  for (i in repeated) {
+    n <- 2L
+    while (
+      .canonicalizeOneId(paste0(ids[[i]], "_", n)) %in%
+        vapply(newIds, .canonicalizeOneId, character(1))
+    ) {
+      n <- n + 1L
+    }
+    newIds[[i]] <- paste0(ids[[i]], "_", n)
+  }
+  sheets$OutputPaths$OutputPathId <- newIds
+  if ("OutputPathsIds" %in% names(sheets$Scenarios)) {
+    sheets$Scenarios$OutputPathsIds <- vapply(
+      sheets$Scenarios$OutputPathsIds,
+      function(cell) {
+        refs <- lapply(.parseCommaListToArray(cell), function(id) {
+          if (id %in% ids) newIds[ids %in% id] else id
+        })
+        .formatArrayToCommaList(unlist(refs))
+      },
+      character(1),
+      USE.NAMES = FALSE
+    )
+  }
+  sheets
 }
 
 # A Scenarios sheet with its booleans as `TRUE` / `FALSE` and its `Label`
@@ -2730,10 +2907,47 @@ convertProjectToV6 <- function(
   if (is.null(file)) {
     return(NULL)
   }
-  .v5ReadSheets(
+  demographics <- .v5ReadSheets(
     file,
     intersect(readxl::excel_sheets(file), .demographicsSheet)
   )[[.demographicsSheet]]
+  .v5TextIds(
+    .v5DropRowsWithoutId(demographics, "PopulationName"),
+    "PopulationName"
+  )
+}
+
+# Report the filled columns of a `Demographics` sheet that the import does not
+# read.
+#
+# esqlabsR 5 passes every filled column to
+# `ospsuite::createPopulationCharacteristics()`, so a column such as `ageUnit`
+# changes the population although its workbook template has no such column. An
+# age unit of years is what the import assumes and is not reported.
+#
+# @param demographics The sheet, with its ontogenies in one column.
+# @param file The workbook, named in the warning.
+# @keywords internal
+# @noRd
+.v5WarnDemographicsColumns <- function(demographics, file) {
+  read <- names(.populationsToExcelSheets(list())[[.demographicsSheet]])
+  columns <- setdiff(names(demographics), read)
+  filled <- vapply(
+    columns,
+    function(column) {
+      cells <- demographics[[column]]
+      cells <- cells[!.blankColumnCells(cells)]
+      any(!(column == "ageUnit" & cells == "year(s)"))
+    },
+    logical(1)
+  )
+  if (!any(filled)) {
+    return(invisible(NULL))
+  }
+  cli::cli_warn(
+    .esqlabsR5Messages$demographicsColumns(file, columns[filled]),
+    class = "esqlabsR_convertDemographicsColumns"
+  )
 }
 
 # Turn the `ReadPopulationFromCSV` column of a Scenarios sheet into populations
@@ -2814,6 +3028,7 @@ convertProjectToV6 <- function(
       "population",
       "PopulationName"
     )
+    .v5WarnDemographicsColumns(sheets[[.demographicsSheet]], file)
   }
   sheets[[.csvPopulationsSheet]] <- csvPopulations
   dropped <- character()
@@ -2839,6 +3054,47 @@ convertProjectToV6 <- function(
 }
 
 # Shared cell readers ----
+
+# A sheet without the rows that have no id. esqlabsR 5 looks a row up by its id,
+# so it never reads such a row (a remark below the table), while the import stops
+# at one.
+#
+# @param df The sheet, or `NULL`.
+# @param idColumn The id column.
+# @keywords internal
+# @noRd
+.v5DropRowsWithoutId <- function(df, idColumn) {
+  if (!(idColumn %in% names(df))) {
+    return(df)
+  }
+  df[!.blankColumnCells(df[[idColumn]]), , drop = FALSE]
+}
+
+# A sheet with the numbers in its id columns written out as text, so an id is
+# spelled like the sheet or file it names: `100000`, where `as.character()`
+# gives `1e+05`.
+#
+# @param df The sheet, or `NULL`.
+# @param columns The id columns, those `df` lacks ignored.
+# @keywords internal
+# @noRd
+.v5TextIds <- function(df, columns) {
+  for (column in intersect(columns, names(df))) {
+    if (is.numeric(df[[column]])) {
+      df[[column]] <- vapply(
+        df[[column]],
+        function(id) {
+          if (is.na(id)) {
+            return(NA_character_)
+          }
+          format(id, scientific = FALSE, digits = 15)
+        },
+        character(1)
+      )
+    }
+  }
+  df
+}
 
 # One cell of a parsed sheet, `NA` where the sheet has no such column or row.
 #

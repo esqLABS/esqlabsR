@@ -243,6 +243,24 @@
       * 'Populations.xlsx': "UserDefinedVariability"
       * 'Plots.xlsx': "exportConfiguration", "dataTypes", "plotTypes", and "ObservedDataNames"
 
+# references to two sheets whose names give one id keep their own sheet
+
+    Code
+      cat(.redactTmpDir(grep("renamed:", converted$warnings, value = TRUE)), sep = "\n")
+    Output
+      ! 1 parameter set in 'ModelParameters.xlsx' reuses an id that is already taken, so it was renamed:
+      * "Dose_A" -> "Dose_A_2"
+      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
+      ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
+      * "Child 1" -> "Child 1_2"
+      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
+      ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
+      * "IV_5mg" -> "IV_5mg_2"
+      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
+      ! 1 application protocol in 'Applications.xlsx' has the same id as an earlier one, so it was renamed:
+      * "IV_5mg" -> "IV_5mg_2"
+      i The scenarios that use this protocol name the new id.
+
 # an Individual Parameter Sets cell naming another set is reported
 
     Code
@@ -259,6 +277,15 @@
     Output
       ! The UserDefinedVariability sheet of '<tmp-path>' is not converted: 1 row of parameter variability.
       i esqlabsR 5 did not read the sheet, and a v6 population has no field for it. The esqlabsR 5 workbook in 'esqlabsR5' keeps it.
+
+# a filled Demographics column the import does not read is reported
+
+    Code
+      cat(convertWith(list(ageUnit = "month(s)", gestationalAgeMin = 30)))
+    Output
+      ! 2 columns of the Demographics sheet in '<tmp-path>' are not read by a v6 project: ageUnit and gestationalAgeMin.
+      i esqlabsR 5 used them to create the population, so the converted population can differ.
+      i Ages are read in years. Enter ageMin and ageMax in years in the v6 workbook and import it again.
 
 # convertProjectToV6() stops on a scenario boolean it cannot read, before changing the folder
 
@@ -366,5 +393,5 @@
     Output
       ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
       * "Global" -> "Global_2"
-      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
+      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
 
