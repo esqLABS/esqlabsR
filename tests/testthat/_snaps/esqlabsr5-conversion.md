@@ -1412,9 +1412,6 @@
       ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
       * "IV_5mg" -> "IV_5mg_2"
       i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
-      ! 1 application protocol in 'Applications.xlsx' has the same id as an earlier one, so it was renamed:
-      * "IV_5mg" -> "IV_5mg_2"
-      i The scenarios that use this protocol name the new id.
 
 # an Individual Parameter Sets cell naming another set is reported
 

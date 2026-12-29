@@ -413,21 +413,6 @@
   )
 }
 
-.esqlabsR5Messages$renamedProtocols <- function(filePath, from, to) {
-  n <- length(from)
-  cliBullets(
-    "!" = "{cli::qty(n)}{n} application protocol{?s} in {.file {filePath}} \\
-    {cli::qty(n)}{?has/have} the same id as an earlier one, so \\
-    {?it was/they were} renamed:",
-    stats::setNames(
-      sprintf("{.val {from[[%1$d]]}} -> {.val {to[[%1$d]]}}", seq_len(n)),
-      rep("*", n)
-    ),
-    "i" = "The scenarios that use {cli::qty(n)}{?this protocol/these \\
-    protocols} name the new {?id/ids}."
-  )
-}
-
 .esqlabsR5Messages$renamedCsvPopulations <- function(from, to) {
   n <- length(from)
   cliBullets(
@@ -2049,7 +2034,7 @@ convertProjectToV6 <- function(
       c("ApplicationId", "ParameterSets")
     )
   } else {
-    read$protocolNames <- .v5ProtocolNames(names(parsed$sets), file)
+    read$protocolNames <- .v5ProtocolNames(names(parsed$sets))
     ids <- unname(read$protocolNames)
     sets <- as.list(names(renamed$sets))
   }
@@ -2063,30 +2048,20 @@ convertProjectToV6 <- function(
 }
 
 # The id of each protocol: the name of its sheet, or, when an earlier sheet name
-# gives the same id (`IV 5mg`, `IV_5mg`), that name with `_2`, `_3`, ...
+# gives the same id (`IV 5mg`, `IV_5mg`), that name with `_2`, `_3`, ... The
+# parameter set of such a sheet is renamed as well, and that warning names the
+# sheet (`.v5RenameParameterSets()`).
 #
 # @param sheetNames The protocol sheets.
-# @param file The workbook, named in the warning.
 # @returns Named character vector, sheet name -> protocol id.
 # @keywords internal
 # @noRd
-.v5ProtocolNames <- function(sheetNames, file) {
+.v5ProtocolNames <- function(sheetNames) {
   ids <- character(length(sheetNames))
   taken <- character()
   for (i in seq_along(sheetNames)) {
     ids[[i]] <- .v5UniqueSheetName(sheetNames[[i]], taken)
     taken <- c(taken, .canonicalizeOneId(ids[[i]]))
-  }
-  renamed <- ids != sheetNames
-  if (any(renamed)) {
-    cli::cli_warn(
-      .esqlabsR5Messages$renamedProtocols(
-        basename(file),
-        sheetNames[renamed],
-        ids[renamed]
-      ),
-      class = "esqlabsR_convertRenamedProtocols"
-    )
   }
   stats::setNames(ids, sheetNames)
 }
