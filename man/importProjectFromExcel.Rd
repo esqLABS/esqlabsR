@@ -91,9 +91,11 @@ A parameter sheet has the columns \verb{Container Path}, \verb{Parameter Name},
 \code{Value} and \code{Units}. A sheet without one of them stops the import, and so
 does text in a \code{Value} cell; the message names the workbook, the sheet and
 the row. Keep notes and other tables out of these three workbooks. All
-parameter sets share one list of ids, so two parameter sheets with the same
-name, ignoring upper and lower case, stop the import, also when they are in
-different workbooks.
+parameter sets share one list of ids, so two parameter sheets whose names
+give the same id stop the import, also when they are in different
+workbooks. An id is the sheet name in lowercase, with \verb{_} for each space
+and other character an id cannot hold: \verb{Dose A} and \code{dose_a} give the same
+id.
 
 An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
 \code{InitialConditions.xlsx} is not imported.
