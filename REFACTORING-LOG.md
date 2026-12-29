@@ -1189,3 +1189,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
 - 2026-12-29 11:06: Merged v6; the checks for TRUE / FALSE and NA arguments moved along to R/authoring-checks.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
 - 2026-12-29 11:07: Merged the shared-messages branch, and with it v6; the import keeps individual and application parameter sets in their own sections and no longer links a sheet to an individual by its name. (#1426)
+- 2026-12-29 11:14: convertProjectToV6() resolves the data folder with the shared .resolvePathValue(). (#1426)

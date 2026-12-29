@@ -2088,11 +2088,7 @@ convertProjectToV6 <- function(
   if (is.null(dataFile)) {
     return(NULL)
   }
-  dataFolder <- props("dataFolder") %||% "."
-  if (.declaresEnvVarPath(dataFolder)) {
-    dataFolder <- .replaceEnvVarPath(dataFolder)
-  }
-  dataFolder <- .absoluteAgainstRoot(dataFolder, projectDir)
+  dataFolder <- .resolvePathValue(props("dataFolder") %||% ".", projectDir)
   if (.pathEscapesRoot(dataFile, dataFolder)) {
     return(NULL)
   }
