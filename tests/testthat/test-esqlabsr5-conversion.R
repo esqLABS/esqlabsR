@@ -558,53 +558,19 @@ test_that("convertProjectToV6() writes the whole pre-5.6 project", {
 
 test_that("a workbook the property sheet does not name is read under its usual name", {
   projectDir <- .esqlabsR5LegacyProject()
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism|Liver",
-        `Molecule Name` = "Aciclovir",
-        `Is Present` = TRUE,
-        Value = 1,
-        Units = "\u00b5mol/l",
-        `Scale Divisor` = 1,
-        `Neg. Values Allowed` = FALSE,
-        check.names = FALSE
-      )
-    ),
-    file.path(projectDir, "Configurations", "InitialConditions.xlsx")
-  )
+  configPath <- legacyExcelProjectPath(projectDir)
+  properties <- readExcel(configPath)
+  .writeExcel(properties[properties$Property != "plotsFile", ], configPath)
+
   project <- convertExcelProject(projectDir)$project
 
-  expect_named(project$definitions$initialConditions, "global")
+  expect_named(project$definitions$plots, c("p1", "p2", "p3"))
   # The project names the workbook, so the export writes it under that name.
   expect_identical(
     jsonlite::read_json(
       file.path(projectDir, "Project.json")
-    )$excel$initialConditionsFile,
-    "InitialConditions.xlsx"
-  )
-})
-
-test_that("convertProjectToV6() carries a DefaultSolverSettings sheet over", {
-  projectDir <- .esqlabsR5LegacyProject()
-  configPath <- legacyExcelProjectPath(projectDir)
-  .writeExcel(
-    list(
-      Sheet1 = readExcel(configPath),
-      DefaultSolverSettings = data.frame(
-        Setting = "relTol",
-        Value = "1e-6",
-        Description = NA_character_
-      )
-    ),
-    configPath
-  )
-
-  converted <- convertExcelProject(projectDir)
-
-  expect_identical(
-    converted$project$defaultSolverSettings,
-    list(relTol = 1e-6)
+    )$excel$plotsFile,
+    "Plots.xlsx"
   )
 })
 
@@ -1668,19 +1634,15 @@ test_that("the esqlabsR 5 columns of the plot sheets become the fields of a v6 p
   plots <- data.frame(
     plotID = c("P1", "P2", "P3", NA),
     DataCombinedName = c("AciclovirPVB", NA, "AciclovirPVB", "NoId"),
-    dataCombined = c(NA, "AciclovirPop", "Ignored", NA),
     plotType = "individual",
     stringsAsFactors = FALSE
   )
-  plot <- function(id, dataCombined) {
-    list(id = id, dataCombined = dataCombined, plotType = "individual")
-  }
   expect_identical(
     .v5ReadPlots(plots),
     list(
-      plot("P1", "AciclovirPVB"),
-      plot("P2", "AciclovirPop"),
-      plot("P3", "AciclovirPVB")
+      list(id = "P1", dataCombined = "AciclovirPVB", plotType = "individual"),
+      list(id = "P2", plotType = "individual"),
+      list(id = "P3", dataCombined = "AciclovirPVB", plotType = "individual")
     )
   )
 
@@ -2000,22 +1962,6 @@ test_that(".v5ParsePIMappings keeps a derived row with no DataSet", {
   expect_identical(mappings[[2]]$observedData, "d1")
 })
 
-# A `ParameterSets` cell names sheets of its own workbook. When one of those
-# sheets is skipped it defines no set, so the reference has to go too, or the
-# conversion writes a reference to a set that was never created (#1181).
-test_that(".v5DropSkippedSheetRefs removes only references to skipped sheets", {
-  expect_identical(
-    .v5DropSkippedSheetRefs(c("Kept", "Skipped"), "Skipped"),
-    "Kept"
-  )
-  # Nothing left: no reference remains.
-  expect_length(.v5DropSkippedSheetRefs("Skipped", "Skipped"), 0L)
-  expect_identical(.v5DropSkippedSheetRefs("Kept", "Skipped"), "Kept")
-  expect_null(.v5DropSkippedSheetRefs(NULL, "Skipped"))
-  # A reference matching on canonical id alone is still dropped.
-  expect_length(.v5DropSkippedSheetRefs("skipped", "Skipped"), 0L)
-})
-
 test_that(".v5ScenarioLabel strips wrapping quotes before it compares and keeps", {
   expect_null(.v5ScenarioLabel("\"aciclovir_iv\""))
   expect_null(.v5ScenarioLabel("\"Aciclovir_IV\""))
@@ -2122,7 +2068,9 @@ test_that("an unpairable ontogeny declaration warns instead of dropping it in si
   )
 })
 
-test_that("a plot sheet with two id columns takes the v6 one and warns when they disagree", {
+# esqlabsR 5 names the id columns `plotID` and `name`. A column under the v6
+# name is not one of its columns, so it is listed as not converted.
+test_that("a plot sheet column under its v6 name is not read", {
   plotsFile <- withr::local_tempfile(fileext = ".xlsx")
   writexl::write_xlsx(
     list(
@@ -2135,24 +2083,23 @@ test_that("a plot sheet with two id columns takes the v6 one and warns when they
       plotGrids = data.frame(
         name = "g_old",
         plotGridId = "g_new",
-        plotIDs = "p_new"
+        plotIDs = "p_old"
       )
     ),
     plotsFile
   )
 
-  expect_warning(
-    expect_warning(
-      sections <- .v5ReadPlotsWorkbook(plotsFile)$sections,
-      class = "esqlabsR_convertConflictingPlotIdColumns"
-    ),
-    class = "esqlabsR_convertConflictingPlotIdColumns"
-  )
+  read <- .v5ReadPlotsWorkbook(plotsFile)
+
   expect_identical(
-    vapply(sections$plots, function(p) p$id, character(1)),
-    c("p_new", "same")
+    vapply(read$sections$plots, function(p) p$id, character(1)),
+    c("p_old", "same")
   )
-  expect_identical(sections$plotGrids[[1]]$id, "g_new")
+  expect_identical(read$sections$plotGrids[[1]]$id, "g_old")
+  expect_identical(
+    read$unknownColumns,
+    list(plotConfiguration = "plotId", plotGrids = "plotGridId")
+  )
 })
 
 # The converted project ----
@@ -2195,8 +2142,7 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
   )))
 })
 
-# The TestProjectExcel fixture uses the 5.x one-sheet-per-protocol layout (no
-# `ApplicationProtocols` sheet). The converter writes one protocol per sheet,
+# esqlabsR 5 has one sheet per protocol. The converter writes one protocol per sheet,
 # each naming the same-named parameter set, so a scenario that names a protocol
 # by id resolves on load rather than dangling (#1158).
 test_that("the per-protocol-sheet conversion populates applications and resolves the scenario refs", {
@@ -2312,38 +2258,6 @@ test_that("the populations folder under the configurations folder wins over one 
   )
 })
 
-# The clash is detected on the canonical id, so the rename map has to be looked
-# up canonically too: a cell spelling the sheet in a different case must follow
-# the rename, not keep resolving to the earlier workbook's set.
-test_that("the conversion re-points a case-differing parameter-set reference", {
-  projectDir <- .esqlabsR5ProjectDir()
-  configDir <- file.path(projectDir, "Configurations")
-
-  # The individuals workbook's sheet is `Indiv1`; its own `ParameterSets` cell
-  # names it in lower case. Give the model-parameters workbook a clashing sheet
-  # so the individuals one is the one that gets renamed.
-  editWorkbookSheets(
-    file.path(configDir, "ModelParameters.xlsx"),
-    function(sheets) c(sheets, list(Indiv1 = .parameterSheet()))
-  )
-  editWorkbookSheets(
-    file.path(configDir, "Individuals.xlsx"),
-    function(sheets) {
-      sheets$IndividualBiometrics$ParameterSets <- "indiv1"
-      sheets
-    }
-  )
-
-  project <- convertExcelProject(projectDir)$project
-
-  # The lower-case cell followed the rename instead of resolving to the
-  # model-parameters sheet that took the plain id.
-  expect_identical(
-    unlist(project$definitions$individuals[["indiv1"]]$parameterSets),
-    "indiv1_2"
-  )
-})
-
 # In esqlabsR 5 the model-parameters, individuals, and applications workbooks
 # were three parameter-set namespaces, so a project may use one sheet name in two
 # of them. A v6 project has one: the workbook read first keeps the plain id, the
@@ -2420,37 +2334,6 @@ test_that("the conversion warns naming each renamed duplicate parameter set", {
   ))
 
   expect_snapshot(cat(renameWarning))
-})
-
-# The `ApplicationProtocols` layout takes its references from a column rather
-# than from the sheet list, so it needs the same treatment as the 5.x layout
-# (#1181).
-test_that("an application referencing a skipped sheet loses the reference", {
-  projectDir <- .esqlabsR5ProjectDir()
-  appsFile <- file.path(projectDir, "Configurations", "Applications.xlsx")
-
-  # Rebuild the workbook in the newer layout: a protocol naming two sheets, one
-  # a real parameter sheet and one a notes sheet.
-  .writeExcel(
-    list(
-      ApplicationProtocols = data.frame(
-        ApplicationId = "Protocol_250mg",
-        ParameterSets = "RealSheet, Scratch notes",
-        stringsAsFactors = FALSE
-      ),
-      RealSheet = readExcel(appsFile, sheet = "Protocol_250mg"),
-      `Scratch notes` = data.frame(Note = "not a parameter sheet")
-    ),
-    appsFile
-  )
-
-  project <- convertExcelProject(projectDir)$project
-
-  application <- .unwrapDefinitionList(project$definitions$applications)[[
-    "protocol_250mg"
-  ]]
-  expect_identical(unlist(application$parameterSets), "realsheet")
-  expect_false("scratch_notes" %in% .parameterSetIds(project))
 })
 
 # A `PIOutputMappings` sheet from the layout that predates the `OutputPath`
@@ -2849,26 +2732,6 @@ test_that("the conversion keeps the 5.x plot settings and converts lin", {
     converted$project
   )))
   expect_true(status$excel_in_sync)
-})
-
-test_that("a Label cell wins over the Scenario_name kept as the label", {
-  projectDir <- .esqlabsR5LegacyProject()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Scenarios.xlsx"),
-    function(sheets) {
-      scenarios <- sheets$Scenarios
-      scenarios$Label <- NA_character_
-      scenarios$Label[scenarios$Scenario_name == "AdultScenario"] <-
-        "Adult, 2.5 mg/kg IV"
-      sheets$Scenarios <- scenarios
-      sheets
-    }
-  )
-
-  scenarios <- convertExcelProject(projectDir)$project$definitions$scenarios
-
-  expect_identical(scenarios[["adultscenario"]]$label, "Adult, 2.5 mg/kg IV")
-  expect_null(scenarios[["childscenario"]]$label)
 })
 
 test_that(".v5ToLogical reads logical, numeric and blank cells", {
