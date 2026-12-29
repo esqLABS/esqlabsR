@@ -262,15 +262,6 @@
       ! `id` must be a single id, but 2 were given.
       i `addScenario()` adds one scenario per call. Call it once for each scenario.
 
-# addScenario() stops when given a list of several scenario records
-
-    Code
-      addScenario(project, records, overwrite = TRUE)
-    Condition
-      Error in `addScenario()`:
-      ! `id` must be a single id, but 2 were given.
-      i `addScenario()` adds one scenario per call. Call it once for each scenario.
-
 # setScenario aborts on a non-existent scenario
 
     Code
@@ -327,15 +318,6 @@
     Code
       setScenario(project, c("testscenario", "populationscenario"),
       simulationTimeUnit = "min")
-    Condition
-      Error in `setScenario()`:
-      ! `id` must be a single id, but 2 were given.
-      i `setScenario()` changes one scenario per call. Call it once for each scenario.
-
-# setScenario() stops when given a list of several scenario records
-
-    Code
-      setScenario(project, records)
     Condition
       Error in `setScenario()`:
       ! `id` must be a single id, but 2 were given.

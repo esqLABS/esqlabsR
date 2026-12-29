@@ -1137,20 +1137,6 @@ test_that("addScenario() stops when given several ids and adds nothing", {
   expect_identical(project$definitions$scenarios, before)
 })
 
-test_that("addScenario() stops when given a list of several scenario records", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-  records <- list(
-    before[["testscenario"]],
-    before[["testscenario_steadystate"]]
-  )
-  expect_snapshot(
-    error = TRUE,
-    addScenario(project, records, overwrite = TRUE)
-  )
-  expect_identical(project$definitions$scenarios, before)
-})
-
 # setScenario ----
 
 test_that("setScenario changes a field in memory and persists on save", {
@@ -1358,17 +1344,6 @@ test_that("setScenario() stops when given several ids and changes nothing", {
       simulationTimeUnit = "min"
     )
   )
-  expect_identical(project$definitions$scenarios, before)
-})
-
-test_that("setScenario() stops when given a list of several scenario records", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-  records <- list(
-    before[["testscenario"]],
-    before[["testscenario_steadystate"]]
-  )
-  expect_snapshot(error = TRUE, setScenario(project, records))
   expect_identical(project$definitions$scenarios, before)
 })
 

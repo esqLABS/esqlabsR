@@ -1157,3 +1157,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 10:54: addScenario(), setScenario() and duplicateScenario() give the same hints when they get a Scenario record as id. (#1505)
 - 2026-12-29 10:54: The read-only error of project$definitions no longer says "authoring functions". (#1505)
 - 2026-12-29 10:54: Seven scenario test cases that repeat another test are gone. (#1505)
+- 2026-12-29 10:54: Two tests that pass a list of several scenario records as id are gone; .assertSingleId() keeps its own. (#1505)
