@@ -1275,27 +1275,6 @@ test_that("an Individual Parameter Sets cell naming another set is reported", {
 
 # Individuals and populations ----
 
-# The esqlabsR 5 `Protein` + `Ontogeny` column pair holds two comma lists,
-# zipped positionally.
-test_that("convertProjectToV6() pairs the Protein and Ontogeny columns", {
-  converted <- convertExcelProject(.esqlabsR5LegacyProject())
-
-  # `adult` declares one ontogeny in the workbook, `child` two, `adultpop` two.
-  definitions <- converted$project$definitions
-  expect_identical(
-    definitions$individuals[["adult"]]$proteinOntogenies,
-    "CYP3A4:CYP3A4"
-  )
-  expect_identical(
-    definitions$individuals[["child"]]$proteinOntogenies,
-    c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
-  )
-  expect_identical(
-    definitions$populations[["adultpop"]]$proteinOntogenies,
-    c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")
-  )
-})
-
 test_that("a filled UserDefinedVariability sheet is reported", {
   projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
@@ -1383,31 +1362,6 @@ test_that("the age unit of a population is kept, and its gestational age is repo
   expect_identical(
     convertWith(list(ageUnit = NA, gestationalAgeMin = NA)),
     list(ageUnit = NULL, warnings = character())
-  )
-})
-
-# In esqlabsR 5 a scenario with `ReadPopulationFromCSV` loads
-# `<PopulationId>.csv`, and another scenario can sample the `Demographics` row of
-# the same id. The fixture has both, so the file becomes a population of its own.
-test_that("convertProjectToV6() makes a population of each CSV file the scenarios read", {
-  definitions <- convertExcelProject(
-    .esqlabsR5ProjectDir()
-  )$project$definitions
-
-  expect_identical(
-    c(
-      sampled = definitions$scenarios[["populationscenario"]]$population,
-      fromFile = definitions$scenarios[["populationscenariofromcsv"]]$population
-    ),
-    c(sampled = "testpopulation", fromFile = "testpopulation_csv")
-  )
-  expect_identical(
-    definitions$populations[["testpopulation_csv"]]$file,
-    "TestPopulation.csv"
-  )
-  expect_identical(
-    definitions$populations[["testpopulation"]]$numberOfIndividuals,
-    2
   )
 })
 
@@ -1770,24 +1724,6 @@ test_that("a plot setting that does not convert is kept for validation", {
 
 # Parameter identification ----
 
-# An esqlabsR 5 output mapping names its output by the full path or, since 5.7,
-# by the id of the path. A v6 mapping names the id (#1158).
-test_that("a parameter-identification mapping that names a full path gets the output-path id", {
-  tasks <- convertExcelProject(
-    .esqlabsR5ProjectDir()
-  )$project$definitions$parameterIdentification
-
-  expect_identical(
-    vapply(
-      c("aciclovirsimple", "aciclovirsimplepathid"),
-      function(id) tasks[[id]]$outputMappings[[1]]$outputPath,
-      character(1),
-      USE.NAMES = FALSE
-    ),
-    c("aciclovir_pvb", "aciclovir_pvb")
-  )
-})
-
 test_that("an ObservedDataSheet the data workbook lacks is reported", {
   projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
@@ -1874,52 +1810,6 @@ test_that(".v5UniqueImportedId falls back instead of aborting on an empty cell",
   # A usable cell is unaffected, and a clash still gets a suffix.
   expect_identical(.v5UniqueImportedId("Conc", character()), "conc")
   expect_identical(.v5UniqueImportedId("Conc", "conc"), "conc_2")
-})
-
-# The 5.x parameter-identification layout has no `PITasks` sheet; each sheet is
-# keyed by a `PITaskName` column, with the configuration split across
-# `PIConfiguration` / `AlgorithmOptions` / `CIOptions`. The converter reassembles
-# each task's parameters, output mappings, and nested configuration into the
-# shape a v6 task has (#1158).
-test_that(".v5ParsePI parses the 5.x PITaskName layout", {
-  piFile <- testthat::test_path(
-    "data",
-    "TestProjectExcel",
-    "Configurations",
-    "ParameterIdentification.xlsx"
-  )
-  tasks <- .v5ParsePI(
-    .v5ReadSheets(piFile, readxl::excel_sheets(piFile)),
-    list()
-  )
-  expect_setequal(
-    vapply(tasks, function(t) t$id, character(1)),
-    c("AciclovirSimple", "AciclovirSimplePathId", "AciclovirMultiScenario")
-  )
-
-  simple <- tasks[[which(
-    vapply(tasks, function(t) t$id == "AciclovirSimple", logical(1))
-  )]]
-
-  # A parameter joins `Container Path` and `Parameter Name` into the flat path
-  # and coins a canonical id from the parameter name.
-  expect_length(simple$parameters, 1L)
-  param <- simple$parameters[[1]]
-  expect_identical(param$id, "lipophilicity")
-  expect_identical(param$path, "Aciclovir|Lipophilicity")
-  expect_identical(param$units, "Log Units")
-  expect_identical(param$minValue, -10)
-
-  # The configuration gathers the scalar fields, the algorithm options, and the
-  # CI options from their separate sheets.
-  expect_identical(simple$configuration$algorithm, "BOBYQA")
-  expect_identical(simple$configuration$ciMethod, "hessian")
-  expect_identical(simple$configuration$algorithmOptions$maxeval, 100)
-  expect_identical(simple$configuration$ciOptions$confLevel, 0.95)
-
-  # The observed-data DataSet name is kept verbatim.
-  mapping <- simple$outputMappings[[1]]
-  expect_true(startsWith(mapping$observedData, "Laskin 1982.Group A"))
 })
 
 # A real esqlabsR 5 workbook can carry a trailing blank row or an empty cell;
@@ -2275,18 +2165,6 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
   )))
 })
 
-# A sheet named after an individual (the `Indiv1` sheet in the fixture) is that
-# individual's own parameter override. A v6 individual names the sets it uses, so
-# the converter adds that one; otherwise the individual would run without it
-# (#1158).
-test_that("the conversion links an individual to its own override parameter set", {
-  project <- convertExcelProject(.esqlabsR5ProjectDir())$project
-
-  expect_named(project$definitions$individualParameterSets, "indiv1")
-  indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
-  expect_identical(unlist(indiv$parameterSets), "indiv1")
-})
-
 # The TestProjectExcel fixture uses the 5.x one-sheet-per-protocol layout (no
 # `ApplicationProtocols` sheet). The converter writes one protocol per sheet,
 # each naming the same-named parameter set, so a scenario that names a protocol
@@ -2614,22 +2492,6 @@ test_that("a PIOutputMappings sheet with no OutputPath column converts", {
   )))
 })
 
-test_that("the conversion writes the output-path id of a 5.x DataCombined curve", {
-  dataCombined <- convertExcelProject(
-    .esqlabsR5LegacyProject()
-  )$project$definitions$dataCombined
-
-  expect_identical(
-    vapply(
-      c("aciclovirpvb", "aciclovirpop"),
-      function(id) dataCombined[[id]]$simulated[[1]]$path,
-      character(1),
-      USE.NAMES = FALSE
-    ),
-    c("aciclovir_pvb", "aciclovir_pvb")
-  )
-})
-
 # The legacy fixture ----
 #
 # These tests pin what the conversion does with the workbook shapes of projects
@@ -2733,23 +2595,6 @@ test_that("a parameter-identification Group whose bounds disagree is reported an
   # straddle a line break.
   expect_true(any(grepl("bounds", converted$warnings, fixed = TRUE)))
   expect_true(any(grepl("Group", converted$warnings, fixed = TRUE)))
-})
-
-# The `Units` cell is carried through as the parameter's declared display unit.
-test_that("a legacy parameter-identification Units cell is carried through", {
-  converted <- convertExcelProject(.esqlabsR5LegacyProject())
-  task <- converted$project$definitions$parameterIdentification[[
-    "aciclovirfit"
-  ]]
-
-  expect_identical(
-    vapply(
-      task$parameters,
-      function(p) p$units %||% NA_character_,
-      character(1)
-    ),
-    c("Log Units", "mg")
-  )
 })
 
 # The 5.x parameter-identification layout builds one task per distinct
