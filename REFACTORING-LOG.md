@@ -1229,3 +1229,5 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 11:30: convertProjectToV6() has its own reader for parameter sheets, which skips a notes sheet or a row with text as its value and says so. (#1423)
 - 2026-12-29 11:30: importProjectFromExcel() stops at a parameter sheet without one of its four columns and at a Value cell with text, naming the workbook, the sheet and the row. (#1423)
 - 2026-12-29 11:35: Documented what the import stops at in the parameter workbooks, and what convertProjectToV6() leaves out because of it. (#1423)
+- 2026-12-29 12:14: convertProjectToV6() keeps each reference on its own sheet when two sheet names give one id, keeps every path of a repeated OutputPathId, reads the populations folder where esqlabsR 5 did, leaves out rows without an id, and warns about Demographics columns the import does not read. (#1426)
+- 2026-12-29 12:16: Merged the conversion's exact sheet matching; the import help and NEWS say when two sheet names give the same id. (#1423)
