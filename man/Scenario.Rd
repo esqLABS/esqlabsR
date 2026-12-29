@@ -62,7 +62,9 @@ form; \code{\link[=addScenario]{addScenario()}} and \code{\link[=setScenario]{se
 \code{c(start, end, resolution)} or a \code{"start, end, resolution"} string and
 parse it to this shape.}
 
-\item{simulationTimeUnit}{Character. Time unit for \code{simulationTime}.}
+\item{simulationTimeUnit}{Character or \code{NULL}. Time unit for
+\code{simulationTime}. A scenario in a project always has one when it has a
+\code{simulationTime}.}
 
 \item{steadyStateTime}{Numeric. Steady-state time \strong{in base unit (minutes)}.}
 

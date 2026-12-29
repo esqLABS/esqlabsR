@@ -632,13 +632,15 @@ test_that("addScenario accepts the numeric simulation-time grid", {
     project,
     id = "numeric",
     modelFile = "Aciclovir.pkml",
-    simulationTime = c(0, 42, 48)
+    simulationTime = c(0, 42, 48),
+    simulationTimeUnit = "h"
   )
   addScenario(
     project,
     id = "string",
     modelFile = "Aciclovir.pkml",
-    simulationTime = "0, 42, 48"
+    simulationTime = "0, 42, 48",
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["numeric"]]$simulationTime,
@@ -1023,10 +1025,10 @@ test_that("addScenario takes no unit for a scenario without steady state", {
   )
 })
 
-# Steady-state values that no saved project can hold, each with the field its
-# error names. Shared by the `addScenario()`, `setScenario()` and
-# `duplicateScenario()` tests below.
-invalidSteadyStateValues <- list(
+# Time units and steady-state values that `addScenario()`, `setScenario()` and
+# `duplicateScenario()` stop on. The error names the first field. Shared by the
+# tests of the three functions below.
+invalidScenarioValues <- list(
   list(steadyState = "yes"),
   list(steadyState = 1),
   list(steadyState = NA),
@@ -1037,13 +1039,20 @@ invalidSteadyStateValues <- list(
   list(steadyStateTime = Inf),
   list(steadyStateTime = "120"),
   list(steadyStateTime = TRUE),
+  list(steadyStateTime = -5),
+  list(steadyStateTime = -5, steadyState = TRUE),
+  list(steadyStateTime = 0, steadyState = TRUE),
+  list(simulationTimeUnit = "banana"),
+  list(simulationTimeUnit = "mg"),
+  list(simulationTimeUnit = ""),
+  list(simulationTimeUnit = NA_character_),
   list(steadyStateTimeUnit = ""),
   list(steadyStateTimeUnit = NA_character_),
   list(overwriteFormulasInSS = "yes"),
   list(overwriteFormulasInSS = 1)
 )
 
-test_that("addScenario stops on steady-state values a project cannot hold and adds nothing", {
+test_that("addScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -1059,6 +1068,7 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
       "aciclovir_steady",
       modelFile = "Aciclovir.pkml",
       individual = "indiv1",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
@@ -1085,7 +1095,7 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
       steadyStateTimeUnit = NA_character_
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(
         addScenario,
@@ -1099,7 +1109,7 @@ test_that("addScenario stops on steady-state values a project cannot hold and ad
           value
         )
       ),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -1313,7 +1323,8 @@ test_that("addScenario() reads a list of intervals as one grid for one scenario"
     project,
     "listgrid",
     modelFile = "Aciclovir.pkml",
-    simulationTime = list(c(0, 42, 48), c(48, 96, 24))
+    simulationTime = list(c(0, 42, 48), c(48, 96, 24)),
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["listgrid"]]$simulationTime,
@@ -1327,7 +1338,8 @@ test_that("addScenario() reads a list of strings as one grid", {
     project,
     "twostrings",
     modelFile = "Aciclovir.pkml",
-    simulationTime = list("0, 24, 60", "24, 48, 1")
+    simulationTime = list("0, 24, 60", "24, 48, 1"),
+    simulationTimeUnit = "h"
   )
   expect_equal(
     project$definitions$scenarios[["twostrings"]]$simulationTime,
@@ -1801,35 +1813,41 @@ test_that("addScenario and setScenario keep a time unit as it is typed", {
     "aciclovir_two_hours",
     modelFile = "Aciclovir.pkml",
     individual = "indiv1",
+    simulationTime = c(0, 24, 10),
+    simulationTimeUnit = "H",
     steadyStateTime = 2,
     steadyStateTimeUnit = "H"
   )
-  expect_identical(
-    project$definitions$scenarios[["aciclovir_two_hours"]][c(
-      "steadyStateTime",
-      "steadyStateTimeUnit"
-    )],
-    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
-  )
-
   setScenario(
     project,
     "testscenario",
+    simulationTimeUnit = "H",
     steadyStateTime = 2,
     steadyStateTimeUnit = "H"
   )
 
-  sc <- project$definitions$scenarios[["testscenario"]]
-  expect_identical(
-    sc[c("steadyStateTime", "steadyStateTimeUnit")],
-    list(steadyStateTime = 120, steadyStateTimeUnit = "H")
-  )
+  scenarios <- project$definitions$scenarios
+  for (id in c("aciclovir_two_hours", "testscenario")) {
+    expect_identical(
+      scenarios[[id]][c(
+        "simulationTimeUnit",
+        "steadyStateTime",
+        "steadyStateTimeUnit"
+      )],
+      list(
+        simulationTimeUnit = "H",
+        steadyStateTime = 120,
+        steadyStateTimeUnit = "H"
+      )
+    )
+  }
   saveProject(project)
   reloaded <- loadProject(project$info$projectFilePath)
-  expect_identical(reloaded$definitions$scenarios[["testscenario"]], sc)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
 })
 
-test_that("setScenario stops on steady-state values a project cannot hold and changes nothing", {
+test_that("setScenario stops on time units and steady-state values a scenario cannot be simulated with and changes nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -1843,16 +1861,17 @@ test_that("setScenario stops on steady-state values a project cannot hold and ch
     setScenario(
       project,
       "testscenario",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
       overwriteFormulasInSS = NA
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(setScenario, c(list(project, "testscenario"), value)),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -2486,7 +2505,7 @@ test_that("duplicateScenario keeps a steady-state time in minutes when it clears
   )
 })
 
-test_that("duplicateScenario stops on steady-state values a project cannot hold and adds nothing", {
+test_that("duplicateScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing", {
   project <- testProject()
   # Saved, so the project starts with no unsaved changes and a write by a
   # failed call would show in its status.
@@ -2501,19 +2520,20 @@ test_that("duplicateScenario stops on steady-state values a project cannot hold 
       project,
       "testscenario",
       "testscenario_copy",
+      simulationTimeUnit = "mg",
       steadyState = NA,
       steadyStateTime = "abc",
       steadyStateTimeUnit = "banana",
       overwriteFormulasInSS = NA
     )
   )
-  for (value in invalidSteadyStateValues) {
+  for (value in invalidScenarioValues) {
     expect_error(
       do.call(
         duplicateScenario,
         c(list(project, "testscenario", "testscenario_copy"), value)
       ),
-      regexp = paste(names(value), "must be a")
+      regexp = paste(names(value)[[1]], "must")
     )
   }
   expect_identical(project$definitions$scenarios, before)
@@ -2550,6 +2570,349 @@ test_that("duplicateScenario stops on a steady-state value copied from the origi
   expect_false(
     project$definitions$scenarios[["testscenario_copy"]]$overwriteFormulasInSS
   )
+})
+
+test_that("a scenario with a simulation time and no unit gets minutes in addScenario(), setScenario() and duplicateScenario()", {
+  project <- testProject()
+  grid <- c(0, 24, 10)
+
+  addScenario(
+    project,
+    "added_default",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid
+  )
+  addScenario(
+    project,
+    "added_null",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid,
+    simulationTimeUnit = NULL
+  )
+  # A scenario without a simulation time or unit that is given a time.
+  addScenario(
+    project,
+    "no_grid",
+    modelFile = "Aciclovir.pkml",
+    simulationTimeUnit = NULL
+  )
+  duplicateScenario(project, "no_grid", "copied_grid", simulationTime = grid)
+  duplicateScenario(project, "no_grid", "changed_grid")
+  setScenario(project, "changed_grid", simulationTime = grid)
+  # A scenario in hours whose unit is cleared keeps its numbers.
+  addScenario(
+    project,
+    "hours",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = grid,
+    simulationTimeUnit = "h"
+  )
+  duplicateScenario(project, "hours", "copied_null", simulationTimeUnit = NULL)
+  duplicateScenario(project, "hours", "changed_null")
+  setScenario(project, "changed_null", simulationTimeUnit = NULL)
+
+  scenarios <- project$definitions$scenarios
+  for (id in c(
+    "added_default",
+    "added_null",
+    "copied_grid",
+    "changed_grid",
+    "copied_null",
+    "changed_null"
+  )) {
+    expect_identical(
+      scenarios[[id]][c("simulationTime", "simulationTimeUnit")],
+      list(simulationTime = list(grid), simulationTimeUnit = "min"),
+      label = paste("simulation time of", id)
+    )
+  }
+  # The scenario the copies come from keeps its hours.
+  expect_identical(scenarios[["hours"]]$simulationTimeUnit, "h")
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
+})
+
+test_that("setScenario() keeps the unit of a scenario that is given a new simulation time", {
+  project <- testProject()
+  setScenario(project, "testscenario", simulationTime = c(0, 48, 10))
+  expect_identical(
+    project$definitions$scenarios[["testscenario"]][c(
+      "simulationTime",
+      "simulationTimeUnit"
+    )],
+    list(simulationTime = list(c(0, 48, 10)), simulationTimeUnit = "h")
+  )
+})
+
+test_that("a scenario without a simulation time can have no unit", {
+  project <- testProject()
+  addScenario(
+    project,
+    "model_grid",
+    modelFile = "Aciclovir.pkml",
+    simulationTimeUnit = NULL
+  )
+  setScenario(
+    project,
+    "testscenario",
+    simulationTime = NULL,
+    simulationTimeUnit = NULL
+  )
+
+  scenarios <- project$definitions$scenarios
+  for (id in c("model_grid", "testscenario")) {
+    expect_identical(
+      scenarios[[id]][c("simulationTime", "simulationTimeUnit")],
+      list(simulationTime = NULL, simulationTimeUnit = NULL)
+    )
+  }
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  ids <- names(scenarios)
+  expect_identical(reloaded$definitions$scenarios[ids], scenarios[ids])
+})
+
+test_that("a definition file with a simulation time and no unit loads in minutes", {
+  projectDir <- .copyTestProjectDir()
+  scenarioDir <- file.path(projectDir, "definitions", "scenarios")
+  # One file with a grid and no unit, one with neither.
+  gridFile <- file.path(scenarioDir, "testscenario.json")
+  noGridFile <- file.path(scenarioDir, "testscenario_steadystate.json")
+  gridLines <- readLines(gridFile)
+  gridLines <- sub(
+    '"simulationTimeUnit": "h"',
+    '"simulationTimeUnit": null',
+    gridLines,
+    fixed = TRUE
+  )
+  writeLines(gridLines, gridFile)
+  noGridLines <- readLines(noGridFile)
+  noGridLines <- sub(
+    '("simulationTime(Unit)?": )"[^"]*"',
+    "\\1null",
+    noGridLines
+  )
+  writeLines(noGridLines, noGridFile)
+
+  project <- loadProject(file.path(projectDir, "Project.json"))
+
+  scenarios <- project$definitions$scenarios
+  timeFields <- c("simulationTime", "simulationTimeUnit")
+  expect_identical(
+    scenarios[["testscenario"]][timeFields],
+    list(simulationTime = list(c(0, 24, 60)), simulationTimeUnit = "min")
+  )
+  expect_identical(
+    scenarios[["testscenario_steadystate"]][timeFields],
+    list(simulationTime = NULL, simulationTimeUnit = NULL)
+  )
+  # The unit is what the file means, not an edit: the project has nothing to
+  # save.
+  expect_false(project$isModified())
+  expect_true(project$status$tree_in_sync)
+
+  # Any later save writes the unit into the file with a grid and leaves the
+  # other file as it is.
+  setScenario(project, "populationscenario", simulationTimeUnit = "min")
+  saveProject(project)
+  expect_identical(jsonlite::read_json(gridFile)$simulationTimeUnit, "min")
+  expect_identical(readLines(noGridFile), noGridLines)
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$scenarios,
+    project$definitions$scenarios
+  )
+})
+
+test_that("a scenario with steady state on needs a steady-state time greater than 0", {
+  project <- testProject()
+  # Accepted while steady state is off.
+  addScenario(
+    project,
+    "zero_off",
+    modelFile = "Aciclovir.pkml",
+    steadyStateTime = 0
+  )
+  expect_identical(
+    project$definitions$scenarios[["zero_off"]]$steadyStateTime,
+    0
+  )
+  saveProject(project)
+  .markValidated(project)
+  before <- project$definitions$scenarios
+  statusBefore <- project$status
+
+  # The time comes from the call, and is negative or 0.
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "negative",
+      modelFile = "Aciclovir.pkml",
+      steadyStateTime = -5
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "zero",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTime = 0
+    )
+  )
+  # With steady state on, 0 would not do either, so the message asks for more
+  # than 0.
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "negative_on",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTime = -5
+    )
+  )
+  # Steady state is already on and the call gives only the time.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario_steadystate", steadyStateTime = 0)
+  )
+  # The time is already 0 and the call only turns steady state on.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "zero_off", steadyState = TRUE)
+  )
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "zero_off", "zero_on", steadyState = TRUE)
+  )
+  # A time that is not a number gives one problem line, not two.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario",
+      steadyState = TRUE,
+      steadyStateTime = "abc"
+    )
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+
+  # A time given together with the flag lets the call through, and other fields
+  # of the scenario can still change.
+  setScenario(project, "zero_off", label = "No steady state")
+  setScenario(project, "zero_off", steadyState = TRUE, steadyStateTime = 60)
+  expect_identical(
+    project$definitions$scenarios[["zero_off"]][c(
+      "steadyState",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(steadyState = TRUE, steadyStateTime = 60, steadyStateTimeUnit = "min")
+  )
+})
+
+test_that("setScenario checks a time together with the unit and flag the scenario already has", {
+  # Values a hand-edited definition file can bring in.
+  projectDir <- .copyTestProjectDir()
+  scenarioFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(scenarioFile)
+  entry$simulationTimeUnit <- "banana"
+  entry$steadyStateTime <- 0
+  jsonlite::write_json(
+    entry,
+    scenarioFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  before <- project$definitions$scenarios
+
+  # The new grid would be read in the unit of the scenario.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario_steadystate",
+      simulationTime = c(0, 24, 10)
+    )
+  )
+  # The new unit would label the steady-state time of the scenario.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_false(project$isModified())
+
+  # A call that touches none of these fields goes through, and so does one that
+  # gives the missing value too.
+  setScenario(project, "testscenario_steadystate", label = "Steady state")
+  setScenario(
+    project,
+    "testscenario_steadystate",
+    simulationTime = c(0, 24, 10),
+    simulationTimeUnit = "h",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "h"
+  )
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "label",
+      "simulationTime",
+      "simulationTimeUnit",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      label = "Steady state",
+      simulationTime = list(c(0, 24, 10)),
+      simulationTimeUnit = "h",
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "h"
+    )
+  )
+})
+
+test_that("duplicateScenario stops on a time unit or steady-state time copied from a definition file", {
+  projectDir <- .copyTestProjectDir()
+  scenarioFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(scenarioFile)
+  entry$simulationTimeUnit <- "banana"
+  entry$steadyStateTime <- 0
+  jsonlite::write_json(
+    entry,
+    scenarioFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  before <- project$definitions$scenarios
+
+  expect_snapshot(
+    error = TRUE,
+    duplicateScenario(project, "testscenario_steadystate", "steady_copy")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_false(project$isModified())
 })
 
 # Single-value fields and removeScenario ----

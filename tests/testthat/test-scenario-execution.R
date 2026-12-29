@@ -1537,6 +1537,25 @@ test_that("scenarios with the same CSV population share the loaded population", 
   )
 })
 
+# Simulation time ----
+
+test_that("a scenario added with a simulation time and no unit runs over minutes", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  project <- .testProject()
+  addScenario(
+    project,
+    "aciclovir_24_min",
+    modelFile = "Aciclovir.pkml",
+    simulationTime = c(0, 24, 10)
+  )
+
+  out <- runScenarios(project, scenarios = "aciclovir_24_min")
+  time <- out$aciclovir_24_min$outputValues$data$Time
+  # 24 minutes at 10 points per minute; simulated times are in minutes.
+  expect_equal(range(time), c(0, 24))
+  expect_equal(diff(sort(unique(time))), rep(0.1, 240), tolerance = 1e-5)
+})
+
 # Model file resolution ----
 
 test_that("a scenario with an absolute modelFile runs when simulationsFolder is NULL", {

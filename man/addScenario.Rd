@@ -15,7 +15,7 @@ addScenario(
   initialConditions = NULL,
   outputPaths = NULL,
   simulationTime = NULL,
-  simulationTimeUnit = "h",
+  simulationTimeUnit = "min",
   steadyState = FALSE,
   steadyStateTime = 1000,
   steadyStateTimeUnit = "min",
@@ -60,19 +60,18 @@ the one the model file carries. One interval is a length-3 numeric vector
 length-3 numeric vectors, which is the shape a scenario's parsed
 \code{simulationTime} carries.}
 
-\item{simulationTimeUnit}{Character scalar. Time unit of \code{simulationTime}.
-Default \code{"h"}.}
+\item{simulationTimeUnit}{A time unit. The unit of \code{simulationTime}. Default
+\code{"min"}. See the section on time units.}
 
 \item{steadyState}{\code{TRUE} or \code{FALSE}. Whether the scenario is first brought
 to steady state. Default \code{FALSE}.}
 
 \item{steadyStateTime}{A single number. How long the steady-state run lasts,
-in \code{steadyStateTimeUnit}. Default \code{1000}.}
+in \code{steadyStateTimeUnit}. Default \code{1000}. It cannot be negative, and with
+\code{steadyState = TRUE} it must be greater than 0.}
 
-\item{steadyStateTimeUnit}{A time unit that OSPS knows, such as \code{"min"},
-\code{"h"} or \code{"day(s)"}. The unit of \code{steadyStateTime}. Default \code{"min"}. A
-scenario with \code{steadyState = TRUE} or a steady-state time other than 1000
-min that would have no unit gets \code{"min"}, also if you pass \code{NULL}.}
+\item{steadyStateTimeUnit}{A time unit. The unit of \code{steadyStateTime}.
+Default \code{"min"}. See the section on time units.}
 
 \item{overwriteFormulasInSS}{\code{TRUE} or \code{FALSE}. Whether molecules and
 parameters whose start value is a formula get their steady-state value
@@ -99,6 +98,21 @@ The \code{project} object, invisibly.
 \description{
 Add a scenario to a Project
 }
+\section{Time units}{
+
+\code{simulationTimeUnit} and \code{steadyStateTimeUnit} take a time unit that OSPS
+knows, such as \code{"min"}, \code{"h"} or \code{"day(s)"}. Anything else stops with an
+error.
+
+A scenario with a \code{simulationTime} always has a \code{simulationTimeUnit}, and a
+scenario with \code{steadyState = TRUE} or a steady-state time other than 1000
+min always has a \code{steadyStateTimeUnit}. Where that unit would be missing,
+also because you pass \code{NULL}, it is \code{"min"}.
+
+\code{\link[=setScenario]{setScenario()}} describes what changes when you give a scenario another
+unit.
+}
+
 \seealso{
 Other scenario:
 \code{\link[=duplicateScenario]{duplicateScenario()}},

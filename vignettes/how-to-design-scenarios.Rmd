@@ -303,7 +303,7 @@ Three behaviors are worth knowing while you write the call:
 
 - **References are checked as the scenario is added.** If `individual`, `population`, `application`, or any entry in `parameterSets`, `initialConditions`, or `outputPaths` names a definition that does not exist, `addScenario()` stops with an error, suggests the closest existing id, and creates nothing. This is why you build the supporting definitions first. The model file is not checked at this point: `validateProject()` warns if it is missing.
 - **Parameter sets are applied in layers.** First the scenario's own `parameterSets`, in the order you list them, then the parameter sets of its individual, then those of its application. Where two sets change the same parameter, the one applied last wins. Above, `global` and `aciclovir` go on first, then the individual's `adult_male_default` and `ckd`, then the application's `aciclovir_iv_250mg_default`. That is why `ckd` belongs on the individual: listed in the scenario's `parameterSets`, its GFR would be replaced by the one in `adult_male_default`.
-- **`simulationTime` is an interval string**, `"start, end, resolution"`, where resolution is points per unit of `simulationTimeUnit`. Separate several intervals with `;` to simulate part of the time course densely and the rest coarsely, as in `"0, 20, 60; 20, 504, 1"`.
+- **`simulationTime` is an interval string**, `"start, end, resolution"`, where resolution is points per unit of `simulationTimeUnit`. Give the unit with it: without one, the numbers are minutes. Separate several intervals with `;` to simulate part of the time course densely and the rest coarsely, as in `"0, 20, 60; 20, 504, 1"`.
 
 Like every other edit, the new scenario exists only in your R session until you call `saveProject()`, which writes it to `definitions/scenarios/aciclovir_iv_ckd.json`.
 
@@ -313,7 +313,7 @@ To run a population scenario, pass a `population` id during scenario creation, o
 
 ### Simulating a steady-state
 
-If `steadyState = TRUE`, the simulation will be run for `steadyStateTime` after its final parametrization, the last simulated values of all molecules and state-variable parameters will be applied as their initial values, and the simulation will be run again. This is particularly useful when applying parametrization that changes the steady-state of the system, e.g., production rates of endogenous substrates.
+If `steadyState = TRUE`, the simulation will be run for `steadyStateTime` (in `steadyStateTimeUnit`, `"min"` by default; the time must be greater than 0) after its final parametrization, the last simulated values of all molecules and state-variable parameters will be applied as their initial values, and the simulation will be run again. This is particularly useful when applying parametrization that changes the steady-state of the system, e.g., production rates of endogenous substrates.
 
 ### Solver settings
 
@@ -324,7 +324,14 @@ To change how the solver behaves for this scenario only, pass `solverSettings` a
 You can update an existing scenario using the function `setScenario()`. It takes the same arguments as `addScenario()` except `overwrite`, and differs in two ways:
 
 - **Only the fields you pass change.** Every argument you omit keeps its current value (a partial update).
-- **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value.) A scenario with steady state on, or with a steady-state time other than 1000 min, that would have no `steadyStateTimeUnit` gets `"min"`, also if you pass `NULL`. Changing only `steadyStateTimeUnit` keeps the duration, for example 2 h becomes 120 min.
+- **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value.) A time unit that the scenario needs becomes `"min"` instead of empty: `simulationTimeUnit` when it has a `simulationTime`, and `steadyStateTimeUnit` when steady state is on or the steady-state time is not 1000 min.
+
+If you change only a time unit, the two times behave differently:
+
+- `steadyStateTimeUnit = "min"` keeps the duration: a steady-state time of 2 h becomes 120 min.
+- `simulationTimeUnit = "min"` keeps the numbers of the time grid: a simulation of 24 h becomes one of 24 min. To keep the duration, pass `simulationTime` in the new unit as well.
+
+For a unit the scenario needs, `NULL` does the same as `"min"`.
 
 In the next example, we change the administration protocol and widen the time grid, leaving everything else as it was. Keep in mind that the administration protocol `aciclovir_iv_500mg` already exists in the project.
 
@@ -447,7 +454,7 @@ The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 
 A few rules apply to all these sheets:
 
-- **An empty cell leaves the field unset**, as an argument you leave out of `addScenario()` does.
+- **An empty cell works like an argument you leave out of `addScenario()`**: the field stays unset or gets its default. An empty `SimulationTimeUnit` or `SteadyStateTimeUnit` means minutes (`"min"`), and the numbers in `SimulationTime` are taken as they are, not converted.
 - **A cell that names several ids separates them with commas**, for example `global, aciclovir` in `ModelParameterSheets`. The order counts as it does in R: parameter sets are applied in the order you list them. The same holds for `InitialConditions`, `OutputPathsIds`, and the `ParameterSets` columns of the individual and application sheets.
 - **Ids are made lowercase** on import, together with every reference to them, as when you create a definition in R.
 - **A scenario's label is in a `Label` column** next to `Scenario_name`. When the import has to change a `Scenario_name` by more than its case to make it an id, it keeps the original name as the label: `Aciclovir_IV-2.5mg/kg` becomes the id `aciclovir_iv-2.5mg_kg` with the label `Aciclovir_IV-2.5mg/kg`. A `Label` cell you fill in takes precedence.

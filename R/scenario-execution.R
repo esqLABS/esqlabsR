@@ -626,11 +626,6 @@
 
   # 4. Set simulation time intervals
   if (!is.null(scenario$simulationTime)) {
-    if (is.null(scenario$simulationTimeUnit)) {
-      cli::cli_abort(messages$scenarioMissingTimeUnit(
-        scenario$id
-      ))
-    }
     ospsuite::clearOutputIntervals(simulation)
     for (i in seq_along(scenario$simulationTime)) {
       ospsuite::addOutputInterval(

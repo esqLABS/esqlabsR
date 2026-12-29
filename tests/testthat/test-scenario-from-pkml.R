@@ -620,6 +620,65 @@ test_that("a user simulationTimeUnit is recorded on the extracted scenario", {
   )
 })
 
+test_that("createScenariosFromPKML gives a simulationTime without a unit minutes", {
+  # The model file shows its own intervals in hours.
+  project <- testProject()
+  suppressMessages(createScenariosFromPKML(
+    pkmlInProject(project),
+    project = project,
+    scenarios = "seeded",
+    simulationTime = c(0, 24, 10)
+  ))
+  expect_identical(
+    project$definitions$scenarios[["seeded"]][c(
+      "simulationTime",
+      "simulationTimeUnit"
+    )],
+    list(simulationTime = list(c(0, 24, 10)), simulationTimeUnit = "min")
+  )
+})
+
+test_that("createScenariosFromPKML stops on a simulation unit that is not a time unit and adds nothing", {
+  project <- testProject()
+  pkml <- pkmlInProject(project)
+  saveProject(project)
+  .markValidated(project)
+  scenariosBefore <- project$definitions$scenarios
+  outputPathsBefore <- project$definitions$outputPaths
+  statusBefore <- project$status
+
+  # The unit is checked with a grid given in the call and with the grid of the
+  # model file.
+  for (simulationTime in list(c(0, 24, 10), NULL)) {
+    for (unit in c("banana", "mg", "", NA_character_)) {
+      expect_error(
+        createScenariosFromPKML(
+          pkml,
+          project = project,
+          scenarios = "seeded",
+          simulationTime = simulationTime,
+          simulationTimeUnit = unit
+        ),
+        regexp = "simulationTimeUnit must be a time unit"
+      )
+    }
+  }
+  # One unit per scenario, the second missing.
+  expect_snapshot(
+    error = TRUE,
+    createScenariosFromPKML(
+      pkml,
+      project = project,
+      scenarios = c("hours", "no_unit"),
+      simulationTimeUnit = c("h", NA)
+    )
+  )
+  expect_identical(project$definitions$scenarios, scenariosBefore)
+  expect_identical(project$definitions$outputPaths, outputPathsBefore)
+  expect_identical(project$status, statusBefore)
+  expect_true(.isValidated(project))
+})
+
 # createScenariosFromPKML: steady state ----
 
 test_that("steadyState = TRUE seeds a base-unit steadyStateTime and a unit", {

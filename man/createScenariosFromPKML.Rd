@@ -84,14 +84,16 @@ files' output schema intervals. Can be a single value (recycled for all
 scenarios) or, as a list or character vector, one value per entry of
 \code{pkmlFilePaths}.}
 
-\item{simulationTimeUnit}{Character vector. Optional simulation time unit. It
-is the unit \code{simulationTime} is given in, and, when \code{simulationTime} is
-left to PKML extraction, the unit the extracted intervals are converted to:
-their start and end to this unit, their resolution to points per this unit.
-If \code{NULL} (default), it is taken from the PKML file's output schema
-intervals, or set to \code{"min"} (minutes) if not available. Can be a single
-string (recycled for all scenarios) or a vector with the same length as
-\code{pkmlFilePaths}.}
+\item{simulationTimeUnit}{Character vector. Optional simulation time unit,
+such as \code{"min"}, \code{"h"} or \code{"day(s)"}. Anything that is not a time unit,
+\code{NA} included, stops with an error. It is the unit \code{simulationTime} is
+given in, and, when \code{simulationTime} is left to PKML extraction, the unit
+the extracted intervals are converted to: their start and end to this unit,
+their resolution to points per this unit. If \code{NULL} (default), a
+\code{simulationTime} you give is in \code{"min"} (minutes), and extracted intervals
+keep the unit the PKML file shows them in, or \code{"min"} if it names none. Can
+be a single string (recycled for all scenarios) or a vector with the same
+length as \code{pkmlFilePaths}.}
 
 \item{steadyState}{\code{TRUE} or \code{FALSE} values. Whether to simulate steady-state
 for each scenario. Default is \code{FALSE}. Can be a single value (recycled for
@@ -99,9 +101,10 @@ all scenarios) or a vector with the same length as \code{pkmlFilePaths}.}
 
 \item{steadyStateTime}{Numeric vector. Steady-state times in
 \code{steadyStateTimeUnit}. If \code{NULL} (default), \code{1000} is used (matching
-\code{\link[=addScenario]{addScenario()}}). The value is stored in base units (minutes) on the
-scenario. Can be a single numeric value (recycled for all scenarios) or a
-vector with the same length as \code{pkmlFilePaths}.}
+\code{\link[=addScenario]{addScenario()}}). A time cannot be negative, and must be greater than 0
+where \code{steadyState} is \code{TRUE}. The value is stored in base units (minutes)
+on the scenario. Can be a single numeric value (recycled for all scenarios)
+or a vector with the same length as \code{pkmlFilePaths}.}
 
 \item{steadyStateTimeUnit}{Character vector. The unit of each steady-state
 time, a time unit such as \code{"min"}, \code{"h"} or \code{"day(s)"}. If \code{NULL}

@@ -134,15 +134,17 @@
       ! Scenario "populationscenario" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addScenario stops on steady-state values a project cannot hold and adds nothing
+# addScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing
 
     Code
       addScenario(project, "aciclovir_steady", modelFile = "Aciclovir.pkml",
-        individual = "indiv1", steadyState = NA, steadyStateTime = "abc",
-        steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
+        individual = "indiv1", simulationTimeUnit = "mg", steadyState = NA,
+        steadyStateTime = "abc", steadyStateTimeUnit = "banana",
+        overwriteFormulasInSS = NA)
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_steady":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "mg"
       x steadyState must be a single `TRUE` or `FALSE`
       x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
@@ -347,14 +349,16 @@
       ! Cannot change scenario "aciclovir{iv}":
       x individual 'ghost' not found in individuals
 
-# setScenario stops on steady-state values a project cannot hold and changes nothing
+# setScenario stops on time units and steady-state values a scenario cannot be simulated with and changes nothing
 
     Code
-      setScenario(project, "testscenario", steadyState = NA, steadyStateTime = "abc",
-        steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
+      setScenario(project, "testscenario", simulationTimeUnit = "mg", steadyState = NA,
+        steadyStateTime = "abc", steadyStateTimeUnit = "banana",
+        overwriteFormulasInSS = NA)
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "mg"
       x steadyState must be a single `TRUE` or `FALSE`
       x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
@@ -515,15 +519,16 @@
       x outputPaths not found in outputPaths: aciclovir_pvb
       i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
-# duplicateScenario stops on steady-state values a project cannot hold and adds nothing
+# duplicateScenario stops on time units and steady-state values a scenario cannot be simulated with and adds nothing
 
     Code
-      duplicateScenario(project, "testscenario", "testscenario_copy", steadyState = NA,
-        steadyStateTime = "abc", steadyStateTimeUnit = "banana",
-        overwriteFormulasInSS = NA)
+      duplicateScenario(project, "testscenario", "testscenario_copy",
+        simulationTimeUnit = "mg", steadyState = NA, steadyStateTime = "abc",
+        steadyStateTimeUnit = "banana", overwriteFormulasInSS = NA)
     Condition
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "mg"
       x steadyState must be a single `TRUE` or `FALSE`
       x steadyStateTime must be a single finite number
       x steadyStateTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
@@ -538,6 +543,101 @@
       ! Cannot duplicate scenario "testscenario" as "testscenario_copy":
       x overwriteFormulasInSS must be a single `TRUE` or `FALSE`
       i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
+
+# a scenario with steady state on needs a steady-state time greater than 0
+
+    Code
+      addScenario(project, "negative", modelFile = "Aciclovir.pkml", steadyStateTime = -
+        5)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "negative":
+      x steadyStateTime must not be negative
+
+---
+
+    Code
+      addScenario(project, "zero", modelFile = "Aciclovir.pkml", steadyState = TRUE,
+        steadyStateTime = 0)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "zero":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      addScenario(project, "negative_on", modelFile = "Aciclovir.pkml", steadyState = TRUE,
+        steadyStateTime = -5)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "negative_on":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTime = 0)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "zero_off", steadyState = TRUE)
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "zero_off":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      duplicateScenario(project, "zero_off", "zero_on", steadyState = TRUE)
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "zero_off" as "zero_on":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
+      setScenario(project, "testscenario", steadyState = TRUE, steadyStateTime = "abc")
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario":
+      x steadyStateTime must be a single finite number
+
+# setScenario checks a time together with the unit and flag the scenario already has
+
+    Code
+      setScenario(project, "testscenario_steadystate", simulationTime = c(0, 24, 10))
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+
+---
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+# duplicateScenario stops on a time unit or steady-state time copied from a definition file
+
+    Code
+      duplicateScenario(project, "testscenario_steadystate", "steady_copy")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario_steadystate" as "steady_copy":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+      i These values are copied from scenario "testscenario_steadystate". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
 
 # removeScenario warns when a dataCombined still references it
 

@@ -63,22 +63,25 @@
 #'   files' output schema intervals. Can be a single value (recycled for all
 #'   scenarios) or, as a list or character vector, one value per entry of
 #'   `pkmlFilePaths`.
-#' @param simulationTimeUnit Character vector. Optional simulation time unit. It
-#'   is the unit `simulationTime` is given in, and, when `simulationTime` is
-#'   left to PKML extraction, the unit the extracted intervals are converted to:
-#'   their start and end to this unit, their resolution to points per this unit.
-#'   If `NULL` (default), it is taken from the PKML file's output schema
-#'   intervals, or set to `"min"` (minutes) if not available. Can be a single
-#'   string (recycled for all scenarios) or a vector with the same length as
-#'   `pkmlFilePaths`.
+#' @param simulationTimeUnit Character vector. Optional simulation time unit,
+#'   such as `"min"`, `"h"` or `"day(s)"`. Anything that is not a time unit,
+#'   `NA` included, stops with an error. It is the unit `simulationTime` is
+#'   given in, and, when `simulationTime` is left to PKML extraction, the unit
+#'   the extracted intervals are converted to: their start and end to this unit,
+#'   their resolution to points per this unit. If `NULL` (default), a
+#'   `simulationTime` you give is in `"min"` (minutes), and extracted intervals
+#'   keep the unit the PKML file shows them in, or `"min"` if it names none. Can
+#'   be a single string (recycled for all scenarios) or a vector with the same
+#'   length as `pkmlFilePaths`.
 #' @param steadyState `TRUE` or `FALSE` values. Whether to simulate steady-state
 #'   for each scenario. Default is `FALSE`. Can be a single value (recycled for
 #'   all scenarios) or a vector with the same length as `pkmlFilePaths`.
 #' @param steadyStateTime Numeric vector. Steady-state times in
 #'   `steadyStateTimeUnit`. If `NULL` (default), `1000` is used (matching
-#'   [addScenario()]). The value is stored in base units (minutes) on the
-#'   scenario. Can be a single numeric value (recycled for all scenarios) or a
-#'   vector with the same length as `pkmlFilePaths`.
+#'   [addScenario()]). A time cannot be negative, and must be greater than 0
+#'   where `steadyState` is `TRUE`. The value is stored in base units (minutes)
+#'   on the scenario. Can be a single numeric value (recycled for all scenarios)
+#'   or a vector with the same length as `pkmlFilePaths`.
 #' @param steadyStateTimeUnit Character vector. The unit of each steady-state
 #'   time, a time unit such as `"min"`, `"h"` or `"day(s)"`. If `NULL`
 #'   (default), `"min"` will be used. Can be a single string (recycled for all
@@ -534,23 +537,19 @@ createScenariosFromPKML <- function(
       pending <- c(pending, resolved$newEntries)
     }
 
-    # Simulation time: user string passed through (addScenario parses it), or
-    # extracted from the PKML output schema.
-    if (!is.null(simulationTime)) {
-      simulationTimeStr <- simulationTime[[i]]
-      scenarioSimTimeUnit <- if (!is.null(simulationTimeUnit)) {
-        simulationTimeUnit[[i]]
-      } else {
-        NULL
-      }
-    } else {
+    # Simulation time: user string passed through (`addScenario()` parses it and
+    # gives it minutes when it has no unit), or extracted from the PKML output
+    # schema. Extracted intervals cannot be converted to a unit that is not a
+    # time unit, so such a unit is passed on for `addScenario()` to report.
+    simulationTimeStr <- if (!is.null(simulationTime)) simulationTime[[i]]
+    scenarioSimTimeUnit <- if (!is.null(simulationTimeUnit)) {
+      simulationTimeUnit[[i]]
+    }
+    unitProblems <- .timeUnitProblems(scenarioSimTimeUnit, "simulationTimeUnit")
+    if (is.null(simulationTime) && length(unitProblems) == 0L) {
       extracted <- .extractSimulationTimeFromPkml(
         simulation,
-        targetUnit = if (!is.null(simulationTimeUnit)) {
-          simulationTimeUnit[[i]]
-        } else {
-          NULL
-        }
+        targetUnit = scenarioSimTimeUnit
       )
       simulationTimeStr <- extracted$simulationTime
       scenarioSimTimeUnit <- extracted$simulationTimeUnit
@@ -569,7 +568,7 @@ createScenariosFromPKML <- function(
     scenarioSteadyStateTimeUnit <- if (!is.null(steadyStateTimeUnit)) {
       steadyStateTimeUnit[[i]]
     } else {
-      "min"
+      .baseTimeUnit
     }
 
     specs[[i]] <- list(
@@ -768,7 +767,9 @@ createScenariosFromPKML <- function(
     return(empty)
   }
 
-  unit <- targetUnit %||% intervals[[1]]$startTime$displayUnit %||% "min"
+  unit <- targetUnit %||%
+    intervals[[1]]$startTime$displayUnit %||%
+    .baseTimeUnit
   minutesPerUnit <- ospsuite::toBaseUnit(
     quantityOrDimension = ospsuite::ospDimensions$Time,
     values = 1,

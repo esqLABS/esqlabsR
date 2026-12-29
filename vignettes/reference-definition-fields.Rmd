@@ -51,10 +51,10 @@ For why definitions are shaped this way, see `vignette("about-the-project-model"
 | `initialConditions` | no | character vector of ids | The model's own initial conditions apply. |
 | `outputPaths` | no | character vector of ids | The output selections stored in the model file are recorded. |
 | `simulationTime` | no | interval string or numeric | The time grid stored in the model file is used. |
-| `simulationTimeUnit` | no | string | `"h"`. |
+| `simulationTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`; see [Time units](#time-units). |
 | `steadyState` | no | `TRUE` or `FALSE` | `FALSE`, so no steady-state pre-run. |
-| `steadyStateTime` | no | number | `1000`, read in `steadyStateTimeUnit`. A definition file that gives no time means 1000 min, whatever unit it names. |
-| `steadyStateTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`. A definition file that gives a `steadyStateTime` must also give its unit. |
+| `steadyStateTime` | no | number, not negative; greater than 0 when `steadyState` is `TRUE` | `1000`, read in `steadyStateTimeUnit`. A definition file that gives no time means 1000 min, whatever unit it names. |
+| `steadyStateTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`; see [Time units](#time-units). |
 | `overwriteFormulasInSS` | no | `TRUE` or `FALSE` | `FALSE`. |
 | `solverSettings` | no | named list | The project's `defaultSolverSettings` apply, and for a setting the project does not give, the value stored in the model file. |
 
@@ -112,11 +112,18 @@ A setting given here wins over the project's `defaultSolverSettings`, and the `s
 A string of one or more intervals. One interval is `"start, end, resolution"`, where resolution is the number of points per unit of `simulationTimeUnit`. Several intervals are separated by `;`:
 
 ```r
+# Both with simulationTimeUnit = "h"
 simulationTime = "0, 24, 60"            # 24 hours, 60 points per hour
 simulationTime = "0, 20, 60; 20, 504, 1" # dense first 20 h, coarse tail
 ```
 
 A single interval may also be given as a numeric vector `c(start, end, resolution)`. The stored form is always a list of length-3 numeric vectors, one per interval.
+
+### Time units
+
+`simulationTimeUnit` and `steadyStateTimeUnit` take a time unit that OSPS knows. A scenario that needs a unit and has none gets `"min"`, also if you pass `NULL`. It needs a `simulationTimeUnit` when it has a `simulationTime`, and a `steadyStateTimeUnit` when `steadyState` is `TRUE` or the steady-state time is not 1000 min. The same holds for a definition file, with one exception: a file that gives a `steadyStateTime` must also give its unit.
+
+`vignette("how-to-design-scenarios")` describes what changes when you give an existing scenario another unit.
 
 ## Individual
 

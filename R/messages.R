@@ -1461,13 +1461,31 @@ messages$scenarioSteadyStateTimeNotNumber <- function() {
 }
 
 # One problem line of the `addScenario()` / `setScenario()` /
-# `duplicateScenario()` abort, for a `steadyStateTimeUnit` that is not a time
-# unit. Built with `cliBullets()` because the value is the user's and may hold
-# `{` or `}`.
-messages$scenarioSteadyStateUnitUnknown <- function(unit) {
+# `duplicateScenario()` abort, for a `steadyStateTime` below 0 with steady state
+# off, where 0 is accepted.
+messages$scenarioSteadyStateTimeNegative <- function() {
+  ospsuite.utils::cliFormat("{.field steadyStateTime} must not be negative")
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a `steadyStateTime` of 0 or below with steady
+# state on. It names both fields, since the call may have changed only one of
+# them.
+messages$scenarioSteadyStateTimeNotPositive <- function() {
+  ospsuite.utils::cliFormat(
+    "{.field steadyStateTime} must be greater than 0 when \\
+    {.field steadyState} is {.code TRUE}"
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a unit (`field`: `simulationTimeUnit` or
+# `steadyStateTimeUnit`) that is not a time unit. Built with `cliBullets()`
+# because the value is the user's and may hold `{` or `}`.
+messages$scenarioTimeUnitUnknown <- function(field, unit) {
   cliBullets(
-    "{.field steadyStateTimeUnit} must be a time unit such as {.val min}, \\
-    {.val h} or {.val day(s)}, not {.val {unit}}"
+    "{.field {field}} must be a time unit such as {.val min}, {.val h} or \\
+    {.val day(s)}, not {.val {unit}}"
   )
 }
 
@@ -1525,13 +1543,6 @@ messages$wrongTimeIntervalString <- function(timeIntervalString) {
     numbers must be positive, 3) The first number (start time) must be smaller than 
     the second number (end time), 4) The third number (resolution) must 
     be greater than zero. Time intervals must be separated by a ';'."
-  )
-}
-
-messages$scenarioMissingTimeUnit <- function(scenarioName) {
-  ospsuite.utils::cliFormat(
-    "Scenario {.val {scenarioName}} has simulation time defined, but no unit is specified! 
-    Please specify simulation time unit."
   )
 }
 

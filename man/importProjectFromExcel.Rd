@@ -88,6 +88,10 @@ name. All parameter sets share one list of ids, so when two workbooks use
 the same sheet name, the sheet read later is renamed (\code{Indiv1} becomes
 \code{Indiv1_2}).
 
+In the \code{Scenarios} sheet, a row with a \code{SimulationTime} and a blank
+\code{SimulationTimeUnit} is imported in minutes (\code{"min"}). The numbers of the
+time grid are taken as they are, not converted.
+
 An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
 \code{InitialConditions.xlsx} is not imported.
 }
