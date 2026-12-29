@@ -79,6 +79,24 @@ cliBullets <- function(..., .envir = parent.frame()) {
   formatted
 }
 
+# Ids####
+# `offenders` holds, for each id in `canonicals`, the ids that all become it.
+messages$idsCollide <- function(offenders, canonicals) {
+  n <- length(canonicals)
+  cliBullets(
+    "Ids collide after canonicalization:",
+    stats::setNames(
+      sprintf(
+        "{.val {offenders[[%1$d]]}} -> {.val {canonicals[[%1$d]]}}",
+        seq_len(n)
+      ),
+      rep("x", n)
+    ),
+    "i" = "Two distinct ids that canonicalize to the same id are ambiguous; \\
+    rename so they differ by more than case or forbidden characters."
+  )
+}
+
 # Parameters structure####
 messages$wrongXLSStructure <- function(
   filePath,

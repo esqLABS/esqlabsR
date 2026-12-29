@@ -116,6 +116,20 @@ test_that(".canonicalizeId errors on a post-canonicalization collision", {
   expect_snapshot(error = TRUE, .canonicalizeId(c("a/b", "a:b")))
 })
 
+# The text between braces must reach the message as written: formatted as a
+# template, it would run as R code and hide which ids clash (#1544).
+test_that(".canonicalizeId names colliding ids that contain braces", {
+  expect_snapshot(
+    error = TRUE,
+    suppressWarnings(.canonicalizeId(c(
+      "Fit {old}",
+      "Fit_{old}",
+      "{stop('run')} a",
+      "{stop('run')}_a"
+    )))
+  )
+})
+
 test_that(".canonicalizeId names the function passed as `call` in its errors", {
   caller <- function(ids) .canonicalizeId(ids, call = rlang::current_env())
   expect_snapshot(error = TRUE, caller(1L))
