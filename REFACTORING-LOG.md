@@ -1258,3 +1258,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 11:35: Documented what the import stops at in the parameter workbooks, and what convertProjectToV6() leaves out because of it. (#1423)
 - 2026-12-29 11:42: Merged the updated v6-only import, and with it v6. The tests v6 added for the import run in place on a throwaway copy, since there is no `outputDir` to import into. (#1425)
 - 2026-12-29 11:43: Merged the updated in-place import, and with it v6, which removed the merge of the three old parameter-set sections itself and made `individualParameterSets` and `applicationParameterSets` sections of their own, so a `Project.json` holding them is one esqlabsR 6 writes. Added tests for opening an esqlabsR 5 project by its folder and through `Project$new()`. (#1424)
+- 2026-12-29 12:14: convertProjectToV6() keeps each reference on its own sheet when two sheet names give one id, keeps every path of a repeated OutputPathId, reads the populations folder where esqlabsR 5 did, leaves out rows without an id, and warns about Demographics columns the import does not read. (#1426)
+- 2026-12-29 12:16: Merged the conversion's exact sheet matching; the import help and NEWS say when two sheet names give the same id. (#1423)
+- 2026-12-29 12:17: Merged the conversion's exact sheet matching and the import's wording on clashing sheet names. (#1425)
+- 2026-12-29 12:17: Merged the conversion's exact sheet matching and the import's wording on clashing sheet names. (#1424)
