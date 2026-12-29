@@ -1891,9 +1891,6 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5DropSkippedSheetRefs <- function(refs, skippedSheets) {
-  if (length(refs) == 0L || length(skippedSheets) == 0L) {
-    return(refs)
-  }
   skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
   refs[!(vapply(refs, .canonicalizeOneId, character(1)) %in% skipped)]
 }
@@ -2151,9 +2148,6 @@ convertProjectToV6 <- function(
   skippedSheets,
   file
 ) {
-  if (length(ids) == 0L || length(skippedSheets) == 0L) {
-    return(invisible(NULL))
-  }
   skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
   lostIds <- character()
   lostSheets <- character()
@@ -2197,9 +2191,6 @@ convertProjectToV6 <- function(
   scenarios,
   file
 ) {
-  if (length(setSheetNames) == 0L) {
-    return(invisible(NULL))
-  }
   defined <- vapply(ids, .canonicalizeOneId, character(1))
   wanted <- unique(vapply(
     scenarios,
@@ -2560,16 +2551,11 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5ReadDataCombined <- function(df) {
-  df <- .v5DropRowsWithoutId(df, "DataCombinedName")
   # Grouped on the unquoted name, the name the definition is stored under:
   # a sheet can spell one name both with and without quotes.
   names <- .stripWrappingQuotes(as.character(df[["DataCombinedName"]]))
   curves <- lapply(seq_along(names), function(i) {
-    curve <- .v5RowFields(df, i, drop = c("DataCombinedName", "dataType"))
-    for (field in intersect(names(curve), .dataCombinedNumericFields)) {
-      curve[[field]] <- as.numeric(curve[[field]])
-    }
-    curve
+    .v5RowFields(df, i, drop = c("DataCombinedName", "dataType"))
   })
   observed <- vapply(
     seq_along(names),
@@ -2934,7 +2920,7 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5WarnMissingPIObservedDataSheets <- function(declared, dataSheets) {
-  if (length(declared) == 0L || is.null(dataSheets)) {
+  if (is.null(dataSheets)) {
     return(invisible(NULL))
   }
   missing <- setdiff(declared, dataSheets)
@@ -3297,9 +3283,6 @@ convertProjectToV6 <- function(
 # @noRd
 .v5PIOptionRows <- function(df, task) {
   rows <- .v5PITaskRows(df, task)
-  if (nrow(rows) == 0L) {
-    return(list())
-  }
   options <- list()
   for (i in seq_len(nrow(rows))) {
     name <- .v5CellValue(rows, "OptionName", i)
