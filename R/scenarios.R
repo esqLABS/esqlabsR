@@ -1280,15 +1280,14 @@ addScenario <- function(
   if (needsUnit && is.null(unit)) .baseTimeUnit else unit
 }
 
-# The problem line for a time unit OSPS does not know, in the field `field`
-# (`simulationTimeUnit` or `steadyStateTimeUnit`) of `fields`; none when the
-# unit is fine. A `NULL` unit is no problem: `.simulationTimeUnitOrBase()` and
-# `.steadyStateTimeUnitOrBase()` fill it in where one is needed.
+# The problem line for a `unit` that is not a time unit OSPS knows, naming the
+# field it belongs to (`simulationTimeUnit` or `steadyStateTimeUnit`); none when
+# the unit is fine. A `NULL` unit is no problem: `.simulationTimeUnitOrBase()`
+# and `.steadyStateTimeUnitOrBase()` fill it in where one is needed.
 #
 # @keywords internal
 # @noRd
-.timeUnitProblems <- function(fields, field) {
-  unit <- fields[[field]]
+.timeUnitProblems <- function(unit, field) {
   # `hasUnit()` matches the unit whatever its letter case, as the unit
   # conversion does, and fails on a value that is not a string, so the string
   # check comes first.
@@ -1304,10 +1303,10 @@ addScenario <- function(
 
 # The problem lines for steady-state values a scenario cannot be simulated
 # with: a flag that is not `TRUE` or `FALSE`, a unit that is not a time unit, or
-# a time that is not one finite number, is negative, or is 0 with steady state
-# on. Only the fields present in `fields` are checked, so it serves a whole
-# scenario as well as the fields one call changes. Fields are read with `[[`,
-# which never partially matches.
+# a time that is not one finite number, is negative, or is not greater than 0
+# with steady state on. Only the fields present in `fields` are checked, so it
+# serves a whole scenario as well as the fields one call changes. Fields are
+# read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
@@ -1323,13 +1322,16 @@ addScenario <- function(
     # set", so `NA` and a number written as a string are refused too.
     if (!(is.numeric(time) && length(time) == 1L && is.finite(time))) {
       problems <- c(problems, messages$scenarioSteadyStateTimeNotNumber())
+    } else if (time <= 0 && isTRUE(fields[["steadyState"]])) {
+      problems <- c(problems, messages$scenarioSteadyStateTimeNotPositive())
     } else if (time < 0) {
       problems <- c(problems, messages$scenarioSteadyStateTimeNegative())
-    } else if (time == 0 && isTRUE(fields[["steadyState"]])) {
-      problems <- c(problems, messages$scenarioSteadyStateTimeZero())
     }
   }
-  problems <- c(problems, .timeUnitProblems(fields, "steadyStateTimeUnit"))
+  problems <- c(
+    problems,
+    .timeUnitProblems(fields[["steadyStateTimeUnit"]], "steadyStateTimeUnit")
+  )
   if (
     "overwriteFormulasInSS" %in%
       present &&
@@ -1495,7 +1497,7 @@ addScenario <- function(
       "outputPaths"
     ),
     .checkSolverSettings(fields[["solverSettings"]]),
-    .timeUnitProblems(fields, "simulationTimeUnit"),
+    .timeUnitProblems(fields[["simulationTimeUnit"]], "simulationTimeUnit"),
     .steadyStateValueProblems(fields)
   )
 }
@@ -1816,18 +1818,33 @@ setScenario <- function(project, id, ...) {
       )
     )
   }
-  # Whether a steady-state time of 0 is a problem depends on the flag, so when
-  # the call gives only one of the two, the other is the scenario's own.
-  steadyFields <- fields
-  steadyPair <- c("steadyState", "steadyStateTime")
-  if (any(steadyPair %in% supplied)) {
-    unchanged <- setdiff(steadyPair, supplied)
-    steadyFields[unchanged] <- sc[unchanged]
+  # A time grid passed without a unit is read in the scenario's own unit, so
+  # that unit is checked with it. It can be one that is not a time unit when the
+  # scenario comes from a hand-edited definition file.
+  simulationTimeUnit <- fields[["simulationTimeUnit"]]
+  if (
+    !is.null(fields[["simulationTime"]]) &&
+      !"simulationTimeUnit" %in% supplied
+  ) {
+    simulationTimeUnit <- sc[["simulationTimeUnit"]]
+  }
+  # The steady-state flag, time and unit are sound only together, so when the
+  # call passes some of them, the others are checked as the scenario has them.
+  steadyStateFields <- c(
+    "steadyState",
+    "steadyStateTime",
+    "steadyStateTimeUnit"
+  )
+  changesSteadyState <- any(steadyStateFields %in% supplied)
+  checkedFields <- fields
+  if (changesSteadyState) {
+    unchanged <- setdiff(steadyStateFields, supplied)
+    checkedFields[unchanged] <- sc[unchanged]
   }
   errors <- c(
     errors,
-    .timeUnitProblems(fields, "simulationTimeUnit"),
-    .steadyStateValueProblems(steadyFields)
+    .timeUnitProblems(simulationTimeUnit, "simulationTimeUnit"),
+    .steadyStateValueProblems(checkedFields)
   )
 
   if (length(errors) > 0L) {
@@ -1893,12 +1910,7 @@ setScenario <- function(project, id, ...) {
   if ("steadyState" %in% supplied) {
     sc$steadyState <- fields$steadyState
   }
-  steadyStateFields <- c(
-    "steadyState",
-    "steadyStateTime",
-    "steadyStateTimeUnit"
-  )
-  if (any(steadyStateFields %in% supplied)) {
+  if (changesSteadyState) {
     # steadyStateTime is stored in the base unit (minutes). The effective unit
     # is the supplied one if given, else the record's. A supplied value is read
     # in the effective unit, or in minutes when there is none, and converted to

@@ -1180,3 +1180,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 00:41: The help and the two articles on scenarios say which time units are accepted, when a scenario gets minutes, and what a new unit changes. (#1541)
 - 2026-12-29 00:42: Regenerated the help pages of the scenario functions. (#1541)
 - 2026-12-29 00:44: Merged the updated branch of #1524; one help section says what a new time unit changes for both times. (#1541)
+- 2026-12-29 01:14: setScenario() checks a new time together with the unit and steady-state flag the scenario already has, and the message for a negative steady-state time asks for more than 0 when steady state is on. (#1541)

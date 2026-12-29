@@ -2990,7 +2990,7 @@ projectStatus <- function(project, silent = FALSE) {
       # whether or not the row gives a simulation time.
       simulationTimeUnit = .naToDefault(
         as.character(row[["SimulationTimeUnit"]]),
-        "min"
+        .baseTimeUnit
       ),
       steadyState = .naToNull(.toLogical(row[["SteadyState"]], "SteadyState")),
       # A blank steady-state time/unit defaults to the same values the authoring
@@ -3003,7 +3003,7 @@ projectStatus <- function(project, silent = FALSE) {
       ),
       steadyStateTimeUnit = .naToDefault(
         as.character(row[["SteadyStateTimeUnit"]]),
-        "min"
+        .baseTimeUnit
       ),
       # `OverwriteFormulasInSS` is a newer column; a pre-6.0 Scenarios sheet
       # omits it, so guard the lookup rather than abort on its absence (matching
@@ -5042,7 +5042,7 @@ projectStatus <- function(project, silent = FALSE) {
         !is.null(sc$steadyStateTime) &&
         !is.na(sc$steadyStateTime)
     ) {
-      ssTimeUnit <- sc$steadyStateTimeUnit %||% "min"
+      ssTimeUnit <- sc$steadyStateTimeUnit %||% .baseTimeUnit
       ssTime <- ospsuite::toUnit(
         quantityOrDimension = ospsuite::ospDimensions$Time,
         values = sc$steadyStateTime,

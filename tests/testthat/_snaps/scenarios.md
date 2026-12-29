@@ -634,6 +634,16 @@
 ---
 
     Code
+      addScenario(project, "negative_on", modelFile = "Aciclovir.pkml", steadyState = TRUE,
+        steadyStateTime = -5)
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "negative_on":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
+
+---
+
+    Code
       setScenario(project, "testscenario_steadystate", steadyStateTime = 0)
     Condition
       Error in `setScenario()`:
@@ -666,6 +676,24 @@
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
       x steadyStateTime must be a single finite number
+
+# setScenario checks a time together with the unit and flag the scenario already has
+
+    Code
+      setScenario(project, "testscenario_steadystate", simulationTime = c(0, 24, 10))
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x simulationTimeUnit must be a time unit such as "min", "h" or "day(s)", not "banana"
+
+---
+
+    Code
+      setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
+    Condition
+      Error in `setScenario()`:
+      ! Cannot change scenario "testscenario_steadystate":
+      x steadyStateTime must be greater than 0 when steadyState is `TRUE`
 
 # duplicateScenario stops on a time unit or steady-state time copied from a definition file
 

@@ -4207,10 +4207,8 @@ test_that("a blank simulationTime unit imports as the authoring default, and an 
   imported <- importLegacyExcelProject(localLegacyExcelProject())
   scenario <- imported$project$definitions$scenarios[["adultscenario"]]
 
-  # The workbook leaves the cell blank, and authoring the same scenario gives it
-  # the same unit.
+  # The workbook leaves the cell blank.
   expect_identical(scenario$simulationTimeUnit, "min")
-  expect_identical(formals(addScenario)$simulationTimeUnit, "min")
 
   # A scenario whose cell IS filled keeps its unit, so the above is the blank
   # cell and not the whole column being dropped.

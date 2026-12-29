@@ -2856,6 +2856,18 @@ test_that("a scenario with steady state on needs a steady-state time greater tha
       steadyStateTime = 0
     )
   )
+  # With steady state on, 0 would not do either, so the message asks for more
+  # than 0.
+  expect_snapshot(
+    error = TRUE,
+    addScenario(
+      project,
+      "negative_on",
+      modelFile = "Aciclovir.pkml",
+      steadyState = TRUE,
+      steadyStateTime = -5
+    )
+  )
   # Steady state is already on and the call gives only the time.
   expect_snapshot(
     error = TRUE,
@@ -2895,6 +2907,74 @@ test_that("a scenario with steady state on needs a steady-state time greater tha
       "steadyStateTimeUnit"
     )],
     list(steadyState = TRUE, steadyStateTime = 60, steadyStateTimeUnit = "min")
+  )
+})
+
+test_that("setScenario checks a time together with the unit and flag the scenario already has", {
+  # Values a hand-edited definition file can bring in.
+  projectDir <- .copyTestProjectDir()
+  scenarioFile <- file.path(
+    projectDir,
+    "definitions",
+    "scenarios",
+    "testscenario_steadystate.json"
+  )
+  entry <- jsonlite::read_json(scenarioFile)
+  entry$simulationTimeUnit <- "banana"
+  entry$steadyStateTime <- 0
+  jsonlite::write_json(
+    entry,
+    scenarioFile,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null"
+  )
+  project <- loadProject(file.path(projectDir, "Project.json"))
+  before <- project$definitions$scenarios
+
+  # The new grid would be read in the unit of the scenario.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(
+      project,
+      "testscenario_steadystate",
+      simulationTime = c(0, 24, 10)
+    )
+  )
+  # The new unit would label the steady-state time of the scenario.
+  expect_snapshot(
+    error = TRUE,
+    setScenario(project, "testscenario_steadystate", steadyStateTimeUnit = "h")
+  )
+  expect_identical(project$definitions$scenarios, before)
+  expect_false(project$isModified())
+
+  # A call that touches none of these fields goes through, and so does one that
+  # gives the missing value too.
+  setScenario(project, "testscenario_steadystate", label = "Steady state")
+  setScenario(
+    project,
+    "testscenario_steadystate",
+    simulationTime = c(0, 24, 10),
+    simulationTimeUnit = "h",
+    steadyStateTime = 2,
+    steadyStateTimeUnit = "h"
+  )
+  expect_identical(
+    project$definitions$scenarios[["testscenario_steadystate"]][c(
+      "label",
+      "simulationTime",
+      "simulationTimeUnit",
+      "steadyStateTime",
+      "steadyStateTimeUnit"
+    )],
+    list(
+      label = "Steady state",
+      simulationTime = list(c(0, 24, 10)),
+      simulationTimeUnit = "h",
+      steadyStateTime = 120,
+      steadyStateTimeUnit = "h"
+    )
   )
 })
 

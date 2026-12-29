@@ -545,10 +545,7 @@ createScenariosFromPKML <- function(
     scenarioSimTimeUnit <- if (!is.null(simulationTimeUnit)) {
       simulationTimeUnit[[i]]
     }
-    unitProblems <- .timeUnitProblems(
-      list(simulationTimeUnit = scenarioSimTimeUnit),
-      "simulationTimeUnit"
-    )
+    unitProblems <- .timeUnitProblems(scenarioSimTimeUnit, "simulationTimeUnit")
     if (is.null(simulationTime) && length(unitProblems) == 0L) {
       extracted <- .extractSimulationTimeFromPkml(
         simulation,
@@ -571,7 +568,7 @@ createScenariosFromPKML <- function(
     scenarioSteadyStateTimeUnit <- if (!is.null(steadyStateTimeUnit)) {
       steadyStateTimeUnit[[i]]
     } else {
-      "min"
+      .baseTimeUnit
     }
 
     specs[[i]] <- list(
@@ -770,7 +767,9 @@ createScenariosFromPKML <- function(
     return(empty)
   }
 
-  unit <- targetUnit %||% intervals[[1]]$startTime$displayUnit %||% "min"
+  unit <- targetUnit %||%
+    intervals[[1]]$startTime$displayUnit %||%
+    .baseTimeUnit
   minutesPerUnit <- ospsuite::toBaseUnit(
     quantityOrDimension = ospsuite::ospDimensions$Time,
     values = 1,

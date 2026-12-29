@@ -321,11 +321,17 @@ To change how the solver behaves for this scenario only, pass `solverSettings` a
 
 ## Changing an existing scenario
 
-You can update an existing scenario using the function `setScenario()`. It takes the same arguments as `addScenario()` except `overwrite`, and differs in three ways:
+You can update an existing scenario using the function `setScenario()`. It takes the same arguments as `addScenario()` except `overwrite`, and differs in two ways:
 
 - **Only the fields you pass change.** Every argument you omit keeps its current value (a partial update).
 - **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value.) A time unit that the scenario needs becomes `"min"` instead of empty: `simulationTimeUnit` when it has a `simulationTime`, and `steadyStateTimeUnit` when steady state is on or the steady-state time is not 1000 min.
-- **Changing only a time unit does not work the same for the two times.** With `steadyStateTimeUnit = "min"`, the duration stays the same: a steady-state time of 2 h becomes 120 min. With `simulationTimeUnit = "min"`, the numbers of the time grid stay the same: a simulation of 24 h becomes one of 24 min. `NULL` does the same as `"min"` in both cases. To keep the simulated duration, pass `simulationTime` in the new unit as well.
+
+If you change only a time unit, the two times behave differently:
+
+- `steadyStateTimeUnit = "min"` keeps the duration: a steady-state time of 2 h becomes 120 min.
+- `simulationTimeUnit = "min"` keeps the numbers of the time grid: a simulation of 24 h becomes one of 24 min. To keep the duration, pass `simulationTime` in the new unit as well.
+
+For a unit the scenario needs, `NULL` does the same as `"min"`.
 
 In the next example, we change the administration protocol and widen the time grid, leaving everything else as it was. Keep in mind that the administration protocol `aciclovir_iv_500mg` already exists in the project.
 
