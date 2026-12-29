@@ -240,6 +240,13 @@ convertExcelProject <- function(projectDir, silent = TRUE) {
   list(project = project, projectDir = projectDir, warnings = warnings)
 }
 
+# The definition files a conversion of `projectDir` writes, by path, each with its
+# content hash.
+.convertedDefinitions <- function(projectDir) {
+  convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+  .subfolderState(.folderState(projectDir), "definitions")
+}
+
 # The part of a folder state under one subfolder.
 .subfolderState <- function(state, subfolder) {
   state[startsWith(names(state), paste0(subfolder, "/"))]
@@ -1566,6 +1573,154 @@ test_that("convertProjectToV6() stops on a scenario boolean it cannot read, befo
   expect_identical(.folderState(projectDir), before)
 })
 
+# esqlabsR 5 stops at a repeated name as well, and which row is meant cannot be
+# told.
+test_that("convertProjectToV6() stops at an id used by two rows, before changing the folder", {
+  for (sheet in list(
+    c("Scenarios.xlsx", "Scenarios"),
+    c("Individuals.xlsx", "IndividualBiometrics"),
+    c("Populations.xlsx", "Demographics"),
+    c("ParameterIdentification.xlsx", "PIConfiguration")
+  )) {
+    projectDir <- .esqlabsR5LegacyProject()
+    editWorkbookSheets(
+      file.path(projectDir, "Configurations", sheet[[1]]),
+      function(sheets) {
+        rows <- sheets[[sheet[[2]]]]
+        # Another value in the last column, so the rows differ in more than
+        # their place.
+        again <- rows[1, ]
+        again[[ncol(again)]] <- "changed"
+        sheets[[sheet[[2]]]] <- rbind(rows, again)
+        sheets
+      }
+    )
+    before <- .folderState(projectDir)
+    expect_snapshot(
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
+      error = TRUE,
+      transform = .redactTmpDir
+    )
+    expect_identical(.folderState(projectDir), before)
+  }
+})
+
+# Excel shows such a cell as it was typed, so only its place and content help to
+# find it.
+test_that("text in a cell that holds a number is left out, and the cell is named", {
+  projectDir <- .esqlabsR5LegacyProject()
+  editSheet <- function(file, sheet, edit) {
+    editWorkbookSheets(
+      file.path(projectDir, "Configurations", file),
+      function(sheets) {
+        sheets[[sheet]] <- edit(sheets[[sheet]])
+        sheets
+      }
+    )
+  }
+  editSheet("Populations.xlsx", "Demographics", function(rows) {
+    # A row without a name is not used, so its cells are not reported. The blank
+    # row above the others moves them down in Excel.
+    note <- blank <- rows[1, ]
+    note[] <- NA
+    blank[] <- NA
+    note$weightMin <- "in {kg}"
+    rows$weightMin <- "60 kg"
+    rows$weightMax <- "95.5"
+    rbind(blank, rows, note)
+  })
+  editSheet("Individuals.xlsx", "IndividualBiometrics", function(rows) {
+    rows$`Weight [kg]`[[1]] <- "about {70}"
+    rows
+  })
+  editSheet("ParameterIdentification.xlsx", "PIOutputMappings", function(rows) {
+    rows$Weight <- c("1, x", "1, 2.5")
+    rows
+  })
+
+  converted <- convertExcelProject(projectDir)
+
+  expect_snapshot(cat(.redactTmpDir(converted$warnings), sep = "\n"))
+  definitions <- converted$project$definitions
+  population <- definitions$populations[["adultpop"]]
+  expect_null(population$weightMin)
+  expect_identical(population$weightMax, 95.5)
+  expect_null(definitions$individuals[["adult"]]$weight)
+  weights <- lapply(
+    definitions$parameterIdentification[["aciclovirfit"]]$outputMappings,
+    \(mapping) mapping$weight
+  )
+  expect_identical(unname(weights), list(NULL, c(1, 2.5)))
+})
+
+# esqlabsR 5 removes the line breaks of the cells of these two workbooks, so a
+# path can be wrapped over two lines of its cell.
+test_that("a line break inside a cell of the scenarios and PI workbooks is removed", {
+  wrapPaths <- function(rows, column) {
+    rows[[column]] <- sub(
+      "|",
+      "|\n",
+      paste0(rows[[column]], "\n"),
+      fixed = TRUE
+    )
+    rows
+  }
+  projectDir <- .esqlabsR5LegacyProject()
+  configFile <- function(file) file.path(projectDir, "Configurations", file)
+  editWorkbookSheets(configFile("Scenarios.xlsx"), function(sheets) {
+    sheets$OutputPaths <- wrapPaths(sheets$OutputPaths, "OutputPath")
+    sheets$Scenarios$ModelFile <- "Aciclovir.pkml\n"
+    sheets
+  })
+  editWorkbookSheets(
+    configFile("ParameterIdentification.xlsx"),
+    function(sheets) {
+      sheets$PIParameters <- wrapPaths(sheets$PIParameters, "Container Path")
+      sheets$PIOutputMappings <- wrapPaths(sheets$PIOutputMappings, "DataSet")
+      sheets
+    }
+  )
+
+  expect_identical(
+    .convertedDefinitions(projectDir),
+    .convertedDefinitions(.esqlabsR5LegacyProject())
+  )
+})
+
+# R writes the number 100000 as "1e+05".
+test_that("a scenario named with a round number keeps its name everywhere", {
+  projectDir <- .esqlabsR5LegacyProject()
+  configFile <- function(file) file.path(projectDir, "Configurations", file)
+  editWorkbookSheets(configFile("Scenarios.xlsx"), function(sheets) {
+    sheets$Scenarios$Scenario_name <- seq_len(nrow(sheets$Scenarios)) * 100000
+    sheets
+  })
+  # The cells of the second and the fifth scenario of the sheet.
+  editWorkbookSheets(configFile("Plots.xlsx"), function(sheets) {
+    simulated <- sheets$DataCombined$dataType == "simulated"
+    sheets$DataCombined$scenario <- ifelse(simulated, 200000, NA)
+    sheets
+  })
+  editWorkbookSheets(
+    configFile("ParameterIdentification.xlsx"),
+    function(sheets) {
+      sheets$PIParameters$Scenarios <- 500000
+      sheets$PIOutputMappings$Scenarios <- 500000
+      sheets
+    }
+  )
+
+  converted <- convertExcelProject(projectDir)
+
+  expect_identical(converted$warnings, character())
+  definitions <- converted$project$definitions
+  expect_named(definitions$scenarios, paste0(1:6, "00000"))
+  expect_identical(
+    unlist(definitions$parameterIdentification[["aciclovirfit"]]$scenarios),
+    "500000"
+  )
+})
+
 # Plots ----
 
 test_that("the esqlabsR 5 columns of the plot sheets become the fields of a v6 plot", {
@@ -1701,6 +1856,53 @@ test_that("a missing data workbook is reported once, not for each ObservedDataSh
 
   expect_snapshot(cat(converted$warnings[[1]]))
   expect_false(any(grepl("ObservedDataSheet", converted$warnings)))
+})
+
+# esqlabsR 5 removes repeated rows, too. Counted twice, a mapping would give its
+# data twice the weight in the fit.
+test_that("a repeated row of a parameter-identification sheet counts once", {
+  repeated <- .esqlabsR5LegacyProject()
+  editWorkbookSheets(
+    file.path(repeated, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) {
+      sheets$PIParameters$Group <- NA
+      sheets
+    }
+  )
+  once <- .convertedDefinitions(repeated)
+
+  repeated <- .esqlabsR5LegacyProject()
+  editWorkbookSheets(
+    file.path(repeated, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) {
+      sheets$PIParameters$Group <- NA
+      lapply(sheets, \(rows) rows[rep(seq_len(nrow(rows)), 2), ])
+    }
+  )
+
+  expect_identical(.convertedDefinitions(repeated), once)
+})
+
+test_that("a task named only in the configuration sheets is not converted", {
+  projectDir <- .esqlabsR5LegacyProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) {
+      for (sheet in c("PIConfiguration", "AlgorithmOptions", "CIOptions")) {
+        rows <- sheets[[sheet]]
+        rows$PITaskName <- "Unused"
+        sheets[[sheet]] <- rbind(sheets[[sheet]], rows)
+      }
+      sheets
+    }
+  )
+
+  converted <- convertExcelProject(projectDir)
+
+  expect_named(
+    converted$project$definitions$parameterIdentification,
+    "aciclovirfit"
+  )
 })
 
 # esqlabsR 5 readers, unit by unit ----
@@ -2876,6 +3078,7 @@ test_that(".v5ParsePIConfig nests the objective function and run options", {
     AutoEstimateCI = "Yes",
     ObjectiveFunctionType = "lsq",
     ResidualWeightingMethod = "std",
+    ScaleVar = "TRUE",
     LinScaleCV = 0.2,
     numberOfCores = 2,
     checkForNegativeValues = 0,
@@ -2890,6 +3093,7 @@ test_that(".v5ParsePIConfig nests the objective function and run options", {
       objectiveFunction = list(
         type = "lsq",
         residualWeightingMethod = "std",
+        scaleVar = TRUE,
         linScaleCV = 0.2
       ),
       simulationRunOptions = list(
