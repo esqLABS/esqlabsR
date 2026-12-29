@@ -1228,3 +1228,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 11:25: Merged the updated convertProjectToV6() branch, and with it v6. The import reads the parameter sheets of all three workbooks again, stops when two sheets give one id, and stops at an Applications.xlsx without its ApplicationProtocols sheet; the v6 test fixtures are generated again. (#1423)
 - 2026-12-29 11:30: convertProjectToV6() has its own reader for parameter sheets, which skips a notes sheet or a row with text as its value and says so. (#1423)
 - 2026-12-29 11:30: importProjectFromExcel() stops at a parameter sheet without one of its four columns and at a Value cell with text, naming the workbook, the sheet and the row. (#1423)
+- 2026-12-29 11:35: Documented what the import stops at in the parameter workbooks, and what convertProjectToV6() leaves out because of it. (#1423)

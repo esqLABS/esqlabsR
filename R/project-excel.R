@@ -202,9 +202,16 @@
 #'   application parameter set (`project$definitions$applicationParameterSets`).
 #'   An individual applies the sets named in its `ParameterSets` cell in
 #'   `IndividualBiometrics`, and an application those named in its
-#'   `ParameterSets` cell in `ApplicationProtocols`. All parameter sets share one
-#'   list of ids, so two parameter sheets with the same name, ignoring upper and
-#'   lower case, stop the import, also when they are in different workbooks.
+#'   `ParameterSets` cell in `ApplicationProtocols`. An `Applications.xlsx`
+#'   without the `ApplicationProtocols` sheet stops the import.
+#'
+#'   A parameter sheet has the columns `Container Path`, `Parameter Name`,
+#'   `Value` and `Units`. A sheet without one of them stops the import, and so
+#'   does text in a `Value` cell; the message names the workbook, the sheet and
+#'   the row. Keep notes and other tables out of these three workbooks. All
+#'   parameter sets share one list of ids, so two parameter sheets with the same
+#'   name, ignoring upper and lower case, stop the import, also when they are in
+#'   different workbooks.
 #'
 #'   An empty sheet named `DefaultSet` in `ModelParameters.xlsx` or
 #'   `InitialConditions.xlsx` is not imported.

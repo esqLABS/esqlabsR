@@ -68,6 +68,8 @@ What the conversion changes in the workbooks:
 
 Some content has no place in 6.0.0. The conversion warns when a sheet that holds rows is not carried over: the `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), the `UserDefinedVariability` sheet of the populations workbook, and an `Individual Parameter Sets` cell naming a set other than the individual's own sheet. The summary names the other sheets it does not carry over: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, an empty `exportConfiguration` or `UserDefinedVariability` sheet, and any other sheet the 6.0.0 workbooks have no place for. All of them stay in the workbooks in `esqlabsR5/`.
 
+The three workbooks with parameter sheets (model parameters, individuals, applications) may hold only parameter sheets in 6.0.0, besides the lists of individuals and applications: the import stops at any other sheet, and at a `Value` cell with text in it. The conversion therefore leaves out a notes sheet kept beside the parameter sheets, and each parameter row whose `Value` is text (`lower`, or `1,5` with a comma), and a warning names the sheet, the row and the text. Check this warning: a row left out because of a typing error is a parameter your simulations no longer set. Correct it in the 6.0.0 workbooks.
+
 The conversion refuses, before changing anything:
 
 * a folder that already holds a 6.0.0 project (`Project.json`, `Project.xlsx` or definition files (`.json`) in `definitions/`) or an earlier conversion (`esqlabsR5/`);

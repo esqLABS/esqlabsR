@@ -45,6 +45,11 @@ under the names the project gave them.
 warnings of its own.
 }
 
+A sheet beside the parameter sheets that is not one itself, such as a notes
+sheet, is not carried over, and neither is a parameter row with text in its
+\code{Value} cell, because \code{\link[=importProjectFromExcel]{importProjectFromExcel()}} stops at both. A warning
+names each of them, and they stay in the workbooks in \verb{esqlabsR5/}.
+
 Models, observed data and population files are not moved. A folder value
 that names an environment variable the esqlabsR 5 way, as a part of the path
 (\code{SHARED/Data} with \code{SHARED} set), is written as \verb{$\{SHARED\}/Data}, which this

@@ -88,9 +88,16 @@ of \code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
 application parameter set (\code{project$definitions$applicationParameterSets}).
 An individual applies the sets named in its \code{ParameterSets} cell in
 \code{IndividualBiometrics}, and an application those named in its
-\code{ParameterSets} cell in \code{ApplicationProtocols}. All parameter sets share one
-list of ids, so two parameter sheets with the same name, ignoring upper and
-lower case, stop the import, also when they are in different workbooks.
+\code{ParameterSets} cell in \code{ApplicationProtocols}. An \code{Applications.xlsx}
+without the \code{ApplicationProtocols} sheet stops the import.
+
+A parameter sheet has the columns \verb{Container Path}, \verb{Parameter Name},
+\code{Value} and \code{Units}. A sheet without one of them stops the import, and so
+does text in a \code{Value} cell; the message names the workbook, the sheet and
+the row. Keep notes and other tables out of these three workbooks. All
+parameter sets share one list of ids, so two parameter sheets with the same
+name, ignoring upper and lower case, stop the import, also when they are in
+different workbooks.
 
 An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
 \code{InitialConditions.xlsx} is not imported.
