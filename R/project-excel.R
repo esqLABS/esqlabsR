@@ -263,6 +263,10 @@
 #'   the same sheet name, the sheet read later is renamed (`Indiv1` becomes
 #'   `Indiv1_2`).
 #'
+#'   In the `Scenarios` sheet, a row with a `SimulationTime` and a blank
+#'   `SimulationTimeUnit` is imported in minutes (`"min"`). The numbers of the
+#'   time grid are taken as they are, not converted.
+#'
 #'   An empty sheet named `DefaultSet` in `ModelParameters.xlsx` or
 #'   `InitialConditions.xlsx` is not imported.
 #'
