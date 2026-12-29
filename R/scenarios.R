@@ -1270,17 +1270,20 @@ addScenario <- function(
   )
 }
 
-# The problems `addScenario()` reports for a scenario's fields, one string
-# each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, and unsound solver settings. The references in
-# `fields` must already be canonical. Fields are read with `[[`, which never
-# partially matches.
+# The problems of the scenario fields in `fields`, one string each: a missing
+# model file, a label that is not one string, a reference with no definition in
+# `project`, and unsound solver settings. A field that is not in `fields` is not
+# checked, so it serves a whole scenario as well as the fields one call changes.
+# The references in `fields` must already be canonical. Fields are read with
+# `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
 .scenarioEntryProblems <- function(project, fields) {
   errors <- character()
-  if (!.isNonEmptyString(fields[["modelFile"]])) {
+  if (
+    "modelFile" %in% names(fields) && !.isNonEmptyString(fields[["modelFile"]])
+  ) {
     errors <- c(errors, messages$scenarioModelFileRequired())
   }
   label <- fields[["label"]]
@@ -1500,9 +1503,9 @@ setScenario <- function(project, id, ...) {
 
 # Apply a partial-update field set to the scenario record `sc`, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
-# supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
-# `addScenario()` on the supplied references, and aborts under `problemHeader`
-# (a catalog entry naming the scenario) with one line per problem.
+# supplied (a present-but-NULL field clears it). Checks the supplied fields as
+# `addScenario()` does, and aborts under `problemHeader` (a catalog entry naming
+# the scenario) with one line per problem.
 #
 # @keywords internal
 # @noRd
@@ -1513,22 +1516,7 @@ setScenario <- function(project, id, ...) {
   problemHeader,
   call = rlang::caller_env()
 ) {
-  errors <- character()
   supplied <- names(fields)
-
-  # The model file is required: a supplied value must be one `addScenario()`
-  # would accept, so `NULL`, `NA` or `""` cannot clear it.
-  if ("modelFile" %in% supplied && !.isNonEmptyString(fields$modelFile)) {
-    errors <- c(errors, messages$scenarioModelFileRequired())
-  }
-  if (
-    "label" %in%
-      supplied &&
-      !is.null(fields$label) &&
-      !.isNonEmptyString(fields$label)
-  ) {
-    errors <- c(errors, messages$scenarioLabelNotString())
-  }
 
   # Canonicalize the supplied foreign-key references (matching the definition
   # side) before validating, so a reference resolves to its definition.
@@ -1559,79 +1547,7 @@ setScenario <- function(project, id, ...) {
     }
   }
 
-  if ("solverSettings" %in% supplied) {
-    errors <- c(errors, .checkSolverSettings(fields$solverSettings))
-  }
-
-  # Validate only the foreign-key arguments the caller actually supplied,
-  # reusing the exact checks `addScenario()` runs.
-  if ("individual" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$individual,
-        "individual",
-        project$definitions$individuals,
-        "individuals"
-      )
-    )
-  }
-  if ("population" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$population,
-        "population",
-        project$definitions$populations,
-        "populations"
-      )
-    )
-  }
-  if ("application" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$application,
-        "application",
-        project$definitions$applications,
-        "applications"
-      )
-    )
-  }
-  if ("parameterSets" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$parameterSets,
-        "parameterSets",
-        .allParameterSets(project),
-        "the project's parameter sets"
-      )
-    )
-  }
-  if ("initialConditions" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$initialConditions,
-        "initialConditions",
-        project$definitions$initialConditions,
-        "project$definitions$initialConditions"
-      )
-    )
-  }
-  if ("outputPaths" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$outputPaths,
-        "outputPaths",
-        project$definitions$outputPaths,
-        "outputPaths"
-      )
-    )
-  }
-
+  errors <- .scenarioEntryProblems(project, fields)
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
