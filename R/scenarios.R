@@ -1440,19 +1440,22 @@ addScenario <- function(
   )
 }
 
-# The problems `addScenario()` reports for a scenario's fields, one string
-# each: a missing model file, a label that is not one string, a reference with
-# no definition in `project`, unsound solver settings, a simulation time unit
-# that is not a time unit, and a steady-state value the scenario cannot be
-# simulated with. The references in `fields` must already be canonical. Fields
-# are read with `[[`, which never partially matches.
+# The problems of the scenario fields in `fields`, one string each: a missing
+# model file, a label that is not one string, a reference with no definition in
+# `project`, unsound solver settings, a simulation time unit that is not a time
+# unit, and a steady-state value the scenario cannot be simulated with. A field
+# that is not in `fields` is not checked, so it serves a whole scenario as well
+# as the fields one call changes. The references in `fields` must already be
+# canonical. Fields are read with `[[`, which never partially matches.
 #
 # @keywords internal
 # @noRd
 .scenarioEntryProblems <- function(project, fields) {
   errors <- character()
-  if (!.isNonEmptyString(fields[["modelFile"]])) {
-    errors <- c(errors, messages$scenarioModelFileMissing())
+  if (
+    "modelFile" %in% names(fields) && !.isNonEmptyString(fields[["modelFile"]])
+  ) {
+    errors <- c(errors, messages$scenarioModelFileRequired())
   }
   label <- fields[["label"]]
   if (!is.null(label) && !.isNonEmptyString(label)) {
@@ -1687,9 +1690,9 @@ setScenario <- function(project, id, ...) {
 
 # Apply a partial-update field set to the scenario record `sc`, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
-# supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
-# `addScenario()` on the supplied references, and aborts under `problemHeader`
-# (a catalog entry naming the scenario) with one line per problem.
+# supplied (a present-but-NULL field clears it). Checks the supplied fields as
+# `addScenario()` does, and aborts under `problemHeader` (a catalog entry naming
+# the scenario) with one line per problem.
 #
 # @keywords internal
 # @noRd
@@ -1700,22 +1703,7 @@ setScenario <- function(project, id, ...) {
   problemHeader,
   call = rlang::caller_env()
 ) {
-  errors <- character()
   supplied <- names(fields)
-
-  # The model file is required: a supplied value must be one `addScenario()`
-  # would accept, so `NULL`, `NA` or `""` cannot clear it.
-  if ("modelFile" %in% supplied && !.isNonEmptyString(fields$modelFile)) {
-    errors <- c(errors, messages$scenarioModelFileRequired())
-  }
-  if (
-    "label" %in%
-      supplied &&
-      !is.null(fields$label) &&
-      !.isNonEmptyString(fields$label)
-  ) {
-    errors <- c(errors, messages$scenarioLabelNotString())
-  }
 
   # Canonicalize the supplied foreign-key references (matching the definition
   # side) before validating, so a reference resolves to its definition.
@@ -1746,87 +1734,15 @@ setScenario <- function(project, id, ...) {
     }
   }
 
-  if ("solverSettings" %in% supplied) {
-    errors <- c(errors, .checkSolverSettings(fields$solverSettings))
-  }
-
-  # Validate only the foreign-key arguments the caller actually supplied,
-  # reusing the exact checks `addScenario()` runs.
-  if ("individual" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$individual,
-        "individual",
-        project$definitions$individuals,
-        "individuals"
-      )
-    )
-  }
-  if ("population" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$population,
-        "population",
-        project$definitions$populations,
-        "populations"
-      )
-    )
-  }
-  if ("application" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$application,
-        "application",
-        project$definitions$applications,
-        "applications"
-      )
-    )
-  }
-  if ("parameterSets" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$parameterSets,
-        "parameterSets",
-        .allParameterSets(project),
-        "the project's parameter sets"
-      )
-    )
-  }
-  if ("initialConditions" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$initialConditions,
-        "initialConditions",
-        project$definitions$initialConditions,
-        "project$definitions$initialConditions"
-      )
-    )
-  }
-  if ("outputPaths" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$outputPaths,
-        "outputPaths",
-        project$definitions$outputPaths,
-        "outputPaths"
-      )
-    )
-  }
+  checkedFields <- fields
   # A time grid passed without a unit is read in the scenario's own unit, so
   # that unit is checked with it. It can be one that is not a time unit when the
   # scenario comes from a hand-edited definition file.
-  simulationTimeUnit <- fields[["simulationTimeUnit"]]
   if (
     !is.null(fields[["simulationTime"]]) &&
       !"simulationTimeUnit" %in% supplied
   ) {
-    simulationTimeUnit <- sc[["simulationTimeUnit"]]
+    checkedFields["simulationTimeUnit"] <- sc["simulationTimeUnit"]
   }
   # The steady-state flag, time and unit are sound only together, so when the
   # call passes some of them, the others are checked as the scenario has them.
@@ -1836,17 +1752,12 @@ setScenario <- function(project, id, ...) {
     "steadyStateTimeUnit"
   )
   changesSteadyState <- any(steadyStateFields %in% supplied)
-  checkedFields <- fields
   if (changesSteadyState) {
     unchanged <- setdiff(steadyStateFields, supplied)
     checkedFields[unchanged] <- sc[unchanged]
   }
-  errors <- c(
-    errors,
-    .timeUnitProblems(simulationTimeUnit, "simulationTimeUnit"),
-    .steadyStateValueProblems(checkedFields)
-  )
 
+  errors <- .scenarioEntryProblems(project, checkedFields)
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
@@ -2074,7 +1985,7 @@ duplicateScenario <- function(project, id, newId, ...) {
 # @noRd
 .duplicateScenario_impl <- function(self, private, id, newId, ..., .call) {
   rlang::local_error_call(.call)
-  .assertScenarioIdNotRecord(id, duplicating = TRUE)
+  .assertScenarioIdNotRecord(id)
   id <- .assertNonEmptyString(id, "id")
   newId <- .assertNonEmptyString(newId, "newId")
 
@@ -2165,21 +2076,19 @@ duplicateScenario <- function(project, id, newId, ...) {
 }
 
 # Abort when a `Scenario` record is passed where `addScenario()`,
-# `setScenario()` or `duplicateScenario()` (`duplicating = TRUE`) take the id of
-# one scenario: copying a scenario is `duplicateScenario()`, and a change is
-# passed field by field. Checked with `inherits()` rather than
-# `ospsuite.utils::isOfType()`, which also accepts an empty vector or list as an
-# object of any type.
+# `setScenario()` or `duplicateScenario()` take the id of one scenario: copying
+# a scenario is `duplicateScenario()`, and a change is passed field by field.
+# Checked with `inherits()` rather than `ospsuite.utils::isOfType()`, which also
+# accepts an empty vector or list as an object of any type.
 #
 # @keywords internal
 # @noRd
 .assertScenarioIdNotRecord <- function(
   id,
-  duplicating = FALSE,
   call = rlang::caller_env()
 ) {
   if (inherits(id, "Scenario")) {
-    cli::cli_abort(messages$scenarioRecordAsId(duplicating), call = call)
+    cli::cli_abort(messages$scenarioRecordAsId(), call = call)
   }
   invisible(NULL)
 }
