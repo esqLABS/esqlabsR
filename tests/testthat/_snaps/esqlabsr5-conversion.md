@@ -1531,7 +1531,7 @@
       cat(conditionMessage(warning))
     Output
       ! A sheet named in the ObservedDataSheet column of the PIOutputMappings sheet is not in the data workbook: "Laskin 1982.Group B".
-      i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project: the project does not have the mapping's DataSet, and `validateProject()` reports it.
+      i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project, and `validateProject()` reports the mapping that names it.
       i Add the data with `addObservedDataSource()`.
 
 # a missing data workbook is reported once, not for each ObservedDataSheet

@@ -322,8 +322,7 @@
     converted: {.val {sheets}}.",
     "i" = "An individual comes from its {.field IndividualBiometrics} row, so \\
     the sheet becomes a parameter set that no individual uses, and the \\
-    {cli::qty(n)}scenario{?s} naming the individual {?names/name} an \\
-    individual the project does not have.",
+    project has no individual for the scenarios that name it.",
     "i" = "Add the individual with {.fn addIndividual} and name the set in its \\
     {.arg parameterSets}."
   )
@@ -544,9 +543,8 @@
     {cli::qty(n)}{?is/are} not in the data workbook: {.val {sheets}}.",
     "i" = "A v6 project reads every sheet of the data workbook and finds a \\
     mapping's data set by its name, so the column is not converted. A \\
-    data set on a sheet the workbook does not have is not in the project: \\
-    the project does not have the mapping's {.field DataSet}, and \\
-    {.fn validateProject} reports it.",
+    data set on a sheet the workbook does not have is not in the project, \\
+    and {.fn validateProject} reports the mapping that names it.",
     "i" = "Add the data with {.fn addObservedDataSource}."
   )
 }
