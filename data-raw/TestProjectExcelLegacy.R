@@ -3,9 +3,9 @@
 #
 # Rebuilds `tests/testthat/data/TestProjectExcelLegacy/`, a plausible pre-5.6
 # esqlabsR project carrying the workbook shapes real legacy projects carry
-# (issue #1213). It is the input of the `convertProjectToV6()` tests, and
-# `data-raw/TestProjectExcelV6.R` converts it into the v6 twin the import tests
-# read. Run it from the package root:
+# (issue #1213). It is the input of the `convertProjectToV6()` tests. The tests
+# of the import read `TestProjectExcelLegacyV6/`, the same project in v6
+# workbooks, which this script does not write. Run it from the package root:
 #
 #   Rscript data-raw/TestProjectExcelLegacy.R
 #
@@ -121,14 +121,14 @@ write_xlsx(
 
 # Individuals.xlsx ----
 # `Adult` declares one ontogeny and `Child` two, through the legacy column pair.
-# Two ontogenies matter on their own: once converted and imported, `Child` hands
-# a length-2 value to `.readOntogeniesFromList()`.
+# Two ontogenies matter on their own: once converted, `Child` hands a length-2
+# value to `.readOntogeniesFromList()`.
 #
 # Both individuals also have a same-named parameter sheet, which is how esqlabsR
 # 5 linked an individual to its own parametrization, and which
-# `convertProjectToV6()` writes into the `ParameterSets` column. `Individual
-# Parameter Sets` is the esqlabsR 5 spelling of that column, so the linkage here
-# rests on the sheet names alone, exactly as it does on a real legacy workbook.
+# `convertProjectToV6()` adds to its parameter sets. esqlabsR 5 did not read the
+# `Individual Parameter Sets` column, so the linkage here rests on the sheet
+# names alone, exactly as it does on a real legacy workbook.
 gfrSheet <- function(value) {
   data.frame(
     `Container Path` = "Organism|Kidney",
