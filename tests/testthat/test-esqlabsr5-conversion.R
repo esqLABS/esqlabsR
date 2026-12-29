@@ -667,10 +667,7 @@ test_that("convertProjectToV6() refuses a data file outside the data folder", {
 
 test_that("convertProjectToV6() refuses a workbook file name outside the configurations folder", {
   projectDir <- .esqlabsR5ProjectDir()
-  configPath <- legacyExcelProjectPath(projectDir)
-  properties <- readExcel(configPath)
-  properties$Value[properties$Property == "plotsFile"] <- "../Plots.xlsx"
-  .writeExcel(properties, configPath)
+  configPath <- .setProperty(projectDir, "plotsFile", "../Plots.xlsx")
   before <- .folderState(projectDir)
 
   expect_snapshot(
@@ -709,10 +706,7 @@ test_that("convertProjectToV6() refuses a folder outside the project folder", {
   )
   for (i in seq_along(cases)) {
     projectDir <- .esqlabsR5ProjectDir()
-    configPath <- legacyExcelProjectPath(projectDir)
-    properties <- readExcel(configPath)
-    properties$Value[properties$Property == names(cases)[[i]]] <- cases[[i]]
-    .writeExcel(properties, configPath)
+    configPath <- .setProperty(projectDir, names(cases)[[i]], cases[[i]])
     before <- .folderState(projectDir)
 
     expect_snapshot(
@@ -821,26 +815,6 @@ test_that("convertProjectToV6() keeps a part of a folder value that holds 'path'
   expect_length(converted$project$definitions$observedDataSources, 1L)
 })
 
-test_that("the conversion summary names each folder value it rewrote", {
-  projectDir <- .esqlabsR5ProjectDir()
-  withr::local_envvar(OBSDATA = "Data", MDL = "Models")
-  .setProperty(projectDir, "dataFolder", "OBSDATA")
-  .setProperty(projectDir, "modelFolder", "MDL/Simulations/")
-
-  summary <- character()
-  suppressWarnings(withCallingHandlers(
-    convertProjectToV6(legacyExcelProjectPath(projectDir)),
-    message = function(m) {
-      if (inherits(m, "esqlabsR_conversionSummary")) {
-        summary <<- c(summary, conditionMessage(m))
-      }
-      invokeRestart("muffleMessage")
-    }
-  ))
-
-  expect_snapshot(cat(summary, sep = "\n"), transform = .redactTmpDir)
-})
-
 # The messages of the conversion summary, one per message.
 .conversionSummary <- function(projectDir) {
   summary <- character()
@@ -853,6 +827,17 @@ test_that("the conversion summary names each folder value it rewrote", {
   )
   summary
 }
+
+test_that("the conversion summary names each folder value it rewrote", {
+  projectDir <- .esqlabsR5ProjectDir()
+  withr::local_envvar(OBSDATA = "Data", MDL = "Models")
+  .setProperty(projectDir, "dataFolder", "OBSDATA")
+  .setProperty(projectDir, "modelFolder", "MDL/Simulations/")
+
+  summary <- suppressWarnings(.conversionSummary(projectDir))
+
+  expect_snapshot(cat(summary, sep = "\n"), transform = .redactTmpDir)
+})
 
 test_that("the conversion summary lists the columns a v6 project has no place for", {
   projectDir <- .esqlabsR5LegacyProject()
@@ -2300,18 +2285,15 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
   projectDir <- .esqlabsR5ProjectDir()
   plotsFile <- file.path(projectDir, "Configurations", "Plots.xlsx")
 
-  sheetNames <- readxl::excel_sheets(plotsFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(plotsFile, sheet = s)),
-    sheetNames
-  )
   # Rewrite `P1, P2, P3` as `"P1", "P2", "P3"`, the quoted form v5 accepted.
-  sheets$plotGrids$plotIDs <- vapply(
-    strsplit(sheets$plotGrids$plotIDs, ",[[:space:]]*"),
-    function(ids) paste0("\"", ids, "\"", collapse = ", "),
-    character(1)
-  )
-  .writeExcel(sheets, plotsFile)
+  editWorkbookSheets(plotsFile, function(sheets) {
+    sheets$plotGrids$plotIDs <- vapply(
+      strsplit(sheets$plotGrids$plotIDs, ",[[:space:]]*"),
+      function(ids) paste0("\"", ids, "\"", collapse = ", "),
+      character(1)
+    )
+    sheets
+  })
 
   project <- convertExcelProject(projectDir)$project
 
@@ -2380,17 +2362,13 @@ test_that("a non-parameter sheet in the applications workbook becomes neither a 
   projectDir <- .esqlabsR5ProjectDir()
   appsFile <- file.path(projectDir, "Configurations", "Applications.xlsx")
 
-  sheetNames <- readxl::excel_sheets(appsFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(appsFile, sheet = s)),
-    sheetNames
-  )
-  sheets[["Fit bounds"]] <- data.frame(
-    Bound = c("lower", "upper"),
-    Value = c(0.1, 10),
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(sheets, appsFile)
+  editWorkbookSheets(appsFile, function(sheets) {
+    sheets[["Fit bounds"]] <- data.frame(
+      Bound = c("lower", "upper"),
+      Value = c(0.1, 10)
+    )
+    sheets
+  })
 
   project <- convertExcelProject(projectDir)$project
 
@@ -2612,13 +2590,10 @@ test_that("a PIOutputMappings sheet with no OutputPath column converts", {
   configDir <- file.path(projectDir, "Configurations")
 
   rewriteSheet <- function(file, sheet, edit) {
-    sheetNames <- readxl::excel_sheets(file)
-    sheets <- stats::setNames(
-      lapply(sheetNames, function(s) readExcel(file, sheet = s)),
-      sheetNames
-    )
-    sheets[[sheet]] <- edit(sheets[[sheet]])
-    .writeExcel(sheets, file)
+    editWorkbookSheets(file, function(sheets) {
+      sheets[[sheet]] <- edit(sheets[[sheet]])
+      sheets
+    })
   }
 
   # The fixture's PI scenarios declare no output path, so give the one this task
