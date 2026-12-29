@@ -52,10 +52,10 @@ For why definitions are shaped this way, see `vignette("about-the-project-model"
 | `outputPaths` | no | character vector of ids | The output selections stored in the model file are recorded. |
 | `simulationTime` | no | interval string or numeric | The time grid stored in the model file is used. |
 | `simulationTimeUnit` | no | string | `"h"`. |
-| `steadyState` | no | logical | `FALSE`, so no steady-state pre-run. |
-| `steadyStateTime` | no | numeric | `1000`, read in `steadyStateTimeUnit`. A definition file that gives no time means 1000 min, whatever unit it names. |
-| `steadyStateTimeUnit` | no | string | `"min"`. A definition file that gives a `steadyStateTime` must also give its unit. |
-| `overwriteFormulasInSS` | no | logical | `FALSE`. |
+| `steadyState` | no | `TRUE` or `FALSE` | `FALSE`, so no steady-state pre-run. |
+| `steadyStateTime` | no | number | `1000`, read in `steadyStateTimeUnit`. A definition file that gives no time means 1000 min, whatever unit it names. |
+| `steadyStateTimeUnit` | no | time unit, such as `"min"`, `"h"` or `"day(s)"` | `"min"`. A definition file that gives a `steadyStateTime` must also give its unit. |
+| `overwriteFormulasInSS` | no | `TRUE` or `FALSE` | `FALSE`. |
 | `solverSettings` | no | named list | The project's `defaultSolverSettings` apply, and for a setting the project does not give, the value stored in the model file. |
 
 Three behaviors are not visible from the table:

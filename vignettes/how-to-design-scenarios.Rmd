@@ -324,7 +324,7 @@ To change how the solver behaves for this scenario only, pass `solverSettings` a
 You can update an existing scenario using the function `setScenario()`. It takes the same arguments as `addScenario()` except `overwrite`, and differs in two ways:
 
 - **Only the fields you pass change.** Every argument you omit keeps its current value (a partial update).
-- **Passing `NULL` clears an optional field**. (The required `modelFile` cannot be cleared.) A scenario with steady state on that would have no `steadyStateTimeUnit` gets `"min"`, also if you pass `NULL`.
+- **Passing `NULL` clears an optional field**. (`modelFile`, `steadyState`, `steadyStateTime` and `overwriteFormulasInSS` always need a value.) A scenario with steady state on, or with a steady-state time other than 1000 min, that would have no `steadyStateTimeUnit` gets `"min"`, also if you pass `NULL`. Changing only `steadyStateTimeUnit` keeps the duration, for example 2 h becomes 120 min.
 
 In the next example, we change the administration protocol and widen the time grid, leaving everything else as it was. Keep in mind that the administration protocol `aciclovir_iv_500mg` already exists in the project.
 

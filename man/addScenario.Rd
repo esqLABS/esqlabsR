@@ -63,18 +63,20 @@ length-3 numeric vectors, which is the shape a scenario's parsed
 \item{simulationTimeUnit}{Character scalar. Time unit of \code{simulationTime}.
 Default \code{"h"}.}
 
-\item{steadyState}{Logical scalar. Whether to simulate steady state. Default
-\code{FALSE}.}
+\item{steadyState}{\code{TRUE} or \code{FALSE}. Whether the scenario is first brought
+to steady state. Default \code{FALSE}.}
 
-\item{steadyStateTime}{Numeric scalar. Steady-state time in
-\code{steadyStateTimeUnit}. Default \code{1000}.}
+\item{steadyStateTime}{A single number. How long the steady-state run lasts,
+in \code{steadyStateTimeUnit}. Default \code{1000}.}
 
-\item{steadyStateTimeUnit}{Character scalar. Unit for \code{steadyStateTime}.
-Default \code{"min"}. A scenario with \code{steadyState = TRUE} that would have no
-unit gets \code{"min"}, also if you pass \code{NULL}.}
+\item{steadyStateTimeUnit}{A time unit that OSPS knows, such as \code{"min"},
+\code{"h"} or \code{"day(s)"}. The unit of \code{steadyStateTime}. Default \code{"min"}. A
+scenario with \code{steadyState = TRUE} or a steady-state time other than 1000
+min that would have no unit gets \code{"min"}, also if you pass \code{NULL}.}
 
-\item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during steady
-state. Default \code{FALSE}.}
+\item{overwriteFormulasInSS}{\code{TRUE} or \code{FALSE}. Whether molecules and
+parameters whose start value is a formula get their steady-state value
+instead. Default \code{FALSE}: they keep the formula.}
 
 \item{solverSettings}{How the solver behaves, as a named list of
 \href{https://www.open-systems-pharmacology.org/OSPSuite-R/reference/SolverSettings.html}{SolverSettings}
