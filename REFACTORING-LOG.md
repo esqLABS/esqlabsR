@@ -1211,3 +1211,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 22:25: convertProjectToV6() refuses a project folder that already has anything called definitions, and says to move or rename it; before, it wrote the v6 definitions beside the user's files. (#1426)
 - 2026-12-29 22:30: convertProjectToV6() no longer reads seven sheets and columns that only a v6 workbook has (InitialConditions workbook and column, ApplicationProtocols and PITasks sheets, DefaultSolverSettings sheet, ParameterSets and Label columns, v6 names of the plot columns); such a column is listed as not converted. (#1426)
 - 2026-12-29 22:31: The help page of convertProjectToV6() is regenerated. (#1426)
+- 2026-12-29 22:39: convertProjectToV6() also refuses a folder that holds Definitions or project.json in another spelling, where the file system ignores case. (#1426)

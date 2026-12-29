@@ -412,6 +412,25 @@ test_that("convertProjectToV6() refuses a folder with a definitions folder of th
   expect_identical(.folderState(projectDir), before)
 })
 
+# On a file system that ignores case, a failed conversion would otherwise remove
+# the folder of the user together with the definitions written into it.
+test_that("a Definitions folder is in the way where the file system ignores case", {
+  projectDir <- .esqlabsR5LegacyProject()
+  dir.create(file.path(projectDir, "Definitions"))
+  skip_if_not(
+    dir.exists(file.path(projectDir, "definitions")),
+    "a file system that ignores case"
+  )
+  writeLines("notes", file.path(projectDir, "Definitions", "README.md"))
+  before <- .folderState(projectDir)
+
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
+    "already holds"
+  )
+  expect_identical(.folderState(projectDir), before)
+})
+
 # A workbook can be a link, whose target it does not reach from `esqlabsR5/`.
 test_that("the restore puts back a linked workbook", {
   skip_on_os("windows")

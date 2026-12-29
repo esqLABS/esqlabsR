@@ -722,12 +722,15 @@ convertProjectToV6 <- function(
 
 # The names of a v6 project a folder already holds: `Project.json`,
 # `Project.xlsx` and `definitions`, whatever is in it. The conversion writes
-# `definitions` itself, so nothing of that name may be there.
+# `definitions` itself, and the restore removes it, so nothing of that name may
+# be there. The file system is asked for each name, because `Definitions` is the
+# same folder on Windows and macOS; the listing adds a link without a target.
 #
 # @keywords internal
 # @noRd
 .v5ProjectFiles <- function(dir) {
-  intersect(c("Project.json", "Project.xlsx", "definitions"), list.files(dir))
+  names <- c("Project.json", "Project.xlsx", "definitions")
+  names[file.exists(file.path(dir, names)) | names %in% list.files(dir)]
 }
 
 # The workbook of each section of an esqlabsR 5 project, named by the property
