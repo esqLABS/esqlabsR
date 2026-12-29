@@ -154,7 +154,7 @@
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
+      Error in `runPI()`:
       ! Cannot runPI: project has 4 critical validation errors.
       x [crossReferences] PI task 't' references undefined scenarios: DoesNotExist
       x [crossReferences] PI task 't', parameter 'p' references undefined scenarios: DoesNotExist
@@ -199,8 +199,8 @@
       setPITask(project, "ghost", scenarios = "x")
     Condition
       Error in `setPITask()`:
-      ! Cannot modify PI task "ghost": it does not exist.
-      i Use `addPITask()` to create it first.
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 ---
 
@@ -208,8 +208,8 @@
       setPITask(project, "cfg", scenarios = "ghost")
     Condition
       Error in `setPITask()`:
-      ! Cannot modify PI task "cfg":
-      x scenarios not found in `project$definitions$scenarios`: "ghost"
+      ! Scenario "ghost" is not in the project.
+      i Add it first with `addScenario()`.
 
 ---
 
@@ -217,8 +217,10 @@
       project$setPITask("cfg", parameters = list())
     Condition
       Error:
-      ! `setPITask()` cannot set parameters.
-      i It sets scenarios and configuration; use `addPIParameter()` / `addPIOutputMapping()` for a task's parameters and output mappings.
+      ! Cannot change PI task "cfg":
+      x Unknown field: "parameters".
+      i Allowed fields: "scenarios" and "configuration".
+      i Use `addPIParameter()` / `addPIOutputMapping()` for a task's parameters and output mappings.
 
 # addPITask() errors on unknown scenario id
 
@@ -266,7 +268,7 @@
       removePITask(project, "NotThere")
     Condition
       Warning:
-      PI task "notthere" not found; no-op.
+      Skipped "notthere": no PI task with this id in the project.
       Warning:
       Canonicalized 1 id to a safe form:
       * "NotThere" -> "notthere"
@@ -281,7 +283,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `addPIParameter()`:
-      ! PI task "ghost" not found
+      ! PI task "ghost" is not in the project.
+      i Add it first with `addPITask()`.
 
 # addPIParameter() errors on unknown scenario id
 
@@ -301,7 +304,16 @@
       removePIParameter(project, task = "t", id = "ghost")
     Condition
       Warning:
-      Parameter "ghost" not found in task "t"; no-op.
+      Skipped "ghost": no parameter with this id in PI task "t".
+
+# removePIParameter() and removePIOutputMapping() remove several ids in one call
+
+    Code
+      removePIOutputMapping(project, task = "aciclovir_fit", id = c("plasma_late",
+        "plasma_early", "plasma{2}"))
+    Condition
+      Warning:
+      Skipped "plasma_early" and "plasma{2}": no output mapping with these ids in PI task "aciclovir_fit".
 
 # addPIOutputMapping() errors on unknown outputPath
 
@@ -408,13 +420,39 @@
       x Dataset "Cohort B plasma" not found
       i Available datasets: "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_" and "Digitized plasma"
 
-# runPI(project) refuses an individual whose seed is not a whole number
+# runPI(tasks = ) runs a task while another task is empty
 
     Code
       runPI(project)
     Condition
-      Error in `.abortValidationErrors()`:
-      ! Cannot runPI: project has 1 critical validation error.
+      Error in `runPI()`:
+      ! Cannot runPI: project has 2 critical validation errors.
+      x [parameterIdentification] Field "parameters" on PITask "aciclovirsimple" must contain at least one entry.
+      x [parameterIdentification] Field "outputMappings" on PITask "aciclovirsimple" must contain at least one entry.
+      i Run `validateProject(project)` for a full report.
+
+# runPI(tasks = ) stops on a critical error in a definition the task uses
+
+    Code
+      runPI(project, tasks = "fat_cell_fit")
+    Condition
+      Error in `runPI()`:
+      ! Cannot runPI: project has 4 critical validation errors.
       x [individuals] Field 'seed' in individual 'indiv1' must be a whole number
+      x [scenarios] Scenario 'testscenario' has no modelFile
+      x [outputPaths] Empty output path values for IDs: aciclovir_fat_cell
+      x [observedDataSources] Observed-data source 1 has invalid type 'csv'. Must be one of: "excel" or "pkml"
+      i `validateProject(project)` reports 2 more critical errors in definitions this call does not use.
+      i Run `validateProject(project)` for a full report.
+
+# runPI(tasks = ) stops on a reference of the task or its scenario to an undefined definition
+
+    Code
+      runPI(project, tasks = "aciclovir_fit")
+    Condition
+      Error in `runPI()`:
+      ! Cannot runPI: project has 2 critical validation errors.
+      x [crossReferences] Scenario 'testscenario' references undefined individual 'indiv_misspelled'
+      x [crossReferences] PI task 'aciclovir_fit', outputMapping 'PVB' references undefined outputPath 'output_misspelled'
       i Run `validateProject(project)` for a full report.
 

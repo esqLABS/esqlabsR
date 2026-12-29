@@ -1320,10 +1320,7 @@ test_that(".runScenariosFromProject errors on unknown scenarioNames", {
 test_that(".buildScenarioSimulations resolves NULL to every scenario and returns the prep shape", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  # Building every scenario includes the fixture's two population scenarios,
-  # which share one population id and resolve it two ways; that warning is
-  # asserted on its own below.
-  built <- suppressWarnings(.buildScenarioSimulations(project))
+  built <- .buildScenarioSimulations(project)
   expect_setequal(built$scenarioNames, names(project$definitions$scenarios))
   expect_named(built$prepared, built$scenarioNames)
   first <- built$prepared[[1]]
@@ -1496,143 +1493,48 @@ test_that(".applyScenarioSteadyState overwrites formulas when the scenario says 
 
 # Population source resolution ----
 
-test_that(".resolveScenarioPopulation resolves a programmatic entry from the runtime store", {
+test_that("scenarios run with a population object that is not saved yet", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  pc <- ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$Asian_Tanaka_1996,
-    numberOfIndividuals = 2L,
-    proportionOfFemales = 50
-  )
-  pop <- ospsuite::createPopulation(pc)$population
+  pop <- .populationObject(ospsuite::HumanPopulation$European_ICRP_2002)
+  addPopulationObject(project, "european_adults", pop)
+  setScenario(project, "populationscenario", population = "european_adults")
 
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
-
-  out <- .runScenariosFromProject(
-    project,
-    scenarioNames = "populationscenario"
-  )
-  expect_identical(out$populationscenario$population, pop)
-})
-
-test_that(".resolveScenarioPopulation aborts on an unresolved programmatic entry", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  # A programmatic sentinel with no backing object (as after a reload):
-  # replace the existing spec entry so the lookup hits the sentinel.
-  populations <- .getSection(project, "populations")
-  populations[["testpopulation"]] <- .asPopulationSource(list(
-    type = "programmatic"
-  ))
-  .setSection(project, "populations", populations)
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-  expect_error(
-    .resolveScenarioPopulation(scenario, project, cache),
-    regexp = "injected in a previous session"
+  out <- .runScenariosFromProject(project, scenarioNames = "populationscenario")
+  expect_equal(
+    out$populationscenario$population$getParameterValues("Organism|Weight"),
+    pop$getParameterValues("Organism|Weight")
   )
 })
 
-test_that(".resolveScenarioPopulation keeps a spec and a csv population apart under one id, in either order", {
-  # `populationscenario` and `populationscenariofromcsv` share the population id
-  # `testpopulation`, and only the second sets `readPopulationFromCSV`, so one id
-  # resolves two ways in one batch. Cached on the id alone, whichever scenario
-  # ran first won and both got its population. The spec is set to 7 individuals
-  # against the fixture csv's 2 so a crossover is visible in the counts.
-  withr::local_options(lifecycle_verbosity = "quiet")
-  counts <- function(scenarioNames) {
-    project <- .testProject()
-    setPopulation(project, "testpopulation", numberOfIndividuals = 7)
-    built <- suppressWarnings(
-      .buildScenarioSimulations(project, scenarioNames = scenarioNames)
-    )
-    vapply(built$prepared, function(p) p$population$count, integer(1))
-  }
-
-  specFirst <- counts(c("populationscenario", "populationscenariofromcsv"))
-  csvFirst <- counts(c("populationscenariofromcsv", "populationscenario"))
-
-  expect_identical(specFirst[["populationscenario"]], 7L)
-  expect_identical(specFirst[["populationscenariofromcsv"]], 2L)
-  expect_identical(csvFirst[["populationscenario"]], 7L)
-  expect_identical(csvFirst[["populationscenariofromcsv"]], 2L)
-})
-
-test_that(".resolveScenarioPopulation warns when one id resolves two ways in a run", {
+test_that("scenarios with a demographics and a CSV population each get their own in one run", {
+  # The demographics population is set to 7 individuals against the 2 of the
+  # fixture csv, so a mixed-up population is visible in the counts.
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-
-  .resolveScenarioPopulation(
-    project$definitions$scenarios[["populationscenario"]],
-    project,
-    cache
-  )
-  expect_snapshot(
-    invisible(.resolveScenarioPopulation(
-      project$definitions$scenarios[["populationscenariofromcsv"]],
-      project,
-      cache
-    ))
-  )
-})
-
-test_that(".resolveScenarioPopulation gives an injected population to a readPopulationFromCSV scenario", {
-  # A `programmatic` entry carries an explicit `type`, so the scenario flag
-  # cannot turn it into a csv read, and its cache key cannot collide with a spec
-  # or csv population of the same id.
-  withr::local_options(lifecycle_verbosity = "quiet")
-  project <- .testProject()
-  pop <- ospsuite::createPopulation(ospsuite::createPopulationCharacteristics(
-    species = ospsuite::Species$Human,
-    population = ospsuite::HumanPopulation$European_ICRP_2002,
-    numberOfIndividuals = 3L,
-    proportionOfFemales = 50
-  ))$population
-  suppressWarnings(removePopulation(project, "testpopulation"))
-  addPopulation(project, "testpopulation", pop)
-
+  setPopulation(project, "testpopulation", numberOfIndividuals = 7)
   built <- .buildScenarioSimulations(
     project,
     scenarioNames = c("populationscenario", "populationscenariofromcsv")
   )
-  expect_identical(built$prepared$populationscenario$population, pop)
-  expect_identical(built$prepared$populationscenariofromcsv$population, pop)
+  expect_identical(
+    vapply(built$prepared, function(p) p$population$count, integer(1)),
+    c(populationscenario = 7L, populationscenariofromcsv = 2L)
+  )
 })
 
-test_that(".resolveScenarioPopulation loads a csv entry from its own file", {
+test_that("scenarios with the same CSV population share the loaded population", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  loaded <- structure(list(), class = "Population")
-  entry <- .asPopulationSource(list(
-    type = "csv",
-    file = "custom.csv"
-  ))
-  file.create(file.path(project$paths$populationsFolder, "custom.csv"))
-  .setSection(
+  setScenario(project, "populationscenario", population = "testpopulation_csv")
+  built <- .buildScenarioSimulations(
     project,
-    "populations",
-    list(testpopulation = entry)
+    scenarioNames = c("populationscenario", "populationscenariofromcsv")
   )
-  scenario <- project$definitions$scenarios[["populationscenario"]]
-  cache <- new.env(parent = emptyenv())
-  cache$populations <- list()
-
-  seen <- NULL
-  local_mocked_bindings(
-    loadPopulation = function(path) {
-      seen <<- path
-      loaded
-    },
-    .package = "ospsuite"
+  expect_identical(
+    built$prepared$populationscenario$population,
+    built$prepared$populationscenariofromcsv$population
   )
-  result <- .resolveScenarioPopulation(scenario, project, cache)
-  expect_identical(result, loaded)
-  expect_match(seen, "custom\\.csv$")
 })
 
 # Model file resolution ----
@@ -1689,18 +1591,22 @@ test_that("a CSV-population scenario names the missing csv file rather than fail
   )
 })
 
-test_that("a CSV population resolves under the case its file is spelled with", {
-  # The id is canonical (lowercase) and the file keeps the author's spelling, so
-  # reading it must not depend on a case-insensitive filesystem (#1213).
+test_that("a scenario runs with the individuals of a population added with addPopulationFromCSV", {
   withr::local_options(lifecycle_verbosity = "quiet")
   project <- .testProject()
-  folder <- project$paths$populationsFolder
-  file.rename(
-    file.path(folder, "testpopulation.csv"),
-    file.path(folder, "TestPopulation.csv")
+  addPopulationFromCSV(project, "pksim_adults", "testpopulation.csv")
+  setScenario(project, "populationscenario", population = "pksim_adults")
+  table <- utils::read.csv(
+    file.path(project$paths$populationsFolder, "testpopulation.csv")
   )
-  expect_no_error(
-    runScenarios(project, scenarios = "populationscenariofromcsv")
+
+  built <- .buildScenarioSimulations(
+    project,
+    scenarioNames = "populationscenario"
+  )
+  expect_identical(
+    built$prepared$populationscenario$population$allIndividualIds,
+    as.integer(table$IndividualId)
   )
 })
 
@@ -1722,40 +1628,6 @@ test_that("a CSV-population scenario with NULL populationsFolder aborts with a c
 test_that("one ontogeny, and a comma-joined pair of them, read fine", {
   expect_length(.readOntogeniesFromList("CYP3A4:CYP3A4"), 1L)
   expect_length(.readOntogeniesFromList("CYP3A4:CYP3A4,CYP2D6:CYP2C8"), 2L)
-})
-
-# #1213 item 6: a CSV population entry that names no `file` has its filename
-# derived as `<population>.csv`, and the id is canonicalized, which lowercases
-# it, while the copied file keeps the mixed case the workbook's author gave it.
-# The derived name is matched against the folder listing case-insensitively, so
-# the two spellings meet on a case-sensitive filesystem as well.
-#
-# Asserted on the strings and then on the resolved name, so the test states the
-# case mismatch on every platform instead of passing on one and failing on
-# another.
-test_that("the derived population CSV filename resolves to the mixed-case file on disk", {
-  projectDir <- localLegacyExcelProject()
-  imported <- importLegacyExcelProject(projectDir)
-  scenario <- imported$project$definitions$scenarios[["csvpopscenario"]]
-
-  # The scenario reads its population from CSV, and the entry names no file, so
-  # the runner derives one from the id.
-  expect_true(scenario$readPopulationFromCSV)
-  expect_null(imported$project$definitions$populations[["csvpop"]]$file)
-
-  populationsFolder <- imported$project$paths$populationsFolder
-  present <- list.files(populationsFolder)
-  derived <- paste0(scenario$population, ".csv")
-
-  expect_identical(present, "CsvPop.csv")
-  expect_identical(derived, "csvpop.csv")
-
-  # The two differ in case, and the file the run opens is the one on disk.
-  expect_false(derived %in% present)
-  expect_identical(
-    .populationCsvFileName(scenario$population, populationsFolder),
-    "CsvPop.csv"
-  )
 })
 
 # Seeds ----
