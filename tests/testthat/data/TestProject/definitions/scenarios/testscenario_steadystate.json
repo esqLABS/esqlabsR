@@ -2,7 +2,6 @@
   "id": "testscenario_steadystate",
   "individual": "indiv1",
   "population": null,
-  "readPopulationFromCSV": false,
   "parameterSets": [
     "global",
     "aciclovir"

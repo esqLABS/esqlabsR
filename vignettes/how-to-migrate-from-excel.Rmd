@@ -32,7 +32,7 @@ An esqlabsR 5 project is a `ProjectConfiguration.xlsx` workbook pointing at a fo
 
 * **The workbooks become one `Project.json` plus a `definitions/` folder.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file. The workbooks stay: in 6.0.0 they are the way to edit the project in Excel and import the edits.
 
-* **Parameter sets move into one workbook.** esqlabsR 5 kept them in three places: the model parameters workbook, the sheets of the individuals workbook beside the biometrics, and the sheets of the applications workbook. In 6.0.0 they are all sheets of the model parameters workbook, and scenarios, individuals and applications name them by id.
+* **Parameter sets share one list of ids.** esqlabsR 5 kept them in three workbooks (model parameters, individuals and applications), each with its own sheet names. In 6.0.0 they stay in these workbooks, as general, individual and application parameter sets, but no two sets may have the same id, because a scenario, an individual or an application can name a set of any kind.
 
 * **Ids are lowercased and made filename-safe.** A scenario you called `MyScenario` gets the id `myscenario`, and every reference to it is rewritten the same way, so it still resolves. This matters when anything outside the project refers to an id by its old spelling.
 
@@ -58,7 +58,8 @@ Models, observed data and population files are not moved. If any step fails, or 
 
 What the conversion changes in the workbooks:
 
-* **Parameter sets.** Every sheet of the individuals and applications workbooks that is a parameter sheet moves to the model parameters workbook. The applications workbook gets one `ApplicationProtocols` row per protocol, naming the protocol's parameter set, and each individual names its own sheet in the `ParameterSets` column of `IndividualBiometrics`. Since the three workbooks had their own sheet names, one name can be taken twice; the later sheet is renamed (`Indiv1` becomes `Indiv1_2`), the references its own workbook makes follow it, and a warning names each rename.
+* **Parameter sets.** The parameter sheets stay in their workbooks. The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. The applications workbook gets an `ApplicationProtocols` sheet with one row per protocol, naming the protocol's parameter set. An individual now gets only the sets that its cell in the `ParameterSets` column of `IndividualBiometrics` names, so the conversion enters the sheet with the individual's name there. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name; the later sheet is renamed (`Indiv1` becomes `Indiv1_2`), the references its own workbook makes follow it, and a warning names each rename.
+* **Populations.** In esqlabsR 5, `ReadPopulationFromCSV` in the scenarios workbook decided whether a scenario creates its population from the demographics or reads it from `<PopulationId>.csv`. In 6.0.0 the population decides: each CSV file a scenario reads becomes a row of the `CSVPopulations` sheet of the populations workbook, and the scenario only names the population. If some scenarios create a population from the demographics and others read a CSV file with the same `PopulationId`, the population read from the file gets its own id (`TestPopulation_CSV`), and the summary names it.
 * **Ontogenies.** The `Protein` and `Ontogeny` column pair becomes the single `Protein Ontogenies` column (`CYP3A4:CYP3A4,CYP2D6:CYP2C8`).
 * **Scenarios.** `Yes`/`No` and `1`/`0` become `TRUE`/`FALSE`. A scenario name that the id does not keep, such as `Aciclovir IV 2.5 mg/kg`, goes into the new `Label` column, so the project keeps the name as you typed it.
 * **Plots.** The columns `plotID`, `DataCombinedName`, `name` and `plotIDs` become `plotId`, `dataCombined`, `plotGridId` and `plots`, and an axis scale written `"lin"` becomes `"linear"`.
@@ -93,8 +94,8 @@ if (isAnyCriticalErrors(results)) {
 `loadProject()` already warns about the most common cross-reference problems (for example a scenario that names an individual that does not exist), and `validateProject()` gives the full report, separating blocking **critical errors** from **warnings**; `vignette("how-to-validate-a-project")` covers reading it. After a migration the most useful part is the **"did you mean"** suggestion attached to an unresolved reference, which is the clue you need after the ids were lowercased:
 
 ```
-[crossReferences] Scenario 'myscenario' references undefined model parameter
-sets: Global (did you mean 'global'?)
+[crossReferences] Scenario 'myscenario' references undefined parameterSets:
+Global (did you mean 'global'?)
 ```
 
 Fix what the report and the warnings of the conversion point at in the workbooks of 6.0.0: `Project.xlsx` and the `Configurations/` workbooks. Their layout is the one `exportProjectToExcel()` writes, so a workbook you export later looks the same.

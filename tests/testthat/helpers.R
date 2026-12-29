@@ -181,21 +181,6 @@ pkmlInProject <- function(project) {
   file.path(project$paths$simulationsFolder, "Aciclovir.pkml")
 }
 
-#' A `Project.json` path inside a fresh throwaway directory.
-#'
-#' Use this when a test needs a throwaway project location: a project is a
-#' directory (the `Project.json` container plus a `definitions/` definition tree
-#' alongside it), so writing into the shared session tempdir would scatter a
-#' `definitions/` directory there and leak definitions into unrelated
-#' `loadProject()` calls. The directory is removed when the calling test
-#' finishes.
-local_projectPath <- function(envir = parent.frame()) {
-  file.path(
-    withr::local_tempdir("project_", .local_envir = envir),
-    "Project.json"
-  )
-}
-
 #' Copy the canonical TestProject fixture, with the test model, to a throwaway
 #' directory and return that directory. Cleaned up when the calling test
 #' finishes.
@@ -208,6 +193,26 @@ local_projectPath <- function(envir = parent.frame()) {
     recursive = TRUE
   )
   .addTestModel(dest)
+}
+
+#' Load a throwaway copy of the canonical test `Project` whose definition file
+#' `definitions/<section>/<id>.json` carries `fields`, the way a hand-edited
+#' or older file does.
+#'
+#' `fields` is a named list: each element adds a field to the definition or
+#' replaces the one it has, before the project is loaded. The copy is removed
+#' when the calling test finishes.
+.projectWithDefinitionFields <- function(
+  section,
+  id,
+  fields,
+  envir = parent.frame()
+) {
+  projectDir <- .copyTestProjectDir(envir)
+  file <- file.path(projectDir, "definitions", section, paste0(id, ".json"))
+  definition <- utils::modifyList(jsonlite::read_json(file), fields)
+  jsonlite::write_json(definition, file, auto_unbox = TRUE, pretty = TRUE)
+  loadProject(file.path(projectDir, "Project.json"))
 }
 
 #' Load the bundled example `Project` from a throwaway copy.
@@ -285,7 +290,6 @@ scenarioSheetRow <- function(...) {
     Scenario_name = "s1",
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = NA,
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -600,6 +604,14 @@ importLegacyExcelProject <- function(
   lines
 }
 
+#' Redact what comes before a folder `Study` in a quoted path, keeping the part
+#' inside it, so an `expect_snapshot()` of a message naming a file in a temporary
+#' `Study` folder is the same on every machine and run.
+.redactStudyDir <- function(lines) {
+  lines <- gsub("\\\\", "/", lines)
+  gsub("'[^']*/Study(/[^']*)?'", "'<tmp>/Study\\1'", lines)
+}
+
 #' Redact every quoted absolute path ending in a `Project.xlsx` workbook, so an
 #' `expect_snapshot()` of the unreadable-workbook error is stable across runs.
 #'
@@ -789,7 +801,7 @@ with_temp_project <- function(projectName = NULL, overwrite = TRUE) {
   sections <- c(
     "outputPaths",
     "scenarios",
-    "parameterSets",
+    .parameterSetSectionNames(),
     "initialConditions",
     "individuals",
     "populations",
@@ -892,4 +904,60 @@ cohortBPlasmaDataSet <- function() {
   ds <- ospsuite::DataSet$new(name = "Cohort B plasma")
   ds$setValues(xValues = c(0, 1, 4), yValues = c(0, 2.9, 1.2))
   ds
+}
+
+# The sorted ids of each parameter-set section of `project`, keyed by section.
+parameterSetSectionIds <- function(project) {
+  lapply(
+    .parameterSetSectionNames(),
+    \(section) sort(names(project$definitions[[section]]) %||% character())
+  )
+}
+
+# Make one scenario of `project` impossible to write and save: the save stops
+# while it writes the definitions, after it has copied each unsaved DataSet and
+# population next to its data file. Expects that the save leaves the listing of
+# `folder` as it was. Returns the scenarios as they were, so a test can restore
+# them with `.setSection()`.
+.saveAbortingAfterPersist <- function(project, folder) {
+  scenarios <- .getSection(project, "scenarios")
+  # A steady state without a time unit stops the save when it writes the
+  # scenarios.
+  broken <- scenarios
+  broken[[1]]$steadyState <- TRUE
+  broken[[1]]$steadyStateTimeUnit <- NULL
+  .setSection(project, "scenarios", broken)
+
+  before <- list.files(folder, all.files = TRUE)
+  expect_error(saveProject(project), "steadyStateTimeUnit")
+  expect_identical(list.files(folder, all.files = TRUE), before)
+  scenarios
+}
+
+# The checksum of every file under `dir`, to show that a call changed none.
+.fileChecksums <- function(dir) {
+  tools::md5sum(list.files(dir, recursive = TRUE, full.names = TRUE))
+}
+
+# Population fixtures ----
+
+# A real ospsuite::Population of two adults sampled by PK-Sim from `population`.
+.populationObject <- function(
+  population = ospsuite::HumanPopulation$Asian_Tanaka_1996
+) {
+  pc <- ospsuite::createPopulationCharacteristics(
+    species = ospsuite::Species$Human,
+    population = population,
+    numberOfIndividuals = 2L,
+    proportionOfFemales = 50
+  )
+  ospsuite::createPopulation(pc)$population
+}
+
+# Writes `entry` (a list with a `type`) as population `id` of `project`, for an
+# entry no authoring function writes, such as one of an unknown type.
+.setPopulationEntry <- function(project, id, entry) {
+  populations <- .getSection(project, "populations")
+  populations[[id]] <- .asPopulationSource(entry)
+  .setSection(project, "populations", populations)
 }

@@ -23,21 +23,20 @@ Defaults to \code{"Project.xlsx"}.}
 \item{overwrite}{Logical. Guards against silently replacing an existing JSON
 project. With \code{overwrite = FALSE} (default), the import aborts when a
 project file or a non-empty \verb{definitions/} tree already exists in
-\code{outputDir}. Pass \code{overwrite = TRUE}
-to replace the existing JSON project.}
+\code{outputDir}. Pass \code{overwrite = TRUE} to replace the existing JSON project.}
 
 \item{silent}{Logical. If \code{TRUE}, suppresses the import summary (the project
-written, its per-section definition counts, and the folders and files
-that could not be copied). Defaults to \code{FALSE}.}
+written, its per-section definition counts, and the folders and files that
+could not be copied). Defaults to \code{FALSE}.}
 
 \item{copyAssets}{Logical. Whether to copy the input folders the project
 references (models, data, csv populations) into \code{outputDir}, which is what
 makes the imported project runnable where it was written. Defaults to
 \code{TRUE}. From a data folder that is the project folder itself (\code{dataFolder}
 is \code{"."}), only the data workbook and its importer configuration are
-copied, and nothing else in that folder. Set it to \code{FALSE} when only
-the definitions are wanted and the assets would be wasted work, as when
-the import is only used for a comparison.}
+copied, and nothing else in that folder. Set it to \code{FALSE} when only the
+definitions are wanted and the assets would be wasted work, as when the
+import is only used for a comparison.}
 
 \item{projectFileName}{Name of the project file the import writes in
 \code{outputDir}. Defaults to \code{"Project.json"}, the same name \code{\link[=initProject]{initProject()}}
@@ -57,38 +56,44 @@ first project rather than sitting alongside it. Give each project its own
 Invisibly returns the path to the created project file.
 }
 \description{
-Reads the Excel workbooks of a project and writes the JSON
-project from them: a \code{Project.json} project file plus one file per
-definition in the \verb{definitions/} folder. The result is a ready-to-use
-project: \code{loadProject("<outputDir>/Project.json")} can open it directly.
+Imports the Excel configuration files of a project and writes
+them as a \code{Project.json} file and a \verb{definitions/} folder. Open the result
+with \code{\link[=loadProject]{loadProject()}}.
 
 The workbooks must be in the layout of esqlabsR 6, the one
-\code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{initProject(createExcel = TRUE)} write. In that
-layout the first sheet of \code{projectConfigPath} has a row with Property
-\code{schemaVersion} and Value \code{2.0}; a workbook without that row stops the
-import, and so does one with another value. An esqlabsR 5 project is
-converted with \code{\link[=convertProjectToV6]{convertProjectToV6()}} instead.
+\code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{\link[=initProject]{initProject()}} write. In that layout the
+first sheet of \code{projectConfigPath} has a row with Property \code{schemaVersion}
+and Value \code{2.0}; a workbook without that row stops the import, and so does
+one with another value. Convert an esqlabsR 5 project with
+\code{\link[=convertProjectToV6]{convertProjectToV6()}} instead.
 
-The individuals workbook is read from its \code{IndividualBiometrics} sheet and
-the applications workbook from its \code{ApplicationProtocols} sheet; any other
-sheet in them is named in a warning and not imported. Parameter sets belong
-in the model-parameters workbook, one sheet per set. A
-parameter-identification workbook without a \code{PITasks} sheet stops the
-import.
+The \code{DefaultSolverSettings} sheet of the workbook, when there is one,
+becomes the project's \code{defaultSolverSettings}. It is checked the way
+\code{\link[=loadProject]{loadProject()}} checks \code{Project.json}: an unknown setting, a value of the
+wrong type, a setting named in two rows, or a value with no setting beside
+it stops the import and names the sheet. A workbook without the sheet gives
+a project without \code{defaultSolverSettings}.
 
-The \code{configurationsFolder}, the per-section workbook filenames and the
-\code{dataFolder} are read from the Excel file and must stay under the project
-folder, and the \code{dataFile} under the \code{dataFolder}: a value that escapes it
-(a \verb{../} climb or an absolute path) aborts naming the field. A folder
-deliberately placed outside the project with the \verb{$\{VAR\}}
-environment-variable form is still allowed.
+\code{Populations.xlsx} lists the populations defined by their demographics in
+the \code{Demographics} sheet, and those read from a CSV file in the
+\code{CSVPopulations} sheet: the name of the population in \code{PopulationName} and
+the name of its file in the populations folder in \code{file}.
 
-The \code{DefaultSolverSettings} sheet of the workbook, when there is one, becomes
-the project's \code{defaultSolverSettings}. It is checked the way \code{\link[=loadProject]{loadProject()}}
-checks \code{Project.json}: an unknown setting, a value of the wrong type, a
-setting named in two rows, or a value with no setting beside it stops the
-import and names the sheet. A workbook without the sheet gives a project
-without \code{defaultSolverSettings}.
+Each parameter sheet becomes a parameter set of the kind its workbook
+holds: every sheet of \code{ModelParameters.xlsx} becomes a general parameter
+set (\code{project$definitions$parameterSets}); every sheet of
+\code{Individuals.xlsx} other than \code{IndividualBiometrics} becomes an individual
+parameter set (\code{project$definitions$individualParameterSets}); every sheet
+of \code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
+application parameter set (\code{project$definitions$applicationParameterSets}).
+An individual applies the sets named in its \code{ParameterSets} cell in
+\code{IndividualBiometrics}, and an application those named in its
+\code{ParameterSets} cell in \code{ApplicationProtocols}. All parameter sets share one
+list of ids, so two parameter sheets with the same name, ignoring upper and
+lower case, stop the import, also when they are in different workbooks.
+
+An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
+\code{InitialConditions.xlsx} is not imported.
 }
 \seealso{
 Other projectPersistence:

@@ -9,20 +9,20 @@ removePopulation(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of population ids to remove. Each is
-canonicalized the same way \code{\link[=addPopulation]{addPopulation()}} canonicalizes it.}
+\item{id}{Character vector of population ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the populations with matching ids in one in-memory edit. Warns (and
-skips) any id not present, and warns when a removed population is still
-referenced.
+Removes the populations with these ids. An id that is not in the project is
+skipped with a warning.
 }
 \seealso{
 Other population:
 \code{\link[=addPopulation]{addPopulation()}},
+\code{\link[=addPopulationFromCSV]{addPopulationFromCSV()}},
+\code{\link[=addPopulationObject]{addPopulationObject()}},
 \code{\link[=setPopulation]{setPopulation()}}
 }
 \concept{population}
