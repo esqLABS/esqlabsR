@@ -1262,8 +1262,8 @@
       convertProjectToV6(configPath)
     Condition
       Error in `convertProjectToV6()`:
-      x plotsFile "../Plots.xlsx" resolves outside the project folder.
-      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+      x plotsFile points outside configurationsFolder: '../Plots.xlsx'.
+      i Move the file into that folder, or point configurationsFolder at the folder that holds it, then convert again.
 
 # convertProjectToV6() refuses a project whose workbooks it cannot find
 

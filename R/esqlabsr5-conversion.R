@@ -120,11 +120,13 @@
   )
 }
 
-.esqlabsR5Messages$dataFileOutside <- function(dataFile) {
+# A file the project names by a path that leaves the folder it is read from:
+# a workbook outside `configurationsFolder`, the data file outside `dataFolder`.
+.esqlabsR5Messages$fileOutside <- function(property, folder, value) {
   cliBullets(
-    "x" = "{.field dataFile} points outside {.field dataFolder}: \\
-    {.file {dataFile}}.",
-    "i" = "Move the file into that folder, or point {.field dataFolder} at the \\
+    "x" = "{.field {property}} points outside {.field {folder}}: \\
+    {.file {value}}.",
+    "i" = "Move the file into that folder, or point {.field {folder}} at the \\
     folder that holds it, then convert again."
   )
 }
@@ -1219,10 +1221,10 @@ convertProjectToV6 <- function(
   for (property in names(.v5SectionWorkbooks)) {
     name <- props(property) %||% .v5SectionWorkbooks[[property]]
     if (.pathEscapesRoot(name, configsFolder)) {
-      cli::cli_abort(messages$projectPathEscapesRoot(
+      cli::cli_abort(.esqlabsR5Messages$fileOutside(
         property,
-        name,
-        configsFolder
+        "configurationsFolder",
+        name
       ))
     }
     targets[[property]] <- list(
@@ -1354,7 +1356,9 @@ convertProjectToV6 <- function(
   }
   dataFolder <- .resolvePathValue(props("dataFolder") %||% ".", projectDir)
   if (.pathEscapesRoot(dataFile, dataFolder)) {
-    cli::cli_abort(.esqlabsR5Messages$dataFileOutside(dataFile))
+    cli::cli_abort(
+      .esqlabsR5Messages$fileOutside("dataFile", "dataFolder", dataFile)
+    )
   }
   path <- .absoluteAgainstRoot(dataFile, as.character(fs::path_abs(dataFolder)))
   if (!file.exists(path)) {
