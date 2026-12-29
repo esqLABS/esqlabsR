@@ -1,6 +1,39 @@
 # convertProjectToV6() runs only on throwaway copies of the fixtures: it moves
 # the workbooks of the folder it is given.
 
+# Copy an esqlabsR 5 fixture as it is, with the test model, into `dir` and
+# return `dir`. `.copyExcelFixture()` is not used here, because it adjusts the
+# copy for the import.
+.copyEsqlabsR5Fixture <- function(name, dir) {
+  file.copy(
+    list.files(testthat::test_path("data", name), full.names = TRUE),
+    dir,
+    recursive = TRUE
+  )
+  .addTestModel(dir)
+}
+
+# A throwaway copy of the esqlabsR 5 `TestProjectExcel/` fixture, returning its
+# directory. The copy is removed when the calling test finishes.
+.esqlabsR5ProjectDir <- function(envir = parent.frame()) {
+  projectDir <- file.path(
+    withr::local_tempdir(.local_envir = envir),
+    "TestProjectExcel"
+  )
+  dir.create(projectDir)
+  .copyEsqlabsR5Fixture("TestProjectExcel", projectDir)
+}
+
+# A throwaway copy of the esqlabsR 5 `TestProjectExcelLegacy/` fixture, a pre-5.6
+# project (see `data-raw/TestProjectExcelLegacy.R`), returning its directory. The
+# copy is removed when the calling test finishes.
+.esqlabsR5LegacyProject <- function(envir = parent.frame()) {
+  .copyEsqlabsR5Fixture(
+    "TestProjectExcelLegacy",
+    withr::local_tempdir("LegacyExcel_", .local_envir = envir)
+  )
+}
+
 # Every file and folder under `dir`, with the content hash of each file, so a
 # test can say the folder is exactly as it was.
 .folderState <- function(dir) {
@@ -48,7 +81,7 @@ test_that("convertProjectToV6() takes one path and one TRUE or FALSE", {
 })
 
 test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workbook", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   before <- .folderState(projectDir)
 
   expect_snapshot(
@@ -90,7 +123,7 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
 })
 
 test_that("convertProjectToV6() names a damaged workbook of the project and changes nothing", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   writeLines(
     "not a workbook",
     file.path(projectDir, "Configurations", "Plots.xlsx")
@@ -109,7 +142,7 @@ test_that("convertProjectToV6() names a damaged workbook of the project and chan
 # The parameter-identification workbook is converted against the sheets of the
 # data workbook, so a damaged data workbook stops the conversion.
 test_that("convertProjectToV6() names a damaged data workbook and changes nothing", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   properties <- readExcel(legacyExcelProjectPath(projectDir))
   property <- function(name) properties$Value[properties$Property == name]
   dataWorkbook <- file.path(
@@ -155,7 +188,7 @@ test_that("convertProjectToV6() refuses a folder that holds a v6 project or an e
     legacyExcelProjectPath(projectDir)
   }
 
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   writeLines("{}", file.path(projectDir, "Project.json"))
   dir.create(
     file.path(projectDir, "definitions", "scenarios"),
@@ -170,7 +203,7 @@ test_that("convertProjectToV6() refuses a folder that holds a v6 project or an e
   )
   expect_identical(.folderState(projectDir), before)
 
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   dir.create(file.path(projectDir, "esqlabsR5"))
   file.copy(configPath(projectDir), file.path(projectDir, "Project.xlsx"))
   before <- .folderState(projectDir)
@@ -213,7 +246,7 @@ convertExcelProject <- function(projectDir, silent = TRUE) {
 }
 
 test_that("convertProjectToV6() moves the esqlabsR 5 workbooks and writes a project beside them", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   before <- .folderState(projectDir)
 
   expect_invisible(
@@ -267,7 +300,7 @@ test_that("convertProjectToV6() moves the esqlabsR 5 workbooks and writes a proj
 })
 
 test_that("convertProjectToV6() puts the folder back when the import fails", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   # A space and a comma both canonicalize to `_`, so the import refuses these
   # two scenario names.
   editWorkbookSheets(
@@ -291,7 +324,7 @@ test_that("convertProjectToV6() puts the folder back when the import fails", {
 })
 
 test_that("a sheet the import cannot read stops the conversion, and the folder is put back", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Scenarios.xlsx"),
     function(sheets) {
@@ -312,7 +345,7 @@ test_that("a sheet the import cannot read stops the conversion, and the folder i
 })
 
 test_that("the restore keeps what a definitions folder held before the conversion", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   dir.create(file.path(projectDir, "definitions"))
   writeLines("notes", file.path(projectDir, "definitions", "README.md"))
   editWorkbookSheets(
@@ -338,7 +371,7 @@ test_that("the restore keeps what a definitions folder held before the conversio
 })
 
 test_that("a file the restore cannot move back is named, and kept in esqlabsR5/", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   local_mocked_bindings(
     file_move = function(path, new_path) {
       if (grepl("esqlabsR5", path, fixed = TRUE)) {
@@ -374,7 +407,7 @@ test_that("a file the restore cannot move back is named, and kept in esqlabsR5/"
 })
 
 test_that("convertProjectToV6() puts the folder back when a workbook cannot be written", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   before <- .folderState(projectDir)
 
   # The disk fills up while the third v6 workbook is written, after every
@@ -402,7 +435,7 @@ test_that("convertProjectToV6() puts the folder back when a workbook cannot be w
 })
 
 test_that("convertProjectToV6() puts the folder back when it is interrupted", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   before <- .folderState(projectDir)
 
   local_mocked_bindings(importProjectFromExcel = function(...) {
@@ -458,7 +491,7 @@ test_that("convertProjectToV6() puts the folder back when it is interrupted", {
 }
 
 test_that("convertProjectToV6() writes the v6 workbooks", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   suppressWarnings(convertProjectToV6(
     legacyExcelProjectPath(projectDir),
     silent = TRUE
@@ -468,7 +501,7 @@ test_that("convertProjectToV6() writes the v6 workbooks", {
 })
 
 test_that("convertProjectToV6() writes the v6 property sheet", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   # A workbook the esqlabsR 5 property sheet does not name is read under its
   # usual name, and the v6 property sheet names it.
   .writeExcel(
@@ -508,7 +541,7 @@ test_that("convertProjectToV6() writes the v6 property sheet", {
 })
 
 test_that("convertProjectToV6() carries a DefaultSolverSettings sheet over", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   configPath <- legacyExcelProjectPath(projectDir)
   .writeExcel(
     list(
@@ -531,7 +564,7 @@ test_that("convertProjectToV6() carries a DefaultSolverSettings sheet over", {
 })
 
 test_that("a converted project is in sync with the v6 workbooks", {
-  converted <- convertExcelProject(localExcelProjectDir())
+  converted <- convertExcelProject(.esqlabsR5ProjectDir())
 
   status <- suppressMessages(projectStatus(converted$project))
 
@@ -539,20 +572,20 @@ test_that("a converted project is in sync with the v6 workbooks", {
 })
 
 test_that("convertProjectToV6() names the workbooks it writes, and only those", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   configDir <- file.path(projectDir, "Configurations")
-  # No model-parameters workbook, and an individuals workbook holding only
-  # parameter sheets: the sets go to a new model-parameters workbook, and no
-  # individuals workbook is left to write.
-  file.remove(file.path(configDir, "ModelParameters.xlsx"))
-  editWorkbookSheets(
-    file.path(configDir, "Individuals.xlsx"),
-    function(sheets) sheets[c("Adult", "Child")]
+  # No populations workbook, but a scenario that reads its population from a CSV
+  # file: the v6 workbook that lists the file is new. An applications workbook
+  # without a parameter sheet leaves nothing to write.
+  file.remove(file.path(configDir, "Populations.xlsx"))
+  .writeExcel(
+    list(Notes = data.frame(Note = "not a parameter sheet")),
+    file.path(configDir, "Applications.xlsx")
   )
   configPath <- legacyExcelProjectPath(projectDir)
   properties <- readExcel(configPath)
   .writeExcel(
-    properties[properties$Property != "modelParamsFile", ],
+    properties[properties$Property != "populationsFile", ],
     configPath
   )
 
@@ -560,19 +593,23 @@ test_that("convertProjectToV6() names the workbooks it writes, and only those", 
 
   written <- .convertedProperties(projectDir)
   expect_identical(
-    written$Value[written$Property == "modelParamsFile"],
-    "ModelParameters.xlsx"
+    written$Value[written$Property == "populationsFile"],
+    "Populations.xlsx"
   )
-  expect_false("individualsFile" %in% written$Property)
-  expect_false(file.exists(file.path(configDir, "Individuals.xlsx")))
-  expect_identical(
-    readxl::excel_sheets(file.path(configDir, "ModelParameters.xlsx")),
-    c("Adult", "Child", "IV_250mg")
+  expect_equal(
+    as.data.frame(readExcel(
+      file.path(configDir, "Populations.xlsx"),
+      sheet = "CSVPopulations"
+    )),
+    data.frame(PopulationName = "CsvPop", file = "CsvPop.csv"),
+    ignore_attr = "sheetRow"
   )
+  expect_false("applicationsFile" %in% written$Property)
+  expect_false(file.exists(file.path(configDir, "Applications.xlsx")))
 })
 
 test_that("convertProjectToV6() refuses a workbook file name outside the configurations folder", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   configPath <- legacyExcelProjectPath(projectDir)
   properties <- readExcel(configPath)
   properties$Value[properties$Property == "plotsFile"] <- "../Plots.xlsx"
@@ -590,7 +627,7 @@ test_that("convertProjectToV6() refuses a workbook file name outside the configu
 test_that("convertProjectToV6() refuses a project whose workbooks it cannot find", {
   withr::local_envvar(MYCONF = "Configurations")
   for (configurationsFolder in c("Missing", "MYCONF", NA)) {
-    projectDir <- localExcelProjectDir()
+    projectDir <- .esqlabsR5ProjectDir()
     .setProperty(projectDir, "configurationsFolder", configurationsFolder)
     before <- .folderState(projectDir)
 
@@ -614,7 +651,7 @@ test_that("convertProjectToV6() refuses a folder outside the project folder", {
     configurationsFolder = "${ESQLABSR_TEST_CONFIGURATIONS}"
   )
   for (i in seq_along(cases)) {
-    projectDir <- localExcelProjectDir()
+    projectDir <- .esqlabsR5ProjectDir()
     configPath <- legacyExcelProjectPath(projectDir)
     properties <- readExcel(configPath)
     properties$Value[properties$Property == names(cases)[[i]]] <- cases[[i]]
@@ -635,7 +672,7 @@ test_that("convertProjectToV6() refuses a folder outside the project folder", {
 test_that("convertProjectToV6() writes a folder on a drive named by a variable as ${NAME}", {
   # The data sits on a shared drive that esqlabsR 5 reached through SHARED.
   shared <- withr::local_tempdir()
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   file.rename(file.path(projectDir, "Data"), file.path(shared, "Data"))
   withr::local_envvar(SHARED = normalizePath(shared, "/"))
   .setProperty(projectDir, "dataFolder", "SHARED/Data")
@@ -651,7 +688,7 @@ test_that("convertProjectToV6() writes a folder on a drive named by a variable a
 })
 
 test_that("convertProjectToV6() writes a variable naming a folder of the project as ${NAME}", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   # Not `MODELS`: on Windows a variable name ignores case, so it would match the
   # fixture's own `Models` folder.
   withr::local_envvar(
@@ -693,7 +730,7 @@ test_that("convertProjectToV6() writes a variable naming a folder of the project
 })
 
 test_that("convertProjectToV6() keeps a part of a folder value that holds 'path'", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   dir.create(file.path(projectDir, "DataPath"))
   file.copy(
     list.files(file.path(projectDir, "Data"), full.names = TRUE),
@@ -709,7 +746,7 @@ test_that("convertProjectToV6() keeps a part of a folder value that holds 'path'
 })
 
 test_that("the conversion summary names each folder value it rewrote", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   withr::local_envvar(OBSDATA = "Data", MDL = "Models")
   .setProperty(projectDir, "dataFolder", "OBSDATA")
   .setProperty(projectDir, "modelFolder", "MDL/Simulations/")
@@ -742,14 +779,18 @@ test_that("the conversion summary names each folder value it rewrote", {
   )
 }
 
-test_that("convertProjectToV6() moves every parameter set to the model-parameters workbook", {
-  projectDir <- localLegacyExcelProject()
+test_that("convertProjectToV6() keeps each parameter set in its workbook and links it", {
+  projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)
   configDir <- file.path(projectDir, "Configurations")
 
   expect_identical(
     readxl::excel_sheets(file.path(configDir, "ModelParameters.xlsx")),
-    c("Global", "Aciclovir", "Sheet, with comma", "Adult", "Child", "IV_250mg")
+    c("Global", "Aciclovir", "Sheet, with comma")
+  )
+  expect_identical(
+    readxl::excel_sheets(file.path(configDir, "Applications.xlsx")),
+    c("ApplicationProtocols", "IV_250mg")
   )
   protocols <- readExcel(
     file.path(configDir, "Applications.xlsx"),
@@ -763,7 +804,7 @@ test_that("convertProjectToV6() moves every parameter set to the model-parameter
   )
   expect_identical(
     readxl::excel_sheets(file.path(configDir, "Individuals.xlsx")),
-    "IndividualBiometrics"
+    c("IndividualBiometrics", "Adult", "Child")
   )
   expect_identical(biometrics$ParameterSets, c("Adult", "Child"))
   expect_false("Individual Parameter Sets" %in% names(biometrics))
@@ -772,11 +813,19 @@ test_that("convertProjectToV6() moves every parameter set to the model-parameter
     unlist(converted$project$definitions$individuals[["child"]]$parameterSets),
     "child"
   )
+  expect_identical(
+    unname(parameterSetSectionIds(converted$project)),
+    list(
+      c("aciclovir", "global", "sheet__with_comma"),
+      c("adult", "child"),
+      "iv_250mg"
+    )
+  )
   expect_identical(converted$warnings, character())
 })
 
 test_that("a renamed parameter set keeps a name Excel can hold", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   # As long as an Excel sheet name can be.
   longName <- "Adult_with_a_long_name_31_chars"
   expect_identical(nchar(longName), 31L)
@@ -801,16 +850,16 @@ test_that("a renamed parameter set keeps a name Excel can hold", {
   expect_identical(nchar(renamed), 31L)
   expect_contains(
     readxl::excel_sheets(
-      file.path(projectDir, "Configurations", "ModelParameters.xlsx")
+      file.path(projectDir, "Configurations", "Individuals.xlsx")
     ),
-    c(longName, renamed)
+    renamed
   )
   individual <- converted$project$definitions$individuals[[tolower(longName)]]
   expect_identical(unlist(individual$parameterSets), tolower(renamed))
 })
 
 test_that("an Individual Parameter Sets cell naming another set is reported", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Individuals.xlsx"),
     function(sheets) {
@@ -843,7 +892,7 @@ test_that("an Individual Parameter Sets cell naming another set is reported", {
 # The esqlabsR 5 `Protein` + `Ontogeny` column pair holds two comma lists,
 # zipped positionally, and becomes the single `Protein Ontogenies` column.
 test_that("convertProjectToV6() writes a Protein + Ontogeny pair as one Protein Ontogenies column", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)
   configDir <- file.path(projectDir, "Configurations")
 
@@ -856,7 +905,10 @@ test_that("convertProjectToV6() writes a Protein + Ontogeny pair as one Protein 
     c("CYP3A4:CYP3A4", "CYP3A4:CYP3A4,CYP2D6:CYP2C8")
   )
   expect_false(any(c("Protein", "Ontogeny") %in% names(biometrics)))
-  populations <- readExcel(file.path(configDir, "Populations.xlsx"))
+  populations <- readExcel(
+    file.path(configDir, "Populations.xlsx"),
+    sheet = "Demographics"
+  )
   expect_identical(
     populations$`Protein Ontogenies`,
     c("CYP3A4:CYP3A4,CYP2D6:CYP2C8", NA)
@@ -880,7 +932,7 @@ test_that("convertProjectToV6() writes a Protein + Ontogeny pair as one Protein 
 })
 
 test_that("a filled UserDefinedVariability sheet is reported", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Populations.xlsx"),
     function(sheets) {
@@ -902,10 +954,83 @@ test_that("a filled UserDefinedVariability sheet is reported", {
   expect_snapshot(cat(conditionMessage(warning)), transform = .redactTmpDir)
 })
 
+# In esqlabsR 5 a scenario with `ReadPopulationFromCSV` loads
+# `<PopulationId>.csv`, and another scenario can sample the `Demographics` row of
+# the same id. The fixture has both, so the file becomes a population of its own.
+test_that("convertProjectToV6() makes a population of each CSV file the scenarios read", {
+  projectDir <- .esqlabsR5ProjectDir()
+  converted <- convertExcelProject(projectDir)
+  configDir <- file.path(projectDir, "Configurations")
+
+  scenarios <- readExcel(
+    file.path(configDir, "Scenarios.xlsx"),
+    sheet = "Scenarios"
+  )
+  expect_false("ReadPopulationFromCSV" %in% names(scenarios))
+  populationsFile <- file.path(configDir, "Populations.xlsx")
+  expect_identical(
+    readxl::excel_sheets(populationsFile),
+    c("Demographics", "CSVPopulations")
+  )
+  expect_equal(
+    as.data.frame(readExcel(populationsFile, sheet = "CSVPopulations")),
+    data.frame(
+      PopulationName = "TestPopulation_CSV",
+      file = "TestPopulation.csv"
+    ),
+    ignore_attr = "sheetRow"
+  )
+
+  definitions <- converted$project$definitions
+  expect_identical(
+    c(
+      sampled = definitions$scenarios[["populationscenario"]]$population,
+      fromFile = definitions$scenarios[["populationscenariofromcsv"]]$population
+    ),
+    c(sampled = "testpopulation", fromFile = "testpopulation_csv")
+  )
+  expect_identical(
+    definitions$populations[["testpopulation_csv"]]$file,
+    "TestPopulation.csv"
+  )
+  expect_identical(
+    definitions$populations[["testpopulation"]]$numberOfIndividuals,
+    2
+  )
+})
+
+test_that(".v5ConvertCsvPopulations keeps an id that only stands for the file", {
+  scenarios <- data.frame(
+    Scenario_name = c("file", "sameFile", "sampled", "noPopulation", "clash"),
+    PopulationId = c("Adults", "Adults", "Children", NA, "Children"),
+    ReadPopulationFromCSV = c(TRUE, TRUE, NA, TRUE, TRUE)
+  )
+
+  # `Children` is not on a Demographics sheet, so esqlabsR 5 could not run the
+  # `sampled` scenario. It must not silently run on the file instead.
+  converted <- .v5ConvertCsvPopulations(scenarios, NULL)
+
+  expect_identical(
+    converted$scenarios$PopulationId,
+    c("Adults", "Adults", "Children", NA, "Children_CSV")
+  )
+  expect_identical(
+    converted$populations,
+    data.frame(
+      PopulationName = c("Adults", "Children_CSV"),
+      file = c("Adults.csv", "Children.csv")
+    )
+  )
+  expect_identical(
+    converted$renamed,
+    list(from = "Children", to = "Children_CSV")
+  )
+})
+
 # Scenarios ----
 
 test_that("convertProjectToV6() writes scenario booleans as TRUE / FALSE and keeps a changed name as the label", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Scenarios.xlsx"),
     function(sheets) {
@@ -929,7 +1054,6 @@ test_that("convertProjectToV6() writes scenario booleans as TRUE / FALSE and kee
     ifelse(scenarios$Scenario_name == "PI Scenario 2", "PI Scenario 2", NA)
   )
   expect_identical(scenarios$SteadyState, c(TRUE, FALSE, TRUE, FALSE, NA, TRUE))
-  expect_type(scenarios$ReadPopulationFromCSV, "logical")
 
   # `PI Scenario 2` loses its spaces in the id and keeps them in the label;
   # `AdultScenario` only loses its capitals, so it gets no label.
@@ -939,7 +1063,7 @@ test_that("convertProjectToV6() writes scenario booleans as TRUE / FALSE and kee
 })
 
 test_that("convertProjectToV6() stops on a scenario boolean it cannot read, before changing the folder", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Scenarios.xlsx"),
     function(sheets) {
@@ -1005,7 +1129,7 @@ test_that("a true-or-false plot setting that is no boolean spelling is kept for 
 
 test_that("convertProjectToV6() writes the parameter-identification sheets an export writes", {
   .localSnapshotOptions()
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)
   piFile <- file.path(
     projectDir,
@@ -1031,7 +1155,7 @@ test_that("convertProjectToV6() writes the parameter-identification sheets an ex
 })
 
 test_that("an ObservedDataSheet the data workbook lacks is reported", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
     function(sheets) {
@@ -1048,7 +1172,7 @@ test_that("an ObservedDataSheet the data workbook lacks is reported", {
 })
 
 test_that("a missing data workbook leaves the ObservedDataSheet check to the import", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   unlink(file.path(projectDir, "Data"), recursive = TRUE)
 
   converted <- convertExcelProject(projectDir)
@@ -1346,17 +1470,16 @@ test_that("the converted Scenarios sheet keeps the meaning of legacy boolean spe
     OutputPathsIds = "op1",
     stringsAsFactors = FALSE
   )
-  scenarios <- .parseExcelScenarios(.v5ConvertScenariosSheet(scenarioDf))
+  sheet <- .v5ConvertScenariosSheet(scenarioDf)
+  expect_identical(sheet$ReadPopulationFromCSV, c(TRUE, FALSE, TRUE))
+  scenarios <- .parseExcelScenarios(sheet)
 
-  expect_identical(scenarios[[1]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[1]]$steadyState, TRUE)
   expect_identical(scenarios[[1]]$overwriteFormulasInSS, TRUE)
 
-  expect_identical(scenarios[[2]]$readPopulationFromCSV, FALSE)
   expect_identical(scenarios[[2]]$steadyState, FALSE)
   expect_identical(scenarios[[2]]$overwriteFormulasInSS, FALSE)
 
-  expect_identical(scenarios[[3]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[3]]$steadyState, FALSE)
   expect_identical(scenarios[[3]]$overwriteFormulasInSS, TRUE)
 })
@@ -1522,7 +1645,7 @@ test_that("a plot sheet with two id columns takes the v6 one and warns when they
 # wraps each value in `""` so it may itself contain a comma. The quotes are
 # cell syntax, so the grid's members must not keep them (`"P1"` -> `_p1_`).
 test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   plotsFile <- file.path(projectDir, "Configurations", "Plots.xlsx")
 
   sheetNames <- readxl::excel_sheets(plotsFile)
@@ -1557,15 +1680,15 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
 })
 
 # A sheet named after an individual (the `Indiv1` sheet in the fixture) is that
-# individual's own parameter override. The converter moves it to the
-# model-parameters workbook AND links it on the individual, so the override is
-# applied rather than orphaned (#1158).
+# individual's own parameter override. The import does not link a sheet to an
+# individual by its name, so the converter enters it in the individual's
+# `ParameterSets` cell; otherwise the individual would run without it (#1158).
 test_that("the conversion links an individual to its own override parameter set", {
-  project <- convertExcelProject(localExcelProjectDir())$project
+  project <- convertExcelProject(.esqlabsR5ProjectDir())$project
 
-  expect_true("indiv1" %in% names(project$definitions$parameterSets))
+  expect_named(project$definitions$individualParameterSets, "indiv1")
   indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
-  expect_true("indiv1" %in% unlist(indiv$parameterSets))
+  expect_identical(unlist(indiv$parameterSets), "indiv1")
 })
 
 # The TestProjectExcel fixture uses the 5.x one-sheet-per-protocol layout (no
@@ -1573,14 +1696,19 @@ test_that("the conversion links an individual to its own override parameter set"
 # each naming the same-named parameter set, so a scenario that names a protocol
 # by id resolves on load rather than dangling (#1158).
 test_that("the per-protocol-sheet conversion populates applications and resolves the scenario refs", {
-  converted <- convertExcelProject(localExcelProjectDir())
+  converted <- convertExcelProject(.esqlabsR5ProjectDir())
   project <- converted$project
 
   expect_setequal(
     names(project$definitions$applications),
     c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
   )
-  # Each application wraps the same-named parameter set.
+  # The protocol sheets are the application parameter sets, and each application
+  # wraps the same-named one.
+  expect_setequal(
+    names(project$definitions$applicationParameterSets),
+    c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
+  )
   expect_identical(
     .unwrapDefinitionList(project$definitions$applications)[[
       "aciclovir_iv_250mg"
@@ -1597,7 +1725,7 @@ test_that("the per-protocol-sheet conversion populates applications and resolves
 # must not become an `Application` either: it would wrap a parameter set that
 # was never created and dangle on load (#1181).
 test_that("a non-parameter sheet in the applications workbook becomes neither a set nor an application", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   appsFile <- file.path(projectDir, "Configurations", "Applications.xlsx")
 
   sheetNames <- readxl::excel_sheets(appsFile)
@@ -1615,7 +1743,7 @@ test_that("a non-parameter sheet in the applications workbook becomes neither a 
   project <- convertExcelProject(projectDir)$project
 
   expect_false("fit_bounds" %in% names(project$definitions$applications))
-  expect_false("fit_bounds" %in% names(project$definitions$parameterSets))
+  expect_false("fit_bounds" %in% .parameterSetIds(project))
   expect_setequal(
     names(project$definitions$applications),
     c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
@@ -1626,7 +1754,7 @@ test_that("a non-parameter sheet in the applications workbook becomes neither a 
 # When such a sheet is not a parameter sheet it is skipped, so the individual
 # must not gain a `parameterSets` reference to a set that does not exist (#1181).
 test_that("a skipped sheet named after an individual is not linked to that individual", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   indivFile <- file.path(projectDir, "Configurations", "Individuals.xlsx")
 
   .writeExcel(
@@ -1654,7 +1782,7 @@ test_that("a populations folder already at the project root is taken as authored
   # Both layouts are accepted; a project following the root-level layout must
   # keep resolving there rather than be redirected under the configurations
   # folder.
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   file.rename(
     file.path(projectDir, "Configurations", "PopulationsCSV"),
     file.path(projectDir, "PopulationsCSV")
@@ -1677,7 +1805,7 @@ test_that("a populations folder already at the project root is taken as authored
 # up canonically too: a cell spelling the sheet in a different case must follow
 # the rename, not keep resolving to the earlier workbook's set.
 test_that("the conversion re-points a case-differing parameter-set reference", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   configDir <- file.path(projectDir, "Configurations")
 
   # The individuals workbook's sheet is `Indiv1`; its own `ParameterSets` cell
@@ -1711,7 +1839,7 @@ test_that("the conversion re-points a case-differing parameter-set reference", {
 # later sheet is renamed, and the references that later workbook makes follow
 # the rename, so they do not resolve to the *other* workbook's set.
 test_that("the conversion renames a duplicate parameter-set id and re-points its own workbook's references", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
 
   # Add model-parameter sheets clashing with the individuals workbook's `Indiv1`
   # sheet and the applications workbook's `Protocol_250mg` sheet. Model
@@ -1729,11 +1857,15 @@ test_that("the conversion renames a duplicate parameter-set id and re-points its
   project <- convertExcelProject(projectDir)$project
 
   # Both sets survive: the model-parameters sheet keeps the plain id, the later
-  # workbook's sheet gets the suffixed one.
-  sets <- .unwrapDefinitionList(project$definitions$parameterSets)
+  # workbook's sheet gets the suffixed one, in the section of its workbook.
   expect_contains(
-    names(sets),
-    c("indiv1", "indiv1_2", "protocol_250mg", "protocol_250mg_2")
+    names(project$definitions$parameterSets),
+    c("indiv1", "protocol_250mg")
+  )
+  expect_named(project$definitions$individualParameterSets, "indiv1_2")
+  expect_contains(
+    names(project$definitions$applicationParameterSets),
+    "protocol_250mg_2"
   )
 
   # The individual still carries its OWN parameter set, not the model-parameters
@@ -1750,7 +1882,7 @@ test_that("the conversion renames a duplicate parameter-set id and re-points its
 })
 
 test_that("the conversion warns naming each renamed duplicate parameter set", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
 
   # Rename the individuals workbook's parameter sheet onto a model-parameters
   # sheet name (`Global`), so the individuals workbook is the one that loses the
@@ -1783,7 +1915,7 @@ test_that("the conversion warns naming each renamed duplicate parameter set", {
 # than from the sheet list, so it needs the same treatment as the 5.x layout
 # (#1181).
 test_that("an application referencing a skipped sheet loses the reference", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   appsFile <- file.path(projectDir, "Configurations", "Applications.xlsx")
 
   # Rebuild the workbook in the newer layout: a protocol naming two sheets, one
@@ -1807,13 +1939,13 @@ test_that("an application referencing a skipped sheet loses the reference", {
     "protocol_250mg"
   ]]
   expect_identical(unlist(application$parameterSets), "realsheet")
-  expect_false("scratch_notes" %in% names(project$definitions$parameterSets))
+  expect_false("scratch_notes" %in% .parameterSetIds(project))
 })
 
 # A `PIOutputMappings` sheet from the layout that predates the `OutputPath`
 # column identifies a mapping's outputs through the scenarios it names (#1192).
 test_that("a PIOutputMappings sheet with no OutputPath column converts", {
-  projectDir <- localExcelProjectDir()
+  projectDir <- .esqlabsR5ProjectDir()
   configDir <- file.path(projectDir, "Configurations")
 
   rewriteSheet <- function(file, sheet, edit) {
@@ -1884,7 +2016,7 @@ test_that("a PIOutputMappings sheet with no OutputPath column converts", {
 
 test_that("the conversion writes the output-path id of a 5.x DataCombined curve", {
   dataCombined <- convertExcelProject(
-    localLegacyExcelProject()
+    .esqlabsR5LegacyProject()
   )$project$definitions$dataCombined
 
   expect_identical(
@@ -1906,7 +2038,7 @@ test_that("the conversion writes the output-path id of a 5.x DataCombined curve"
 # Two populations that differ in nothing but their ontogenies convert to two
 # different definitions.
 test_that("two populations differing only in their ontogenies convert differently", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Populations.xlsx"),
     function(sheets) {
@@ -1952,7 +2084,7 @@ test_that("two populations differing only in their ontogenies convert differentl
 # the scenarios they name between them, so the two rows sharing group 2 here
 # convert to one parameter naming both scenarios rather than two independent ones.
 test_that("a repeated parameter-identification Group converts to one parameter", {
-  converted <- convertExcelProject(localLegacyExcelProject())
+  converted <- convertExcelProject(.esqlabsR5LegacyProject())
   task <- converted$project$definitions$parameterIdentification[[
     "aciclovirfit"
   ]]
@@ -1980,7 +2112,7 @@ test_that("a repeated parameter-identification Group converts to one parameter",
 # them cannot be one parameter: the conversion keeps them unmerged (nothing
 # invented, nothing lost) and says so.
 test_that("a parameter-identification Group whose bounds disagree is reported and left unmerged", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
     function(sheets) {
@@ -2005,7 +2137,7 @@ test_that("a parameter-identification Group whose bounds disagree is reported an
 
 # The `Units` cell is carried through as the parameter's declared display unit.
 test_that("a legacy parameter-identification Units cell is carried through", {
-  converted <- convertExcelProject(localLegacyExcelProject())
+  converted <- convertExcelProject(.esqlabsR5LegacyProject())
   task <- converted$project$definitions$parameterIdentification[[
     "aciclovirfit"
   ]]
@@ -2025,7 +2157,7 @@ test_that("a legacy parameter-identification Units cell is carried through", {
 # task name names the same task, so its rows belong to it rather than to a second
 # task that overwrites the first.
 test_that("a PI task name spelled quoted and unquoted is one task", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
     function(sheets) {
@@ -2054,7 +2186,7 @@ test_that("a PI task name spelled quoted and unquoted is one task", {
 # its own root. The conversion writes the value as the path of that folder from
 # the project folder.
 test_that("the populations CSV folder resolves in a converted project", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)
 
   # It stays where it is, under the configurations folder.
@@ -2080,7 +2212,7 @@ test_that("the populations CSV folder resolves in a converted project", {
 # that sheet parametrized is converted without it, while its siblings keep theirs
 # and the project still validates clean.
 test_that("a parameter sheet with duplicated headers names the individual it costs the parametrization", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Individuals.xlsx"),
     function(sheets) {
@@ -2103,7 +2235,7 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
   expect_null(
     converted$project$definitions$individuals[["child"]]$parameterSets
   )
-  expect_false("child" %in% names(converted$project$definitions$parameterSets))
+  expect_false("child" %in% .parameterSetIds(converted$project))
 
   # Two warnings: the sheet that was skipped, and the individual it left
   # unparametrized.
@@ -2119,7 +2251,7 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
 # dangling. Validation reports the dangling reference; the conversion names the
 # cause, the sheet whose individual has no biometrics row.
 test_that("an individual with a parameter sheet but no biometrics row is dropped, and the sheet is named", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Individuals.xlsx"),
     function(sheets) {
@@ -2134,7 +2266,10 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
   expect_named(converted$project$definitions$individuals, "adult")
 
   # The orphaned sheet survives as a parameter set with no individual.
-  expect_true("child" %in% names(converted$project$definitions$parameterSets))
+  expect_true(
+    "child" %in%
+      names(converted$project$definitions$individualParameterSets)
+  )
 
   # The scenario keeps pointing at the individual that no longer exists.
   expect_identical(
@@ -2144,7 +2279,10 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
 
   # The conversion names the sheet whose individual is not defined, and
   # validation still reports the reference the scenario is left with.
-  expect_true(any(grepl("does not", converted$warnings, fixed = TRUE)))
+  expect_identical(
+    sum(grepl("IndividualBiometrics does not define", converted$warnings)),
+    1L
+  )
   expect_true(any(grepl("Child", converted$warnings, fixed = TRUE)))
   expect_true(any(grepl("undefined individual", converted$warnings)))
 })
@@ -2154,7 +2292,7 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
 # rows are reported. A header-only sheet, which every workbook carries, is not;
 # the base fixture's conversion raises no warning at all.
 test_that("a filled legacy plots exportConfiguration sheet is reported", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
@@ -2184,7 +2322,7 @@ test_that("a filled legacy plots exportConfiguration sheet is reported", {
 # logical), and `"lin"`, the 5.x spelling of the linear scale, becomes
 # `"linear"`. The export writes them back, so the workbook stays in sync.
 test_that("the conversion keeps the 5.x plot settings and converts lin", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
@@ -2239,7 +2377,7 @@ test_that("the conversion keeps the 5.x plot settings and converts lin", {
 })
 
 test_that("a Label cell wins over the Scenario_name kept as the label", {
-  projectDir <- localLegacyExcelProject()
+  projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Scenarios.xlsx"),
     function(sheets) {
