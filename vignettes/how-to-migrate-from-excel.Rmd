@@ -32,7 +32,7 @@ An esqlabsR 5 project is a `ProjectConfiguration.xlsx` workbook pointing at a fo
 
 * **The workbooks become one `Project.json` plus a `definitions/` folder.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file. The workbooks stay: in 6.0.0 they are the way to edit the project in Excel and import the edits.
 
-* **Parameter sets move into one workbook.** esqlabsR 5 kept them in three places: the model parameters workbook, the sheets of the individuals workbook beside the biometrics, and the sheets of the applications workbook. In 6.0.0 they are all sheets of the model parameters workbook, and scenarios, individuals and applications name them by id.
+* **Parameter sets share one list of ids.** esqlabsR 5 kept a separate list of names in the model parameters workbook, the individuals workbook and the applications workbook. In 6.0.0 the sheets stay in those three workbooks, as general, individual and application parameter sets, but no two sets may have the same id, because a scenario, an individual or an application can name a set of any kind.
 
 * **Ids are lowercased and made filename-safe.** A scenario you called `MyScenario` gets the id `myscenario`, and every reference to it is rewritten the same way, so it still resolves. This matters when anything outside the project refers to an id by its old spelling.
 
@@ -93,8 +93,8 @@ if (isAnyCriticalErrors(results)) {
 `loadProject()` already warns about the most common cross-reference problems (for example a scenario that names an individual that does not exist), and `validateProject()` gives the full report, separating blocking **critical errors** from **warnings**; `vignette("how-to-validate-a-project")` covers reading it. After a migration the most useful part is the **"did you mean"** suggestion attached to an unresolved reference, which is the clue you need after the ids were lowercased:
 
 ```
-[crossReferences] Scenario 'myscenario' references undefined model parameter
-sets: Global (did you mean 'global'?)
+[crossReferences] Scenario 'myscenario' references undefined parameterSets:
+Global (did you mean 'global'?)
 ```
 
 Fix what the report and the warnings of the conversion point at in the workbooks of 6.0.0: `Project.xlsx` and the `Configurations/` workbooks. Their layout is the one `exportProjectToExcel()` writes, so a workbook you export later looks the same.

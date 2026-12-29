@@ -79,3 +79,14 @@
       x The map key is "task1" but id is "task2".
       i They must agree so the on-disk filename stays the authoritative key; store the task under its id.
 
+# the same set id in two folders stops loadProject()
+
+    Code
+      loadProject(project$info$projectFilePath)
+    Condition
+      Error:
+      ! Parameter set "global" is defined in two folders: "parameter-sets" and "application-parameter-sets".
+      i All parameter sets share one list of ids, so each id can be used only once.
+      i Delete one of the two files, or give one set a new id: change its file name and the id in the file.
+      i After changing an id, also change it wherever that set is used.
+

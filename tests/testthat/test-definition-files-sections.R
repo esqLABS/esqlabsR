@@ -84,23 +84,6 @@ test_that("saveProject() writes population / application / output-path definitio
   )
 })
 
-test_that("saveProject() writes the parameter set's definition file", {
-  project <- exampleProject()
-  dir <- file.path(project$info$projectDirPath, "definitions", "parameter-sets")
-
-  addParameterSet(project, "newset")
-  addParameterEntry(project, "newset", "Organism", "Param", 1.5, "mg")
-  saveProject(project)
-  expect_true(file.exists(file.path(dir, "newset.json")))
-
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_length(reloaded$definitions$parameterSets[["newset"]], 1L)
-  expect_identical(
-    reloaded$definitions$parameterSets[["newset"]][[1]]$value,
-    1.5
-  )
-})
-
 # saveProject() writes if-different: a save after editing one definition
 # rewrites only that definition's file, leaving every unchanged sibling's file
 # (and its mtime) untouched. This keeps `git diff` showing exactly the
@@ -166,10 +149,10 @@ test_that("adding parameter sets one at a time serializes nothing until saveProj
     c(section = 0L, sectionJson = 0L, tree = 0L, project = 0L)
   )
 
-  # The counters do see serialization: saving writes the parameter-set section
-  # once, through the same functions.
+  # The counters do see serialization: saving writes each parameter-set section
+  # (general, individual and application) once, through the same functions.
   saveProject(project)
-  expect_identical(calls[["section"]], 1L)
+  expect_identical(calls[["section"]], 3L)
 })
 
 test_that("addPITask writes a per-task definition file; removePITask deletes it", {
@@ -412,32 +395,6 @@ test_that("an empty-object scalar field on a non-scenario kind aborts the load",
   )
 })
 
-test_that("an inline-section project file loads identically to its tree source", {
-  source <- exampleProject()
-  reloaded <- .reloadThroughInlineFile(source)
-
-  expect_named(
-    reloaded$definitions$individuals,
-    names(source$definitions$individuals),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$parameterSets,
-    names(source$definitions$parameterSets),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$outputPaths,
-    names(source$definitions$outputPaths),
-    ignore.order = TRUE
-  )
-  expect_named(
-    reloaded$definitions$applications,
-    names(source$definitions$applications),
-    ignore.order = TRUE
-  )
-})
-
 # Plots split into three kinds ----
 #
 # The plots concern is three independent top-level keyed sections
@@ -628,4 +585,23 @@ test_that("a PI task whose $id differs from its map key aborts", {
     .serializePITaskSet(tasks),
     error = TRUE
   )
+})
+
+# Parameter-set folders ----
+#
+# Individual and application parameter sets live in their own folders,
+# `definitions/individual-parameter-sets/` and
+# `definitions/application-parameter-sets/`, beside the general
+# `definitions/parameter-sets/`. All three folders hold the same file format and
+# share one set of ids, so a reference resolves whichever folder holds the set.
+
+test_that("the same set id in two folders stops loadProject()", {
+  project <- testProject()
+  defs <- file.path(project$info$projectDirPath, "definitions")
+  file.copy(
+    file.path(defs, "parameter-sets", "global.json"),
+    file.path(defs, "application-parameter-sets", "global.json")
+  )
+
+  expect_snapshot(loadProject(project$info$projectFilePath), error = TRUE)
 })

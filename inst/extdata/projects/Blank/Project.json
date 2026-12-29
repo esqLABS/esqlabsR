@@ -23,6 +23,8 @@
     "populationsFile": "Populations.xlsx",
     "scenariosFile": "Scenarios.xlsx",
     "applicationsFile": "Applications.xlsx",
-    "plotsFile": "Plots.xlsx"
+    "plotsFile": "Plots.xlsx",
+    "parameterIdentificationFile": "ParameterIdentification.xlsx",
+    "initialConditionsFile": "InitialConditions.xlsx"
   }
 }

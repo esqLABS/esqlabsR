@@ -2,7 +2,7 @@
 % Please edit documentation in R/parameter-identification.R
 \name{removePIOutputMapping}
 \alias{removePIOutputMapping}
-\title{Remove an output mapping from a PI task}
+\title{Remove output mappings from a PI task}
 \usage{
 removePIOutputMapping(project, task, id)
 }
@@ -11,17 +11,14 @@ removePIOutputMapping(project, task, id)
 
 \item{task}{Character scalar. Existing PI task id.}
 
-\item{id}{Character scalar. Output mapping id to remove, matched exactly as
-the task stores it.}
+\item{id}{Character vector. Ids of the output mappings to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Warns and is a no-op when the mapping id does not exist. If removing
-the output mapping leaves the task with no parameters AND no output
-mappings, the task is auto-removed from
-\code{parameterIdentification} definitions and a warning is emitted.
+Removes the output mappings with these ids from the task. An id that the
+task does not have is skipped with a warning.
 }
 \seealso{
 Other parameterIdentification:

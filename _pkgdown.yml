@@ -84,6 +84,8 @@ reference:
       - removeIndividual
       - setIndividual
       - addPopulation
+      - addPopulationObject
+      - addPopulationFromCSV
       - removePopulation
       - setPopulation
       - addApplication
@@ -102,6 +104,8 @@ reference:
       - addPlotGrid
       - removePlotGrid
       - addParameterSet
+      - addIndividualParameterSet
+      - addApplicationParameterSet
       - removeParameterSet
       - addParameterEntry
       - removeParameterEntry
