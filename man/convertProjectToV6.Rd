@@ -68,6 +68,8 @@ lists them too.
 \item Sheets beside the parameter sheets that are not parameter sheets, such as a
 notes sheet, and parameter rows with text in the \code{Value} cell. A warning
 names them.
+\item Text in a cell that holds a number, such as \verb{60 kg} for a weight. A warning
+names each cell.
 \item The gestational age of a population. A warning names the columns.
 \item The size and file name of a figure (\code{exportConfiguration}), and the
 \code{UserDefinedVariability} sheet. A warning says so if they are filled.
@@ -89,6 +91,8 @@ folder;
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
+\item two rows with the same scenario name, individual id or population name, or
+two different rows for one task in the \code{PIConfiguration} sheet;
 \item a project whose configurations folder holds no esqlabsR 5 workbook.
 }
 }
