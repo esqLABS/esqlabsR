@@ -435,7 +435,7 @@ messages$importDataFileOutsideDataFolder <- function(dataFile) {
 }
 
 messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
-  # Unglued, like the sheet-skip warnings below: a definition id is free text.
+  # Unglued: a definition id is free text.
   envir <- new.env(parent = parent.frame())
   assign("ids", dataCombinedIds, envir = envir)
   assign("n", length(dataCombinedIds), envir = envir)
@@ -531,69 +531,53 @@ messages$importDuplicatePlotIds <- function(sheet, ids) {
   )
 }
 
-messages$importSkippedNonNumericRows <- function(
+# Raised by `.parseExcelParameterSheets()`. `missingColumns` holds the columns
+# each sheet lacks, by sheet name. A sheet name is free text, so it is reached
+# through a variable and the entry is built with `cliBullets()`.
+messages$importNotParameterSheets <- function(filePath, missingColumns) {
+  sheets <- names(missingColumns)
+  n <- length(sheets)
+  cliBullets(
+    "x" = "{cli::qty(n)}{?A sheet/Sheets} of {.file {filePath}} \\
+    {cli::qty(n)}{?is not a parameter sheet/are not parameter sheets}:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}} has no \\
+        {.field {missingColumns[[%1$d]]}} \\
+        column{cli::qty(length(missingColumns[[%1$d]]))}{?s}.",
+        seq_len(n)
+      ),
+      rep("*", n)
+    ),
+    "i" = "Every sheet of the workbook, except {.val IndividualBiometrics} and \\
+    {.val ApplicationProtocols}, is a parameter set with the columns \\
+    {.field {(.parameterSheetColumns)}}. Correct the column names, or remove \\
+    {cli::qty(n)}{?the sheet/the sheets} from the workbook."
+  )
+}
+
+# Raised by `.parseExcelParameterSheets()`. A sheet name and a cell's text are
+# free text, so both are reached through variables.
+messages$importNonNumericParameterValues <- function(
   filePath,
   sheets,
   rows,
   values
 ) {
-  # Same unglued `bullets`/`envir` contract, and for the same reason, as
-  # `importSkippedNonParameterSheets()` below: a sheet name and a cell's own
-  # text are both free text that can contain `{`/`}`.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("rows", rows, envir = envir)
-  assign("values", values, envir = envir)
-  assign("n", length(rows), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}Skipped {n} {?row/rows} in {.file {filePath}}: \\
-      the {.field Value} cell is not a number.",
-      # One bullet per skipped row rather than one summary line: a row has to be
-      # findable in the workbook to be fixed. Each bullet indexes the vectors in
-      # `envir` rather than embedding the cell's text, the same way
-      # `.canonicalizedIdBullets()` keeps user text behind a variable.
-      stats::setNames(
-        sprintf(
-          "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
-          {.val {values[[%1$d]]}}.",
-          seq_along(rows)
-        ),
-        rep("x", length(rows))
+  n <- length(rows)
+  cliBullets(
+    "x" = "{cli::qty(n)}{n} {.field Value} cell{?s} in {.file {filePath}} \\
+    {cli::qty(n)}{?does/do} not hold a number:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
+        {.val {values[[%1$d]]}}.",
+        seq_len(n)
       ),
-      "i" = "A blank cell is allowed; a non-blank cell must be numeric \\
-      (use {.val .} as the decimal separator)."
+      rep("*", n)
     ),
-    envir = envir
-  )
-}
-
-messages$importSkippedNonParameterSheets <- function(
-  filePath,
-  sheets,
-  columns
-) {
-  # A sheet name is free text, so it can contain `{`/`}` (`Fit {old}`, `PK
-  # {2019}`). Returns the templates still unglued together with an environment
-  # binding their variables, the shape `.canonicalizedIdBullets()` uses and for
-  # the same reason: the caller hands both to one `cli_warn()`, so each template
-  # is glue-parsed exactly once and a value is only ever reached through a
-  # variable, never parsed. Pre-rendering with `cli::format_inline()` instead
-  # would leave the value's braces in the rendered text for the emitting
-  # `cli_warn()` to evaluate.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("columns", columns, envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(length(sheets))}Skipped {?sheet/sheets} {.val {sheets}} \\
-      in {.file {filePath}}: {cli::qty(length(sheets))}not \\
-      {?a parameter sheet/parameter sheets}.",
-      "i" = "A parameter sheet carries the columns {.field {columns}}."
-    ),
-    envir = envir
+    "i" = "Enter a number, with {.val .} as the decimal separator, or leave \\
+    the cell empty."
   )
 }
 

@@ -246,6 +246,30 @@
       x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
       i The data file is read from dataFolder. Move the file into that folder, or point dataFolder at the folder that holds it.
 
+# importProjectFromExcel aborts on a sheet that is not a parameter sheet
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x Sheets of '<tmp-path>' are not parameter sheets:
+      * Sheet "Indiv1" has no Container Path column.
+      * Sheet "Notes {draft}" has no Container Path, Parameter Name, and Units columns.
+      i Every sheet of the workbook, except "IndividualBiometrics" and "ApplicationProtocols", is a parameter set with the columns Container Path, Parameter Name, Value, and Units. Correct the column names, or remove the sheets from the workbook.
+
+# importProjectFromExcel aborts on a parameter Value that is not a number
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x 2 Value cells in '<tmp-path>' do not hold a number:
+      * Sheet "Protocol_250mg", row 4: "1,5".
+      * Sheet "Protocol_250mg", row 5: "lower".
+      i Enter a number, with "." as the decimal separator, or leave the cell empty.
+
 # importProjectFromExcel aborts when two ids canonicalize to the same value
 
     Code

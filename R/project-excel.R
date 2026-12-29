@@ -42,7 +42,7 @@
       property = "modelParamsFile",
       parse = function(file, jsonData) {
         jsonData$parameterSets <- .withoutPlaceholderSet(
-          .parseExcelParameterSheets(file)
+          .parseExcelParameterSheets(file, .call = .call)
         )
         jsonData
       }
@@ -60,7 +60,8 @@
         }
         jsonData$individualParameterSets <- .parseExcelParameterSheets(
           file,
-          sheetNames = setdiff(sheets, "IndividualBiometrics")
+          sheetNames = setdiff(sheets, "IndividualBiometrics"),
+          .call = .call
         )
         jsonData
       }
@@ -96,7 +97,8 @@
         }
         jsonData$applicationParameterSets <- .parseExcelParameterSheets(
           file,
-          sheetNames = setdiff(sheets, "ApplicationProtocols")
+          sheetNames = setdiff(sheets, "ApplicationProtocols"),
+          .call = .call
         )
         jsonData
       }
@@ -2302,112 +2304,77 @@ projectStatus <- function(project, silent = FALSE) {
 
 #' Parse parameter sheets from an Excel file into JSON structure
 #'
-#' A parameter workbook routinely carries a notes, organ-list, or fit-bounds
-#' sheet beside its parameter sheets. Such a sheet is recognized by its columns
-#' and skipped with a warning, so one of them does not stop a migration.
-#'
-#' A fit-bounds sheet authored by copying a real parameter sheet carries all four
-#' columns, so it is a parameter sheet by the test above and its rows are read.
-#' A row whose `Value` is text rather than a number (`lower`, `upper`) is skipped
-#' with a warning naming the sheet, row and cell. Skipping the row rather than
-#' the workbook is deliberate: nothing here can tell a deliberate note from a
-#' typo in a real parameter, and the row is the smallest unit that can be lost.
+#' Every sheet given is a parameter set, so a sheet without one of the four
+#' columns, or a `Value` cell with text in it, aborts naming the workbook and the
+#' sheet, and the row of the cell. Reading around either would leave parameters
+#' out of the simulations.
 #'
 #' @param filePath Path to the Excel file
-#' @param sheetNames Sheets to read. If NULL, reads all sheets.
-#' @returns Named list of parameter arrays, keyed by sheet name and holding only
-#'   the sheets that are parameter sheets. A caller that derives other
-#'   definitions from these sheets (an application per protocol sheet, an
-#'   individual's own override) must key them off these names rather than the
-#'   workbook's, so nothing references a set that was skipped.
+#' @param sheetNames Sheets to read, all by default.
+#' @param .call The call an abort is reported against.
+#' @returns Named list of parameter arrays, keyed by sheet name.
 #' @keywords internal
 #' @noRd
 .parseExcelParameterSheets <- function(
   filePath,
-  sheetNames = NULL
+  sheetNames = readxl::excel_sheets(filePath),
+  .call = rlang::caller_env()
 ) {
-  if (is.null(sheetNames)) {
-    sheetNames <- readxl::excel_sheets(filePath)
-  }
-  result <- list()
-  skipped <- character()
-  # Parallel accumulators for the skipped rows, so one warning covers the whole
-  # workbook rather than one per row.
-  badSheets <- character()
-  badRows <- integer()
-  badValues <- character()
-  for (sheet in sheetNames) {
-    df <- readExcel(filePath, sheet = sheet)
-    # The check belongs to the sheet, not the cell: a missing column reads as
-    # `NULL`, which the row loop below would turn into an empty `containerPath`
-    # / `parameterName` and a value-less entry rather than an error, so guarding
-    # per cell would trade a loud abort for a silently corrupted section.
-    if (!all(.parameterSheetColumns %in% names(df))) {
-      skipped <- c(skipped, sheet)
-      next
-    }
-    # Where each kept row sits in the workbook, so a row reported to the user can
-    # be found there. Blank rows were dropped on read, which makes `i` untrue as a
-    # workbook coordinate; the fallback covers a frame with no such record.
-    sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
-    entries <- list()
-    if (nrow(df) > 0) {
-      for (i in seq_len(nrow(df))) {
-        value <- df[["Value"]][[i]]
-        if (.isUnusableNumericCell(value)) {
-          badSheets <- c(badSheets, sheet)
-          # +1 for the header, so the number is the row Excel shows.
-          badRows <- c(badRows, sheetRow[[i]] + 1L)
-          badValues <- c(badValues, as.character(value))
-          next
-        }
-        entry <- list(
-          containerPath = as.character(df[["Container Path"]][[i]]),
-          parameterName = as.character(df[["Parameter Name"]][[i]]),
-          # A blank cell stays an absent value, as it was before the check above.
-          value = if (.isBlankCell(value)) NA_real_ else as.numeric(value),
-          units = if (is.na(df[["Units"]][[i]]) || df[["Units"]][[i]] == "") {
-            NULL
-          } else {
-            as.character(df[["Units"]][[i]])
-          }
-        )
-        entries[[length(entries) + 1L]] <- entry
-      }
-    }
-    # A sheet that had rows but kept none describes no parameter at all, so it
-    # is left out rather than becoming an empty parameter set. A caller that
-    # derives references to sheets (the conversion's applications and
-    # individuals) takes them from the names of what this returns, so omitting
-    # it also unlinks the references to it. A header-only sheet is a different
-    # thing, a real set that happens to be empty, and still comes through.
-    if (nrow(df) > 0 && length(entries) == 0L) {
-      next
-    }
-    result[[sheet]] <- entries
-  }
-  if (length(skipped) > 0L) {
-    .warnFormatted(
-      messages$importSkippedNonParameterSheets(
-        filePath,
-        skipped,
-        .parameterSheetColumns
-      ),
-      "esqlabsR_importSkippedNonParameterSheets"
+  sheets <- stats::setNames(
+    lapply(sheetNames, \(sheet) readExcel(filePath, sheet = sheet)),
+    sheetNames
+  )
+  missingColumns <- Filter(
+    length,
+    lapply(sheets, \(df) setdiff(.parameterSheetColumns, names(df)))
+  )
+  if (length(missingColumns) > 0L) {
+    cli::cli_abort(
+      messages$importNotParameterSheets(filePath, missingColumns),
+      call = .call
     )
   }
-  if (length(badRows) > 0L) {
-    .warnFormatted(
-      messages$importSkippedNonNumericRows(
+
+  badCells <- lapply(sheetNames, function(sheet) {
+    df <- sheets[[sheet]]
+    bad <- which(vapply(df$Value, .isUnusableNumericCell, logical(1)))
+    data.frame(
+      sheet = rep(sheet, length(bad)),
+      # Blank rows are dropped on read, so the row is taken from the record of
+      # where each row was; +1 for the header, so it is the row Excel shows.
+      row = (attr(df, "sheetRow") %||% seq_len(nrow(df)))[bad] + 1L,
+      value = as.character(df$Value[bad])
+    )
+  })
+  badCells <- do.call(rbind, badCells)
+  if (NROW(badCells) > 0L) {
+    cli::cli_abort(
+      messages$importNonNumericParameterValues(
         filePath,
-        badSheets,
-        badRows,
-        badValues
+        badCells$sheet,
+        badCells$row,
+        badCells$value
       ),
-      "esqlabsR_importSkippedNonNumericRows"
+      call = .call
     )
   }
-  result
+
+  lapply(sheets, function(df) {
+    lapply(seq_len(nrow(df)), function(i) {
+      units <- df$Units[[i]]
+      list(
+        containerPath = as.character(df[["Container Path"]][[i]]),
+        parameterName = as.character(df[["Parameter Name"]][[i]]),
+        # A blank cell is an absent value.
+        value = if (.isBlankCell(df$Value[[i]])) {
+          NA_real_
+        } else {
+          as.numeric(df$Value[[i]])
+        },
+        units = if (is.na(units) || units == "") NULL else as.character(units)
+      )
+    })
+  })
 }
 
 #' Parse InitialConditions Excel file into JSON structure

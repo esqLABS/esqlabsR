@@ -1702,59 +1702,6 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
   expect_identical(result$observedDataSources[[1]]$sheets, list("Sheet1"))
 })
 
-# A parameter workbook routinely carries a notes, organ-list, or fit-bounds
-# sheet beside its parameter sheets. Recognizing it by its columns and skipping
-# it keeps one such sheet from stopping the whole migration, and keeps the row
-# loop from emitting entries with empty paths and value-less parameters, which
-# is what a per-cell guard would have produced (#1181).
-test_that(".parseExcelParameterSheets skips a sheet without the parameter columns", {
-  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism",
-        `Parameter Name` = "Age",
-        Value = 30,
-        Units = "year(s)",
-        check.names = FALSE,
-        stringsAsFactors = FALSE
-      ),
-      `Organ notes` = data.frame(
-        Organ = c("Liver", "Kidney"),
-        Comment = c("see ref", "TBD"),
-        stringsAsFactors = FALSE
-      )
-    ),
-    path
-  )
-
-  expect_warning(
-    result <- .parseExcelParameterSheets(path),
-    "Organ notes"
-  )
-  expect_named(result, "Global")
-  expect_length(result$Global, 1L)
-})
-
-# A sheet name is free text, so it can hold `{}` (`Fit {old}`, `PK {2019}`). The
-# warning must quote it, not evaluate it: rendering the value into the message
-# text and letting the emitting `cli_warn()` glue-parse that text again would
-# abort the import on exactly the kind of scratch sheet this skip exists to
-# tolerate.
-test_that("the skipped-sheet warning quotes a sheet name containing braces", {
-  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
-  .writeExcel(
-    list(`Notes {draft}` = data.frame(Organ = "Liver", Comment = "x")),
-    path
-  )
-
-  expect_warning(
-    result <- .parseExcelParameterSheets(path),
-    "Notes \\{draft\\}"
-  )
-  expect_length(result, 0L)
-})
-
 # An exported parameter set with no entries is written as a header-only sheet.
 # It carries the four columns, so it is a parameter sheet and must survive the
 # round trip as an empty set rather than being mistaken for a notes sheet.
@@ -1770,35 +1717,66 @@ test_that(".parseExcelParameterSheets keeps a header-only parameter sheet", {
   expect_length(result$Empty, 0L)
 })
 
-# The issue's reproducer: a notes sheet in the model-parameters workbook used to
-# abort the whole import with a bare `missing value where TRUE/FALSE needed`
-# naming neither the file nor the sheet (#1181).
-test_that("a non-parameter sheet in a parameter workbook no longer aborts the import", {
+# Every sheet of the three parameter workbooks is a parameter set, apart from the
+# two sheets that list the individuals and the applications. A sheet with a
+# misspelled column, or text where a number belongs, would leave parameters out
+# of the simulations, so the import stops and names the place.
+test_that("importProjectFromExcel aborts on a sheet that is not a parameter sheet", {
   projectDir <- localExcelProjectDir()
-  paramsFile <- file.path(projectDir, "Configurations", "ModelParameters.xlsx")
-
-  sheetNames <- readxl::excel_sheets(paramsFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(paramsFile, sheet = s)),
-    sheetNames
+  configDir <- file.path(projectDir, "Configurations")
+  outputDir <- withr::local_tempdir()
+  # The braces check that the message quotes a sheet name and does not
+  # evaluate it.
+  editWorkbookSheets(
+    file.path(configDir, "Individuals.xlsx"),
+    function(sheets) {
+      names(sheets$Indiv1)[[1]] <- "ContainerPath"
+      sheets[["Notes {draft}"]] <- data.frame(Organ = "Liver", Value = 1)
+      sheets
+    }
   )
-  sheets[["Organ notes"]] <- data.frame(
-    Organ = c("Liver", "Kidney"),
-    Comment = c("see ref", "TBD"),
-    stringsAsFactors = FALSE
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir,
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
   )
-  .writeExcel(sheets, paramsFile)
+  expect_identical(list.files(outputDir), character())
+})
 
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    outputDir = withr::local_tempdir(),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
+test_that("importProjectFromExcel aborts on a parameter Value that is not a number", {
+  projectDir <- localExcelProjectDir()
+  outputDir <- withr::local_tempdir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Applications.xlsx"),
+    function(sheets) {
+      # A comma as decimal separator is text for Excel. The rows are the ones
+      # Excel shows: header, one data row, a blank row, the offending rows.
+      sheets$Protocol_250mg <- data.frame(
+        `Container Path` = c("Events", NA, "Events", "Events"),
+        `Parameter Name` = c("Dose", NA, "Start time", "Infusion time"),
+        Value = c("250", NA, "1,5", "lower"),
+        Units = c("mg", NA, "h", "h"),
+        check.names = FALSE
+      )
+      sheets
+    }
+  )
 
-  # The notes sheet contributes no set; the real parameter sheets still do.
-  expect_false("organ_notes" %in% names(project$definitions$parameterSets))
-  expect_true("global" %in% names(project$definitions$parameterSets))
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir,
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+  expect_identical(list.files(outputDir), character())
 })
 
 # The migration canonicalizes every id to a safe, lowercase form. When two
@@ -2438,42 +2416,6 @@ test_that("exportProjectToExcel keeps both ids when two share one output path", 
   expect_setequal(exportedIds, c("op_dup_a", "op_dup_b"))
 })
 
-# A non-blank parameter `Value` cell that does not coerce to a number (text, a
-# comma-decimal) skips its row, naming the sheet, row and cell, rather than
-# silently becoming NA and serialising a value-less parameter into the JSON
-# project. Skipping the row rather than aborting the import is what lets a
-# project carrying a fit-bounds sheet migrate at all (#1189).
-test_that(".parseExcelParameterSheets skips a non-numeric Value cell", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  df <- data.frame(
-    `Container Path` = "Organism|A",
-    `Parameter Name` = c("P", "Q", "R"),
-    Value = c("not_a_number", "1,5", "2"),
-    Units = "mg",
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(list(Global = df), paramFile)
-
-  # Not a snapshot: the warning names the workbook, whose path is a temp file
-  # here, so a snapshot would record a machine-specific string.
-  expect_warning(
-    parsed <- .parseExcelParameterSheets(paramFile),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  # Each skipped row is named with its sheet, row and cell. The rows are the
-  # workbook's, so the first data row is row 2, below the header.
-  expect_warning(
-    .parseExcelParameterSheets(paramFile),
-    'row 2: "not_a_number"'
-  )
-  expect_warning(.parseExcelParameterSheets(paramFile), 'row 3: "1,5"')
-  # Only the numeric row survives; a comma-decimal is text, so it is skipped
-  # rather than silently read as 1.
-  expect_length(parsed$Global, 1L)
-  expect_identical(parsed$Global[[1]]$value, 2)
-})
-
 # A blank `Value` cell stays allowed (NA), so a partially-filled sheet still
 # imports without aborting.
 test_that(".parseExcelParameterSheets allows a blank Value cell", {
@@ -3108,47 +3050,6 @@ test_that("blank rows in a populations sheet do not become definitions", {
   expect_length(project$definitions$populations, realRows + 1L)
 })
 
-# The reported case: a fit-bounds sheet authored by copying a real parameter
-# sheet carries all four parameter columns, so it is a parameter sheet and its
-# rows are read, and a `Value` of "lower" aborted the whole import (#1189).
-test_that("a non-numeric Value skips the row, not the import", {
-  projectDir <- localExcelProjectDir()
-  paramFile <- file.path(projectDir, "Configurations", "ModelParameters.xlsx")
-
-  sheetNames <- readxl::excel_sheets(paramFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(paramFile, sheet = s)),
-    sheetNames
-  )
-  sheets[["RefConc_fit"]] <- data.frame(
-    `Container Path` = c("Target", "Target", "Target"),
-    `Parameter Name` = c("Reference concentration", "Kd", "koff"),
-    Value = c("lower", "2.5", "upper"),
-    Units = c("nmol/l", "nmol/l", "1/min"),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(sheets, paramFile)
-
-  expect_warning(
-    jsonPath <- importProjectFromExcel(
-      file.path(projectDir, "ProjectConfiguration.xlsx"),
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    ),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  # The two unparseable rows are gone; the numeric one survives with its value.
-  set <- .unwrapDefinitionList(project$definitions$parameterSets)[[
-    "refconc_fit"
-  ]]
-  expect_length(set, 1L)
-  expect_identical(set[[1]]$parameterName, "Kd")
-  expect_identical(set[[1]]$value, 2.5)
-})
-
 # The reported case: a fresh, never-edited import came back invalid with one
 # critical error per observed curve, and nothing in the import said why. The
 # curve is kept (the user may still be able to fill the cell), so the import
@@ -3235,57 +3136,6 @@ test_that(".warnIncompleteObservedCurves names the affected combinations", {
     list(id = "urine", observed = list(list(dataSet = "d1")))
   )))
   expect_silent(.warnIncompleteObservedCurves(NULL))
-})
-
-# Blank rows are dropped on read, so the parsed-frame index is not the row Excel
-# shows. Findability is the whole purpose of the reported number, so it is the
-# workbook row: blank rows above the offender counted, header included.
-test_that("a skipped row is reported at its workbook row", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  df <- data.frame(
-    `Container Path` = c("Organism|A", NA, NA, "Organism|A"),
-    `Parameter Name` = c("P", NA, NA, "Q"),
-    Value = c("1", NA, NA, "lower"),
-    Units = c("mg", NA, NA, "mg"),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(list(Global = df), paramFile)
-
-  # The offending cell is on sheet row 5: header, one data row, two blank rows.
-  expect_warning(.parseExcelParameterSheets(paramFile), "row 5")
-})
-
-# A sheet that had rows but kept none describes no parameter, so it becomes no
-# definition. A header-only sheet is a real (empty) set and is unaffected; the
-# test above covers that case.
-test_that("a sheet whose every row is skipped becomes no parameter set", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism|A",
-        `Parameter Name` = "P",
-        Value = "1",
-        Units = "mg",
-        check.names = FALSE
-      ),
-      RefConc_fit = data.frame(
-        `Container Path` = "Target",
-        `Parameter Name` = c("Reference concentration", "Kd"),
-        Value = c("lower", "upper"),
-        Units = "nmol/l",
-        check.names = FALSE
-      )
-    ),
-    paramFile
-  )
-
-  expect_warning(
-    parsed <- .parseExcelParameterSheets(paramFile),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  expect_named(parsed, "Global")
 })
 
 # Legacy Excel fixture: characterization of the #1213 migration findings ----
