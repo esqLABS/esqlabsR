@@ -3202,7 +3202,7 @@ convertProjectToV6 <- function(
   configRows <- .v5PITaskRows(configDf, task)
   if (nrow(configRows) > 0L) {
     row <- configRows[1, ]
-    scalar <- list(
+    configuration <- .v5DropNulls(list(
       algorithm = .naToNull(as.character(row[["Algorithm"]])),
       ciMethod = .naToNull(as.character(row[["CIMethod"]])),
       printEvaluationFeedback = .naToNull(
@@ -3214,10 +3214,7 @@ convertProjectToV6 <- function(
       autoEstimateCI = .naToNull(
         .v5ToLogical(row[["AutoEstimateCI"]], "AutoEstimateCI")
       )
-    )
-    for (nm in names(scalar)) {
-      if (!is.null(scalar[[nm]])) configuration[[nm]] <- scalar[[nm]]
-    }
+    ))
 
     objective <- .v5DropNulls(list(
       type = .naToNull(as.character(row[["ObjectiveFunctionType"]])),
