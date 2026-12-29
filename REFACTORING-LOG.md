@@ -1154,3 +1154,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 00:32: duplicateScenario() stops on a Scenario record given as id with the hint to pass the id, as addScenario() and setScenario() do. (#1505)
 - 2026-12-29 10:54: addScenario(), setScenario() and duplicateScenario() report a missing model file with one message. (#1505)
 - 2026-12-29 10:54: setScenario(), addScenario() and duplicateScenario() check the fields of a scenario with the same helper. (#1505)
+- 2026-12-29 10:54: addScenario(), setScenario() and duplicateScenario() give the same hints when they get a Scenario record as id. (#1505)

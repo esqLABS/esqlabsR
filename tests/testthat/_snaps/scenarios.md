@@ -192,7 +192,7 @@
       Error in `addScenario()`:
       ! `id` must be the id of a scenario, not a <Scenario> record.
       i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
-      i To copy a scenario, use `duplicateScenario()`.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
@@ -202,7 +202,7 @@
       Error in `addScenario()`:
       ! `id` must be the id of a scenario, not a <Scenario> record.
       i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
-      i To copy a scenario, use `duplicateScenario()`.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
@@ -212,7 +212,7 @@
       Error in `setScenario()`:
       ! `id` must be the id of a scenario, not a <Scenario> record.
       i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
-      i To copy a scenario, use `duplicateScenario()`.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
@@ -222,7 +222,7 @@
       Error:
       ! `id` must be the id of a scenario, not a <Scenario> record.
       i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
-      i To copy a scenario, use `duplicateScenario()`.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
@@ -231,7 +231,8 @@
     Condition
       Error in `duplicateScenario()`:
       ! `id` must be the id of a scenario, not a <Scenario> record.
-      i Pass the id; for a record `sc`, that is `sc$id`.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 # addScenario() refuses a one-element list for a single-value field
 
