@@ -9,15 +9,14 @@ removePlotGrid(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of plot-grid ids. Each is canonicalized the same
-way \code{\link[=addPlotGrid]{addPlotGrid()}} canonicalizes it.}
+\item{id}{Character vector of plot-grid ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Drop the entries with matching \code{id}s. Warns (and skips) any \code{id}
-not present. All removals are written through in a single pass.
+Removes the plot grids with these ids. An id that is not in the project is
+skipped with a warning.
 }
 \seealso{
 Other plots:

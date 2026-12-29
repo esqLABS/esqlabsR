@@ -9,15 +9,14 @@ removeObservedDataSource(project, id)
 \arguments{
 \item{project}{A \code{Project} object.}
 
-\item{id}{Character vector of ids of data source definitions.}
+\item{id}{Character vector of observed-data source ids to remove.}
 }
 \value{
 The \code{project} object, invisibly.
 }
 \description{
-Removes by the source's id. Accepts a
-vector of ids and removes them all at once; \code{\link[=saveProject]{saveProject()}} then deletes
-their definition files.
+Removes the observed-data sources with these ids. An id that is not in the
+project is skipped with a warning.
 }
 \details{
 \code{\link[=createPlots]{createPlots()}} or \code{\link[=runPI]{runPI()}} may fail if a referenced \code{DataSet} is removed.

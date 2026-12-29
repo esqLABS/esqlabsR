@@ -38,8 +38,10 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 3
         * Individuals: 1
-        * Populations: 1
-        * Parameter Sets: 4
+        * Populations: 2
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 2
@@ -57,6 +59,8 @@
         * Scenarios File: Scenarios.xlsx
         * Applications File: Applications.xlsx
         * Plots File: Plots.xlsx
+        * Parameter Identification File: ParameterIdentification.xlsx
+        * Initial Conditions File: InitialConditions.xlsx
 
 # Project$print() omits zero-count definition sections
 
@@ -181,8 +185,10 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
-        * Parameter Sets: 4
+        * Populations: 2
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 3
@@ -219,8 +225,10 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
-        * Parameter Sets: 4
+        * Populations: 2
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 2
@@ -257,8 +265,10 @@
       -- Definitions -----------------------------------------------------------------
         * Scenarios: 4
         * Individuals: 1
-        * Populations: 1
-        * Parameter Sets: 4
+        * Populations: 2
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
+        * Application Parameter Sets: 1
         * Initial Conditions: 1
         * Applications: 1
         * Output Paths: 3
@@ -289,11 +299,9 @@
       print(project$definitions$parameterSets)
     Output
       <DefinitionList>
-      parameterSets (4 definitions):
+      parameterSets (2 definitions):
         * aciclovir
-        * aciclovir_iv_250mg_default
         * global
-        * indiv1_default
 
 # an empty section accessor prints zero definitions
 

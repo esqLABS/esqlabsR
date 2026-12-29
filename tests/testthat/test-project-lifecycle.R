@@ -145,6 +145,28 @@ test_that("loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR
   )
 })
 
+# Whichever way an esqlabsR 5 project is opened, by its folder or through
+# `Project$new()`, the message has to name the function that converts it.
+test_that("opening an esqlabsR 5 project folder or snapshot JSON names convertProjectToV6()", {
+  projectDir <- withr::local_tempdir()
+  file.copy(
+    list.files(test_path("data", "TestProjectExcel"), full.names = TRUE),
+    projectDir,
+    recursive = TRUE
+  )
+  snapshot <- file.path(projectDir, "ProjectConfiguration.json")
+
+  expect_snapshot(
+    {
+      loadProject(projectDir)
+      Project$new(projectDir)
+      Project$new(snapshot)
+    },
+    error = TRUE,
+    transform = .redactTmpDir
+  )
+})
+
 test_that("loadProject() refuses a Project.json that is not a JSON object", {
   path <- withr::local_tempfile(fileext = ".json")
   writeLines('["schemaVersion", "2.0"]', path)
@@ -800,31 +822,6 @@ test_that("initProject creates proper project structure", {
   expect_true(dir.exists(file.path(temp_project$path, "Models")))
   expect_true(dir.exists(file.path(temp_project$path, "Data")))
   expect_true(dir.exists(file.path(temp_project$path, "Results")))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "ModelParameters.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Individuals.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Scenarios.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Plots.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Populations.xlsx"
-  )))
   expect_s3_class(temp_project$project, "Project")
 })
 

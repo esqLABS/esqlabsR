@@ -65,16 +65,17 @@
       addParameterSet(project, "global")
     Condition
       Error in `addParameterSet()`:
-      ! parameter set "global" already exists.
+      ! Parameter set "global" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addParameterSet aborts on a duplicate id in the batch
+# addParameterSet stops when several ids are given and adds nothing
 
     Code
-      addParameterSet(project, c("a", "a"))
+      addParameterSet(project, c("ckd_stage_3", "ckd_stage_4"))
     Condition
       Error in `addParameterSet()`:
-      ! duplicate parameter set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addParameterSet()` adds one parameter set per call. Call it once for each parameter set.
 
 # addParameterEntry creates the set on demand and appends entries
 
@@ -136,6 +137,51 @@
       Error in `removeInitialConditionEntry()`:
       ! `id` must be a non-empty string
 
+# removeParameterEntry no-op on a missing entry does not mark modified
+
+    Code
+      removeParameterEntry(project, "mset", c("Organism|A", "Organism|A"), c("Ghost",
+        "K{2}"))
+    Condition
+      Warning:
+      Skipped "Organism|A|Ghost" and "Organism|A|K{2}": no parameter with these paths in parameter set "mset".
+
+# addApplicationParameterSet aborts on an id of its own section
+
+    Code
+      addApplicationParameterSet(project, "aciclovir_iv_250mg_default")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addApplicationParameterSet stops on an id held by the general section, also with overwrite
+
+    Code
+      addApplicationParameterSet(project, "fit_{old}")
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "fit_{old}" already exists as a general parameter set.
+      i Choose another id.
+
+---
+
+    Code
+      addApplicationParameterSet(project, "global", overwrite = TRUE)
+    Condition
+      Error in `addApplicationParameterSet()`:
+      ! Parameter set "global" already exists as a general parameter set.
+      i Choose another id.
+
+# addParameterSet stops on an id held by the application section, also with overwrite
+
+    Code
+      addParameterSet(project, "aciclovir_iv_250mg_default", overwrite = TRUE)
+    Condition
+      Error in `addParameterSet()`:
+      ! Parameter set "aciclovir_iv_250mg_default" already exists as an application parameter set.
+      i Choose another id.
+
 # removeParameterSet warns when still referenced by a scenario, removes anyway
 
     Code
@@ -188,16 +234,17 @@
       addInitialConditions(project, "dupset")
     Condition
       Error in `addInitialConditions()`:
-      ! initial-condition set "dupset" already exists.
+      ! Initial-condition set "dupset" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addInitialConditions aborts on a duplicate id in the batch
+# addInitialConditions stops when several ids are given
 
     Code
-      addInitialConditions(project, c("a", "a"))
+      addInitialConditions(project, c("plasma_start", "liver_start"))
     Condition
       Error in `addInitialConditions()`:
-      ! duplicate initial-condition set id in the batch: "a"
+      ! `id` must be a single id, but 2 were given.
+      i `addInitialConditions()` adds one initial-condition set per call. Call it once for each initial-condition set.
 
 # addInitialConditionEntry creates the set on demand and appends
 
@@ -236,6 +283,28 @@
       Error in `addInitialConditionEntry()`:
       ! Invalid initial-condition entry:
       x unit must be a non-empty string
+
+# removeParameterEntry and removeInitialConditionEntry skip a set that is not in the project
+
+    Code
+      removeParameterEntry(project, "ghost", "Organism|A", "K")
+    Condition
+      Warning:
+      Skipped "ghost": no parameter set with this id in the project.
+    Code
+      removeInitialConditionEntry(project, "ghost", "Organism|A")
+    Condition
+      Warning:
+      Skipped "ghost": no initial-condition set with this id in the project.
+
+# removeInitialConditionEntry no-op on a missing entry warns
+
+    Code
+      removeInitialConditionEntry(project, "mset", c("Organism|Ghost",
+        "Organism|A{plasma}"))
+    Condition
+      Warning:
+      Skipped "Organism|Ghost" and "Organism|A{plasma}": no initial condition with these paths in initial-condition set "mset".
 
 # removeInitialConditions warns when still referenced by a scenario, removes anyway
 

@@ -7,6 +7,29 @@
       x '<tmp-path>' is not an esqlabsR 6 project.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
 
+# opening an esqlabsR 5 project folder or snapshot JSON names convertProjectToV6()
+
+    Code
+      loadProject(projectDir)
+    Condition
+      Error:
+      x No esqlabsR project found in the folder '<tmp-path>'.
+      i A project is a JSON container file (usually 'Project.json') with a 'definitions/' folder beside it.
+      i Convert an esqlabsR 5 project into one with `convertProjectToV6()`, import Excel workbooks in the workbook layout of esqlabsR 6 with `importProjectFromExcel()`, or create a new project with `initProject()`.
+    Code
+      Project$new(projectDir)
+    Condition
+      Error:
+      x No esqlabsR project found in the folder '<tmp-path>'.
+      i A project is a JSON container file (usually 'Project.json') with a 'definitions/' folder beside it.
+      i Convert an esqlabsR 5 project into one with `convertProjectToV6()`, import Excel workbooks in the workbook layout of esqlabsR 6 with `importProjectFromExcel()`, or create a new project with `initProject()`.
+    Code
+      Project$new(snapshot)
+    Condition
+      Error:
+      x '<tmp-path>' is not an esqlabsR 6 project.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
 # loadProject() refuses a Project.json that is not a JSON object
 
     Code

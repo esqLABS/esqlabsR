@@ -560,18 +560,18 @@ test_that("a converted project is in sync with the v6 workbooks", {
 test_that("convertProjectToV6() names the workbooks it writes, and only those", {
   projectDir <- .esqlabsR5LegacyProject()
   configDir <- file.path(projectDir, "Configurations")
-  # No model-parameters workbook, and an individuals workbook holding only
-  # parameter sheets: the sets go to a new model-parameters workbook, and no
-  # individuals workbook is left to write.
-  file.remove(file.path(configDir, "ModelParameters.xlsx"))
-  editWorkbookSheets(
-    file.path(configDir, "Individuals.xlsx"),
-    function(sheets) sheets[c("Adult", "Child")]
+  # No populations workbook, but a scenario that reads its population from a CSV
+  # file: the v6 workbook that lists the file is new. An applications workbook
+  # without a parameter sheet leaves nothing to write.
+  file.remove(file.path(configDir, "Populations.xlsx"))
+  .writeExcel(
+    list(Notes = data.frame(Note = "not a parameter sheet")),
+    file.path(configDir, "Applications.xlsx")
   )
   configPath <- legacyExcelProjectPath(projectDir)
   properties <- readExcel(configPath)
   .writeExcel(
-    properties[properties$Property != "modelParamsFile", ],
+    properties[properties$Property != "populationsFile", ],
     configPath
   )
 
@@ -579,15 +579,19 @@ test_that("convertProjectToV6() names the workbooks it writes, and only those", 
 
   written <- .convertedProperties(projectDir)
   expect_identical(
-    written$Value[written$Property == "modelParamsFile"],
-    "ModelParameters.xlsx"
+    written$Value[written$Property == "populationsFile"],
+    "Populations.xlsx"
   )
-  expect_false("individualsFile" %in% written$Property)
-  expect_false(file.exists(file.path(configDir, "Individuals.xlsx")))
-  expect_identical(
-    readxl::excel_sheets(file.path(configDir, "ModelParameters.xlsx")),
-    c("Adult", "Child", "IV_250mg")
+  expect_equal(
+    as.data.frame(readExcel(
+      file.path(configDir, "Populations.xlsx"),
+      sheet = "CSVPopulations"
+    )),
+    data.frame(PopulationName = "CsvPop", file = "CsvPop.csv"),
+    ignore_attr = "sheetRow"
   )
+  expect_false("applicationsFile" %in% written$Property)
+  expect_false(file.exists(file.path(configDir, "Applications.xlsx")))
 })
 
 test_that("convertProjectToV6() refuses a workbook file name outside the configurations folder", {
@@ -761,14 +765,183 @@ test_that("the conversion summary names each folder value it rewrote", {
   )
 }
 
-test_that("convertProjectToV6() moves every parameter set to the model-parameters workbook", {
+# esqlabsR 5 opens only the sheets a scenario names, so a workbook can hold a
+# notes sheet beside its parameter sheets. The conversion leaves it out and says
+# so, while the import stops at such a sheet (#1181).
+test_that(".v5ParseParameterSheets skips a sheet without the parameter columns", {
+  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
+  .writeExcel(
+    list(
+      Global = data.frame(
+        `Container Path` = "Organism",
+        `Parameter Name` = "Age",
+        Value = 30,
+        Units = "year(s)",
+        check.names = FALSE,
+        stringsAsFactors = FALSE
+      ),
+      `Organ notes` = data.frame(
+        Organ = c("Liver", "Kidney"),
+        Comment = c("see ref", "TBD"),
+        stringsAsFactors = FALSE
+      )
+    ),
+    path
+  )
+
+  expect_warning(
+    result <- .v5ParseParameterSheets(path),
+    "Organ notes"
+  )
+  expect_named(result, "Global")
+  expect_length(result$Global, 1L)
+})
+
+# A sheet name is free text, so it can hold braces. The warning must quote it and
+# not evaluate it.
+test_that("the skipped-sheet warning quotes a sheet name containing braces", {
+  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
+  .writeExcel(
+    list(`Notes {draft}` = data.frame(Organ = "Liver", Comment = "x")),
+    path
+  )
+
+  expect_warning(
+    result <- .v5ParseParameterSheets(path),
+    "Notes \\{draft\\}"
+  )
+  expect_length(result, 0L)
+})
+
+# A `Value` cell with text in it, as in a fit-bounds sheet copied from a parameter
+# sheet, skips its row, and the warning names the sheet, the row and the cell
+# (#1189).
+test_that(".v5ParseParameterSheets skips a non-numeric Value cell", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  df <- data.frame(
+    `Container Path` = "Organism|A",
+    `Parameter Name` = c("P", "Q", "R"),
+    Value = c("not_a_number", "1,5", "2"),
+    Units = "mg",
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  .writeExcel(list(Global = df), paramFile)
+
+  # Not a snapshot: the warning names the workbook, whose path is a temp file
+  # here, so a snapshot would record a machine-specific string.
+  expect_warning(
+    parsed <- .v5ParseParameterSheets(paramFile),
+    class = "esqlabsR_convertSkippedNonNumericRows"
+  )
+  # Each skipped row is named with its sheet, row and cell. The rows are the
+  # workbook's, so the first data row is row 2, below the header.
+  expect_warning(
+    .v5ParseParameterSheets(paramFile),
+    'row 2: "not_a_number"'
+  )
+  expect_warning(.v5ParseParameterSheets(paramFile), 'row 3: "1,5"')
+  # Only the numeric row survives; a comma-decimal is text, so it is skipped
+  # rather than silently read as 1.
+  expect_length(parsed$Global, 1L)
+  expect_identical(parsed$Global[[1]]$value, 2)
+})
+
+# Blank rows are dropped on read, so the parsed-frame index is not the row Excel
+# shows. Findability is the whole purpose of the reported number, so it is the
+# workbook row: blank rows above the offender counted, header included.
+test_that("a skipped row is reported at its workbook row", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  df <- data.frame(
+    `Container Path` = c("Organism|A", NA, NA, "Organism|A"),
+    `Parameter Name` = c("P", NA, NA, "Q"),
+    Value = c("1", NA, NA, "lower"),
+    Units = c("mg", NA, NA, "mg"),
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  .writeExcel(list(Global = df), paramFile)
+
+  # The offending cell is on sheet row 5: header, one data row, two blank rows.
+  expect_warning(.v5ParseParameterSheets(paramFile), "row 5")
+})
+
+# A sheet that had rows but kept none describes no parameter, so it becomes no
+# definition.
+test_that("a sheet whose every row is skipped becomes no parameter set", {
+  paramFile <- withr::local_tempfile(fileext = ".xlsx")
+  .writeExcel(
+    list(
+      Global = data.frame(
+        `Container Path` = "Organism|A",
+        `Parameter Name` = "P",
+        Value = "1",
+        Units = "mg",
+        check.names = FALSE
+      ),
+      RefConc_fit = data.frame(
+        `Container Path` = "Target",
+        `Parameter Name` = c("Reference concentration", "Kd"),
+        Value = c("lower", "upper"),
+        Units = "nmol/l",
+        check.names = FALSE
+      )
+    ),
+    paramFile
+  )
+
+  expect_warning(
+    parsed <- .v5ParseParameterSheets(paramFile),
+    class = "esqlabsR_convertSkippedNonNumericRows"
+  )
+  expect_named(parsed, "Global")
+})
+
+# The v6 workbooks are written without the skipped sheets and rows, because the
+# import stops at them.
+test_that("a project with a notes sheet and a fit-bounds sheet converts", {
+  projectDir <- .esqlabsR5LegacyProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ModelParameters.xlsx"),
+    function(sheets) {
+      sheets[["Organ notes"]] <- data.frame(Organ = "Liver", Comment = "TBD")
+      sheets[["RefConc_fit"]] <- data.frame(
+        `Container Path` = "Target",
+        `Parameter Name` = c("Reference concentration", "Kd", "koff"),
+        Value = c("lower", "2.5", "upper"),
+        Units = c("nmol/l", "nmol/l", "1/min"),
+        check.names = FALSE
+      )
+      sheets
+    }
+  )
+
+  converted <- convertExcelProject(projectDir)
+
+  expect_length(converted$warnings, 2L)
+  expect_match(converted$warnings[[1]], "Organ notes")
+  expect_match(converted$warnings[[2]], "RefConc_fit")
+  sets <- .unwrapDefinitionList(converted$project$definitions$parameterSets)
+  expect_false("organ_notes" %in% names(sets))
+  expect_length(sets$refconc_fit, 1L)
+  expect_identical(
+    unclass(sets$refconc_fit[[1]])[c("parameterName", "value")],
+    list(parameterName = "Kd", value = 2.5)
+  )
+})
+
+test_that("convertProjectToV6() keeps each parameter set in its workbook and links it", {
   projectDir <- .esqlabsR5LegacyProject()
   converted <- convertExcelProject(projectDir)
   configDir <- file.path(projectDir, "Configurations")
 
   expect_identical(
     readxl::excel_sheets(file.path(configDir, "ModelParameters.xlsx")),
-    c("Global", "Aciclovir", "Sheet, with comma", "Adult", "Child", "IV_250mg")
+    c("Global", "Aciclovir", "Sheet, with comma")
+  )
+  expect_identical(
+    readxl::excel_sheets(file.path(configDir, "Applications.xlsx")),
+    c("ApplicationProtocols", "IV_250mg")
   )
   protocols <- readExcel(
     file.path(configDir, "Applications.xlsx"),
@@ -782,7 +955,7 @@ test_that("convertProjectToV6() moves every parameter set to the model-parameter
   )
   expect_identical(
     readxl::excel_sheets(file.path(configDir, "Individuals.xlsx")),
-    "IndividualBiometrics"
+    c("IndividualBiometrics", "Adult", "Child")
   )
   expect_identical(biometrics$ParameterSets, c("Adult", "Child"))
   expect_false("Individual Parameter Sets" %in% names(biometrics))
@@ -790,6 +963,14 @@ test_that("convertProjectToV6() moves every parameter set to the model-parameter
   expect_identical(
     unlist(converted$project$definitions$individuals[["child"]]$parameterSets),
     "child"
+  )
+  expect_identical(
+    unname(parameterSetSectionIds(converted$project)),
+    list(
+      c("aciclovir", "global", "sheet__with_comma"),
+      c("adult", "child"),
+      "iv_250mg"
+    )
   )
   expect_identical(converted$warnings, character())
 })
@@ -820,9 +1001,9 @@ test_that("a renamed parameter set keeps a name Excel can hold", {
   expect_identical(nchar(renamed), 31L)
   expect_contains(
     readxl::excel_sheets(
-      file.path(projectDir, "Configurations", "ModelParameters.xlsx")
+      file.path(projectDir, "Configurations", "Individuals.xlsx")
     ),
-    c(longName, renamed)
+    renamed
   )
   individual <- converted$project$definitions$individuals[[tolower(longName)]]
   expect_identical(unlist(individual$parameterSets), tolower(renamed))
@@ -875,7 +1056,10 @@ test_that("convertProjectToV6() writes a Protein + Ontogeny pair as one Protein 
     c("CYP3A4:CYP3A4", "CYP3A4:CYP3A4,CYP2D6:CYP2C8")
   )
   expect_false(any(c("Protein", "Ontogeny") %in% names(biometrics)))
-  populations <- readExcel(file.path(configDir, "Populations.xlsx"))
+  populations <- readExcel(
+    file.path(configDir, "Populations.xlsx"),
+    sheet = "Demographics"
+  )
   expect_identical(
     populations$`Protein Ontogenies`,
     c("CYP3A4:CYP3A4,CYP2D6:CYP2C8", NA)
@@ -921,6 +1105,79 @@ test_that("a filled UserDefinedVariability sheet is reported", {
   expect_snapshot(cat(conditionMessage(warning)), transform = .redactTmpDir)
 })
 
+# In esqlabsR 5 a scenario with `ReadPopulationFromCSV` loads
+# `<PopulationId>.csv`, and another scenario can sample the `Demographics` row of
+# the same id. The fixture has both, so the file becomes a population of its own.
+test_that("convertProjectToV6() makes a population of each CSV file the scenarios read", {
+  projectDir <- .esqlabsR5ProjectDir()
+  converted <- convertExcelProject(projectDir)
+  configDir <- file.path(projectDir, "Configurations")
+
+  scenarios <- readExcel(
+    file.path(configDir, "Scenarios.xlsx"),
+    sheet = "Scenarios"
+  )
+  expect_false("ReadPopulationFromCSV" %in% names(scenarios))
+  populationsFile <- file.path(configDir, "Populations.xlsx")
+  expect_identical(
+    readxl::excel_sheets(populationsFile),
+    c("Demographics", "CSVPopulations")
+  )
+  expect_equal(
+    as.data.frame(readExcel(populationsFile, sheet = "CSVPopulations")),
+    data.frame(
+      PopulationName = "TestPopulation_CSV",
+      file = "TestPopulation.csv"
+    ),
+    ignore_attr = "sheetRow"
+  )
+
+  definitions <- converted$project$definitions
+  expect_identical(
+    c(
+      sampled = definitions$scenarios[["populationscenario"]]$population,
+      fromFile = definitions$scenarios[["populationscenariofromcsv"]]$population
+    ),
+    c(sampled = "testpopulation", fromFile = "testpopulation_csv")
+  )
+  expect_identical(
+    definitions$populations[["testpopulation_csv"]]$file,
+    "TestPopulation.csv"
+  )
+  expect_identical(
+    definitions$populations[["testpopulation"]]$numberOfIndividuals,
+    2
+  )
+})
+
+test_that(".v5ConvertCsvPopulations keeps an id that only stands for the file", {
+  scenarios <- data.frame(
+    Scenario_name = c("file", "sameFile", "sampled", "noPopulation", "clash"),
+    PopulationId = c("Adults", "Adults", "Children", NA, "Children"),
+    ReadPopulationFromCSV = c(TRUE, TRUE, NA, TRUE, TRUE)
+  )
+
+  # `Children` is not on a Demographics sheet, so esqlabsR 5 could not run the
+  # `sampled` scenario. It must not silently run on the file instead.
+  converted <- .v5ConvertCsvPopulations(scenarios, NULL)
+
+  expect_identical(
+    converted$scenarios$PopulationId,
+    c("Adults", "Adults", "Children", NA, "Children_CSV")
+  )
+  expect_identical(
+    converted$populations,
+    data.frame(
+      PopulationName = c("Adults", "Children_CSV"),
+      file = c("Adults.csv", "Children.csv")
+    )
+  )
+  expect_identical(
+    converted$renamed,
+    list(from = "Children", to = "Children_CSV")
+  )
+})
+
 # Scenarios ----
 
 test_that("convertProjectToV6() writes scenario booleans as TRUE / FALSE and keeps a changed name as the label", {
@@ -948,7 +1205,6 @@ test_that("convertProjectToV6() writes scenario booleans as TRUE / FALSE and kee
     ifelse(scenarios$Scenario_name == "PI Scenario 2", "PI Scenario 2", NA)
   )
   expect_identical(scenarios$SteadyState, c(TRUE, FALSE, TRUE, FALSE, NA, TRUE))
-  expect_type(scenarios$ReadPopulationFromCSV, "logical")
 
   # `PI Scenario 2` loses its spaces in the id and keeps them in the label;
   # `AdultScenario` only loses its capitals, so it gets no label.
@@ -1365,17 +1621,16 @@ test_that("the converted Scenarios sheet keeps the meaning of legacy boolean spe
     OutputPathsIds = "op1",
     stringsAsFactors = FALSE
   )
-  scenarios <- .parseExcelScenarios(.v5ConvertScenariosSheet(scenarioDf))
+  sheet <- .v5ConvertScenariosSheet(scenarioDf)
+  expect_identical(sheet$ReadPopulationFromCSV, c(TRUE, FALSE, TRUE))
+  scenarios <- .parseExcelScenarios(sheet)
 
-  expect_identical(scenarios[[1]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[1]]$steadyState, TRUE)
   expect_identical(scenarios[[1]]$overwriteFormulasInSS, TRUE)
 
-  expect_identical(scenarios[[2]]$readPopulationFromCSV, FALSE)
   expect_identical(scenarios[[2]]$steadyState, FALSE)
   expect_identical(scenarios[[2]]$overwriteFormulasInSS, FALSE)
 
-  expect_identical(scenarios[[3]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[3]]$steadyState, FALSE)
   expect_identical(scenarios[[3]]$overwriteFormulasInSS, TRUE)
 })
@@ -1576,15 +1831,15 @@ test_that("a quoted 5.x plotIDs cell converts with the grid's members intact", {
 })
 
 # A sheet named after an individual (the `Indiv1` sheet in the fixture) is that
-# individual's own parameter override. The converter moves it to the
-# model-parameters workbook AND links it on the individual, so the override is
-# applied rather than orphaned (#1158).
+# individual's own parameter override. The import does not link a sheet to an
+# individual by its name, so the converter enters it in the individual's
+# `ParameterSets` cell; otherwise the individual would run without it (#1158).
 test_that("the conversion links an individual to its own override parameter set", {
   project <- convertExcelProject(.esqlabsR5ProjectDir())$project
 
-  expect_true("indiv1" %in% names(project$definitions$parameterSets))
+  expect_named(project$definitions$individualParameterSets, "indiv1")
   indiv <- .unwrapDefinitionList(project$definitions$individuals)[["indiv1"]]
-  expect_true("indiv1" %in% unlist(indiv$parameterSets))
+  expect_identical(unlist(indiv$parameterSets), "indiv1")
 })
 
 # The TestProjectExcel fixture uses the 5.x one-sheet-per-protocol layout (no
@@ -1599,7 +1854,12 @@ test_that("the per-protocol-sheet conversion populates applications and resolves
     names(project$definitions$applications),
     c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
   )
-  # Each application wraps the same-named parameter set.
+  # The protocol sheets are the application parameter sets, and each application
+  # wraps the same-named one.
+  expect_setequal(
+    names(project$definitions$applicationParameterSets),
+    c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
+  )
   expect_identical(
     .unwrapDefinitionList(project$definitions$applications)[[
       "aciclovir_iv_250mg"
@@ -1634,7 +1894,7 @@ test_that("a non-parameter sheet in the applications workbook becomes neither a 
   project <- convertExcelProject(projectDir)$project
 
   expect_false("fit_bounds" %in% names(project$definitions$applications))
-  expect_false("fit_bounds" %in% names(project$definitions$parameterSets))
+  expect_false("fit_bounds" %in% .parameterSetIds(project))
   expect_setequal(
     names(project$definitions$applications),
     c("aciclovir_iv_250mg", "protocol_250mg", "protocol_500mg")
@@ -1748,11 +2008,15 @@ test_that("the conversion renames a duplicate parameter-set id and re-points its
   project <- convertExcelProject(projectDir)$project
 
   # Both sets survive: the model-parameters sheet keeps the plain id, the later
-  # workbook's sheet gets the suffixed one.
-  sets <- .unwrapDefinitionList(project$definitions$parameterSets)
+  # workbook's sheet gets the suffixed one, in the section of its workbook.
   expect_contains(
-    names(sets),
-    c("indiv1", "indiv1_2", "protocol_250mg", "protocol_250mg_2")
+    names(project$definitions$parameterSets),
+    c("indiv1", "protocol_250mg")
+  )
+  expect_named(project$definitions$individualParameterSets, "indiv1_2")
+  expect_contains(
+    names(project$definitions$applicationParameterSets),
+    "protocol_250mg_2"
   )
 
   # The individual still carries its OWN parameter set, not the model-parameters
@@ -1826,7 +2090,7 @@ test_that("an application referencing a skipped sheet loses the reference", {
     "protocol_250mg"
   ]]
   expect_identical(unlist(application$parameterSets), "realsheet")
-  expect_false("scratch_notes" %in% names(project$definitions$parameterSets))
+  expect_false("scratch_notes" %in% .parameterSetIds(project))
 })
 
 # A `PIOutputMappings` sheet from the layout that predates the `OutputPath`
@@ -2122,7 +2386,7 @@ test_that("a parameter sheet with duplicated headers names the individual it cos
   expect_null(
     converted$project$definitions$individuals[["child"]]$parameterSets
   )
-  expect_false("child" %in% names(converted$project$definitions$parameterSets))
+  expect_false("child" %in% .parameterSetIds(converted$project))
 
   # Two warnings: the sheet that was skipped, and the individual it left
   # unparametrized.
@@ -2153,7 +2417,10 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
   expect_named(converted$project$definitions$individuals, "adult")
 
   # The orphaned sheet survives as a parameter set with no individual.
-  expect_true("child" %in% names(converted$project$definitions$parameterSets))
+  expect_true(
+    "child" %in%
+      names(converted$project$definitions$individualParameterSets)
+  )
 
   # The scenario keeps pointing at the individual that no longer exists.
   expect_identical(
@@ -2163,7 +2430,10 @@ test_that("an individual with a parameter sheet but no biometrics row is dropped
 
   # The conversion names the sheet whose individual is not defined, and
   # validation still reports the reference the scenario is left with.
-  expect_true(any(grepl("does not", converted$warnings, fixed = TRUE)))
+  expect_identical(
+    sum(grepl("IndividualBiometrics does not define", converted$warnings)),
+    1L
+  )
   expect_true(any(grepl("Child", converted$warnings, fixed = TRUE)))
   expect_true(any(grepl("undefined individual", converted$warnings)))
 })

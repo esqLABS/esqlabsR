@@ -135,16 +135,6 @@
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
       i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 
-# exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
-
-    Code
-      exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-    Condition
-      Error in `exportProjectToExcel()`:
-      ! Excel workbooks already exist in '<tmp-path>'.
-      x Exporting overwrites 'Project.xlsx' and the 'Configurations' workbooks, discarding any hand-edits they carry.
-      i Pass `overwrite = TRUE` to replace the existing workbooks, or export into a different `outputDir`.
-
 # importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values
 
     Code
@@ -175,18 +165,28 @@
       x The first sheet of '<tmp-path>' has a `modelFolder` row, which the workbook layout of esqlabsR 6 names `simulationsFolder`.
       i Rename the `modelFolder` row to `simulationsFolder`.
 
-# importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read
+# importProjectFromExcel stops when configurationsFolder is empty or names no folder
+
+    Code
+      importProjectFromExcel(file.path(empty, "ProjectConfiguration.xlsx"))
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! Cannot import the project: the configurationsFolder in 'ProjectConfiguration.xlsx' is missing or does not exist.
+    Code
+      importProjectFromExcel(file.path(wrong, "ProjectConfiguration.xlsx"))
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! Cannot import the project: the configurationsFolder in 'ProjectConfiguration.xlsx' is missing or does not exist.
+
+# importProjectFromExcel aborts on an applications workbook without ApplicationProtocols
 
     Code
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
       silent = TRUE)
     Condition
-      Warning:
-      ! 2 sheets of '<tmp-path>' were not read: "Indiv1" and "Indiv2".
-      i Only the IndividualBiometrics sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
-      Warning:
-      ! 1 sheet of '<tmp-path>' was not read: "Aciclovir_iv_250mg".
-      i Only the ApplicationProtocols sheet of this workbook is read. Put parameter sets in the model-parameters workbook, one sheet per set, and name them in the ParameterSets column.
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' has no "ApplicationProtocols" sheet, so it defines no application.
+      i Add the sheet with the columns ApplicationId and ParameterSets, one row per application. Leave it without rows when the project has no application.
 
 # importProjectFromExcel aborts on a parameter-identification workbook without PITasks
 
@@ -246,6 +246,30 @@
       x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
       i The data file is read from dataFolder. Move the file into that folder, or point dataFolder at the folder that holds it.
 
+# importProjectFromExcel aborts on a sheet that is not a parameter sheet
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x Sheets of '<tmp-path>' are not parameter sheets:
+      * Sheet "Indiv1" has no Container Path column.
+      * Sheet "Notes {draft}" has no Container Path, Parameter Name, and Units columns.
+      i Every sheet of the workbook, except "IndividualBiometrics" and "ApplicationProtocols", is a parameter set with the columns Container Path, Parameter Name, Value, and Units. Correct the column names, or remove the sheets from the workbook.
+
+# importProjectFromExcel aborts on a parameter Value that is not a number
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x 2 Value cells in '<tmp-path>' do not hold a number:
+      * Sheet "Protocol_250mg", row 4: "1,5".
+      * Sheet "Protocol_250mg", row 5: "lower".
+      i Enter a number, with "." as the decimal separator, or leave the cell empty.
+
 # importProjectFromExcel aborts when two ids canonicalize to the same value
 
     Code
@@ -264,9 +288,10 @@
       silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
-      x Sheets of '<tmp-path>' give the same parameter-set id:
-      * "Global Settings" and "Global_Settings" -> "global_settings"
-      i Each sheet becomes a parameter set named after the sheet, in lowercase and with spaces and other characters an id cannot hold replaced by "_". Rename the sheets so their names differ by more than that.
+      x Parameter-set ids are given by more than one sheet:
+      * "global_settings": sheet "Global Settings" of 'ModelParameters.xlsx', sheet "Global_Settings" of 'ModelParameters.xlsx'.
+      * "indiv1": sheet "INDIV1" of 'ModelParameters.xlsx', sheet "Indiv1" of 'Individuals.xlsx'.
+      i Each sheet becomes a parameter set named after the sheet, in lowercase and with spaces and other characters an id cannot hold replaced by "_", and all parameter sets of a project share one list of ids. Rename the sheets so their names differ by more than that, and change the cells that name them.
 
 # importProjectFromExcel rejects a projectFileName that is a path
 
@@ -307,9 +332,9 @@
     Code
       .parseExcelScenarios(scenarioDf)
     Condition
-      Error in `.parseExcelScenarios()`:
-      ! The Scenarios sheet is missing required column: "OutputPathsIds".
-      i Expected columns: "Scenario_name", "IndividualId", "PopulationId", "ReadPopulationFromCSV", "ModelParameterSheets", "ApplicationProtocol", "SimulationTime", "SimulationTimeUnit", "SteadyState", "SteadyStateTime", "SteadyStateTimeUnit", "ModelFile", and "OutputPathsIds".
+      Error:
+      x The "Scenarios" sheet is missing a required column: OutputPathsIds.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
 # .warnIncompleteObservedCurves names the affected combinations
 
@@ -323,4 +348,269 @@
       ! 2 imported data combinations have an observed curve that names no data set: "plasma" and "fat".
       i The DataCombined sheet marked the row "observed" but left its dataSet cell empty, so there is nothing to resolve against. The row is kept as it was authored, not dropped.
       i `validateProject()` reports each one as a critical error until the cell is filled in Excel and the project imported again, or the curve is completed with `addDataCombined()`.
+
+# initProject() writes all eight workbooks, each with its sheets and headers
+
+    Code
+      configurationColumns(dir)
+    Output
+      $Applications.xlsx
+      $Applications.xlsx$ApplicationProtocols
+      [1] "ApplicationId" "ParameterSets"
+      
+      
+      $Individuals.xlsx
+      $Individuals.xlsx$IndividualBiometrics
+       [1] "IndividualId"       "Species"            "Population"        
+       [4] "Gender"             "Weight [kg]"        "Height [cm]"       
+       [7] "Age [year(s)]"      "Seed"               "Protein Ontogenies"
+      [10] "ParameterSets"     
+      
+      
+      $InitialConditions.xlsx
+      $InitialConditions.xlsx$DefaultSet
+      [1] "Container Path"      "Molecule Name"       "Is Present"         
+      [4] "Value"               "Units"               "Scale Divisor"      
+      [7] "Neg. Values Allowed"
+      
+      
+      $ModelParameters.xlsx
+      $ModelParameters.xlsx$DefaultSet
+      [1] "Container Path" "Parameter Name" "Value"          "Units"         
+      
+      
+      $ParameterIdentification.xlsx
+      $ParameterIdentification.xlsx$PITasks
+       [1] "taskId"                                            
+       [2] "scenarios"                                         
+       [3] "config.algorithm"                                  
+       [4] "config.ciMethod"                                   
+       [5] "config.printEvaluationFeedback"                    
+       [6] "config.autoEstimateCI"                             
+       [7] "config.simulationRunOptions.numberOfCores"         
+       [8] "config.simulationRunOptions.checkForNegativeValues"
+       [9] "config.objectiveFunction.type"                     
+      [10] "config.objectiveFunction.residualWeightingMethod"  
+      [11] "config.objectiveFunction.robustMethod"             
+      [12] "config.objectiveFunction.scaleVar"                 
+      [13] "config.objectiveFunction.linScaleCV"               
+      [14] "config.objectiveFunction.logScaleSD"               
+      
+      $ParameterIdentification.xlsx$PIParameters
+      [1] "taskId"     "id"         "scenarios"  "path"       "units"     
+      [6] "minValue"   "maxValue"   "startValue"
+      
+      $ParameterIdentification.xlsx$PIOutputMappings
+       [1] "taskId"       "id"           "scenarios"    "outputPath"   "observedData"
+       [6] "scaling"      "xOffset"      "yOffset"      "xFactor"      "yFactor"     
+      [11] "weight"      
+      
+      
+      $Plots.xlsx
+      $Plots.xlsx$DataCombined
+       [1] "DataCombinedName" "dataType"         "label"            "scenario"        
+       [5] "path"             "dataSet"          "group"            "xOffsets"        
+       [9] "xOffsetsUnits"    "yOffsets"         "yOffsetsUnits"    "xScaleFactors"   
+      [13] "yScaleFactors"   
+      
+      $Plots.xlsx$plotConfiguration
+       [1] "plotId"        "dataCombined"  "plotType"      "title"        
+       [5] "xUnit"         "yUnit"         "xAxisScale"    "yAxisScale"   
+       [9] "xValuesLimits" "yValuesLimits" "aggregation"   "quantiles"    
+      [13] "nsd"           "foldDistance"  "subtitle"     
+      
+      $Plots.xlsx$plotGrids
+      [1] "plotGridId" "plots"      "title"      "subtitle"  
+      
+      
+      $Populations.xlsx
+      $Populations.xlsx$Demographics
+       [1] "PopulationName"      "species"             "population"         
+       [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
+       [7] "weightMax"           "weightUnit"          "heightMin"          
+      [10] "heightMax"           "heightUnit"          "ageMin"             
+      [13] "ageMax"              "BMIMin"              "BMIMax"             
+      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
+      
+      $Populations.xlsx$CSVPopulations
+      [1] "PopulationName" "file"          
+      
+      
+      $Scenarios.xlsx
+      $Scenarios.xlsx$Scenarios
+       [1] "Scenario_name"         "Label"                 "IndividualId"         
+       [4] "PopulationId"          "ModelParameterSheets"  "InitialConditions"    
+       [7] "ApplicationProtocol"   "SimulationTime"        "SimulationTimeUnit"   
+      [10] "SteadyState"           "SteadyStateTime"       "SteadyStateTimeUnit"  
+      [13] "OverwriteFormulasInSS" "ModelFile"             "OutputPathsIds"       
+      
+      $Scenarios.xlsx$OutputPaths
+      [1] "OutputPathId" "OutputPath"  
+      
+      
+
+# an export stops before it writes when two workbooks have the same file name
+
+    Code
+      exportProjectToExcel(shared, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export two Excel workbooks to the same file.
+      x modelParamsFile and individualsFile: 'Sets.xlsx' and 'sets.xlsx'.
+      x scenariosFile and plotsFile: 'Scenarios.xlsx'.
+      i In the excel settings of the project file, give each workbook its own name. Names that differ only in upper and lower case count as one name.
+
+# an export stops before it writes when it cannot write a workbook under its name
+
+    Code
+      exportProjectToExcel(outsideFolder, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x configurationsFolder "../Shared" resolves outside the project folder.
+      i It must stay under '<tmp>/Study'. A project file cannot reference a path outside the project.
+    Code
+      exportProjectToExcel(outsideFile, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x plotsFile "../Plots.xlsx" resolves outside the project folder.
+      i It must stay under '<tmp>/Study/Configurations'. A project file cannot reference a path outside the project.
+    Code
+      exportProjectToExcel(oldFormat, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! The export writes only '.xlsx' workbooks.
+      x modelParamsFile names 'MyParameters.xls'.
+      i In the excel settings of the project file, give each workbook a name that ends in '.xlsx'.
+
+# an export stops before it writes when the variable in its folder is not set
+
+    Code
+      exportProjectToExcel(literal, outputDir = out)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! Cannot export the Excel workbooks to "${ESQLABSR_TEST_NOPE}".
+      x The environment variable `ESQLABSR_TEST_NOPE` is not set.
+      i Set it, for example with `Sys.setenv()`, or change configurationsFolder in the excel settings of the project file.
+
+# exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE
+
+    Code
+      exportProjectToExcel(project)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! The export would replace files that already exist.
+      x '<tmp>/Study/Trial.xlsx' and '<tmp>/Study/Workbooks/MyPlots.xlsx'. Changes made in these files would be lost.
+      i Pass `overwrite = TRUE` to replace them, or export into a different `outputDir`.
+
+# importProjectFromExcel stops when Populations.xlsx lacks one of its sheets
+
+    Code
+      .importCsvPopulationsSheet(NULL)
+    Condition
+      Error:
+      x 'Populations.xlsx' has no "CSVPopulations" sheet.
+      i Add the sheet with the columns PopulationName and file. Leave it without rows when the project has no population of this kind.
+
+---
+
+    Code
+      importLegacyExcelProject(projectDir)
+    Condition
+      Error:
+      x 'Populations.xlsx' has no "Demographics" sheet.
+      i Add the sheet with the columns PopulationName, species, and population. Leave it without rows when the project has no population of this kind.
+
+# importProjectFromExcel refuses a CSVPopulations sheet it cannot read
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults"))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet is missing a required column: file.
+      i Add it to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children"),
+      file = c("Adults.csv", NA)))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet names no CSV file for population "Children".
+      i Enter the name of the CSV file in the file column, relative to the populations folder, for example 'Adults.csv'.
+
+---
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "Adults", file = "../Adults.csv"))
+    Condition
+      Error:
+      x Cannot read population "Adults" from the file given in the "CSVPopulations" sheet.
+      Caused by error:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../Adults.csv' is not a file in '<tmp-path>'.
+
+# importProjectFromExcel refuses a population that is in both sheets
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = "adultpop", file = "Adults.csv"))
+    Condition
+      Error:
+      x Population "adultpop" is in both the "Demographics" sheet and the "CSVPopulations" sheet.
+      i Enter another PopulationName in the "CSVPopulations" sheet, and use it as PopulationId of the scenarios that read the CSV file.
+
+# importProjectFromExcel refuses a population listed twice in the CSVPopulations sheet
+
+    Code
+      .importCsvPopulationsSheet(data.frame(PopulationName = c("Adults", "Children",
+        "adults"), file = c("Adults.csv", "Children.csv", "Adults_2.csv")))
+    Condition
+      Error:
+      x The "CSVPopulations" sheet lists population "adults" more than once.
+      i Give each row its own PopulationName.
+
+# exportProjectToExcel names the CSV files it wrote
+
+    Code
+      invisible(exportProjectToExcel(project, outputDir = withr::local_tempdir()))
+    Message
+      i Wrote the population added with `addPopulationObject()` to 'extended_adults.csv' in '<tmp-path>'.
+      i The project itself is not saved. Use `saveProject()` to keep the population in it.
+
+# exporting into another folder replaces a population CSV file only with overwrite
+
+    Code
+      exportProjectToExcel(kinds$project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      ! The export would replace a file that already exists.
+      x '<tmp>/Study/Populations/extended_adults.csv'. Changes made in this file would be lost.
+      i Pass `overwrite = TRUE` to replace it, or export into a different `outputDir`.
+
+# an export never replaces a file in the project that the population does not own
+
+    Code
+      exportProjectToExcel(project, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but the populations folder already holds 'extended_adults.csv'.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
+
+# an export stops when another population reads the CSV file of a population object
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Population "extended_adults" would be saved to 'extended_adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Remove population "extended_adults" with `removePopulation()` and add the <Population> object again under another `id`.
+
+# exporting a population object asks for a populations folder
+
+    Code
+      exportProjectToExcel(project, outputDir = excelDir)
+    Condition
+      Error in `exportProjectToExcel()`:
+      x Cannot write population "extended_adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 

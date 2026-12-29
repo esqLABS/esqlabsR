@@ -88,24 +88,25 @@
     Output
       Project.xlsx [Project] 16 rows: Property | Value | Description
       Configurations/Applications.xlsx [ApplicationProtocols] 3 rows: ApplicationId | ParameterSets
+      Configurations/Applications.xlsx [Aciclovir_iv_250mg] 1 rows: Container Path | Parameter Name | Value | Units
+      Configurations/Applications.xlsx [Protocol_250mg] 1 rows: Container Path | Parameter Name | Value | Units
+      Configurations/Applications.xlsx [Protocol_500mg] 1 rows: Container Path | Parameter Name | Value | Units
       Configurations/Individuals.xlsx [IndividualBiometrics] 1 rows: IndividualId | Species | Population | Gender | Weight [kg] | Height [cm] | Age [year(s)] | Protein Ontogenies | ParameterSets
+      Configurations/Individuals.xlsx [Indiv1] 1 rows: Container Path | Parameter Name | Value | Units
       Configurations/ModelParameters.xlsx [Global] 1 rows: Container Path | Parameter Name | Value | Units
       Configurations/ModelParameters.xlsx [Sheet, with comma] 1 rows: Container Path | Parameter Name | Value | Units
       Configurations/ModelParameters.xlsx [MissingParam] 1 rows: Container Path | Parameter Name | Value | Units
       Configurations/ModelParameters.xlsx [Aciclovir] 1 rows: Container Path | Parameter Name | Value | Units
-      Configurations/ModelParameters.xlsx [Indiv1] 1 rows: Container Path | Parameter Name | Value | Units
-      Configurations/ModelParameters.xlsx [Aciclovir_iv_250mg] 1 rows: Container Path | Parameter Name | Value | Units
-      Configurations/ModelParameters.xlsx [Protocol_250mg] 1 rows: Container Path | Parameter Name | Value | Units
-      Configurations/ModelParameters.xlsx [Protocol_500mg] 1 rows: Container Path | Parameter Name | Value | Units
-      Configurations/ParameterIdentification.xlsx [PITasks] 3 rows: taskId | scenarios | config.algorithm | config.ciMethod | config.autoEstimateCI | config.printEvaluationFeedback | config.algorithmOptions.maxeval | config.algorithmOptions.ftol_rel | config.ciOptions.confLevel
+      Configurations/ParameterIdentification.xlsx [PITasks] 3 rows: taskId | scenarios | config.algorithm | config.ciMethod | config.printEvaluationFeedback | config.autoEstimateCI | config.simulationRunOptions.numberOfCores | config.simulationRunOptions.checkForNegativeValues | config.objectiveFunction.type | config.objectiveFunction.residualWeightingMethod | config.objectiveFunction.robustMethod | config.objectiveFunction.scaleVar | config.objectiveFunction.linScaleCV | config.objectiveFunction.logScaleSD | config.algorithmOptions.maxeval | config.algorithmOptions.ftol_rel | config.ciOptions.confLevel
       Configurations/ParameterIdentification.xlsx [PIParameters] 5 rows: taskId | id | scenarios | path | units | minValue | maxValue | startValue
       Configurations/ParameterIdentification.xlsx [PIOutputMappings] 4 rows: taskId | id | scenarios | outputPath | observedData | scaling | xOffset | yOffset | xFactor | yFactor | weight
       Configurations/Plots.xlsx [DataCombined] 4 rows: DataCombinedName | dataType | label | scenario | path | dataSet | group | xOffsets | xOffsetsUnits | yOffsets | yOffsetsUnits | xScaleFactors | yScaleFactors
       Configurations/Plots.xlsx [plotConfiguration] 4 rows: plotId | dataCombined | plotType | title | xUnit | yUnit | xAxisScale | yAxisScale | xValuesLimits | yValuesLimits | aggregation | quantiles | nsd | foldDistance | subtitle
       Configurations/Plots.xlsx [plotGrids] 3 rows: plotGridId | plots | title | subtitle
       Configurations/Populations.xlsx [Demographics] 2 rows: PopulationName | species | population | numberOfIndividuals | proportionOfFemales | weightMin | weightMax | weightUnit | heightMin | heightMax | heightUnit | ageMin | ageMax | BMIMin | BMIMax | BMIUnit | Protein Ontogenies
+      Configurations/Populations.xlsx [CSVPopulations] 1 rows: PopulationName | file
       Configurations/Scenarios.xlsx [OutputPaths] 2 rows: OutputPathId | OutputPath
-      Configurations/Scenarios.xlsx [Scenarios] 8 rows: Scenario_name | IndividualId | PopulationId | ReadPopulationFromCSV | ModelParameterSheets | ApplicationProtocol | SimulationTime | SimulationTimeUnit | SteadyState | SteadyStateTime | SteadyStateTimeUnit | OverwriteFormulasInSS | ModelFile | OutputPathsIds
+      Configurations/Scenarios.xlsx [Scenarios] 8 rows: Scenario_name | IndividualId | PopulationId | ModelParameterSheets | ApplicationProtocol | SimulationTime | SimulationTimeUnit | SteadyState | SteadyStateTime | SteadyStateTimeUnit | OverwriteFormulasInSS | ModelFile | OutputPathsIds
 
 # convertProjectToV6() writes the v6 property sheet
 
@@ -236,6 +237,8 @@
       i Folders name an environment variable the esqlabsR 5 way, as a part of the path. A v6 project writes them as `${NAME}`, so the values were rewritten:
       * modelFolder: "MDL/Simulations/" -> "${MDL}/Simulations/"
       * dataFolder: "OBSDATA" -> "${OBSDATA}"
+      i A population that scenarios read from a CSV file has the same id as a population created from demographics. In a v6 project they are two populations, so the one read from the file got its own id:
+      * "TestPopulation" -> "TestPopulation_CSV"
       i Some sheets with no place in the v6 workbooks were not carried over; the esqlabsR 5 workbooks in 'esqlabsR5' keep them:
       * 'Populations.xlsx': "UserDefinedVariability"
       * 'Plots.xlsx': "exportConfiguration", "dataTypes", "plotTypes", and "ObservedDataNames"
@@ -277,8 +280,20 @@
       PITasks 
               taskId               scenarios config.algorithm config.ciMethod
       1 AciclovirFit PIScenario, PIScenario2           BOBYQA         hessian
-        config.autoEstimateCI config.printEvaluationFeedback
-      1                 FALSE                           TRUE
+        config.printEvaluationFeedback config.autoEstimateCI
+      1                           TRUE                 FALSE
+        config.simulationRunOptions.numberOfCores
+      1                                        NA
+        config.simulationRunOptions.checkForNegativeValues
+      1                                                 NA
+        config.objectiveFunction.type
+      1                            NA
+        config.objectiveFunction.residualWeightingMethod
+      1                                               NA
+        config.objectiveFunction.robustMethod config.objectiveFunction.scaleVar
+      1                                    NA                                NA
+        config.objectiveFunction.linScaleCV config.objectiveFunction.logScaleSD
+      1                                  NA                                  NA
         config.algorithmOptions.maxeval config.algorithmOptions.ftol_rel
       1                             100                                0
         config.ciOptions.confLevel
@@ -351,5 +366,5 @@
     Output
       ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
       * "Global" -> "Global_2"
-      i A v6 project keeps every parameter set in the model-parameters workbook, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
+      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. References made in 'Individuals.xlsx' point at the renamed set; rename the sheet and its references in the v6 workbooks to choose the id yourself.
 

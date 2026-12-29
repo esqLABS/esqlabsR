@@ -317,6 +317,17 @@
       x The specified excel sheet does not contain any complete row
       * Please fill all the columns and try again.
 
+# addPopulation refuses ontogenies given as a list
+
+    Code
+      addPopulation(project, "elderly", species = "Human", numberOfIndividuals = 5,
+        proteinOntogenies = list("CYP3A4:CYP3A4"))
+    Condition
+      Error in `addPopulation()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
 # proteinOntogenies refuses a value it cannot store, at the call
 
     Code
@@ -331,7 +342,7 @@
 ---
 
     Code
-      setPopulation(project, "testpopulation", proteinOntogenies = list(onto))
+      setPopulation(project, "testpopulation", proteinOntogenies = onto)
     Condition
       Error in `setPopulation()`:
       ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
@@ -358,8 +369,8 @@
       Canonicalized 1 id to a safe form:
       * "Ghost" -> "ghost"
       Error in `setPopulation()`:
-      ! Cannot modify population "ghost": it does not exist.
-      i Use `addPopulation()` to create it first.
+      ! Population "ghost" is not in the project.
+      i Add it first with `addPopulation()`.
 
 # setPopulation rejects a non-positive numberOfIndividuals
 
@@ -385,23 +396,152 @@
       Error in `setPopulation()`:
       ! `numberOfIndividuals` must be a positive whole number
 
-# addPopulation aborts on a mismatched scalar field length
+# setPopulation stops when several ids are given
 
     Code
-      addPopulation(project, c("a", "b", "c"), species = "Human",
-      numberOfIndividuals = c(5, 7))
+      setPopulation(project, c("testpopulation", "elderly_europeans"),
+      numberOfIndividuals = 50)
     Condition
-      Error in `addPopulation()`:
-      ! `numberOfIndividuals` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      Error in `setPopulation()`:
+      ! `id` must be a single id, but 2 were given.
+      i `setPopulation()` changes one population per call. Call it once for each population.
 
-# addPopulation aborts on a duplicate id in the batch
+# setPopulation stops when a field has several values
 
     Code
-      addPopulation(project, c("a", "a"), species = "Human", numberOfIndividuals = 5)
+      setPopulation(project, "testpopulation", population = c("European_ICRP_2002",
+        "Asian_Tanaka_1996"))
+    Condition
+      Error in `setPopulation()`:
+      ! `population` must be a single value.
+      x It has 2 values.
+
+# setPopulation refuses a list for a single-value field
+
+    Code
+      setPopulation(project, "testpopulation", ageMin = list(20))
+    Condition
+      Error in `setPopulation()`:
+      ! `ageMin` must be a single value.
+      x It is a list.
+
+# setPopulation refuses ontogenies given as a list
+
+    Code
+      setPopulation(project, "testpopulation", proteinOntogenies = list(
+        "CYP3A4:CYP3A4"))
+    Condition
+      Error in `setPopulation()`:
+      ! `proteinOntogenies` must be a character vector of "Protein:Ontogeny" entries.
+      x It is a list.
+      i One entry per ontogeny, e.g. `c("CYP3A4:CYP3A4", "CYP2D6:CYP2C8")`, or the same pairs as one comma-joined string.
+
+# setPopulation names an unknown field even when it has several values
+
+    Code
+      setPopulation(project, "testpopulation", numberOfIndividual = c(10, 20))
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "testpopulation":
+      x Unknown field: "numberOfIndividual".
+      i Allowed fields: "species", "numberOfIndividuals", "proportionOfFemales", "weightMin", "weightMax", "heightMin", "heightMax", "ageMin", "ageMax", "BMIMin", "BMIMax", "seed", "weightUnit", "heightUnit", "ageUnit", "BMIUnit", "population", and "proteinOntogenies".
+
+# setPopulation refuses an object given as species
+
+    Code
+      setPopulation(project, "testpopulation", species = data.frame(species = "Human"))
+    Condition
+      Error in `setPopulation()`:
+      ! `species` must be a non-empty string
+
+# setPopulation stops on a field without a name
+
+    Code
+      setPopulation(project, "testpopulation", "Rat")
+    Condition
+      Error in `setPopulation()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
+# addPopulation rejects a numberOfIndividuals that is not a positive whole number
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 0)
     Condition
       Error in `addPopulation()`:
-      ! duplicate population id in the batch: "a"
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
+
+---
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 2.5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x numberOfIndividuals must be a positive whole number
+
+# addPopulation stops when a field has several values
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        population = c("European_ICRP_2002", "Asian_Tanaka_1996"))
+    Condition
+      Error in `addPopulation()`:
+      ! `population` must be a single value.
+      x It has 2 values.
+
+# addPopulation names an unknown field holding several values as unknown
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        agemin = c(2, 12))
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "pediatric":
+      x unknown fields: agemin. Allowed: proportionOfFemales, weightMin, weightMax, heightMin, heightMax, ageMin, ageMax, BMIMin, BMIMax, seed, weightUnit, heightUnit, ageUnit, BMIUnit, population, proteinOntogenies
+
+# addPopulation refuses a one-element list for a single-value field
+
+    Code
+      addPopulation(project, "pediatric", species = list("Human"),
+      numberOfIndividuals = 25)
+    Condition
+      Error in `addPopulation()`:
+      ! `species` must be a single value.
+      x It is a list.
+
+---
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        ageMin = list(2))
+    Condition
+      Error in `addPopulation()`:
+      ! `ageMin` must be a single value.
+      x It is a list.
+
+# addPopulation stops on a field without a name
+
+    Code
+      addPopulation(project, "pediatric", species = "Human", numberOfIndividuals = 25,
+        "European_ICRP_2002")
+    Condition
+      Error in `addPopulation()`:
+      ! Every field must be named.
+      x No name on field 3.
+      i Pass each field as `name = value`.
+
+# addPopulation stops when several ids are given
+
+    Code
+      addPopulation(project, c("pediatric", "elderly"), species = "Human",
+      numberOfIndividuals = 25)
+    Condition
+      Error in `addPopulation()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulation()` adds one population per call. Call it once for each population.
 
 # addPopulation aborts on an existing id, replaces it with overwrite
 
@@ -409,7 +549,7 @@
       addPopulation(project, "pop", species = "Human", numberOfIndividuals = 9)
     Condition
       Error in `addPopulation()`:
-      ! population "pop" already exists.
+      ! Population "pop" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # removePopulation warns when still referenced by a scenario, removes anyway
@@ -418,9 +558,9 @@
       removePopulation(project, "testpopulation")
     Condition
       Warning:
-      Removed population "testpopulation" is still referenced by 2 scenarios:
-      * populationscenario and populationscenariofromcsv
-      i Update these scenarios.
+      Removed population "testpopulation" is still referenced by 1 scenario:
+      * populationscenario
+      i Update this scenario.
 
 # print.Population renders the configured fields
 
@@ -450,26 +590,239 @@
         * Height Range: <empty string>
         * Seed: <empty string>
 
-# saveProject aborts freezing an injected Population without a populations folder
+# addPopulationObject stops when the project has no populations folder
+
+    Code
+      addPopulationObject(project, "adults", .populationObject())
+    Condition
+      Error in `addPopulationObject()`:
+      x Cannot write population "adults" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
+
+# saveProject stops when the temporary file of an unsaved population is gone
 
     Code
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Cannot save the programmatic population "injected": populationsFolder is not declared in `filePaths`.
-      i A programmatic population is written to a CSV file under populationsFolder on save. Declare populationsFolder, then save again.
+      x The unsaved data of population "adults" is gone.
+      i The project kept it in a temporary file, which was deleted. Add the <Population> again with `addPopulationObject()` and `overwrite = TRUE`, then save the project.
 
-# saveProject aborts when a frozen population CSV would collide with an existing file
+# addPopulationObject stops when several ids are given
+
+    Code
+      addPopulationObject(project, c("a", "b"), pop)
+    Condition
+      Error in `addPopulationObject()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulationObject()` adds one population per call. Call it once for each population.
+
+# addPopulationObject stops when population is not a Population object
+
+    Code
+      addPopulationObject(project, "adults", ospsuite::DataSet$new("adults"))
+    Condition
+      Error in `addPopulationObject()`:
+      ! `population` must be an <ospsuite::Population> object.
+      i Create one with `ospsuite::createPopulation()` or `ospsuite::loadPopulation()`. A population definition taken from `project$definitions`, or a list of objects, is not accepted.
+
+# addPopulationObject stops on an existing id and replaces it with overwrite
+
+    Code
+      addPopulationObject(project, "adults", european)
+    Condition
+      Error in `addPopulationObject()`:
+      ! Population "adults" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addPopulation stops on a species that is an object, not a string
+
+    Code
+      addPopulation(project, "adults", pop, numberOfIndividuals = 5)
+    Condition
+      Error in `addPopulation()`:
+      ! Cannot add population "adults":
+      x species must be a non-empty string
+
+# setPopulation stops on a population object and keeps it
+
+    Code
+      setPopulation(project, "asian_adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "asian_adults": `setPopulation()` only changes a population defined by its demographics.
+      x This population was added as a <Population> object.
+      i To replace it, change the object in R and add it again with `addPopulationObject(project, id, population, overwrite = TRUE)`.
+
+# setPopulation stops on a population read from a CSV file and keeps it
+
+    Code
+      setPopulation(project, "adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
+      x This population is read from the file 'adults.csv'.
+      i To use another population, change the file, or replace the population with `addPopulationFromCSV()`, `addPopulationObject()`, or `addPopulation()` and `overwrite = TRUE`.
+
+# setPopulation stops on a population of an unknown type
+
+    Code
+      setPopulation(project, "adults", numberOfIndividuals = 10)
+    Condition
+      Error in `setPopulation()`:
+      ! Cannot change population "adults": `setPopulation()` only changes a population defined by its demographics.
+      x Its type is "pksim".
+
+# addPopulationFromCSV stops on an existing id and replaces it with overwrite
+
+    Code
+      addPopulationFromCSV(project, "testpopulation", "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! Population "testpopulation" already exists.
+      i Pass `overwrite = TRUE` to replace it.
+
+# addPopulationFromCSV stops when several ids are given
+
+    Code
+      addPopulationFromCSV(project, c("adults", "children"), "adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPopulationFromCSV()` adds one population per call. Call it once for each population.
+
+# addPopulationFromCSV stops on a file that is not one file name
+
+    Code
+      addPopulationFromCSV(project, "adults", c("adults.csv", "children.csv"))
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", NA_character_)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must be a non-empty string
+
+# addPopulationFromCSV stops on a file outside the populations folder
+
+    Code
+      addPopulationFromCSV(project, "adults", "../adults.csv")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '../adults.csv' is not a file in '<project>/Populations'.
+
+# addPopulationFromCSV stops on the populations folder itself
+
+    Code
+      addPopulationFromCSV(project, "adults", populationsFolder)
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '<project>/Populations' is not a file in '<project>/Populations'.
+
+---
+
+    Code
+      addPopulationFromCSV(project, "adults", ".")
+    Condition
+      Error in `addPopulationFromCSV()`:
+      ! `file` must name a file in the populations folder or one of its subfolders.
+      x '.' is not a file in '<project>/Populations'.
+
+# print(project) counts the unsaved population objects
+
+    Code
+      print(project$definitions)
+    Output
+      
+      -- Definitions -----------------------------------------------------------------
+        * Scenarios: 4
+        * Individuals: 1
+        * Populations: 3 (1 unsaved)
+        * Parameter Sets: 2
+        * Individual Parameter Sets: 1
+        * Application Parameter Sets: 1
+        * Initial Conditions: 1
+        * Applications: 1
+        * Output Paths: 2
+        * Observed Data Sources: 1
+        * Parameter Identification: 1
+
+# saveProject stops when the populations folder is gone from the project after the add
 
     Code
       saveProject(project)
     Condition
       Error in `saveProject()`:
-      x Saving a programmatic population would overwrite an existing population file: 'injected.csv'.
-      i A programmatic population is written to '<id>.csv'; this clashes with a file already filed under the same id.
-      i Rename the population (its id) so the file names differ.
+      x Cannot write population "injected" to a CSV file: the project names no populations folder.
+      i Set the folder with `project$paths$populationsFolder <- "Populations"`, then try again.
 
-# print.PopulationSource renders a csv and a programmatic source
+# addPopulationObject stops when its CSV file already exists
+
+    Code
+      addPopulationObject(project, "asian_adults", pop)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+    Code
+      addPopulationObject(project, "european_adults", pop)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "european_adults" would be saved to 'european_adults.csv', but the populations folder already holds 'European_Adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+
+---
+
+    Code
+      addPopulationObject(project, "adults", pop, overwrite = TRUE)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but the populations folder already holds 'adults.csv'.
+      i Add the <Population> object under another `id`, or move or delete the existing file if no scenario needs it.
+
+# saveProject does not overwrite a population file that appeared after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Population "asian_adults" would be saved to 'asian_adults.csv', but the populations folder already holds 'asian_adults.csv'.
+      i Move or delete the existing file if no scenario needs it, or remove the population with `removePopulation()` and add the <Population> object again under another `id`.
+
+# addPopulationObject does not replace a population whose CSV file another population reads
+
+    Code
+      addPopulationObject(project, "adults", european, overwrite = TRUE)
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Add the <Population> object under another `id`.
+
+# addPopulationObject stops when another population reads its CSV file, which is not there yet
+
+    Code
+      addPopulationObject(project, "adults", .populationObject())
+    Condition
+      Error in `addPopulationObject()`:
+      x Population "adults" would be saved to 'adults.csv', but population "study_a" reads that file, so its individuals would change.
+      i Add the <Population> object under another `id`.
+
+# saveProject does not change the individuals of populations that started to read the file after the add
+
+    Code
+      saveProject(project)
+    Condition
+      Error in `saveProject()`:
+      x Population "adults" would be saved to 'adults.csv', but populations "study_a" and "study_b" read that file, so their individuals would change.
+      i Remove population "adults" with `removePopulation()` and add the <Population> object again under another `id`.
+
+# print.PopulationSource renders a csv source
 
     Code
       print(csv)
@@ -477,12 +830,6 @@
       <PopulationSource>
         * Type: csv
         * File: p.csv
-    Code
-      print(prog)
-    Output
-      <PopulationSource>
-        * Type: programmatic
-        * File: resolved from the runtime store at run time
 
 # addPopulation aborts on a NaN numeric field
 

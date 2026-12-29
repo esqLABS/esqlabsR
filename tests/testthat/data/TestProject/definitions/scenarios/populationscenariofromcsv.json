@@ -1,8 +1,7 @@
 {
   "id": "populationscenariofromcsv",
   "individual": "indiv1",
-  "population": "testpopulation",
-  "readPopulationFromCSV": true,
+  "population": "testpopulation_csv",
   "parameterSets": [
     "global"
   ],

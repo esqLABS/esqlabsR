@@ -7,24 +7,16 @@
 
 # Public CRUD: output paths ----
 
-#' Add one or more output paths to a Project
-#'
-#' Add output paths to `outputPaths` definitions, vectorizing over a vector of ids
-#' (see the recycling rule under Details). `path` is scalar-per-definition: a
-#' single path is recycled to every id, or a length-`id` vector aligns by
-#' position.
-#'
-#' @inherit vectorizedAuthoring details
+#' Add an output path definition to a Project
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of output path ids (unique within the call and
-#'   not already present in `outputPaths` definitions). Each is canonicalized.
-#' @param path Character vector of output paths, length 1 (recycled) or the
-#'   same length as `id`.
-#' @param overwrite Logical scalar. When `FALSE` (default), an id that already
-#'   exists aborts. When `TRUE`, the existing output path is replaced
-#'   (last-write-wins), and every scenario that records the id uses the new
-#'   path.
+#' @param id Character, the id of the new output path.
+#' @param path Character, the full model path of the output in OSPS
+#'   notation, e.g.
+#'   `"Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)"`.
+#' @param overwrite Logical. `FALSE` (default): an id that already
+#'   exists stops with an error. `TRUE`: the existing output path is replaced,
+#'   and every scenario that records the id uses the new path.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family outputPath
@@ -47,57 +39,31 @@ addOutputPath <- function(project, id, path, overwrite = FALSE) {
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
-  .assertIdVector(id)
+  .assertSingleId(id, "addOutputPath", "output path")
+  path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
-
-  if (
-    !is.character(path) ||
-      !(length(path) == 1L || length(path) == length(id))
-  ) {
-    cli::cli_abort(c(
-      "Cannot add outputPath:",
-      "x" = "path must be a character vector of length 1 or the same \\
-      length as id"
-    ))
-  }
-  if (anyNA(path) || any(nchar(path) == 0)) {
-    cli::cli_abort(c(
-      "Cannot add outputPath:",
-      "x" = "path must contain non-empty strings"
-    ))
-  }
-  # A within-batch duplicate id or an existing id aborts unless overwriting, in
-  # which case the last entry for that id wins.
   .assertNoOverwriteClash(
     id,
     names(self$definitions$outputPaths),
-    "outputPath",
+    "output path",
     overwrite
   )
 
-  # Recycle a single path to every id (the scalar-per-definition rule).
-  if (length(path) == 1L) {
-    path <- rep(path, length(id))
-  }
-  # Assign each id's path by key so an existing id is replaced in place and an
-  # in-batch repeat keeps the last value (both only reachable when overwriting).
+  # Assigning by key replaces an existing id in place (only reachable when
+  # overwriting).
   outputPaths <- private$.getSection("outputPaths") %||% list()
-  for (i in seq_along(id)) {
-    outputPaths[[id[[i]]]] <- path[[i]]
-  }
+  outputPaths[[id]] <- path
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
 }
 
 #' Remove one or more output paths from a Project
 #'
-#' Drop the output paths with matching ids in one in-memory edit. Warns (and
-#' skips) any id not present, and warns when a removed output path is still
-#' referenced.
+#' Removes the output paths with these ids. An id that is not in the project is
+#' skipped with a warning.
 #'
 #' @param project A `Project` object.
-#' @param id Character vector of output-path ids to remove. Each is
-#'   canonicalized the same way [addOutputPath()] canonicalizes it.
+#' @param id Character vector of output-path ids to remove.
 #' @returns The `project` object, invisibly.
 #' @export
 #' @family outputPath
@@ -112,14 +78,11 @@ removeOutputPath <- function(project, id) {
 # @noRd
 .removeOutputPath_impl <- function(self, private, id, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
-  id <- .canonicalizeId(id)
-
-  missingIds <- setdiff(id, names(self$definitions$outputPaths))
-  if (length(missingIds) > 0L) {
-    cli::cli_warn("outputPath {.val {missingIds}} not found; no-op.")
-  }
-  toRemove <- intersect(id, names(self$definitions$outputPaths))
+  toRemove <- .idsToRemove(
+    id,
+    names(self$definitions$outputPaths),
+    "output path"
+  )
   if (length(toRemove) == 0L) {
     return(invisible(self))
   }
@@ -132,26 +95,17 @@ removeOutputPath <- function(project, id) {
   invisible(self)
 }
 
-#' Change the literal path of one or more existing output paths
+#' Change an output path definition of a Project
 #'
-#' @description Updates the OSPS-notation path string bound to existing
-#'   output-path ids, in memory; write the change to the output-path definition
-#'   files with [saveProject()]. The ids themselves are not changed (use
-#'   [removeOutputPath()] + [addOutputPath()] to rename), so
-#'   every scenario that records these output paths keeps referencing them,
-#'   and uses the new path at once when you print, build, or run it.
-#'   The `outputPaths` definitions accessor is read-only, so this is the way to
-#'   change a path in place. The call vectorizes over a vector of ids (see the
-#'   recycling rule under Details); `path` is scalar-per-definition (one path
-#'   recycled to every id, or a length-`id` vector aligned by position).
-#'
-#' @inherit vectorizedAuthoring details
+#' @description Changes the model path of an existing output path definition. Scenarios
+#'   that use the output path use the new path at once; the change is written
+#'   to the output-path files when you call [saveProject()].
 #'
 #' @param project A `Project` object.
-#' @param id Character vector. The output-path ids to modify. Each must
-#'   already exist in `outputPaths` definitions.
-#' @param path Character vector of new non-empty OSPS-notation path strings,
-#'   length 1 (recycled) or the same length as `id`.
+#' @param id Character, the id of the output path to change. The output path must already
+#'   exist.
+#' @param path Character, the new full model path of the output in OSPS
+#'   notation.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -167,30 +121,32 @@ setOutputPath <- function(project, id, path) {
 # @noRd
 .setOutputPath_impl <- function(self, private, id, path, .call) {
   rlang::local_error_call(.call)
-  .assertIdVector(id)
+  .assertSingleId(id, "setOutputPath", "output path")
+  path <- .checkedOutputPath(path)
   id <- .canonicalizeId(id)
-  n <- length(id)
-  missingIds <- setdiff(id, names(self$definitions$outputPaths))
-  if (length(missingIds) > 0L) {
-    cli::cli_abort(c(
-      "Cannot modify output path {.val {missingIds}}: it does not exist.",
-      "i" = "Use {.fn addOutputPath} to create it first."
-    ))
-  }
-  perId <- .recycleField(path, n, "path")
-  for (i in seq_len(n)) {
-    one <- perId[[i]]
-    if (!.isNonEmptyString(one)) {
-      cli::cli_abort("{.arg path} must contain non-empty strings")
-    }
+  if (!id %in% names(self$definitions$outputPaths)) {
+    cli::cli_abort(
+      messages$definitionsNotInProject("output path", id, "addOutputPath")
+    )
   }
 
   outputPaths <- private$.getSection("outputPaths")
-  for (i in seq_len(n)) {
-    outputPaths[[id[[i]]]] <- perId[[i]]
-  }
+  outputPaths[[id]] <- path
   private$.setSection("outputPaths", outputPaths)
   invisible(self)
+}
+
+# The `path` of `addOutputPath()` / `setOutputPath()`: one non-empty string,
+# returned without the name a value picked from a named vector carries.
+#
+# @keywords internal
+# @noRd
+.checkedOutputPath <- function(path, call = rlang::caller_env()) {
+  path <- .assertSingleValueFields(list(path = path), call = call)$path
+  if (!.isNonEmptyString(path)) {
+    cli::cli_abort(messages$outputPathNotString(), call = call)
+  }
+  path
 }
 
 # Section validation adapter ----

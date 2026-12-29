@@ -47,9 +47,9 @@ messages <- ospsuite.utils::messages
 # `R/populations.R`, `R/output-paths.R`, `R/plots.R`,
 # `R/parameter-identification.R`) builds most of its `validationResult`
 # messages inline with `paste0()` rather than through this catalog. The
-# observed-data validator (`R/observed-data.R`) is routed through the catalog
-# (the `validationObservedData*` entries below); the remaining validators are
-# not yet migrated, so not all validation wording lives here.
+# observed-data validator (`R/observed-data.R`) is routed through the catalog;
+# the remaining validators are not yet migrated, so not all validation wording
+# lives here.
 
 #' Format a catalog message that has bullets
 #'
@@ -217,9 +217,8 @@ messages$wrongOntogenyStructure <- function(entry) {
 }
 
 # Raised when an authoring call is handed something other than the accepted
-# `proteinOntogenies` shape. It names the shape, because the field is aligned
-# across ids like every other one, so a length-based error would report a
-# mismatch against the number of ids, describing neither the value nor the fix.
+# `proteinOntogenies` shape. It names the accepted shape and what was given
+# instead, so the message points to the fix.
 messages$invalidProteinOntogenies <- function(given) {
   cliBullets(
     "{.arg proteinOntogenies} must be a character vector of {.val Protein:Ontogeny} entries.",
@@ -381,34 +380,40 @@ messages$importUnsupportedSchemaVersion <- function(path, version) {
   )
 }
 
-# Raised by `.checkParameterSheetIds()`. A sheet name is free text, so the
-# names are reached through variables and the entry is built with
-# `cliBullets()`.
-messages$importParameterSheetIdsCollide <- function(path, sheets, ids) {
-  n <- length(ids)
+# Raised by `.checkParameterSheetIds()`. `sheets` and `workbooks` are lists with
+# one vector per id. A sheet name is free text, so the names are reached through
+# variables and the entry is built with `cliBullets()`.
+messages$importParameterSheetIdsCollide <- function(ids, sheets, workbooks) {
+  clashes <- lapply(seq_along(ids), function(i) {
+    named <- sprintf(
+      "sheet {.val {sheets[[%1$d]][[%2$d]]}} of \\
+      {.file {workbooks[[%1$d]][[%2$d]]}}",
+      i,
+      seq_along(sheets[[i]])
+    )
+    paste0("{.val {ids[[", i, "]]}}: ", paste(named, collapse = ", "), ".")
+  })
   cliBullets(
-    "x" = "Sheets of {.file {path}} give the same parameter-set id:",
-    stats::setNames(
-      sprintf("{.val {sheets[[%1$d]]}} -> {.val {ids[[%1$d]]}}", seq_len(n)),
-      rep("*", n)
-    ),
+    "x" = "{cli::qty(length(ids))}{?A parameter-set id is/Parameter-set ids \\
+    are} given by more than one sheet:",
+    stats::setNames(unlist(clashes), rep("*", length(clashes))),
     "i" = "Each sheet becomes a parameter set named after the sheet, in \\
     lowercase and with spaces and other characters an id cannot hold \\
-    replaced by {.val _}. Rename the sheets so their names differ by more \\
-    than that."
+    replaced by {.val _}, and all parameter sets of a project share one list \\
+    of ids. Rename the sheets so their names differ by more than that, and \\
+    change the cells that name them."
   )
 }
 
-# Raised by `.warnUnreadSheets()`. A sheet name is free text, so the entry is
-# built with `cliBullets()`, which escapes its braces.
-messages$importUnreadSheets <- function(file, sheets, readSheet) {
-  n <- length(sheets)
+# Raised from `.excelImportSections()`. A workbook with a sheet per protocol and
+# no list of them would otherwise import without any application.
+messages$importApplicationsWithoutProtocols <- function(path) {
   cliBullets(
-    "!" = "{n} sheet{?s} of {.file {file}} {cli::qty(n)}{?was/were} not \\
-    read: {.val {sheets}}.",
-    "i" = "Only the {.field {readSheet}} sheet of this workbook is read. Put \\
-    parameter sets in the model-parameters workbook, one sheet per set, and \\
-    name them in the {.field ParameterSets} column."
+    "x" = "{.file {path}} has no {.val ApplicationProtocols} sheet, so it \\
+    defines no application.",
+    "i" = "Add the sheet with the columns {.field ApplicationId} and \\
+    {.field ParameterSets}, one row per application. Leave it without rows \\
+    when the project has no application."
   )
 }
 
@@ -436,7 +441,7 @@ messages$importDataFileOutsideDataFolder <- function(dataFile) {
 }
 
 messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
-  # Unglued, like the sheet-skip warnings below: a definition id is free text.
+  # Unglued: a definition id is free text.
   envir <- new.env(parent = parent.frame())
   assign("ids", dataCombinedIds, envir = envir)
   assign("n", length(dataCombinedIds), envir = envir)
@@ -532,69 +537,53 @@ messages$importDuplicatePlotIds <- function(sheet, ids) {
   )
 }
 
-messages$importSkippedNonNumericRows <- function(
+# Raised by `.parseExcelParameterSheets()`. `missingColumns` holds the columns
+# each sheet lacks, by sheet name. A sheet name is free text, so it is reached
+# through a variable and the entry is built with `cliBullets()`.
+messages$importNotParameterSheets <- function(filePath, missingColumns) {
+  sheets <- names(missingColumns)
+  n <- length(sheets)
+  cliBullets(
+    "x" = "{cli::qty(n)}{?A sheet/Sheets} of {.file {filePath}} \\
+    {cli::qty(n)}{?is not a parameter sheet/are not parameter sheets}:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}} has no \\
+        {.field {missingColumns[[%1$d]]}} \\
+        column{cli::qty(length(missingColumns[[%1$d]]))}{?s}.",
+        seq_len(n)
+      ),
+      rep("*", n)
+    ),
+    "i" = "Every sheet of the workbook, except {.val IndividualBiometrics} and \\
+    {.val ApplicationProtocols}, is a parameter set with the columns \\
+    {.field {(.parameterSheetColumns)}}. Correct the column names, or remove \\
+    {cli::qty(n)}{?the sheet/the sheets} from the workbook."
+  )
+}
+
+# Raised by `.parseExcelParameterSheets()`. A sheet name and a cell's text are
+# free text, so both are reached through variables.
+messages$importNonNumericParameterValues <- function(
   filePath,
   sheets,
   rows,
   values
 ) {
-  # Same unglued `bullets`/`envir` contract, and for the same reason, as
-  # `importSkippedNonParameterSheets()` below: a sheet name and a cell's own
-  # text are both free text that can contain `{`/`}`.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("rows", rows, envir = envir)
-  assign("values", values, envir = envir)
-  assign("n", length(rows), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}Skipped {n} {?row/rows} in {.file {filePath}}: \\
-      the {.field Value} cell is not a number.",
-      # One bullet per skipped row rather than one summary line: a row has to be
-      # findable in the workbook to be fixed. Each bullet indexes the vectors in
-      # `envir` rather than embedding the cell's text, the same way
-      # `.canonicalizedIdBullets()` keeps user text behind a variable.
-      stats::setNames(
-        sprintf(
-          "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
-          {.val {values[[%1$d]]}}.",
-          seq_along(rows)
-        ),
-        rep("x", length(rows))
+  n <- length(rows)
+  cliBullets(
+    "x" = "{cli::qty(n)}{n} {.field Value} cell{?s} in {.file {filePath}} \\
+    {cli::qty(n)}{?does/do} not hold a number:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
+        {.val {values[[%1$d]]}}.",
+        seq_len(n)
       ),
-      "i" = "A blank cell is allowed; a non-blank cell must be numeric \\
-      (use {.val .} as the decimal separator)."
+      rep("*", n)
     ),
-    envir = envir
-  )
-}
-
-messages$importSkippedNonParameterSheets <- function(
-  filePath,
-  sheets,
-  columns
-) {
-  # A sheet name is free text, so it can contain `{`/`}` (`Fit {old}`, `PK
-  # {2019}`). Returns the templates still unglued together with an environment
-  # binding their variables, the shape `.canonicalizedIdBullets()` uses and for
-  # the same reason: the caller hands both to one `cli_warn()`, so each template
-  # is glue-parsed exactly once and a value is only ever reached through a
-  # variable, never parsed. Pre-rendering with `cli::format_inline()` instead
-  # would leave the value's braces in the rendered text for the emitting
-  # `cli_warn()` to evaluate.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("columns", columns, envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(length(sheets))}Skipped {?sheet/sheets} {.val {sheets}} \\
-      in {.file {filePath}}: {cli::qty(length(sheets))}not \\
-      {?a parameter sheet/parameter sheets}.",
-      "i" = "A parameter sheet carries the columns {.field {columns}}."
-    ),
-    envir = envir
+    "i" = "Enter a number, with {.val .} as the decimal separator, or leave \\
+    the cell empty."
   )
 }
 
@@ -637,6 +626,53 @@ messages$excelSheetMissingRequiredColumns <- function(sheet, columns) {
   )
 }
 
+# Raised from `.parseExcelPopulationsWorkbook()`.
+messages$excelPopulationsSheetMissing <- function(fileName, sheet, columns) {
+  cliBullets(
+    "x" = "{.file {fileName}} has no {.val {sheet}} sheet.",
+    "i" = "Add the sheet with the columns {.field {columns}}. Leave it without \\
+    rows when the project has no population of this kind."
+  )
+}
+
+# Raised from `.parseExcelCsvPopulations()`.
+messages$excelCsvPopulationWithoutFile <- function(ids) {
+  cliBullets(
+    "x" = "The {.val CSVPopulations} sheet names no CSV file for \\
+    {cli::qty(ids)}population{?s} {.val {ids}}.",
+    "i" = "Enter the name of the CSV file in the {.field file} column, relative \\
+    to the populations folder, for example {.file Adults.csv}."
+  )
+}
+
+# Raised from `.parseExcelCsvPopulations()` with the reason as its `parent`.
+messages$excelCsvPopulationFileRefused <- function(id) {
+  cliBullets(
+    "x" = "Cannot read population {.val {id}} from the file given in the \\
+    {.val CSVPopulations} sheet."
+  )
+}
+
+# Raised from `.parseExcelPopulationsWorkbook()`.
+messages$excelPopulationInBothSheets <- function(ids) {
+  cliBullets(
+    "x" = "{cli::qty(ids)}Population{?s} {.val {ids}} {?is/are} in both the \\
+    {.val Demographics} sheet and the {.val CSVPopulations} sheet.",
+    "i" = "Enter another {.field PopulationName} in the {.val CSVPopulations} \\
+    sheet, and use it as {.field PopulationId} of the scenarios that read the \\
+    CSV file."
+  )
+}
+
+# Raised from `.parseExcelPopulationsWorkbook()`.
+messages$excelCsvPopulationRepeated <- function(ids) {
+  cliBullets(
+    "x" = "The {.val CSVPopulations} sheet lists {cli::qty(ids)}population{?s} \\
+    {.val {ids}} more than once.",
+    "i" = "Give each row its own {.field PopulationName}."
+  )
+}
+
 # Raised for every workbook that `importProjectFromExcel()` and
 # `convertProjectToV6()` read, mostly through `.excelWorkbookSheets()`, with the
 # reader's own error as `parent`.
@@ -644,13 +680,81 @@ messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
 
-messages$exportWouldOverwriteWorkbooks <- function(outputDir) {
+# Raised from `.excelToProjectJson()`.
+messages$excelConfigurationsFolderWrong <- function(projectConfigPath) {
+  cliFormat(
+    "Cannot import the project: the {.field configurationsFolder} in \\
+    {.file {basename(projectConfigPath)}} is missing or does not exist."
+  )
+}
+
+# `files` are the files of the export that already exist: Excel workbooks, or
+# CSV files of populations added with `addPopulationObject()`.
+messages$exportWouldOverwriteFiles <- function(files) {
   cliBullets(
-    "Excel workbooks already exist in {.path {outputDir}}.",
-    "x" = "Exporting overwrites {.file Project.xlsx} and the \\
-    {.file Configurations} workbooks, discarding any hand-edits they carry.",
-    "i" = "Pass {.code overwrite = TRUE} to replace the existing workbooks, or \\
-    export into a different {.arg outputDir}."
+    "{cli::qty(files)}The export would replace {?a file that already \\
+    exists/files that already exist}.",
+    "x" = "{.file {files}}. Changes made in {?this file/these files} would be \\
+    lost.",
+    "i" = "{cli::qty(files)}Pass {.code overwrite = TRUE} to replace \\
+    {?it/them}, or export into a different {.arg outputDir}."
+  )
+}
+
+# Raised by `.excelExportFiles()`.
+messages$exportFolderVariableNotSet <- function(folder, variables) {
+  cliBullets(
+    "Cannot export the Excel workbooks to {.val {folder}}.",
+    "x" = "{cli::qty(variables)}The environment variable{?s} \\
+    {.envvar {variables}} {?is/are} not set.",
+    "i" = "{cli::qty(variables)}Set {?it/them}, for example with \\
+    {.fn Sys.setenv}, or change {.field configurationsFolder} in the \\
+    {.field excel} settings of the project file."
+  )
+}
+
+# Raised by `.excelExportFiles()`. `fields` are the properties of the `excel`
+# block that give the `names`.
+messages$exportWorkbookNotXlsx <- function(fields, names) {
+  cliBullets(
+    "The export writes only {.file .xlsx} workbooks.",
+    stats::setNames(
+      sprintf(
+        "{.field {fields[[%1$d]]}} names {.file {names[[%1$d]]}}.",
+        seq_along(names)
+      ),
+      rep("x", length(names))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook a name that ends in {.file .xlsx}."
+  )
+}
+
+# Raised by `.excelExportFiles()`. Each element of `clashes` holds the names
+# that lead to one file, each named by the property of the `excel` block that
+# gives it.
+messages$exportWorkbooksShareFile <- function(clashes) {
+  cliBullets(
+    "Cannot export two Excel workbooks to the same file.",
+    stats::setNames(
+      sprintf(
+        "{.field {names(clashes[[%1$d]])}}: {.file {unique(clashes[[%1$d]])}}.",
+        seq_along(clashes)
+      ),
+      rep("x", length(clashes))
+    ),
+    "i" = "In the {.field excel} settings of the project file, give each \\
+    workbook its own name. Names that differ only in upper and lower case \\
+    count as one name."
+  )
+}
+
+messages$exportedPopulationFiles <- function(fileNames, folder) {
+  cliBullets(
+    "i" = "{cli::qty(fileNames)}Wrote the population{?s} added with \\
+    {.fn addPopulationObject} to {.file {fileNames}} in {.path {folder}}.",
+    "i" = "{cli::qty(fileNames)}The project itself is not saved. Use \\
+    {.fn saveProject} to keep the population{?s} in it."
   )
 }
 
@@ -840,21 +944,15 @@ messages$populationCsvNotFound <- function(
   )
 }
 
-messages$populationIdResolvedTwoWays <- function(
-  populationId,
-  scenarioName,
-  effectiveType
-) {
+# Raised by `addPopulationFromCSV()` for a `file` that is not a file in the
+# populations folder: one outside the folder, or the folder itself.
+messages$populationCsvFileNotInFolder <- function(file, populationsFolder) {
   cliBullets(
-    "!" = "Population {.val {populationId}} resolves to more than one \\
-    population in this run.",
-    "i" = "Scenario {.val {scenarioName}} resolves it as {.val {effectiveType}}, \\
-    another scenario in the same run resolves it differently.",
-    "i" = "Each scenario gets the population it asks for. Check \\
-    {.field readPopulationFromCSV} on the scenarios sharing this population."
+    "{.arg file} must name a file in the populations folder or one of its \\
+    subfolders.",
+    "x" = "{.file {file}} is not a file in {.path {populationsFolder}}."
   )
 }
-
 
 messages$importedProject <- function(inputFile, outputFile) {
   ospsuite.utils::cliFormat(
@@ -1045,8 +1143,8 @@ messages$setScenarioNoOverwrite <- function() {
   )
 }
 
-# Raised when an authoring field reaches `.alignAuthoringArgs()` without a name.
-# Every field there is looked up by name, so an unnamed one would be dropped in
+# Raised by `.assertAuthoringFieldsNamed()` for an authoring field without a
+# name. Every field is looked up by name, so an unnamed one would be dropped in
 # silence; the usual way to produce one is passing a `set*()` field positionally.
 # The hint names no function and no field: `setScenario()`, `setIndividual()` and
 # `setPopulation()` all raise this, they share no field, and the abort header
@@ -1060,6 +1158,36 @@ messages$unnamedAuthoringFields <- function(positions) {
     "Every field must be named.",
     "x" = "{cli::qty(length(positions))}No name on field{?s} {positions}.",
     "i" = "Pass each field as {.code name = value}."
+  )
+}
+
+# Raised by `.assertSingleId()` when an `add*()` / `set*()` function that takes
+# one definition per call is given several ids. `fn` is the function's name as
+# a string, `definition` the singular label of what it adds or changes, and `n`
+# the number of ids given (always more than one).
+messages$singleDefinitionPerCall <- function(fn, definition, n) {
+  verb <- if (startsWith(fn, "add")) "adds" else "changes"
+  cliBullets(
+    "{.arg id} must be a single id, but {n} were given.",
+    "i" = "{.fn {fn}} {verb} one {definition} per call. Call it once for each {definition}."
+  )
+}
+
+# Raised by `.assertSingleValueFields()` for a field that has to hold one value.
+# The problem line says what was given instead: how many values for an atomic
+# vector (zero included), that it is a list, or what other kind of object it is
+# (a data.frame is a list too, but is described as a data frame).
+messages$authoringFieldNotSingleValue <- function(field, value) {
+  problem <- if (is.list(value) && !is.object(value)) {
+    "It is a list."
+  } else if (is.atomic(value)) {
+    "It has {length(value)} value{?s}."
+  } else {
+    "It is {.obj_type_friendly {value}}."
+  }
+  cliBullets(
+    "{.arg {field}} must be a single value.",
+    "x" = problem
   )
 }
 
@@ -1089,16 +1217,6 @@ messages$scenarioLabelNotString <- function() {
   )
 }
 
-# Raised when a name reaching `setScenario()`'s field set is not a scenario
-# field. Without the guard the value would be aligned as a per-definition field
-# and then dropped in silence.
-messages$setScenarioUnknownFields <- function(fields, settable) {
-  cliBullets(
-    "{.fn setScenario} cannot set {.field {fields}}.",
-    "i" = "The settable fields are {.field {settable}}."
-  )
-}
-
 # Raised when `simulationRunOptions` is not an `ospsuite::SimulationRunOptions`.
 # The hint names `solverSettings` because reaching for this argument to set a
 # tolerance is the likely mistake: the two used to travel in one list.
@@ -1113,12 +1231,20 @@ messages$invalidSimulationRunOptions <- function(value) {
   )
 }
 
-messages$invalidSimulationTimeArgument <- function() {
+# Raised for a `simulationTime` value that is not a time grid.
+# `perScenario` is `TRUE` for `createScenariosFromPKML()`, which creates several
+# scenarios and reads a list as one grid per scenario; `addScenario()` and
+# `setScenario()` read a list as the intervals of their one scenario.
+messages$invalidSimulationTimeArgument <- function(perScenario = FALSE) {
+  listForm <- if (perScenario) {
+    "To give each scenario its own grid, pass a list with one grid per scenario."
+  } else {
+    "Several intervals can also be given as a list of length-3 numeric vectors."
+  }
   ospsuite.utils::cliFormat(
     "{.arg simulationTime} must be a length-3 numeric vector \\
     {.code c(start, end, resolution)}, or the same grid as a string \\
-    {.val 0, 42, 48} (several intervals separated by {.val ;}). To give a \\
-    different grid per id, pass a list with one element per id."
+    {.val 0, 42, 48} (several intervals separated by {.val ;}). {listForm}"
   )
 }
 
@@ -1648,54 +1774,6 @@ messages$promptDeleteOutputDir <- function(outputDir) {
   )
 }
 
-# Excel field validation error messages ####
-messages$excelFieldFormatError <- function(
-  fieldName,
-  value,
-  plotID,
-  expectedFormat
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Invalid format for {.field {fieldName}}.
-    Provided: {.val {value}}
-    Expected: Values separated by commas (not spaces)
-    Example: '72, 80' or '72,80' (not '72 80')"
-  )
-}
-
-messages$excelFieldLengthError <- function(
-  fieldName,
-  value,
-  plotID,
-  expected,
-  actual
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  valuePlural <- if (actual != 1) "s" else ""
-  expectedPlural <- if (expected != 1) "s" else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Wrong number of values for {.field {fieldName}}.
-    Provided: {.val {value}} ({actual} value{valuePlural})
-    Expected: {expected} comma-separated value{expectedPlural}
-    Example: '72, 80'"
-  )
-}
-
-messages$excelFieldTypeError <- function(
-  fieldName,
-  value,
-  plotID,
-  expectedType
-) {
-  plotInfo <- if (!is.null(plotID)) paste0(" in plot {.val {plotID}}") else ""
-  ospsuite.utils::cliFormat(
-    "Excel validation error{plotInfo}: Invalid {.field {fieldName}} value.
-    Provided: {.val {value}}
-    Expected: {expectedType} values"
-  )
-}
-
 messages$sensitivityPKParameterNotCalculated <- function(
   parameterPath,
   pkParameter
@@ -1879,19 +1957,38 @@ messages$PIScenarioNotFound <- function(scenarioName, availableScenarios) {
   )
 }
 
-messages$PITaskNotFound <- function(task) {
-  ospsuite.utils::cliFormat("PI task {.val {task}} not found")
-}
-
-messages$PIMemberNotFound <- function(label, id, task) {
-  ospsuite.utils::cliFormat(
-    "{label} {.val {id}} not found in task {.val {task}}; no-op."
-  )
-}
-
-messages$PITaskNowEmpty <- function(task) {
-  ospsuite.utils::cliFormat(
-    "PI task {.val {task}} is now empty and has been removed."
+# Warned by a `remove*()` function for the ids it does not find; those ids are
+# skipped. `definition` is the singular label of what is removed (e.g. "output
+# path"). By default the ids name definitions of the project. For what lives
+# inside one definition, `container` and `containerId` name it:
+# `removePIParameter()` / `removePIOutputMapping()` pass "PI task" and the task
+# id, `removeParameterEntry()` / `removeInitialConditionEntry()` the set's label
+# and id. `key` is what identifies the removed item, "id" or, for the entries of
+# a set, "path".
+messages$removedIdsNotFound <- function(
+  definition,
+  ids,
+  container = NULL,
+  containerId = NULL,
+  key = "id"
+) {
+  thisKey <- if (length(ids) == 1L) {
+    paste("this", key)
+  } else {
+    paste0("these ", key, "s")
+  }
+  where <- if (is.null(container)) {
+    "the project"
+  } else {
+    "{container} {.val {containerId}}"
+  }
+  # `cliBullets()`: an id or a path may hold `{` or `}`.
+  cliBullets(
+    paste0(
+      "Skipped {.val {ids}}: no {definition} with {thisKey} in ",
+      where,
+      "."
+    )
   )
 }
 
@@ -1918,6 +2015,33 @@ messages$removedStillReferencedByScenarios <- function(kind, id, scenarioIds) {
     {length(scenarioIds)} scenario{?s}:",
     "*" = "{scenarioIds}",
     "i" = "Update {cli::qty(length(scenarioIds))}{?this/these} scenario{?s}."
+  )
+}
+
+# Raised by `add*ParameterSet()` when the id is already a set of another
+# parameter-set section; `label` names that section's kind ("general parameter
+# set", "individual parameter set", "application parameter set"). All sections
+# share one set of ids, so the set cannot be replaced from here, `overwrite` or
+# not. Built with `cliBullets()`, since an id may hold `{` or `}`.
+messages$parameterSetExistsInOtherSection <- function(id, label) {
+  article <- if (grepl("^[aeiou]", label)) "an" else "a"
+  cliBullets(
+    "Parameter set {.val {id}} already exists as {article} {label}.",
+    "i" = "Choose another id."
+  )
+}
+
+# Raised by the project load when one set id is found in two parameter-set
+# sections. `folders` names the folders of the two sections, e.g.
+# "parameter-sets" and "application-parameter-sets".
+messages$parameterSetIdInTwoFolders <- function(id, folders) {
+  cliBullets(
+    "Parameter set {.val {id}} is defined in two folders: {.val {folders}}.",
+    "i" = "All parameter sets share one list of ids, so each id can be used \\
+    only once.",
+    "i" = "Delete one of the two files, or give one set a new id: change its \\
+    file name and the {.field id} in the file.",
+    "i" = "After changing an id, also change it wherever that set is used."
   )
 }
 
@@ -2068,31 +2192,47 @@ messages$observedDataDataFolderNotDeclared <- function(file) {
   )
 }
 
-messages$observedDataPersistNoDataFolder <- function(id) {
+# Raised by `addObservedDataSource()`, `addPopulationObject()` and
+# `saveProject()`, and by `exportProjectToExcel()` for a population, when the
+# project names no folder to write the unsaved data to. `kind` names the
+# definition ("observed-data source", "population") and decides the file type
+# and the folder.
+messages$unsavedDataNoFolder <- function(kind, ids) {
+  isPopulation <- identical(kind, "population")
+  fileType <- if (isPopulation) "CSV" else "PKML"
+  folder <- if (isPopulation) "populations" else "data"
+  example <- if (isPopulation) "Populations" else "Data"
   cliBullets(
-    "x" = "Cannot save the {.cls DataSet} of observed-data source {.val {id}} added in this session: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "A {.cls DataSet} added with {.fn addObservedDataSource} is written to a PKML file under {.field dataFolder} on save. Declare {.field dataFolder}, then save again."
+    "x" = "Cannot write {kind}{cli::qty(ids)}{?s} {.val {ids}} to {?a /}{fileType} {cli::qty(ids)}file{?s}: the project names no {folder} folder.",
+    "i" = "Set the folder with {.code project$paths${folder}Folder <- \"{example}\"}, then try again."
   )
 }
 
-messages$observedDataAddNoDataFolder <- function(id) {
+# Raised when the temporary file of an unsaved observed-data source or
+# population was deleted. `kind` names the definition ("observed-data source",
+# "population") and decides the class and the function the hint names.
+messages$unsavedDataStagedCopyMissing <- function(kind, id) {
+  isPopulation <- identical(kind, "population")
+  objectClass <- if (isPopulation) "Population" else "DataSet"
+  addFunction <- if (isPopulation) {
+    "addPopulationObject"
+  } else {
+    "addObservedDataSource"
+  }
   cliBullets(
-    "x" = "Cannot add the {.cls DataSet} as observed-data source {.val {id}}: {.field dataFolder} is not declared in {.code filePaths}.",
-    "i" = "Saving the project writes the {.cls DataSet} to {.file {id}.pkml} in the data folder. Declare {.field dataFolder}, then add the {.cls DataSet} again."
+    "x" = "The unsaved data of {kind} {.val {id}} is gone.",
+    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls {objectClass}} again with {.fn {addFunction}} and {.code overwrite = TRUE}, then save the project."
   )
 }
 
-messages$observedDataStagedCopyMissing <- function(id) {
+# Raised by `saveProject()` when the data file of an unsaved observed-data
+# source or population cannot be written, and by `exportProjectToExcel()` for a
+# population. `kind` names the definition ("observed-data source",
+# "population").
+messages$unsavedDataWriteFailed <- function(kind, id, file) {
   cliBullets(
-    "x" = "The unsaved data of observed-data source {.val {id}} is gone.",
-    "i" = "The project kept it in a temporary file, which was deleted. Add the {.cls DataSet} again with {.fn addObservedDataSource} and {.code overwrite = TRUE}, then save the project."
-  )
-}
-
-messages$observedDataPersistWriteFailed <- function(id, file) {
-  cliBullets(
-    "x" = "Cannot write the data of observed-data source {.val {id}} to {.file {file}}.",
-    "i" = "Check that the data folder can be written to, then save again. The {.cls DataSet} stays in the project until a save succeeds."
+    "x" = "Cannot write the data of {kind} {.val {id}} to {.file {file}}.",
+    "i" = "Check that the folder can be written to, then try again. The data stays in the project until a save succeeds."
   )
 }
 
@@ -2271,26 +2411,64 @@ messages$observedDataPersistFileExists <- function(existing) {
   )
 }
 
-messages$populationProgrammaticUnresolved <- function(id, scenarioName) {
+messages$populationObjectNotPopulation <- function() {
   cliBullets(
-    "x" = "Population {.val {id}} referenced by scenario {.val {scenarioName}} was injected in a previous session and holds no data now.",
-    "i" = "A programmatic population holds its {.cls Population} only in the session that added it.",
-    "i" = "Re-add it with {.fn addPopulation} in this session, or run {.fn saveProject} once to freeze it to a CSV file that survives a reload."
+    "{.arg population} must be an {.cls ospsuite::Population} object.",
+    "i" = "Create one with {.fn ospsuite::createPopulation} or {.fn ospsuite::loadPopulation}. A population definition taken from {.code project$definitions}, or a list of objects, is not accepted."
   )
 }
 
-messages$populationPersistNoPopulationsFolder <- function(id) {
+# Raised by `addPopulationObject()` and `saveProject()` when the populations
+# folder already holds `existing`, a file with the name the object would be saved
+# to (ignoring case). `atSave` is `TRUE` when the save raises it: the population
+# is in the project already, so another `id` needs a remove first.
+messages$populationObjectFileExists <- function(id, file, existing, atSave) {
   cliBullets(
-    "x" = "Cannot save the programmatic population {.val {id}}: {.field populationsFolder} is not declared in {.code filePaths}.",
-    "i" = "A programmatic population is written to a CSV file under {.field populationsFolder} on save. Declare {.field populationsFolder}, then save again."
+    "x" = "Population {.val {id}} would be saved to {.file {file}}, but the populations folder already holds {.file {existing}}.",
+    "i" = if (atSave) {
+      "Move or delete the existing file if no scenario needs it, or remove the population with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+    } else {
+      "Add the {.cls Population} object under another {.arg id}, or move or delete the existing file if no scenario needs it."
+    }
   )
 }
 
-messages$populationPersistIdCollision <- function(ids) {
+# Raised by `addPopulationObject()` and `saveProject()` when the file the object
+# would be saved to is read by the populations `readers`, whose individuals would
+# change with it. `atSave` as for `populationObjectFileExists()`.
+messages$populationObjectFileShared <- function(id, file, readers, atSave) {
   cliBullets(
-    "x" = "Saving a programmatic population would overwrite an existing population file: {.file {ids}}.",
-    "i" = "A programmatic population is written to {.file <id>.csv}; this clashes with a file already filed under the same id.",
-    "i" = "Rename the population (its {.field id}) so the file names differ."
+    "x" = "Population {.val {id}} would be saved to {.file {file}}, but {cli::qty(readers)}population{?s} {.val {readers}} read{?s/} that file, so {?its/their} individuals would change.",
+    "i" = if (atSave) {
+      "Remove population {.val {id}} with {.fn removePopulation} and add the {.cls Population} object again under another {.arg id}."
+    } else {
+      "Add the {.cls Population} object under another {.arg id}."
+    }
+  )
+}
+
+# Raised by `setPopulation()` on a population that is not a demographics
+# definition. `type` is the entry's `type`; `file` is the file a `csv` entry
+# reads; `isObject` is `TRUE` for a population object that is not saved yet.
+messages$populationNotDemographics <- function(id, type, file, isObject) {
+  header <- "Cannot change population {.val {id}}: {.fn setPopulation} only changes a population defined by its demographics."
+  if (isObject) {
+    return(cliBullets(
+      header,
+      "x" = "This population was added as a {.cls Population} object.",
+      "i" = "To replace it, change the object in R and add it again with {.code addPopulationObject(project, id, population, overwrite = TRUE)}."
+    ))
+  }
+  if (identical(type, "csv")) {
+    return(cliBullets(
+      header,
+      "x" = "This population is read from the file {.file {file}}.",
+      "i" = "To use another population, change the file, or replace the population with {.fn addPopulationFromCSV}, {.fn addPopulationObject}, or {.fn addPopulation} and {.code overwrite = TRUE}."
+    ))
+  }
+  cliBullets(
+    header,
+    "x" = "Its {.field type} is {.val {type}}."
   )
 }
 
@@ -2413,13 +2591,134 @@ messages$argumentIsNA <- function(argument) {
 
 # Duplicate-collision abort shared by every `add*` authoring function: adding a
 # definition whose id already exists aborts with this two-line message unless
-# the caller passes `overwrite = TRUE`. `label` is the already-quoted subject
-# (e.g. `"scenario {.val {clash}}"`), so callers keep their own wording for what
-# collided while the overwrite hint stays identical everywhere.
-messages$definitionAlreadyExists <- function(label) {
-  c(
-    paste0(label, " already exists."),
-    "i" = "Pass {.code overwrite = TRUE} to replace it."
+# the caller passes `overwrite = TRUE`. `definition` is the singular label of
+# the kind (e.g. "scenario", "output path"), `ids` the ids that exist already.
+# `createScenariosFromPKML()` has no `overwrite`, so it passes
+# `canOverwrite = FALSE` and the hint says to choose other names instead.
+messages$definitionAlreadyExists <- function(
+  definition,
+  ids,
+  canOverwrite = TRUE
+) {
+  n <- length(ids)
+  hint <- if (canOverwrite) {
+    "Pass {.code overwrite = TRUE} to replace {cli::qty(n)}{?it/them}."
+  } else {
+    "Choose {cli::qty(n)}{?a name/names} that the project does not use yet."
+  }
+  label <- .definitionLabel(definition, n)
+  cliBullets(
+    "{label} {.val {ids}} already exist{?s/}.",
+    "i" = hint
+  )
+}
+
+# The label of `n` definitions at the start of a sentence: plural for several,
+# with the first letter in upper case. Built here because interpolating
+# `definition` into a template would reset the quantity cli pluralizes on.
+#
+# @keywords internal
+# @noRd
+.definitionLabel <- function(definition, n) {
+  label <- if (n == 1L) definition else paste0(definition, "s")
+  paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+}
+
+# Raised when a function is given ids of definitions that are not in the
+# project: a `set*()` function for the definition it is asked to change,
+# `addPlot()` for its `dataCombined`, `addPlotGrid()` for its `plots`,
+# `setPITask()` for its `scenarios`, the application and individual functions
+# for their `parameterSets`, and the functions that add or remove the parameters
+# and output mappings of a PI task for that task. `definition` is the singular
+# label of the kind (e.g. "plot"), `ids` the ids the project does not have, and
+# `addFn` the function that adds such a definition.
+messages$definitionsNotInProject <- function(definition, ids, addFn) {
+  n <- length(ids)
+  label <- .definitionLabel(definition, n)
+  cliBullets(
+    "{label} {.val {ids}} {?is/are} not in the project.",
+    "i" = "Add {cli::qty(n)}{?it/them} first with {.fn {addFn}}."
+  )
+}
+
+# Raised by `setScenario()`, `setIndividual()`, `setPopulation()` and
+# `setPITask()` for a field name that the definition does not have. Without the
+# check the value would be dropped in silence, since nothing applies it. A PI
+# task gets one more line, naming the functions that change what `setPITask()`
+# does not.
+messages$unknownFieldsToChange <- function(definition, id, unknown, allowed) {
+  hint <- if (definition == "PI task") {
+    c(
+      "i" = "Use {.fn addPIParameter} / {.fn addPIOutputMapping} for a \\
+      task's parameters and output mappings."
+    )
+  }
+  cliBullets(
+    "Cannot change {definition} {.val {id}}:",
+    "x" = "{cli::qty(length(unknown))}Unknown field{?s}: {.val {unknown}}.",
+    "i" = "Allowed fields: {.val {allowed}}.",
+    hint
+  )
+}
+
+# The header of the `setScenario()` abort that lists every problem of the
+# change, one `x` line each. Built with `cliBullets()` because a scenario id may
+# hold `{` or `}`.
+messages$scenarioChangeProblems <- function(id) {
+  cliBullets("Cannot change scenario {.val {id}}:")
+}
+
+# Raised by `addOutputPath()` / `setOutputPath()` for a `path` that is not one
+# non-empty string.
+messages$outputPathNotString <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg path} must be a non-empty string, the full model path of the output."
+  )
+}
+
+# One problem line of the `addScenario()` / `setScenario()` abort, for a
+# reference list (`parameterSets`, `initialConditions`, `outputPaths`) that is
+# not a set of ids.
+messages$scenarioReferenceListInvalid <- function(field) {
+  ospsuite.utils::cliFormat(
+    "{.field {field}} must be a character vector or a list of ids, with no NA \\
+    or empty id"
+  )
+}
+
+# Raised by `.assertIdVector()` for an id argument that is not a character
+# vector of ids. `allowEmpty` is `TRUE` for an argument where selecting no id
+# is a valid choice.
+messages$idVectorInvalid <- function(arg, allowEmpty = FALSE) {
+  ospsuite.utils::cliFormat(paste0(
+    "{.arg {arg}} must be a ",
+    if (!allowEmpty) "non-empty ",
+    "character vector with no NA or empty element."
+  ))
+}
+
+# Raised by `addPlotGrid()` for `plots` that are not plot ids.
+messages$plotGridPlotsInvalid <- function() {
+  ospsuite.utils::cliFormat(
+    "{.arg plots} must list at least one plot id, as a character vector or a \\
+    list of ids."
+  )
+}
+
+# Raised by `addDataCombined()` when it gets neither a simulated nor an
+# observed entry.
+messages$dataCombinedWithoutEntries <- function() {
+  ospsuite.utils::cliFormat(
+    "A DataCombined needs at least one {.arg simulated} or {.arg observed} \\
+    entry."
+  )
+}
+
+# Raised by `addPlot()` for a `plotType` it does not support.
+messages$invalidPlotType <- function(plotType, validTypes) {
+  cliBullets(
+    "{.arg plotType} must be one of {.or {.val {validTypes}}}.",
+    "x" = "It is {.val {plotType}}."
   )
 }
 
