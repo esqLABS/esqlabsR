@@ -1152,3 +1152,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
 - 2026-12-29 00:10: Merged v6; duplicateScenario() uses v6's shared field checks and unknown-field message, and checks parameter sets in all three sections. (#1505)
 - 2026-12-29 00:32: duplicateScenario() stops on a Scenario record given as id with the hint to pass the id, as addScenario() and setScenario() do. (#1505)
+- 2026-12-29 10:54: addScenario(), setScenario() and duplicateScenario() report a missing model file with one message. (#1505)

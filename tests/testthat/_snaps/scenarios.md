@@ -309,7 +309,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 ---
 
@@ -318,7 +318,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 ---
 
@@ -327,7 +327,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 # setScenario names a scenario whose id holds braces when a change is refused
 
@@ -533,7 +533,7 @@
     Condition
       Error in `duplicateScenario()`:
       ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 # removeScenario warns when a dataCombined still references it
 
@@ -631,7 +631,7 @@
     Condition
       Error in `addScenario()`:
       ! Cannot add scenario "aciclovir_no_model":
-      x modelFile must be a non-empty string
+      x modelFile is required; give the name of a '.pkml' file
 
 # addScenario and setScenario refuse a label that is not one non-empty string
 

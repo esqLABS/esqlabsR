@@ -1281,7 +1281,7 @@ addScenario <- function(
 .scenarioEntryProblems <- function(project, fields) {
   errors <- character()
   if (!.isNonEmptyString(fields[["modelFile"]])) {
-    errors <- c(errors, messages$scenarioModelFileMissing())
+    errors <- c(errors, messages$scenarioModelFileRequired())
   }
   label <- fields[["label"]]
   if (!is.null(label) && !.isNonEmptyString(label)) {

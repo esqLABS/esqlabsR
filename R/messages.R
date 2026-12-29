@@ -1442,19 +1442,12 @@ messages$authoringFieldNotSingleValue <- function(field, value) {
   )
 }
 
-# One problem line of the `addScenario()` / `duplicateScenario()` abort, for a
-# scenario without a model file.
-messages$scenarioModelFileMissing <- function() {
-  ospsuite.utils::cliFormat("modelFile must be a non-empty string")
-}
-
-# One problem line of the `setScenario()` abort, for a `modelFile` passed as
-# `NULL`, `NA` or `""`. The model file is the one required scenario field, so
-# unlike the optional ones it cannot be cleared.
+# One problem line of the `addScenario()` / `setScenario()` /
+# `duplicateScenario()` abort, for a scenario without a model file: the one
+# required scenario field, so it cannot be left out or cleared.
 messages$scenarioModelFileRequired <- function() {
   ospsuite.utils::cliFormat(
-    "{.field modelFile} is required and cannot be cleared; give the name \\
-    of a {.file .pkml} file"
+    "{.field modelFile} is required; give the name of a {.file .pkml} file"
   )
 }
 
