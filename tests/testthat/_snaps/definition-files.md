@@ -61,6 +61,14 @@
       ! Scenario "op" has outputPaths without ids.
       i Expected a named character vector: id-as-name, literal-path-as-value.
 
+---
+
+    Code
+      .validateScenarioStructure(st, "st")
+    Condition
+      Error in `.validateScenarioStructure()`:
+      ! Scenario "st" has invalid simulationType "Other"; expected "Individual" or "Population".
+
 # an id differing only in case canonicalizes to an existing id
 
     Code

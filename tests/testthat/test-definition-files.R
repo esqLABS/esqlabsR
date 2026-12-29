@@ -262,6 +262,11 @@ test_that("structural validation rejects a serializer-hostile scenario", {
   bad <- Scenario(id = "op", modelFile = "m.pkml")
   bad$outputPaths <- "Organism|Drug"
   expect_snapshot(.validateScenarioStructure(bad, "op"), error = TRUE)
+
+  # A definition file holds only an "Individual" or "Population" simulation.
+  st <- Scenario(id = "st", modelFile = "m.pkml")
+  st$simulationType <- "Other"
+  expect_snapshot(.validateScenarioStructure(st, "st"), error = TRUE)
 })
 
 # saveProject() serializes the whole set in memory before writing any file, so

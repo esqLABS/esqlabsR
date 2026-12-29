@@ -71,8 +71,9 @@
 #'   parse it to this shape.
 #' @param simulationTimeUnit Character. Time unit for `simulationTime`.
 #' @param steadyStateTime Numeric. Steady-state time **in base unit (minutes)**.
-#' @param steadyStateTimeUnit Character. Original unit for `steadyStateTime`,
-#'   preserved for round-trip serialization.
+#' @param steadyStateTimeUnit Character or `NULL`. The unit the steady-state
+#'   time is written in to the definition file; `steadyStateTime` itself is held
+#'   in minutes. A steady-state scenario in a project always has one.
 #' @param overwriteFormulasInSS Logical. Overwrite formula parameters during
 #'   steady-state.
 #' @param parameterSets Character vector. Ids of parameter sets applied to the simulation.
@@ -321,6 +322,17 @@ print.Scenario <- function(x, ...) {
       )
       steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
     }
+    # A steady-state file that names no time has the default 1000 min. A unit
+    # it names only labels that time, as a unit-only `setScenario()` change
+    # does; with no unit, the time is labelled in minutes. A file with steady
+    # state off and no time keeps no unit, so nothing new is written to it.
+    if (isTRUE(entry[["steadyState"]]) && is.null(entry[["steadyStateTime"]])) {
+      steadyStateTimeUnit <- entry[["steadyStateTimeUnit"]]
+    }
+    steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+      entry[["steadyState"]],
+      steadyStateTimeUnit
+    )
 
     # Collapse a repeated id to a single entry (first-seen order) so the same
     # output path is never resolved, run, or plotted twice; `unique()` keeps
@@ -1053,7 +1065,8 @@ buildSimulations <- function(
 #' @param steadyStateTime Numeric scalar. Steady-state time in
 #'   `steadyStateTimeUnit`. Default `1000`.
 #' @param steadyStateTimeUnit Character scalar. Unit for `steadyStateTime`.
-#'   Default `"min"`.
+#'   Default `"min"`. A scenario with `steadyState = TRUE` that would have no
+#'   unit gets `"min"`, also if you pass `NULL`.
 #' @param overwriteFormulasInSS Logical scalar. Overwrite formulas during steady
 #'   state. Default `FALSE`.
 #' @param solverSettings How the solver behaves, as a named list of
@@ -1186,6 +1199,17 @@ addScenario <- function(
   invisible(self)
 }
 
+# The unit of a scenario's steady-state time. A steady-state scenario always
+# has one: with none declared, or with one given as `NULL`, it is `"min"`, the
+# base unit of time and the unit `steadyStateTime` is stored in. A scenario
+# without steady state keeps an empty unit.
+#
+# @keywords internal
+# @noRd
+.steadyStateTimeUnitOrBase <- function(steadyState, unit) {
+  if (isTRUE(steadyState) && is.null(unit)) "min" else unit
+}
+
 # Build one `Scenario` record from its id and field list, running the
 # foreign-key and structural checks of `addScenario()`. Aborts naming the
 # scenario on a problem. `call` attributes the abort to the public caller.
@@ -1240,7 +1264,10 @@ addScenario <- function(
     )
   }
 
-  steadyStateTimeUnit <- fields$steadyStateTimeUnit
+  steadyStateTimeUnit <- .steadyStateTimeUnitOrBase(
+    fields$steadyState,
+    fields$steadyStateTimeUnit
+  )
   Scenario(
     id = id,
     label = fields$label,
@@ -1377,8 +1404,9 @@ removeScenario <- function(project, id) {
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
 #'   `steadyStateTime`, `steadyStateTimeUnit`, `overwriteFormulasInSS`,
-#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. Any other
-#'   field is an error.
+#'   `solverSettings`, `label`. A field passed as `NULL` is cleared. A scenario
+#'   with `steadyState = TRUE` that would have no `steadyStateTimeUnit` gets
+#'   `"min"`, also if you pass `NULL`. Any other field is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @export
@@ -1610,19 +1638,27 @@ setScenario <- function(project, id, ...) {
   if ("steadyState" %in% supplied) {
     sc$steadyState <- fields$steadyState
   }
-  if ("steadyStateTime" %in% supplied || "steadyStateTimeUnit" %in% supplied) {
-    # steadyStateTime is stored in the base unit (minutes). When a value is
-    # supplied it is interpreted under the effective unit (the newly supplied
-    # unit if given, else the record's current unit) and converted to the base
-    # value. A unit-only change is a pure relabel: it updates the declared unit
-    # while leaving the stored base value untouched (converting there would
-    # rescale the physical duration).
+  steadyStateFields <- c(
+    "steadyState",
+    "steadyStateTime",
+    "steadyStateTimeUnit"
+  )
+  if (any(steadyStateFields %in% supplied)) {
+    # steadyStateTime is stored in the base unit (minutes). The effective unit
+    # is the supplied one if given, else the record's; a steady-state scenario
+    # left without one gets minutes, the unit its time is already stored in.
+    # A supplied value is read in the effective unit and converted to the base
+    # value. A unit-only change relabels: the stored base value stays, since
+    # converting it would rescale the physical duration. `sc$steadyState`
+    # already holds this call's value.
     newUnit <- if ("steadyStateTimeUnit" %in% supplied) {
-      fields$steadyStateTimeUnit
+      fields[["steadyStateTimeUnit"]]
     } else {
-      sc$steadyStateTimeUnit
+      sc[["steadyStateTimeUnit"]]
     }
-    sc$steadyStateTimeUnit <- newUnit
+    newUnit <- .steadyStateTimeUnitOrBase(sc[["steadyState"]], newUnit)
+    # The `[` form keeps the slot when the unit is empty.
+    sc["steadyStateTimeUnit"] <- list(newUnit)
     if ("steadyStateTime" %in% supplied) {
       sc$steadyStateTime <- if (is.null(newUnit)) {
         fields$steadyStateTime
@@ -1737,8 +1773,8 @@ renameScenario <- function(project, id, newId) {
 #' @param newId Character. Id for the new copy; its canonical form must not
 #'   already belong to an existing scenario.
 #' @param ... Named fields that differ in the copy, with the names and rules of
-#'   [setScenario()]: a field you leave out is copied from `id`, a field passed
-#'   as `NULL` is left empty, and any other name is an error.
+#'   [setScenario()]: a field you leave out is copied from `id`, `NULL` clears a
+#'   field as it does there, and any other name is an error.
 #'
 #' @returns The `project` object, invisibly.
 #' @examples

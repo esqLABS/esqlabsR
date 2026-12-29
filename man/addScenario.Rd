@@ -70,7 +70,8 @@ Default \code{"h"}.}
 \code{steadyStateTimeUnit}. Default \code{1000}.}
 
 \item{steadyStateTimeUnit}{Character scalar. Unit for \code{steadyStateTime}.
-Default \code{"min"}.}
+Default \code{"min"}. A scenario with \code{steadyState = TRUE} that would have no
+unit gets \code{"min"}, also if you pass \code{NULL}.}
 
 \item{overwriteFormulasInSS}{Logical scalar. Overwrite formulas during steady
 state. Default \code{FALSE}.}

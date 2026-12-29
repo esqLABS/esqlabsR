@@ -15,8 +15,9 @@ setScenario(project, id, ...)
 \code{population}, \code{application}, \code{parameterSets}, \code{initialConditions},
 \code{outputPaths}, \code{simulationTime}, \code{simulationTimeUnit}, \code{steadyState},
 \code{steadyStateTime}, \code{steadyStateTimeUnit}, \code{overwriteFormulasInSS},
-\code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. Any other
-field is an error.}
+\code{solverSettings}, \code{label}. A field passed as \code{NULL} is cleared. A scenario
+with \code{steadyState = TRUE} that would have no \code{steadyStateTimeUnit} gets
+\code{"min"}, also if you pass \code{NULL}. Any other field is an error.}
 }
 \value{
 The \code{project} object, invisibly.
