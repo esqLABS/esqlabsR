@@ -332,8 +332,8 @@
     converted: {.val {sheets}}.",
     "i" = "An individual comes from its {.field IndividualBiometrics} row, so \\
     the sheet becomes a parameter set that no individual uses, and the \\
-    {cli::qty(n)}scenario{?s} naming the individual {?has/have} nothing to \\
-    resolve to.",
+    {cli::qty(n)}scenario{?s} naming the individual {?names/name} an \\
+    individual the project does not have.",
     "i" = "Add the individual with {.fn addIndividual} and name the set in its \\
     {.arg parameterSets}."
   )
@@ -492,7 +492,7 @@
       c("x" = "{cli::qty(n)}Plot grid{?s} {.val {grids}}.")
     },
     "i" = "A project has no field for a figure's filename, width or height: \\
-    {.fn createPlots} returns the plot objects and the caller saves them, for \\
+    {.fn createPlots} returns the plots, and you save them yourself, for \\
     example with {.fn ospsuite.plots::exportPlot}. The esqlabsR 5 workbook in \\
     {.file esqlabsR5} keeps the sheet."
   )
@@ -582,7 +582,7 @@
     "i" = "A v6 project reads every sheet of the data workbook and finds a \\
     mapping's data set by its name, so the column is not converted. A \\
     data set on a sheet the workbook does not have is not in the project: \\
-    the mapping's {.field DataSet} does not resolve, and \\
+    the project does not have the mapping's {.field DataSet}, and \\
     {.fn validateProject} reports it.",
     "i" = "Add the data with {.fn addObservedDataSource}."
   )
