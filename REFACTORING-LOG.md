@@ -1262,3 +1262,8 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 12:16: Merged the conversion's exact sheet matching; the import help and NEWS say when two sheet names give the same id. (#1423)
 - 2026-12-29 12:17: Merged the conversion's exact sheet matching and the import's wording on clashing sheet names. (#1425)
 - 2026-12-29 12:17: Merged the conversion's exact sheet matching and the import's wording on clashing sheet names. (#1424)
+- 2026-12-29 19:35: convertProjectToV6() reads the esqlabsR 5 workbooks and creates the v6 definitions directly, without writing workbooks in the v6 layout; its closing message names exportProjectToExcel(), its summary lists the filled columns a v6 project does not know, it keeps the ageUnit of a population and warns about the gestational age columns, and it refuses a data or population file outside its folder. (#1426)
+- 2026-12-29 19:42: Merge of the converter rework (#1426); the generator script of the v6 workbook fixtures is deleted, since convertProjectToV6() no longer writes workbooks, and the fixtures stay as files edited by hand. (#1423)
+- 2026-12-29 19:43: Merge of the import pull request with the converter rework (#1426, #1423). (#1425)
+- 2026-12-29 19:43: The .assertFlag() test names an argument that exists (overwrite), since importProjectFromExcel() has no copyAssets argument. (#1425)
+- 2026-12-29 19:56: Merge of the in-place import pull request with the converter rework (#1426). (#1424)

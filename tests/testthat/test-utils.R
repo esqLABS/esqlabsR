@@ -317,11 +317,11 @@ test_that("Check key-value mappings work", {
 # .assertFlag / .assertNotNA ----
 
 test_that(".assertFlag() refuses anything but a single TRUE or FALSE, naming the argument", {
-  expect_identical(.assertFlag(FALSE, "copyAssets"), FALSE)
+  expect_identical(.assertFlag(FALSE, "overwrite"), FALSE)
   expect_snapshot(error = TRUE, {
-    .assertFlag(NA, "copyAssets")
-    .assertFlag(c(TRUE, FALSE), "copyAssets")
-    .assertFlag("yes", "copyAssets")
+    .assertFlag(NA, "overwrite")
+    .assertFlag(c(TRUE, FALSE), "overwrite")
+    .assertFlag("yes", "overwrite")
   })
 })
 

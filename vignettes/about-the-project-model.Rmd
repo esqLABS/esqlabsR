@@ -106,7 +106,7 @@ Three things were reshaped rather than copied:
 
 The reason for the demotion is that a spreadsheet is a poor authoritative store for an analysis that people review and share. A row cannot be diffed usefully, a sheet couples unrelated concerns into one binary file that cannot be merged, and an identifier written in a cell has no relationship to any filename, so nothing enforces that a reference and its target agree.
 
-Excel remains a fully supported secondary entrypoint, because handing a workbook to a collaborator is sometimes the only practical option. The JSON files are the stored project; the workbooks in the esqlabsR 6 layout are a view of it for editing in Excel. `exportProjectToExcel()` writes that view, `importProjectFromExcel()` reads an edited one back into the project, and `projectStatus()` reports whether the workbooks still match the project. The import reads only that layout. An esqlabsR 5 project is brought over once with `convertProjectToV6()`, which writes its workbooks in the esqlabsR 6 layout and imports them.
+Excel remains a fully supported secondary entrypoint, because handing a workbook to a collaborator is sometimes the only practical option. The JSON files are the stored project; the workbooks in the esqlabsR 6 layout are a view of it for editing in Excel. `exportProjectToExcel()` writes that view, `importProjectFromExcel()` reads an edited one back into the project, and `projectStatus()` reports whether the workbooks still match the project. The import reads only that layout. An esqlabsR 5 project is brought over once with `convertProjectToV6()`, which creates the JSON files from its workbooks.
 
 ## Where to go next
 
