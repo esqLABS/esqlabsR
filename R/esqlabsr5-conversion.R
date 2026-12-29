@@ -2841,10 +2841,7 @@ convertProjectToV6 <- function(
     .call
   )
   tasks <- .v5ParsePI(sheets, scenarios)
-  .v5WarnMissingPIObservedDataSheets(
-    .v5PIObservedDataSheets(sheets$PIOutputMappings),
-    dataSheets
-  )
+  .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
   list(
     sections = list(parameterIdentification = tasks),
     dropped = setdiff(sheetNames, names(.v5PIColumns)),
@@ -2897,33 +2894,24 @@ convertProjectToV6 <- function(
   sheets
 }
 
-# The distinct `ObservedDataSheet` cells of the `PIOutputMappings` sheet.
+# Report an `ObservedDataSheet` that is not a sheet of the data workbook: the
+# data sets on it are not in the project. Silent when the project has no data
+# workbook, which `.v5ObservedData()` reports.
 #
 # The column names the sheet of the data workbook a mapping's data set is read
 # from. A v6 project lists the data sheets in its observed-data source and
 # finds a data set by its name, so the column is not converted.
 #
 # @param df The `PIOutputMappings` sheet, or `NULL`.
-# @keywords internal
-# @noRd
-.v5PIObservedDataSheets <- function(df) {
-  declared <- unique(as.character(df$ObservedDataSheet))
-  declared[!is.na(declared) & nzchar(declared)]
-}
-
-# Report an `ObservedDataSheet` that is not a sheet of the data workbook: the
-# data sets on it are not in the project. Silent when the project has no data
-# workbook, which `.v5ObservedData()` reports.
-#
-# @param declared The sheets the `ObservedDataSheet` column names.
 # @param dataSheets The sheets of the data workbook, or `NULL`.
 # @keywords internal
 # @noRd
-.v5WarnMissingPIObservedDataSheets <- function(declared, dataSheets) {
+.v5WarnMissingPIObservedDataSheets <- function(df, dataSheets) {
   if (is.null(dataSheets)) {
     return(invisible(NULL))
   }
-  missing <- setdiff(declared, dataSheets)
+  declared <- unique(as.character(df$ObservedDataSheet))
+  missing <- setdiff(declared[!is.na(declared) & nzchar(declared)], dataSheets)
   if (length(missing) == 0L) {
     return(invisible(NULL))
   }
