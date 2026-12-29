@@ -454,7 +454,7 @@ The columns of the `Scenarios` sheet match the arguments of `addScenario()`.
 
 A few rules apply to all these sheets:
 
-- **An empty cell leaves the field unset**, as an argument you leave out of `addScenario()` does.
+- **An empty cell works like an argument you leave out of `addScenario()`**: the field stays unset or gets its default. An empty `SimulationTimeUnit` or `SteadyStateTimeUnit` means minutes (`"min"`), and the numbers in `SimulationTime` are taken as they are, not converted.
 - **A cell that names several ids separates them with commas**, for example `global, aciclovir` in `ModelParameterSheets`. The order counts as it does in R: parameter sets are applied in the order you list them. The same holds for `InitialConditions`, `OutputPathsIds`, and the `ParameterSets` columns of the individual and application sheets.
 - **Ids are made lowercase** on import, together with every reference to them, as when you create a definition in R.
 - **A scenario's label is in a `Label` column** next to `Scenario_name`. When the import has to change a `Scenario_name` by more than its case to make it an id, it keeps the original name as the label: `Aciclovir_IV-2.5mg/kg` becomes the id `aciclovir_iv-2.5mg_kg` with the label `Aciclovir_IV-2.5mg/kg`. A `Label` cell you fill in takes precedence.
