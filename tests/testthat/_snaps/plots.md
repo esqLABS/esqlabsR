@@ -1,14 +1,15 @@
-# addPlotGrid aborts when no plots are defined
+# addPlotGrid aborts on a plot id when the project has no plots
 
     Code
       addPlotGrid(project, "G1", plots = "MissingPlot")
     Condition
       Warning:
-      Canonicalized 1 id to a safe form:
+      Canonicalized 2 ids to a safe form:
       * "G1" -> "g1"
+      * "MissingPlot" -> "missingplot"
       Error in `addPlotGrid()`:
-      ! no plots are defined; add plots before creating a plot grid.
-      i use `addPlot()` to add plots referenced by `plots`.
+      ! Plot "missingplot" is not in the project.
+      i Add it first with `addPlot()`.
 
 # addDataCombined aborts on an existing id, replaces it with overwrite
 
@@ -25,7 +26,7 @@
       addPlot(project, "p", "dc", "population", title = "second")
     Condition
       Error in `addPlot()`:
-      ! plot "p" already exists.
+      ! Plot "p" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
 # addPlotGrid aborts on an existing id, replaces it with overwrite
@@ -34,31 +35,107 @@
       addPlotGrid(project, "g", plots = "p", title = "second")
     Condition
       Error in `addPlotGrid()`:
-      ! plot grid "g" already exists.
+      ! Plot grid "g" already exists.
       i Pass `overwrite = TRUE` to replace it.
 
-# addPlot aborts on a mismatched scalar-field length
+# addPlot stops when several ids are given
 
     Code
-      addPlot(project, id = c("p1x", "p2x", "p3x"), dataCombined = c("dc_a", "dc_b"),
+      addPlot(project, id = c("aciclovir_profile", "aciclovir_ovs"), dataCombined = "aciclovir_individual",
       plotType = "individual")
     Condition
-      Error in `.recycleScalarArg()`:
-      ! `dataCombined` must be length 1 or length 3 (the number of ids).
-      x It is length 2.
+      Error in `addPlot()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPlot()` adds one plot per call. Call it once for each plot.
+
+# addPlot stops when dataCombined or plotType is not one non-empty string
+
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = c("aciclovir_individual",
+        "aciclovir_population"), plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a single value.
+      x It has 2 values.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = list(
+        "aciclovir_individual"), plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a single value.
+      x It is a list.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = c("individual", "observedVsSimulated"))
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a single value.
+      x It has 2 values.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = list("individual"))
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a single value.
+      x It is a list.
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = NULL, plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a non-empty string
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = NA_character_, plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! `dataCombined` must be a non-empty string
+    Code
+      addPlot(project, "aciclovir_profile", dataCombined = "aciclovir_individual",
+        plotType = NA)
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be a non-empty string
+
+# addPlot stops on a plot type it does not know
+
+    Code
+      addPlot(project, "aciclovir_profile", "aciclovir_individual", "timeProfile")
+    Condition
+      Error in `addPlot()`:
+      ! `plotType` must be one of "individual", "population", "observedVsSimulated", "residualsVsSimulated", or "residualsVsTime".
+      x It is "timeProfile".
+
+# addPlot stops on a field given without a name
+
+    Code
+      addPlot(project, "aciclovir_profile", "aciclovir_individual", "individual",
+        "Aciclovir plasma")
+    Condition
+      Error in `addPlot()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
+# addPlot adds nothing when its DataCombined does not exist
+
+    Code
+      addPlot(project, id = "aciclovir_profile", dataCombined = "aciclovir_renal",
+        plotType = "individual")
+    Condition
+      Error in `addPlot()`:
+      ! DataCombined "aciclovir_renal" is not in the project.
+      i Add it first with `addDataCombined()`.
 
 # addPlot rejects unknown fields and invalid values, writing nothing
 
     Code
-      addPlot(project, id = c("p_style", "p_scale"), dataCombined = "dc_ok",
-      plotType = "individual", lineColour = list("red", NULL), linesColor = list(NULL,
-        "reddish"), yAxisScale = list(NULL, "lin"))
+      addPlot(project, id = "p_style", dataCombined = "dc_ok", plotType = "individual",
+        lineColour = "red", linesColor = "reddish", yAxisScale = "lin")
     Condition
       Error in `addPlot()`:
       ! Invalid plot configuration fields:
       x Plot "p_style" has unknown field lineColour. See `vignette("reference-definition-fields")` for the plot fields.
-      x Plot "p_scale" has linesColor "reddish". Expected: color names or hexadecimal color codes.
-      x Plot "p_scale" has yAxisScale "lin". Allowed values: "linear" and "log". Use "linear" instead of "lin".
+      x Plot "p_style" has linesColor "reddish". Expected: color names or hexadecimal color codes.
+      x Plot "p_style" has yAxisScale "lin". Allowed values: "linear" and "log". Use "linear" instead of "lin".
 
 # .validatePlots reports field problems as critical errors
 
@@ -106,6 +183,43 @@
       Plot 'p_ind' sets 'titleColor' but not 'title', so there is no text to style and the setting is ignored.
       Plot 'p_ovs' sets 'foldLinesLegendDiagonal', which the OSP Suite plot functions cannot draw yet. The setting has no effect.
       Plot 'p_ovs' of plotType 'observedVsSimulated' sets 'linesLinetype', which only applies to plotType 'individual', 'population', 'residualsVsSimulated', 'residualsVsTime' and is ignored.
+
+# addPlotGrid stops when several ids are given
+
+    Code
+      addPlotGrid(project, c("iv_overview", "po_overview"), plots = "p1")
+    Condition
+      Error in `addPlotGrid()`:
+      ! `id` must be a single id, but 2 were given.
+      i `addPlotGrid()` adds one plot grid per call. Call it once for each plot grid.
+
+# addPlotGrid stops on a field without a name and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = "p1", "Aciclovir")
+    Condition
+      Error in `addPlotGrid()`:
+      ! Every field must be named.
+      x No name on field 1.
+      i Pass each field as `name = value`.
+
+# addPlotGrid names every unknown plot id given in a list and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = list("p1", "p_oral",
+        "p_renal"))
+    Condition
+      Error in `addPlotGrid()`:
+      ! Plots "p_oral" and "p_renal" are not in the project.
+      i Add them first with `addPlot()`.
+
+# addPlotGrid stops on an empty list of plot ids and adds nothing
+
+    Code
+      addPlotGrid(project, "aciclovir_overview", plots = list())
+    Condition
+      Error in `addPlotGrid()`:
+      ! `plots` must list at least one plot id, as a character vector or a list of ids.
 
 # .validatePlots names the closest existing id for a dangling reference
 
@@ -192,6 +306,14 @@
       Removed plots "p2" and "p3" are still listed in 1 plot grid:
       * pair
       i Update or remove this plot grid.
+
+# removeDataCombined warns and is a no-op on an unknown id
+
+    Code
+      removeDataCombined(project, "ghost")
+    Condition
+      Warning:
+      Skipped "ghost": no DataCombined with this id in the project.
 
 # print.Plot renders a single plot configuration
 

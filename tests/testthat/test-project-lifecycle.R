@@ -759,31 +759,6 @@ test_that("initProject creates proper project structure", {
   expect_true(dir.exists(file.path(temp_project$path, "Models")))
   expect_true(dir.exists(file.path(temp_project$path, "Data")))
   expect_true(dir.exists(file.path(temp_project$path, "Results")))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "ModelParameters.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Individuals.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Scenarios.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Plots.xlsx"
-  )))
-  expect_true(file.exists(file.path(
-    temp_project$path,
-    "Configurations",
-    "Populations.xlsx"
-  )))
   expect_s3_class(temp_project$project, "Project")
 })
 

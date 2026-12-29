@@ -2,7 +2,7 @@
 % Please edit documentation in R/parameters.R
 \name{removeParameterEntry}
 \alias{removeParameterEntry}
-\title{Remove one or many parameter entries from a named parameter set}
+\title{Remove parameter entries from a named parameter set}
 \usage{
 removeParameterEntry(project, id, containerPath, parameterName)
 }
@@ -19,15 +19,16 @@ removeParameterEntry(project, id, containerPath, parameterName)
 The \code{project} object, invisibly.
 }
 \description{
-Removes parameter entries from the named set. \code{containerPath} and
-\code{parameterName} accept parallel vectors of equal length N to remove all N
-entries in a single call; a scalar call (length-1 vectors) removes one
-entry. If every entry of the set is removed, the set itself is auto-removed
-from \code{parameterSets} definitions. Warns if the set or any named entry
-doesn't exist.
+\code{containerPath} and \code{parameterName} accept vectors of equal length N to
+remove all N entries in a single call. The set can be of any kind: a general
+set (\code{\link[=addParameterSet]{addParameterSet()}}), an individual parameter set
+(\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}}) or an application parameter set
+(\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}}).
 }
 \seealso{
 Other parameters:
+\code{\link[=addApplicationParameterSet]{addApplicationParameterSet()}},
+\code{\link[=addIndividualParameterSet]{addIndividualParameterSet()}},
 \code{\link[=addInitialConditionEntry]{addInitialConditionEntry()}},
 \code{\link[=addInitialConditions]{addInitialConditions()}},
 \code{\link[=addParameterEntry]{addParameterEntry()}},

@@ -1,14 +1,3 @@
-test_that("exportProjectToExcel writes OutputPaths sheet with atomic columns", {
-  project <- exampleProject()
-
-  excel_out <- withr::local_tempdir()
-  exportProjectToExcel(project, outputDir = excel_out, silent = TRUE)
-
-  scenariosFile <- file.path(excel_out, "Configurations", "Scenarios.xlsx")
-  outputPathsDf <- readxl::read_excel(scenariosFile, sheet = "OutputPaths")
-  expect_named(outputPathsDf, c("OutputPathId", "OutputPath"))
-})
-
 test_that("Project round-trips through Excel preserving outputPaths", {
   project <- exampleProject()
 
@@ -42,14 +31,22 @@ test_that("Excel round-trip preserves parameter set values, paths, and units", {
 
   reimported <- excelRoundTrip(project)
 
-  # The whole section must survive byte-equivalent: every set keeps its full
-  # list of records (containerPath / parameterName / value / units), not just
+  # Every section must survive byte-equivalent: every set keeps its full list
+  # of records (containerPath / parameterName / value / units), not just
   # the sheet names. A regression here would silently empty every sheet.
   # `.unwrapDefinitionList()` peels the read-only accessor wrapper so the stored
   # plain lists compare cleanly.
   expect_equal(
     .unwrapDefinitionList(reimported$definitions$parameterSets),
     .unwrapDefinitionList(project$definitions$parameterSets)
+  )
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$individualParameterSets),
+    .unwrapDefinitionList(project$definitions$individualParameterSets)
+  )
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$applicationParameterSets),
+    .unwrapDefinitionList(project$definitions$applicationParameterSets)
   )
 })
 
@@ -180,6 +177,36 @@ test_that("Excel round-trip preserves DataCombined numeric offsets and scales", 
   expect_identical(sim$yOffsetsUnits, "mg/l")
   expect_identical(obs$xOffsets, 3.25)
   expect_identical(obs$xScaleFactors, 4.5)
+})
+
+test_that("an observed DataCombined entry without a label survives saving, reloading and an Excel round trip", {
+  # The example's DataCombined gives its curves labels, so the exported
+  # DataCombined sheet has a `label` column in which the new entry's cell is
+  # blank, as a user editing an exported workbook would leave it.
+  project <- exampleProject()
+  dataSet <- project$definitions$dataCombined$aciclovir_individual$observed[[
+    1
+  ]]$dataSet
+  observed <- list(list(dataSet = dataSet))
+  addDataCombined(project, "laskin_iv", observed = observed)
+  added <- project$definitions$dataCombined$laskin_iv
+
+  saveProject(project)
+  reloaded <- loadProject(project$info$projectFilePath)
+  reimported <- excelRoundTrip(reloaded)
+
+  expected <- structure(
+    list(simulated = list(), observed = observed),
+    class = c("DataCombined", "list")
+  )
+  expect_identical(
+    list(
+      added = added,
+      reloaded = reloaded$definitions$dataCombined$laskin_iv,
+      reimported = reimported$definitions$dataCombined$laskin_iv
+    ),
+    list(added = expected, reloaded = expected, reimported = expected)
+  )
 })
 
 test_that("Excel round-trip defaults a non-steady-state scenario's steady-state time and unit", {
@@ -616,23 +643,23 @@ test_that("Excel round-trip preserves the filePaths/excel container split", {
       "scenariosFile",
       "applicationsFile",
       "plotsFile",
-      "parameterIdentificationFile"
+      "parameterIdentificationFile",
+      "initialConditionsFile"
     ),
     ignore.order = TRUE
   )
 })
 
 # The `Project.xlsx` Property table is where a project names its
-# experimental-data workbook and its parameter-identification workbook. A
-# project imported from Excel carries those rows in its containers, but one
-# authored in JSON keeps the data source inside the observed-data definition and
-# carries none of them, so exporting only the container blocks wrote a project
-# that declared no observed data at all. Re-importing that dropped the section
-# without a word (the importer's missing-data warning fires only for a
-# `dataFile` that is declared), and every parameter-identification mapping
-# reading a data set then dangled.
-test_that("exporting a JSON-authored project declares its data and PI workbooks", {
-  project <- exampleProject()
+# experimental-data workbook. A project imported from Excel carries those rows
+# in its containers, but one authored in JSON keeps the data source inside the
+# observed-data definition and carries none of them, so exporting only the
+# container blocks wrote a project that declared no observed data at all.
+# Re-importing that dropped the section without a word (the importer's
+# missing-data warning fires only for a `dataFile` that is declared), and every
+# parameter-identification mapping reading a data set then dangled.
+test_that("exporting a JSON-authored project declares its data workbook", {
+  project <- testProject()
   projectDir <- project$info$projectDirPath
 
   # Exported into the project's own folder, so the exported `dataFolder` still
@@ -652,13 +679,6 @@ test_that("exporting a JSON-authored project declares its data and PI workbooks"
   expect_identical(
     properties[["dataImporterConfigurationFile"]],
     "esqlabs_dataImporter_configuration.xml"
-  )
-  # The export writes `Configurations/ParameterIdentification.xlsx`, so the
-  # exported project declares the workbook it wrote rather than relying on the
-  # importer's conventional-filename fallback.
-  expect_identical(
-    properties[["parameterIdentificationFile"]],
-    "ParameterIdentification.xlsx"
   )
 
   reimported <- loadProject(importProjectFromExcel(
@@ -748,47 +768,6 @@ test_that("exporting several observed-data sources writes one and names the rest
   expect_identical(
     properties[["dataImporterConfigurationFile"]],
     "esqlabs_dataImporter_configuration.xml"
-  )
-})
-
-# A value the containers carry always wins, so deriving the missing rows never
-# changes what a project imported from Excel exports.
-test_that("an Excel-imported project's own workbook names survive the export", {
-  project <- suppressWarnings(loadProject(importProjectFromExcel(
-    file.path(localExcelProjectDir(), "ProjectConfiguration.xlsx"),
-    silent = TRUE
-  )))
-  # A second source whose file differs from the one the container names:
-  # without the container-wins rule the export would write this one instead.
-  addObservedDataSource(
-    project,
-    entry = list(
-      type = "excel",
-      id = "later_addition",
-      file = "Later_TimeValuesData.xlsx",
-      importerConfiguration = "esqlabs_dataImporter_configuration.xml",
-      sheets = list("Sheet1")
-    )
-  )
-
-  excelOut <- withr::local_tempdir()
-  suppressWarnings(
-    exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  )
-
-  # The three rows the fixture's own property sheet declares, unchanged.
-  properties <- excelProjectProperties(file.path(excelOut, "Project.xlsx"))
-  expect_identical(
-    properties[["dataFile"]],
-    "TestProject_TimeValuesData.xlsx"
-  )
-  expect_identical(
-    properties[["dataImporterConfigurationFile"]],
-    "esqlabs_dataImporter_configuration.xml"
-  )
-  expect_identical(
-    properties[["parameterIdentificationFile"]],
-    "ParameterIdentification.xlsx"
   )
 })
 
@@ -1168,37 +1147,6 @@ test_that("importProjectFromExcel refuses a workbook without a schemaVersion row
   )
 })
 
-# Regression (#1126): exportProjectToExcel() replaces Project.xlsx and the
-# Configurations workbooks wholesale, defaulting outputDir to the project's own
-# directory, so a bare call would silently overwrite hand-maintained workbooks.
-# It aborts by default when workbooks already exist in `outputDir`, and only
-# overwrites them when `overwrite = TRUE`.
-test_that("exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE", {
-  project <- exampleProject()
-
-  excelOut <- withr::local_tempdir()
-
-  # First export succeeds into a fresh directory.
-  exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-
-  # A second export over the same directory aborts by default.
-  expect_snapshot(
-    error = TRUE,
-    transform = .redactTmpDir,
-    exportProjectToExcel(project, outputDir = excelOut, silent = TRUE)
-  )
-
-  # With overwrite = TRUE it replaces the existing workbooks.
-  expect_no_error(
-    exportProjectToExcel(
-      project,
-      outputDir = excelOut,
-      overwrite = TRUE,
-      silent = TRUE
-    )
-  )
-})
-
 # Regression (#1139): the Excel-import paths come from the author-controlled
 # Property column, so they must be contained under the project folder the same
 # way #1034 contained the JSON-side read paths. A `configurationsFolder` or a
@@ -1308,6 +1256,36 @@ test_that("importProjectFromExcel expands a ${VAR} configurationsFolder (escape 
   expect_gt(length(project$definitions$scenarios), 0L)
 })
 
+test_that("a ${VAR} configurationsFolder that gives a relative path is read next to the Excel file", {
+  work <- .excelFixtureWithProperty(
+    "configurationsFolder",
+    "${ESQLABSR_TEST_REL}"
+  )
+  withr::local_envvar(ESQLABSR_TEST_REL = "Configurations")
+
+  jsonPath <- suppressWarnings(importProjectFromExcel(
+    file.path(work, "ProjectConfiguration.xlsx"),
+    silent = TRUE
+  ))
+  project <- suppressWarnings(loadProject(jsonPath))
+  expect_named(project$definitions$individuals, "indiv1")
+})
+
+test_that("importProjectFromExcel stops when configurationsFolder is empty or names no folder", {
+  empty <- .excelFixtureWithProperty("configurationsFolder", NA_character_)
+  wrong <- .excelFixtureWithProperty("configurationsFolder", "Configuration/")
+  before <- lapply(c(empty, wrong), list.files, recursive = TRUE)
+
+  expect_snapshot(error = TRUE, transform = .redactTmpDir, {
+    importProjectFromExcel(file.path(empty, "ProjectConfiguration.xlsx"))
+    importProjectFromExcel(file.path(wrong, "ProjectConfiguration.xlsx"))
+  })
+  expect_identical(
+    lapply(c(empty, wrong), list.files, recursive = TRUE),
+    before
+  )
+})
+
 # Pin the imported content to the known TestProjectExcelV6 fixture rather than
 # only comparing the import against itself. The fixture's canonical ids and the
 # two output-path literals are stable, so they can be asserted directly.
@@ -1332,11 +1310,11 @@ test_that("the Excel import carries the known fixture ids and values", {
     "Organism|Fat|Intracellular|Aciclovir|Concentration in container"
   )
 
-  # The single biometric individual and its two populations are present.
+  # The single biometric individual and its three populations are present.
   expect_identical(names(project$definitions$individuals), "indiv1")
   expect_setequal(
     names(project$definitions$populations),
-    c("testpopulation", "testpopulation_noonto")
+    c("testpopulation", "testpopulation_noonto", "testpopulation_csv")
   )
 
   # The known scenarios are all imported (canonical, lowercased ids).
@@ -1376,36 +1354,18 @@ test_that(".resolvePIOutputPathRefs rewrites a full-path mapping to the output-p
   )
 })
 
-# The individuals and applications workbooks are read from one sheet each. Any
-# other sheet, such as a parameter set kept beside the individuals the way
-# esqlabsR 5 kept it, is named in a warning rather than left behind in silence.
-test_that("importProjectFromExcel names the sheets of the individuals and applications workbooks it does not read", {
+# An application comes from a row of the `ApplicationProtocols` sheet. A workbook
+# that only has one parameter sheet per protocol, as esqlabsR 5 wrote it, would
+# import without any application.
+test_that("importProjectFromExcel aborts on an applications workbook without ApplicationProtocols", {
   projectDir <- localExcelProjectDir()
-  configDir <- file.path(projectDir, "Configurations")
-  addSheets <- function(names) {
-    function(sheets) {
-      for (name in names) {
-        sheets[[name]] <- data.frame(
-          `Container Path` = "Organism",
-          `Parameter Name` = "Weight",
-          Value = 70,
-          Units = "kg",
-          check.names = FALSE
-        )
-      }
-      sheets
-    }
-  }
   editWorkbookSheets(
-    file.path(configDir, "Individuals.xlsx"),
-    addSheets(c("Indiv1", "Indiv2"))
-  )
-  editWorkbookSheets(
-    file.path(configDir, "Applications.xlsx"),
-    addSheets("Aciclovir_iv_250mg")
+    file.path(projectDir, "Configurations", "Applications.xlsx"),
+    function(sheets) sheets[names(sheets) != "ApplicationProtocols"]
   )
 
   expect_snapshot(
+    error = TRUE,
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
       silent = TRUE
@@ -1712,59 +1672,6 @@ test_that(".parseExcelObservedData expands a ${VAR} dataFolder", {
   expect_identical(result$observedDataSources[[1]]$sheets, list("Sheet1"))
 })
 
-# A parameter workbook routinely carries a notes, organ-list, or fit-bounds
-# sheet beside its parameter sheets. Recognizing it by its columns and skipping
-# it keeps one such sheet from stopping the whole migration, and keeps the row
-# loop from emitting entries with empty paths and value-less parameters, which
-# is what a per-cell guard would have produced (#1181).
-test_that(".parseExcelParameterSheets skips a sheet without the parameter columns", {
-  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism",
-        `Parameter Name` = "Age",
-        Value = 30,
-        Units = "year(s)",
-        check.names = FALSE,
-        stringsAsFactors = FALSE
-      ),
-      `Organ notes` = data.frame(
-        Organ = c("Liver", "Kidney"),
-        Comment = c("see ref", "TBD"),
-        stringsAsFactors = FALSE
-      )
-    ),
-    path
-  )
-
-  expect_warning(
-    result <- .parseExcelParameterSheets(path),
-    "Organ notes"
-  )
-  expect_named(result, "Global")
-  expect_length(result$Global, 1L)
-})
-
-# A sheet name is free text, so it can hold `{}` (`Fit {old}`, `PK {2019}`). The
-# warning must quote it, not evaluate it: rendering the value into the message
-# text and letting the emitting `cli_warn()` glue-parse that text again would
-# abort the import on exactly the kind of scratch sheet this skip exists to
-# tolerate.
-test_that("the skipped-sheet warning quotes a sheet name containing braces", {
-  path <- file.path(withr::local_tempdir(), "ModelParameters.xlsx")
-  .writeExcel(
-    list(`Notes {draft}` = data.frame(Organ = "Liver", Comment = "x")),
-    path
-  )
-
-  expect_warning(
-    result <- .parseExcelParameterSheets(path),
-    "Notes \\{draft\\}"
-  )
-  expect_length(result, 0L)
-})
-
 # An exported parameter set with no entries is written as a header-only sheet.
 # It carries the four columns, so it is a parameter sheet and must survive the
 # round trip as an empty set rather than being mistaken for a notes sheet.
@@ -1780,34 +1687,64 @@ test_that(".parseExcelParameterSheets keeps a header-only parameter sheet", {
   expect_length(result$Empty, 0L)
 })
 
-# The issue's reproducer: a notes sheet in the model-parameters workbook used to
-# abort the whole import with a bare `missing value where TRUE/FALSE needed`
-# naming neither the file nor the sheet (#1181).
-test_that("a non-parameter sheet in a parameter workbook no longer aborts the import", {
+# Every sheet of the three parameter workbooks is a parameter set, apart from the
+# two sheets that list the individuals and the applications. A sheet with a
+# misspelled column, or text where a number belongs, would leave parameters out
+# of the simulations, so the import stops and names the place.
+test_that("importProjectFromExcel aborts on a sheet that is not a parameter sheet", {
   projectDir <- localExcelProjectDir()
-  paramsFile <- file.path(projectDir, "Configurations", "ModelParameters.xlsx")
-
-  sheetNames <- readxl::excel_sheets(paramsFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(paramsFile, sheet = s)),
-    sheetNames
+  configDir <- file.path(projectDir, "Configurations")
+  # The braces check that the message quotes a sheet name and does not
+  # evaluate it.
+  editWorkbookSheets(
+    file.path(configDir, "Individuals.xlsx"),
+    function(sheets) {
+      names(sheets$Indiv1)[[1]] <- "ContainerPath"
+      sheets[["Notes {draft}"]] <- data.frame(Organ = "Liver", Value = 1)
+      sheets
+    }
   )
-  sheets[["Organ notes"]] <- data.frame(
-    Organ = c("Liver", "Kidney"),
-    Comment = c("see ref", "TBD"),
-    stringsAsFactors = FALSE
+
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
   )
-  .writeExcel(sheets, paramsFile)
+  expect_false(file.exists(file.path(projectDir, "Project.json")))
+  expect_false(dir.exists(file.path(projectDir, "definitions")))
+})
 
-  jsonPath <- suppressWarnings(importProjectFromExcel(
-    file.path(projectDir, "ProjectConfiguration.xlsx"),
-    silent = TRUE
-  ))
-  project <- suppressWarnings(loadProject(jsonPath))
+test_that("importProjectFromExcel aborts on a parameter Value that is not a number", {
+  projectDir <- localExcelProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Applications.xlsx"),
+    function(sheets) {
+      # A comma as decimal separator is text for Excel. The rows are the ones
+      # Excel shows: header, one data row, a blank row, the offending rows.
+      sheets$Protocol_250mg <- data.frame(
+        `Container Path` = c("Events", NA, "Events", "Events"),
+        `Parameter Name` = c("Dose", NA, "Start time", "Infusion time"),
+        Value = c("250", NA, "1,5", "lower"),
+        Units = c("mg", NA, "h", "h"),
+        check.names = FALSE
+      )
+      sheets
+    }
+  )
 
-  # The notes sheet contributes no set; the real parameter sheets still do.
-  expect_false("organ_notes" %in% names(project$definitions$parameterSets))
-  expect_true("global" %in% names(project$definitions$parameterSets))
+  expect_snapshot(
+    error = TRUE,
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      silent = TRUE
+    ),
+    transform = .redactTmpDir
+  )
+  expect_false(file.exists(file.path(projectDir, "Project.json")))
+  expect_false(dir.exists(file.path(projectDir, "definitions")))
 })
 
 # The migration canonicalizes every id to a safe, lowercase form. When two
@@ -1843,16 +1780,18 @@ test_that("importProjectFromExcel aborts when two ids canonicalize to the same v
   )
 })
 
-# Every sheet of the parameters workbook becomes a parameter set keyed by its
-# name, so two sheets whose names canonicalize alike are the same ambiguity as
-# two such ids anywhere else, and abort the import the same way.
+# All parameter sets of a project share one list of ids, so two sheets whose names
+# give one id are ambiguous, in one workbook as well as across the three that
+# hold parameter sheets.
 test_that("importProjectFromExcel aborts on two parameter sheets that canonicalize alike", {
   projectDir <- localExcelProjectDir()
+  configDir <- file.path(projectDir, "Configurations")
   editWorkbookSheets(
-    file.path(projectDir, "Configurations", "ModelParameters.xlsx"),
+    file.path(configDir, "ModelParameters.xlsx"),
     function(sheets) {
       sheets[["Global Settings"]] <- sheets$Global
       sheets[["Global_Settings"]] <- sheets$Global
+      sheets[["INDIV1"]] <- sheets$Global
       sheets
     }
   )
@@ -1862,9 +1801,10 @@ test_that("importProjectFromExcel aborts on two parameter sheets that canonicali
     importProjectFromExcel(
       file.path(projectDir, "ProjectConfiguration.xlsx"),
       silent = TRUE
-    ),
-    transform = .redactTmpDir
+    )
   )
+  expect_false(file.exists(file.path(projectDir, "Project.json")))
+  expect_false(dir.exists(file.path(projectDir, "definitions")))
 })
 
 # An import run from a script has no other sign of what was written, or that it
@@ -2106,11 +2046,8 @@ test_that("importProjectFromExcel canonicalizes an observed dataCombined entry's
 test_that("exportProjectToExcel keeps both ids when two share one output path", {
   project <- testProject()
   suppressMessages(suppressWarnings({
-    addOutputPath(
-      project,
-      id = c("op_dup_a", "op_dup_b"),
-      path = "Organism|A|Concentration"
-    )
+    addOutputPath(project, id = "op_dup_a", path = "Organism|A|Concentration")
+    addOutputPath(project, id = "op_dup_b", path = "Organism|A|Concentration")
     setScenario(
       project,
       "testscenario",
@@ -2129,42 +2066,6 @@ test_that("exportProjectToExcel keeps both ids when two share one output path", 
   exportedIds <- .parseCommaListToArray(row$OutputPathsIds)
 
   expect_setequal(exportedIds, c("op_dup_a", "op_dup_b"))
-})
-
-# A non-blank parameter `Value` cell that does not coerce to a number (text, a
-# comma-decimal) skips its row, naming the sheet, row and cell, rather than
-# silently becoming NA and serialising a value-less parameter into the JSON
-# project. Skipping the row rather than aborting the import is what lets a
-# project carrying a fit-bounds sheet migrate at all (#1189).
-test_that(".parseExcelParameterSheets skips a non-numeric Value cell", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  df <- data.frame(
-    `Container Path` = "Organism|A",
-    `Parameter Name` = c("P", "Q", "R"),
-    Value = c("not_a_number", "1,5", "2"),
-    Units = "mg",
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(list(Global = df), paramFile)
-
-  # Not a snapshot: the warning names the workbook, whose path is a temp file
-  # here, so a snapshot would record a machine-specific string.
-  expect_warning(
-    parsed <- .parseExcelParameterSheets(paramFile),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  # Each skipped row is named with its sheet, row and cell. The rows are the
-  # workbook's, so the first data row is row 2, below the header.
-  expect_warning(
-    .parseExcelParameterSheets(paramFile),
-    'row 2: "not_a_number"'
-  )
-  expect_warning(.parseExcelParameterSheets(paramFile), 'row 3: "1,5"')
-  # Only the numeric row survives; a comma-decimal is text, so it is skipped
-  # rather than silently read as 1.
-  expect_length(parsed$Global, 1L)
-  expect_identical(parsed$Global[[1]]$value, 2)
 })
 
 # A blank `Value` cell stays allowed (NA), so a partially-filled sheet still
@@ -2456,7 +2357,6 @@ test_that(".parseExcelScenarios interprets true/false spellings in any case", {
     Scenario_name = c("s_true", "s_false"),
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = c("True", "false"),
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -2471,11 +2371,9 @@ test_that(".parseExcelScenarios interprets true/false spellings in any case", {
   )
   scenarios <- .parseExcelScenarios(scenarioDf)
 
-  expect_identical(scenarios[[1]]$readPopulationFromCSV, TRUE)
   expect_identical(scenarios[[1]]$steadyState, TRUE)
   expect_identical(scenarios[[1]]$overwriteFormulasInSS, TRUE)
 
-  expect_identical(scenarios[[2]]$readPopulationFromCSV, FALSE)
   expect_identical(scenarios[[2]]$steadyState, FALSE)
   expect_identical(scenarios[[2]]$overwriteFormulasInSS, FALSE)
 })
@@ -2485,7 +2383,6 @@ test_that(".parseExcelScenarios aborts on an unparseable boolean cell", {
     Scenario_name = "s1",
     IndividualId = NA_character_,
     PopulationId = NA_character_,
-    ReadPopulationFromCSV = NA_character_,
     ModelParameterSheets = NA_character_,
     ApplicationProtocol = NA_character_,
     SimulationTime = NA_character_,
@@ -2632,47 +2529,8 @@ test_that("blank rows in a populations sheet do not become definitions", {
   ))
   project <- suppressWarnings(loadProject(jsonPath))
 
-  expect_length(project$definitions$populations, realRows)
-})
-
-# The reported case: a fit-bounds sheet authored by copying a real parameter
-# sheet carries all four parameter columns, so it is a parameter sheet and its
-# rows are read, and a `Value` of "lower" aborted the whole import (#1189).
-test_that("a non-numeric Value skips the row, not the import", {
-  projectDir <- localExcelProjectDir()
-  paramFile <- file.path(projectDir, "Configurations", "ModelParameters.xlsx")
-
-  sheetNames <- readxl::excel_sheets(paramFile)
-  sheets <- stats::setNames(
-    lapply(sheetNames, function(s) readExcel(paramFile, sheet = s)),
-    sheetNames
-  )
-  sheets[["RefConc_fit"]] <- data.frame(
-    `Container Path` = c("Target", "Target", "Target"),
-    `Parameter Name` = c("Reference concentration", "Kd", "koff"),
-    Value = c("lower", "2.5", "upper"),
-    Units = c("nmol/l", "nmol/l", "1/min"),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(sheets, paramFile)
-
-  expect_warning(
-    jsonPath <- importProjectFromExcel(
-      file.path(projectDir, "ProjectConfiguration.xlsx"),
-      silent = TRUE
-    ),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  project <- suppressWarnings(loadProject(jsonPath))
-
-  # The two unparseable rows are gone; the numeric one survives with its value.
-  set <- .unwrapDefinitionList(project$definitions$parameterSets)[[
-    "refconc_fit"
-  ]]
-  expect_length(set, 1L)
-  expect_identical(set[[1]]$parameterName, "Kd")
-  expect_identical(set[[1]]$value, 2.5)
+  # The CSV population of the fixture comes from the other sheet.
+  expect_length(project$definitions$populations, realRows + 1L)
 })
 
 # The reported case: a fresh, never-edited import came back invalid with one
@@ -2759,57 +2617,6 @@ test_that(".warnIncompleteObservedCurves names the affected combinations", {
     list(id = "urine", observed = list(list(dataSet = "d1")))
   )))
   expect_silent(.warnIncompleteObservedCurves(NULL))
-})
-
-# Blank rows are dropped on read, so the parsed-frame index is not the row Excel
-# shows. Findability is the whole purpose of the reported number, so it is the
-# workbook row: blank rows above the offender counted, header included.
-test_that("a skipped row is reported at its workbook row", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  df <- data.frame(
-    `Container Path` = c("Organism|A", NA, NA, "Organism|A"),
-    `Parameter Name` = c("P", NA, NA, "Q"),
-    Value = c("1", NA, NA, "lower"),
-    Units = c("mg", NA, NA, "mg"),
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  .writeExcel(list(Global = df), paramFile)
-
-  # The offending cell is on sheet row 5: header, one data row, two blank rows.
-  expect_warning(.parseExcelParameterSheets(paramFile), "row 5")
-})
-
-# A sheet that had rows but kept none describes no parameter, so it becomes no
-# definition. A header-only sheet is a real (empty) set and is unaffected; the
-# test above covers that case.
-test_that("a sheet whose every row is skipped becomes no parameter set", {
-  paramFile <- withr::local_tempfile(fileext = ".xlsx")
-  .writeExcel(
-    list(
-      Global = data.frame(
-        `Container Path` = "Organism|A",
-        `Parameter Name` = "P",
-        Value = "1",
-        Units = "mg",
-        check.names = FALSE
-      ),
-      RefConc_fit = data.frame(
-        `Container Path` = "Target",
-        `Parameter Name` = c("Reference concentration", "Kd"),
-        Value = c("lower", "upper"),
-        Units = "nmol/l",
-        check.names = FALSE
-      )
-    ),
-    paramFile
-  )
-
-  expect_warning(
-    parsed <- .parseExcelParameterSheets(paramFile),
-    class = "esqlabsR_importSkippedNonNumericRows"
-  )
-  expect_named(parsed, "Global")
 })
 
 # Legacy Excel fixture: characterization of the #1213 migration findings ----
@@ -3347,18 +3154,6 @@ test_that("a scenario label survives an Excel export and import", {
   )
 })
 
-test_that("exportProjectToExcel writes the Label column only when a scenario has a label", {
-  project <- exampleProject()
-  columns <- function(project) {
-    names(.scenarioConfigurationsToExcelDf(project$definitions$scenarios))
-  }
-
-  expect_false("Label" %in% columns(project))
-
-  setScenario(project, "aciclovir_iv", label = "Aciclovir IV 250 mg")
-  expect_identical(columns(project)[1:2], c("Scenario_name", "Label"))
-})
-
 test_that(".parseExcelScenarios reads the optional Label column", {
   withLabel <- .parseExcelScenarios(
     scenarioSheetRow(Label = "Aciclovir IV 250 mg")
@@ -3411,4 +3206,845 @@ test_that("a DataCombined output-path id survives an Excel export and import", {
     ]]$path,
     "aciclovir_pvb"
   )
+})
+
+# Every workbook is always written ----
+#
+# An export writes the same eight workbooks for every project. A section
+# without definitions gives sheets with only the header row, so a workbook of
+# an earlier export never stays in the folder and is never read again.
+
+# A copy of the blank project template, which names the Excel workbooks the
+# re-import reads.
+blankExcelProject <- function(envir = parent.frame()) {
+  projectDir <- withr::local_tempdir(.local_envir = envir)
+  file.copy(
+    system.file(
+      "extdata",
+      "projects",
+      "Blank",
+      "Project.json",
+      package = "esqlabsR"
+    ),
+    projectDir
+  )
+  loadProject(file.path(projectDir, "Project.json"))
+}
+
+# The columns of every sheet in the `Configurations` folder of `dir`, by
+# workbook and sheet name.
+configurationColumns <- function(dir) {
+  workbooks <- list.files(file.path(dir, "Configurations"), full.names = TRUE)
+  names(workbooks) <- basename(workbooks)
+  lapply(workbooks, function(workbook) {
+    sheets <- readxl::excel_sheets(workbook)
+    lapply(
+      stats::setNames(sheets, sheets),
+      \(sheet) names(readxl::read_excel(workbook, sheet = sheet))
+    )
+  })
+}
+
+# The ids of every section of `project` that has definitions.
+definitionIds <- function(project) {
+  ids <- lapply(
+    stats::setNames(nm = sort(names(project$definitions))),
+    \(section) names(project$definitions[[section]])
+  )
+  Filter(\(sectionIds) length(sectionIds) > 0L, ids)
+}
+
+test_that("initProject() writes all eight workbooks, each with its sheets and headers", {
+  dir <- withr::local_tempdir()
+
+  initProject(dir)
+
+  expect_snapshot(configurationColumns(dir))
+})
+
+test_that("importing the workbooks of a new project gives no warning", {
+  dir <- withr::local_tempdir()
+  initProject(dir)
+
+  expect_no_warning(
+    importProjectFromExcel(
+      file.path(dir, "Project.xlsx"),
+      overwrite = TRUE,
+      silent = TRUE
+    )
+  )
+})
+
+test_that("definitions removed from a project do not come back after a re-export and an import", {
+  project <- exampleProject()
+  # Every section has a definition, so each one is tested.
+  expect_setequal(names(definitionIds(project)), names(project$definitions))
+  out <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = out, silent = TRUE)
+
+  # Removing a definition that another one still uses warns; all of them go.
+  suppressWarnings({
+    ids <- definitionIds(project)
+    removePlotGrid(project, ids$plotGrids)
+    removePlot(project, ids$plots)
+    removeDataCombined(project, ids$dataCombined)
+    removePITask(project, ids$parameterIdentification)
+    removeScenario(project, ids$scenarios)
+    removeOutputPath(project, ids$outputPaths)
+    removeIndividual(project, ids$individuals)
+    removePopulation(project, ids$populations)
+    removeApplication(project, ids$applications)
+    removeInitialConditions(project, ids$initialConditions)
+    removeObservedDataSource(project, ids$observedDataSources)
+    for (section in .parameterSetSectionNames()) {
+      removeParameterSet(project, ids[[section]])
+    }
+  })
+  exportProjectToExcel(
+    project,
+    outputDir = out,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+
+  imported <- loadProject(importProjectFromExcel(
+    file.path(out, "Project.xlsx"),
+    silent = TRUE
+  ))
+  expect_length(definitionIds(imported), 0L)
+})
+
+# Excel sync status after an export ----
+
+# Whether the Excel files of `project`, in its own folder, match it.
+excelInSync <- function(project) {
+  projectStatus(project, silent = TRUE)$excel_in_sync
+}
+
+# The sections `projectStatus()` reports as different from the Excel files.
+sectionsOutOfSync <- function(project) {
+  names(projectStatus(project, silent = TRUE)$details$excel$data_changes)
+}
+
+# Add `sheet` as sheet `sheetName` of a `Configurations` workbook of `project`,
+# replacing the sheet when it is there.
+setConfigurationSheet <- function(project, workbook, sheetName, sheet) {
+  editWorkbookSheets(
+    file.path(project$info$projectDirPath, "Configurations", workbook),
+    function(sheets) {
+      sheets[[sheetName]] <- sheet
+      sheets
+    }
+  )
+}
+
+test_that("projectStatus() reports a DefaultSet sheet that was filled in", {
+  dir <- withr::local_tempdir()
+  initProject(dir)
+  project <- loadProject(file.path(dir, "Project.json"))
+  liverVolume <- data.frame(
+    `Container Path` = "Organism|Liver",
+    `Parameter Name` = "Volume",
+    Value = 1.8,
+    Units = "l",
+    check.names = FALSE
+  )
+  setConfigurationSheet(
+    project,
+    "ModelParameters.xlsx",
+    "DefaultSet",
+    liverVolume
+  )
+  expect_identical(sectionsOutOfSync(project), "parameterSets")
+
+  liverAmount <- data.frame(
+    `Container Path` = "Organism|Liver",
+    `Molecule Name` = "Aciclovir",
+    `Is Present` = TRUE,
+    Value = 1,
+    Units = "\u00b5mol",
+    `Scale Divisor` = 1,
+    `Neg. Values Allowed` = FALSE,
+    check.names = FALSE
+  )
+  setConfigurationSheet(
+    project,
+    "InitialConditions.xlsx",
+    "DefaultSet",
+    liverAmount
+  )
+  expect_setequal(
+    sectionsOutOfSync(project),
+    c("parameterSets", "initialConditions")
+  )
+})
+
+# Names of the Excel files ----
+#
+# The export writes each workbook where the import looks for it: in the folder
+# and under the name the `excel` settings of the project give, or under the
+# standard name when they give none.
+
+# Set the folder and workbook names in the `excel` settings of `project`.
+setExcelNames <- function(project, names) {
+  for (field in names(names)) {
+    project$excel[[field]] <- names[[field]]
+  }
+  project
+}
+
+# Export `project` into its own folder and import the workbooks there again.
+exportAndImportInPlace <- function(project) {
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  loadProject(importProjectFromExcel(
+    file.path(project$info$projectDirPath, "Project.xlsx"),
+    overwrite = TRUE,
+    silent = TRUE
+  ))
+}
+
+excelFiles <- function(dir) {
+  list.files(dir, pattern = "[.]xlsx$", recursive = TRUE)
+}
+
+test_that("an export writes every workbook under the project's own names, and an import reads them all back", {
+  names <- list(
+    configurationsFolder = "Workbooks",
+    modelParamsFile = "Sets/MyParameters.xlsx",
+    individualsFile = "MyIndividuals.xlsx",
+    populationsFile = "MyPopulations.xlsx",
+    scenariosFile = "MyScenarios.xlsx",
+    applicationsFile = "MyApplications.xlsx",
+    plotsFile = "MyPlots.xlsx",
+    parameterIdentificationFile = "MyFits.xlsx",
+    initialConditionsFile = "MyInitialConditions.xlsx"
+  )
+  standard <- exampleProject()
+  # Every section has a definition, so each one is tested.
+  expect_setequal(names(definitionIds(standard)), names(standard$definitions))
+  custom <- setExcelNames(exampleProject(), names)
+  projectDir <- custom$info$projectDirPath
+  filesBefore <- excelFiles(projectDir)
+
+  importedCustom <- exportAndImportInPlace(custom)
+
+  expect_setequal(
+    setdiff(excelFiles(projectDir), filesBefore),
+    c("Project.xlsx", file.path("Workbooks", unlist(names[-1])))
+  )
+  importedStandard <- exportAndImportInPlace(standard)
+  definitions <- names(standard$definitions)
+  expect_identical(
+    .projectToJson(importedCustom)[definitions],
+    .projectToJson(importedStandard)[definitions]
+  )
+})
+
+test_that("a project without an excel block exports under the standard names and imports back", {
+  project <- localEmptyProject()
+  addParameterSet(project, "global")
+  addIndividualParameterSet(project, "liver")
+  exportProjectToExcel(project, silent = TRUE)
+  workbook <- file.path(project$info$projectDirPath, "Project.xlsx")
+
+  expect_identical(
+    excelProjectProperties(workbook)[.excelFilePathFields],
+    c(
+      configurationsFolder = "Configurations/",
+      modelParamsFile = "ModelParameters.xlsx",
+      individualsFile = "Individuals.xlsx",
+      populationsFile = "Populations.xlsx",
+      scenariosFile = "Scenarios.xlsx",
+      applicationsFile = "Applications.xlsx",
+      plotsFile = "Plots.xlsx",
+      parameterIdentificationFile = "ParameterIdentification.xlsx",
+      initialConditionsFile = "InitialConditions.xlsx"
+    )
+  )
+  expect_true(excelInSync(project))
+  imported <- loadProject(importProjectFromExcel(
+    workbook,
+    overwrite = TRUE,
+    silent = TRUE
+  ))
+  expect_identical(
+    definitionIds(imported),
+    list(individualParameterSets = "liver", parameterSets = "global")
+  )
+})
+
+test_that("an export writes to a folder outside the project that an environment variable names", {
+  sharedDir <- withr::local_tempdir()
+  withr::local_envvar(ESQLABSR_TEST_SHARED = sharedDir)
+  project <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_SHARED}/Study")
+  )
+  addParameterSet(project, "kidney")
+
+  reimported <- exportAndImportInPlace(project)
+
+  expect_length(excelFiles(file.path(sharedDir, "Study")), 8L)
+  expect_identical(excelFiles(project$info$projectDirPath), "Project.xlsx")
+  expect_identical(names(reimported$definitions$parameterSets), "kidney")
+})
+
+test_that("an export stops before it writes when two workbooks have the same file name", {
+  out <- withr::local_tempdir()
+  shared <- setExcelNames(
+    blankExcelProject(),
+    list(
+      modelParamsFile = "Sets.xlsx",
+      individualsFile = "sets.xlsx",
+      # The standard name of the scenarios workbook, which is not renamed.
+      plotsFile = "Scenarios.xlsx"
+    )
+  )
+
+  expect_snapshot(error = TRUE, exportProjectToExcel(shared, outputDir = out))
+  expect_identical(list.files(out), character())
+})
+
+test_that("an export stops before it writes when it cannot write a workbook under its name", {
+  parent <- withr::local_tempdir()
+  out <- file.path(parent, "Study")
+  outsideFolder <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "../Shared")
+  )
+  outsideFile <- setExcelNames(
+    blankExcelProject(),
+    list(plotsFile = "../Plots.xlsx")
+  )
+  oldFormat <- setExcelNames(
+    blankExcelProject(),
+    list(modelParamsFile = "MyParameters.xls")
+  )
+
+  expect_snapshot(error = TRUE, transform = .redactStudyDir, {
+    exportProjectToExcel(outsideFolder, outputDir = out)
+    exportProjectToExcel(outsideFile, outputDir = out)
+    exportProjectToExcel(oldFormat, outputDir = out)
+  })
+  expect_identical(list.files(parent), character())
+})
+
+test_that("an export stops before it writes when the variable in its folder is not set", {
+  withr::local_envvar(ESQLABSR_TEST_NOPE = NA)
+  parent <- withr::local_tempdir()
+  out <- file.path(parent, "Study")
+  literal <- setExcelNames(
+    blankExcelProject(),
+    list(configurationsFolder = "${ESQLABSR_TEST_NOPE}")
+  )
+
+  expect_snapshot(error = TRUE, exportProjectToExcel(literal, outputDir = out))
+  expect_identical(list.files(parent), character())
+})
+
+# The export replaces whole workbooks, by default in the project's own folder, so
+# a call without `overwrite = TRUE` must not touch workbooks edited in Excel
+# (#1126).
+test_that("exportProjectToExcel aborts over existing workbooks unless overwrite = TRUE", {
+  blank <- blankExcelProject()$info$projectDirPath
+  out <- file.path(withr::local_tempdir(), "Study")
+  dir.create(file.path(out, "Workbooks"), recursive = TRUE)
+  file.copy(file.path(blank, "Project.json"), file.path(out, "Trial.json"))
+  project <- setExcelNames(
+    loadProject(file.path(out, "Trial.json")),
+    list(configurationsFolder = "Workbooks", plotsFile = "MyPlots.xlsx")
+  )
+  existing <- c("Trial.xlsx", "Workbooks/MyPlots.xlsx")
+  workbooks <- file.path(out, existing)
+  for (workbook in workbooks) {
+    writexl::write_xlsx(data.frame(Note = "typed in Excel"), workbook)
+  }
+  before <- tools::md5sum(workbooks)
+
+  # The error names only the files that exist.
+  expect_snapshot(
+    error = TRUE,
+    transform = .redactStudyDir,
+    exportProjectToExcel(project)
+  )
+  expect_setequal(excelFiles(out), existing)
+  expect_identical(tools::md5sum(workbooks), before)
+
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  expect_length(excelFiles(out), 9L)
+  expect_in("plotConfiguration", readxl::excel_sheets(workbooks[[2]]))
+})
+
+# CSV populations ----
+
+# The test project, which has a demographics and a CSV population, with a
+# population object that is not saved yet. The object has a weight no CSV file of
+# the project holds, so reading its individuals from another file cannot go
+# unnoticed.
+.projectWithAllPopulationKinds <- function(envir = parent.frame()) {
+  project <- testProject(envir)
+  object <- ospsuite::loadPopulation(
+    system.file("extdata", "pop.csv", package = "ospsuite")
+  )
+  object$setParameterValues(
+    "Organism|Weight",
+    seq(50.5, by = 1.25, length.out = object$count)
+  )
+  addPopulationObject(project, "extended_adults", object)
+  list(project = project, object = object)
+}
+
+# Every sheet of the populations workbook under `dir`, by sheet name.
+.populationSheets <- function(dir) {
+  path <- file.path(dir, "Configurations", "Populations.xlsx")
+  sheets <- readxl::excel_sheets(path)
+  lapply(
+    stats::setNames(sheets, sheets),
+    \(sheet) as.data.frame(readxl::read_excel(path, sheet = sheet))
+  )
+}
+
+# Replace the `CSVPopulations` sheet of a legacy fixture copy and import it.
+.importCsvPopulationsSheet <- function(sheet, envir = parent.frame()) {
+  projectDir <- localLegacyExcelProject(envir)
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$CSVPopulations <- sheet
+      sheets
+    }
+  )
+  importLegacyExcelProject(projectDir)
+}
+
+test_that("a project with all three kinds of populations survives an Excel export and import", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  before <- .unwrapDefinitionList(project$definitions$populations)
+  excelDir <- withr::local_tempdir()
+
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  sheets <- .populationSheets(excelDir)
+  expect_named(sheets, c("Demographics", "CSVPopulations"))
+  expect_identical(sheets$Demographics$PopulationName, "testpopulation")
+  expect_identical(
+    sheets$CSVPopulations,
+    data.frame(
+      PopulationName = c("testpopulation_csv", "extended_adults"),
+      file = c("testpopulation.csv", "extended_adults.csv")
+    )
+  )
+
+  # The population is still unsaved in the session.
+  expect_identical(
+    .unwrapDefinitionList(project$definitions$populations),
+    before
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      project$getPendingPopulationPath("extended_adults")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+  expect_true(project$isModified())
+
+  reimported <- suppressWarnings(loadProject(
+    importProjectFromExcel(
+      file.path(excelDir, "Project.xlsx"),
+      silent = TRUE
+    )
+  ))
+  expect_equal(
+    .unwrapDefinitionList(reimported$definitions$populations)[
+      names(before)
+    ],
+    before
+  )
+})
+
+test_that("a re-imported project simulates the individuals of an exported population object", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  kinds <- .projectWithAllPopulationKinds()
+  setScenario(
+    kinds$project,
+    "populationscenario",
+    population = "extended_adults"
+  )
+
+  reimported <- suppressWarnings(excelRoundTrip(kinds$project))
+  # The export writes no model file.
+  dir.create(reimported$paths$simulationsFolder, recursive = TRUE)
+  .addTestModel(reimported$info$projectDirPath)
+  built <- .buildScenarioSimulations(
+    reimported,
+    scenarioNames = "populationscenario"
+  )
+
+  expect_equal(
+    ospsuite::populationToDataFrame(
+      built$prepared$populationscenario$population
+    ),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("importProjectFromExcel stops when Populations.xlsx lacks one of its sheets", {
+  expect_snapshot(error = TRUE, .importCsvPopulationsSheet(NULL))
+
+  projectDir <- localLegacyExcelProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) sheets[names(sheets) != "Demographics"]
+  )
+  expect_snapshot(error = TRUE, importLegacyExcelProject(projectDir))
+})
+
+test_that("the import stores the file of a CSV population as addPopulationFromCSV does", {
+  folder <- withr::local_tempdir()
+  csvDf <- data.frame(
+    PopulationName = c("absolute", "windows"),
+    file = c(file.path(folder, "Adults.csv"), "cohorts\\Children.csv")
+  )
+  expect_identical(
+    .parseExcelCsvPopulations(csvDf, folder),
+    list(
+      list(id = "absolute", type = "csv", file = "Adults.csv"),
+      list(id = "windows", type = "csv", file = "cohorts/Children.csv")
+    )
+  )
+})
+
+test_that("importProjectFromExcel refuses a CSVPopulations sheet it cannot read", {
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(PopulationName = "Adults"))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = c("Adults", "Children"),
+      file = c("Adults.csv", NA)
+    ))
+  )
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = "Adults",
+      file = "../Adults.csv"
+    )),
+    transform = .redactTmpDir
+  )
+})
+
+test_that("an import that refuses the CSVPopulations sheet leaves an existing project as it was", {
+  projectDir <- localLegacyExcelProject()
+  importLegacyExcelProject(projectDir)
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$CSVPopulations <- data.frame(PopulationName = "Adults", file = NA)
+      sheets
+    }
+  )
+  before <- .fileChecksums(projectDir)
+  expect_error(
+    importProjectFromExcel(
+      legacyExcelProjectPath(projectDir),
+      overwrite = TRUE
+    ),
+    "names no CSV file"
+  )
+  expect_identical(.fileChecksums(projectDir), before)
+})
+
+test_that("importProjectFromExcel refuses a population that is in both sheets", {
+  # `AdultPop` is in the Demographics sheet, and both spellings are one id.
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = "adultpop",
+      file = "Adults.csv"
+    ))
+  )
+})
+
+test_that("importProjectFromExcel refuses a population listed twice in the CSVPopulations sheet", {
+  expect_snapshot(
+    error = TRUE,
+    .importCsvPopulationsSheet(data.frame(
+      PopulationName = c("Adults", "Children", "adults"),
+      file = c("Adults.csv", "Children.csv", "Adults_2.csv")
+    ))
+  )
+})
+
+test_that("the population sheets are found whatever their order and the case of their names", {
+  file <- withr::local_tempfile(fileext = ".xlsx")
+  .writeExcel(
+    list(
+      csvpopulations = data.frame(
+        PopulationName = "Adults",
+        file = "Adults.csv"
+      ),
+      Notes = data.frame(Note = "Not a population"),
+      demographics = .populationsToExcelDf(list())
+    ),
+    file
+  )
+  expect_identical(
+    .parseExcelPopulationsWorkbook(file),
+    list(list(id = "Adults", type = "csv", file = "Adults.csv"))
+  )
+})
+
+test_that("exportProjectToExcel names the CSV files it wrote", {
+  project <- .projectWithAllPopulationKinds()$project
+  expect_snapshot(
+    invisible(exportProjectToExcel(
+      project,
+      outputDir = withr::local_tempdir()
+    )),
+    transform = .redactTmpDir
+  )
+  expect_silent(exportProjectToExcel(
+    project,
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  ))
+})
+
+test_that("exporting into another folder writes the population object there, not into the project", {
+  project <- .projectWithAllPopulationKinds()$project
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  expect_identical(
+    list.files(file.path(excelDir, "Populations")),
+    "extended_adults.csv"
+  )
+  expect_identical(
+    list.files(project$paths$populationsFolder),
+    "testpopulation.csv"
+  )
+})
+
+test_that("exporting into another folder replaces a population CSV file only with overwrite", {
+  kinds <- .projectWithAllPopulationKinds()
+  excelDir <- file.path(withr::local_tempdir(), "Study")
+  csvPath <- file.path(excelDir, "Populations", "extended_adults.csv")
+  dir.create(dirname(csvPath), recursive = TRUE)
+  writeLines("another population", csvPath)
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(kinds$project, outputDir = excelDir),
+    transform = .redactStudyDir
+  )
+  expect_identical(readLines(csvPath), "another population")
+  expect_identical(list.files(excelDir), "Populations")
+
+  exportProjectToExcel(
+    kinds$project,
+    outputDir = excelDir,
+    overwrite = TRUE,
+    silent = TRUE
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(csvPath)),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an export never replaces a file in the project that the population does not own", {
+  project <- .projectWithAllPopulationKinds()$project
+  folder <- project$paths$populationsFolder
+  # The file appeared after the population was added.
+  csvPath <- file.path(folder, "extended_adults.csv")
+  writeLines("another population", csvPath)
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, overwrite = TRUE)
+  )
+  expect_false(file.exists(
+    file.path(project$info$projectDirPath, "Project.xlsx")
+  ))
+
+  # A folder given by an environment variable is the project's own folder also
+  # for an export into another folder.
+  withr::local_envvar(POPULATIONS_DIR = folder)
+  project$paths$populationsFolder <- "${POPULATIONS_DIR}"
+  excelDir <- withr::local_tempdir()
+  expect_error(
+    exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE),
+    "already holds"
+  )
+  expect_identical(list.files(excelDir), character())
+  expect_identical(readLines(csvPath), "another population")
+})
+
+test_that("an export stops when another population reads the CSV file of a population object", {
+  project <- .projectWithAllPopulationKinds()$project
+  addPopulationFromCSV(project, "study_a", "extended_adults.csv")
+  excelDir <- withr::local_tempdir()
+
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, outputDir = excelDir, overwrite = TRUE)
+  )
+  expect_identical(list.files(excelDir), character())
+})
+
+test_that("a population object can be exported into its project repeatedly and then saved", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  exportProjectToExcel(project, silent = TRUE)
+  # The CSV file is as protected as the workbooks, also without them.
+  unlink(
+    file.path(project$info$projectDirPath, c("Project.xlsx", "Configurations")),
+    recursive = TRUE
+  )
+  expect_error(exportProjectToExcel(project), "extended_adults\\.csv")
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  suppressMessages(saveProject(project))
+
+  reloaded <- loadProject(project$info$projectFilePath)
+  expect_identical(
+    reloaded$definitions$populations$extended_adults,
+    .asPopulationSource(list(type = "csv", file = "extended_adults.csv"))
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      file.path(reloaded$paths$populationsFolder, "extended_adults.csv")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an export keeps the right to replace the file of a replaced population", {
+  kinds <- .projectWithAllPopulationKinds()
+  project <- kinds$project
+  # The file differs from the one the object is written to only in case.
+  ospsuite::exportPopulationToCSV(
+    kinds$object,
+    file.path(project$paths$populationsFolder, "Adults.csv")
+  )
+  addPopulationFromCSV(project, "adults", "Adults.csv")
+  addPopulationObject(project, "adults", kinds$object, overwrite = TRUE)
+
+  exportProjectToExcel(project, overwrite = TRUE, silent = TRUE)
+  expect_no_error(suppressMessages(saveProject(project)))
+})
+
+test_that("exporting a population object asks for a populations folder", {
+  project <- .projectWithAllPopulationKinds()$project
+  project$paths$populationsFolder <- NULL
+  excelDir <- withr::local_tempdir()
+  expect_snapshot(
+    error = TRUE,
+    exportProjectToExcel(project, outputDir = excelDir)
+  )
+  expect_identical(list.files(excelDir), character())
+})
+
+test_that("an empty populations folder puts the CSV file into the root of the Excel export", {
+  kinds <- .projectWithAllPopulationKinds()
+  kinds$project$paths$populationsFolder <- ""
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(kinds$project, outputDir = excelDir, silent = TRUE)
+
+  expect_setequal(
+    list.files(excelDir),
+    c("Configurations", "extended_adults.csv", "Project.xlsx")
+  )
+  expect_equal(
+    ospsuite::populationToDataFrame(ospsuite::loadPopulation(
+      file.path(excelDir, "extended_adults.csv")
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+
+  # The project imported from there reads the population from that file.
+  imported <- suppressWarnings(loadProject(suppressWarnings(
+    importProjectFromExcel(file.path(excelDir, "Project.xlsx"), silent = TRUE)
+  )))
+  expect_equal(
+    ospsuite::populationToDataFrame(.resolveCsvPopulation(
+      list(id = "population_run", population = "extended_adults"),
+      imported,
+      imported$definitions$populations$extended_adults
+    )),
+    ospsuite::populationToDataFrame(kinds$object)
+  )
+})
+
+test_that("an Excel export tells a working folder that is the project folder from one that is not set", {
+  project <- testProject()
+  project$paths$simulationsFolder <- ""
+  project$paths$populationsFolder <- NULL
+  project$paths$dataFolder <- ""
+  project$paths$outputFolder <- NULL
+  excelDir <- withr::local_tempdir()
+  exportProjectToExcel(project, outputDir = excelDir, silent = TRUE)
+
+  workbook <- file.path(excelDir, "Project.xlsx")
+  properties <- readxl::read_excel(workbook)
+  folders <- c(
+    "simulationsFolder",
+    "populationsFolder",
+    "dataFolder",
+    "outputFolder"
+  )
+  expect_identical(
+    properties$Value[match(folders, properties$Property)],
+    c(".", NA, ".", NA)
+  )
+
+  imported <- suppressWarnings(loadProject(suppressWarnings(
+    importProjectFromExcel(workbook, silent = TRUE)
+  )))
+  expect_null(imported$paths$populationsFolder)
+  expect_null(imported$paths$outputFolder)
+  expect_identical(
+    normalizePath(c(
+      imported$paths$simulationsFolder,
+      imported$paths$dataFolder
+    )),
+    rep(normalizePath(excelDir), 2L)
+  )
+})
+
+test_that("exportProjectToExcel writes no workbook when a population CSV file cannot be written", {
+  project <- .projectWithAllPopulationKinds()$project
+  excelDir <- withr::local_tempdir()
+  # A file in place of the populations folder.
+  writeLines("not a folder", file.path(excelDir, "Populations"))
+  suppressWarnings(expect_error(
+    exportProjectToExcel(project, outputDir = excelDir),
+    "Cannot write the data of population"
+  ))
+  expect_identical(
+    list.files(excelDir, recursive = TRUE),
+    "Populations"
+  )
+})
+
+test_that("the Excel comparison matches an exported population object to its CSV population", {
+  populationsStatus <- function(project) {
+    status <- suppressWarnings(
+      .compareJsonToExcel(
+        project,
+        file.path(project$info$projectDirPath, "Project.xlsx"),
+        silent = TRUE
+      )
+    )
+    status$details$file_status$populations
+  }
+  project <- .projectWithAllPopulationKinds()$project
+  exportProjectToExcel(project, silent = TRUE)
+  expect_identical(populationsStatus(project), "in-sync")
+
+  addPopulationFromCSV(project, "children", "Children.csv")
+  expect_identical(populationsStatus(project), "out-of-sync")
 })

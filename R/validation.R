@@ -262,11 +262,7 @@ validateProject <- function(project) {
 # @noRd
 .validateProject_impl <- function(self, private, .call) {
   rlang::local_error_call(.call)
-  results <- .runProjectValidation(
-    self,
-    sections = NULL,
-    pendingIds = private$.getPendingObservedDataIds()
-  )
+  results <- .runProjectValidation(self, sections = NULL)
 
   if (!isAnyCriticalErrors(results)) {
     private$.markValidated()
@@ -382,6 +378,8 @@ validationSummary <- function(validationResults) {
   scenarios = ".scenariosValidatorAdapter",
   outputPaths = ".outputPathsValidatorAdapter",
   parameterSets = ".parameterSetsValidatorAdapter",
+  individualParameterSets = ".individualParameterSetsValidatorAdapter",
+  applicationParameterSets = ".applicationParameterSetsValidatorAdapter",
   initialConditions = ".initialConditionsValidatorAdapter",
   applications = ".applicationsValidatorAdapter",
   plots = ".plotsValidatorAdapter",
@@ -396,25 +394,16 @@ validationSummary <- function(validationResults) {
 #' in canonical order and returns a `ValidationResults` list.
 #' `crossReferences` is always run last when included, and is told which
 #' sections the run is about so it resolves only the references those
-#' sections hold. `observedDataSources` and `crossReferences` also receive the
-#' ids of the pending observed-data sources, which only a caller with the
-#' project's private state can read; without them, a pending source gets a
-#' "File Not Found" warning.
+#' sections hold.
 #'
 #' @param project A loaded `Project` object.
 #' @param sections Character vector of section names to validate, or
 #'   `NULL` for a full validation. Unknown names are dropped silently.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet.
 #' @return Named list of `validationResult` objects with class
 #'   `"ValidationResults"`. Only requested sections are present.
 #' @keywords internal
 #' @noRd
-.runProjectValidation <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.runProjectValidation <- function(project, sections = NULL) {
   known <- c(names(.validationAdapters), "crossReferences")
   if (is.null(sections)) {
     sections <- known
@@ -425,18 +414,10 @@ validationSummary <- function(validationResults) {
   results <- list()
   for (section in sections) {
     if (section == "crossReferences") {
-      results[[section]] <- .validateCrossReferences(
-        project,
-        sections,
-        pendingIds
-      )
+      results[[section]] <- .validateCrossReferences(project, sections)
       next
     }
     adapter <- get(.validationAdapters[[section]], mode = "function")
-    if (section == "observedDataSources") {
-      results[[section]] <- adapter(project, pendingIds)
-      next
-    }
     results[[section]] <- adapter(project)
   }
 
@@ -446,13 +427,17 @@ validationSummary <- function(validationResults) {
 
 #' Format and abort with the critical errors found in a validation run
 #'
+#' `call` is the frame the error is attributed to, so it reads
+#' `Error in \`runScenarios()\`:` rather than naming this helper.
+#'
 #' @keywords internal
 #' @noRd
 .abortValidationErrors <- function(
   results,
   opName,
   lines = .criticalErrorLines(results),
-  otherCount = 0L
+  otherCount = 0L,
+  call = rlang::caller_env()
 ) {
   # Validation messages embed user-controlled ids (scenario names, paths)
   # that may contain glue metacharacters. Double the braces so cli treats
@@ -462,13 +447,16 @@ validationSummary <- function(validationResults) {
   other <- if (otherCount > 0L) {
     c("i" = messages$otherValidationErrors(otherCount))
   }
-  cli::cli_abort(c(
-    "Cannot {opName}: project has {length(lines)} critical validation \\
-    error{?s}.",
-    bullets,
-    other,
-    "i" = "Run {.code validateProject(project)} for a full report."
-  ))
+  cli::cli_abort(
+    c(
+      "Cannot {opName}: project has {length(lines)} critical validation \\
+      error{?s}.",
+      bullets,
+      other,
+      "i" = "Run {.code validateProject(project)} for a full report."
+    ),
+    call = call
+  )
 }
 
 # The critical errors in `results`, in the order the sections were validated.
@@ -576,7 +564,10 @@ validationSummary <- function(validationResults) {
 # What a scenario uses, as a `definitions` list: the scenario itself, its
 # individual, population and application, the parameter sets of the scenario,
 # its individual and its application, its initial conditions and its output
-# paths. A broken definition among them leaves the scenario out of a run.
+# paths. The parameter sets are listed under every parameter-set section: a
+# set's errors are reported under the section that holds it, and no two
+# sections hold the same id. A broken definition among them leaves the scenario
+# out of a run.
 # @keywords internal
 # @noRd
 .scenarioUses <- function(project, scenarioId) {
@@ -585,18 +576,21 @@ validationSummary <- function(validationResults) {
   applications <- project$definitions$applications %||% list()
   individual <- .resolveDefinitionKey(sc$individual, names(individuals))
   application <- .resolveDefinitionKey(sc$application, names(applications))
+  setIds <- c(
+    unlist(sc$parameterSets),
+    if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
+    if (!is.null(application)) {
+      unlist(applications[[application]]$parameterSets)
+    }
+  )
   .mergeDefinitions(list(list(
     scenarios = scenarioId,
     individuals = sc$individual,
     populations = sc$population,
     applications = sc$application,
-    parameterSets = c(
-      unlist(sc$parameterSets),
-      if (!is.null(individual)) unlist(individuals[[individual]]$parameterSets),
-      if (!is.null(application)) {
-        unlist(applications[[application]]$parameterSets)
-      }
-    ),
+    parameterSets = setIds,
+    individualParameterSets = setIds,
+    applicationParameterSets = setIds,
     initialConditions = unlist(sc$initialConditions),
     outputPaths = names(sc$outputPaths)
   )))
@@ -652,6 +646,27 @@ validationSummary <- function(validationResults) {
   .mergeDefinitions(c(
     list(list(plots = plotId, dataCombined = dataCombinedIds)),
     lapply(dataCombinedIds, function(id) .dataCombinedUses(project, id))
+  ))
+}
+
+# What a PI task uses: itself, what its scenarios use, the output paths its
+# output mappings name, and every observed-data source (see
+# `.dataCombinedUses()` for why every source).
+# @keywords internal
+# @noRd
+.piTaskUses <- function(project, taskId) {
+  task <- .unwrapDefinitionList(
+    project$definitions$parameterIdentification
+  )[[taskId]]
+  .mergeDefinitions(c(
+    list(list(
+      parameterIdentification = taskId,
+      outputPaths = lapply(task$outputMappings, \(m) m$outputPathId),
+      observedDataSources = names(
+        project$definitions$observedDataSources %||% list()
+      )
+    )),
+    lapply(task$scenarios, function(id) .scenarioUses(project, id))
   ))
 }
 
@@ -951,19 +966,29 @@ validationSummary <- function(validationResults) {
 
 #' Validate a parameter-set structure
 #'
-#' Shared body used by the model / individual / application
-#' parameter-set adapters. Each parameter set is the array-of-records
-#' shape the parser and the `add*ParameterEntry()` mutators produce: a
-#' list of `list(containerPath, parameterName, value, units)` entries.
-#' The full parameter path is `containerPath|parameterName`.
+#' Shared body used by the adapters of the parameter-set sections
+#' (`parameterSets`, `individualParameterSets`, `applicationParameterSets`).
+#' Each parameter set is the array-of-records shape the parser and the
+#' `addParameterEntry()` mutator produce: a list of
+#' `list(containerPath, parameterName, value, units)` entries. The full
+#' parameter path is `containerPath|parameterName`.
 #'
+#' @param warnIfEmpty Whether an empty section is a warning. The adapters
+#'   pass `TRUE` for one section only, and only when the project has no
+#'   parameter set in any section.
 #' @keywords internal
 #' @noRd
-.validateParameterSets <- function(parameterSets, sectionName) {
+.validateParameterSets <- function(
+  parameterSets,
+  sectionName,
+  warnIfEmpty = TRUE
+) {
   result <- validationResult$new()
 
   if (is.null(parameterSets) || length(parameterSets) == 0) {
-    result$addWarning("Data", paste0("No ", sectionName, " defined"))
+    if (warnIfEmpty) {
+      result$addWarning("Data", paste0("No ", sectionName, " defined"))
+    }
     return(result)
   }
 
@@ -1289,9 +1314,6 @@ validationSummary <- function(validationResults) {
 #' @param sections Character vector of the section names in scope, or `NULL` for
 #'   every one of them. A vector naming no reference-holding section resolves
 #'   nothing.
-#' @param pendingIds Ids of the observed-data sources whose `DataSet`s were
-#'   added with `addObservedDataSource()` and not saved yet, so a source read
-#'   from its staged copy is not taken for one with a missing file.
 #' @return validationResult.
 #' @keywords internal
 #' @noRd
@@ -1349,7 +1371,6 @@ validationSummary <- function(validationResults) {
   project,
   unreadable,
   holders,
-  pendingIds,
   sourcesInRun,
   result
 ) {
@@ -1362,7 +1383,7 @@ validationSummary <- function(validationResults) {
         sectionResult <- .validateObservedData(
           declarations[id],
           project$paths$dataFolder,
-          pendingIds = pendingIds
+          pendingIds = project$getPendingObservedDataIds()
         )
         sectionResult$hasCriticalErrors() || length(sectionResult$warnings) > 0L
       },
@@ -1396,11 +1417,7 @@ validationSummary <- function(validationResults) {
   invisible(NULL)
 }
 
-.validateCrossReferences <- function(
-  project,
-  sections = NULL,
-  pendingIds = character()
-) {
+.validateCrossReferences <- function(project, sections = NULL) {
   result <- validationResult$new()
   inScope <- function(section) is.null(sections) || section %in% sections
 
@@ -1413,7 +1430,8 @@ validationSummary <- function(validationResults) {
   # dangling.
   individualIds <- names(project$definitions$individuals %||% list())
   populationIds <- names(project$definitions$populations %||% list())
-  parameterSetKeys <- names(project$definitions$parameterSets %||% list())
+  # A parameter-set reference resolves against every parameter-set section.
+  parameterSetKeys <- .parameterSetIds(project)
   initialConditionKeys <- names(
     project$definitions$initialConditions %||% list()
   )
@@ -1460,22 +1478,14 @@ validationSummary <- function(validationResults) {
       )
     }
 
-    if (!is.null(sc$parameterSets) && length(sc$parameterSets) > 0) {
-      invalidSets <- .danglingRefs(sc$parameterSets, parameterSetKeys)
-      if (length(invalidSets) > 0) {
-        result$addCriticalError(
-          "Invalid Reference",
-          paste0(
-            "Scenario '",
-            scName,
-            "' references undefined model parameter sets: ",
-            paste(invalidSets, collapse = ", "),
-            .suggestSuffixMulti(invalidSets, parameterSetKeys)
-          ),
-          definitions = .definitionsOf("scenarios", scName)
-        )
-      }
-    }
+    .checkParameterSetRefs(
+      scenarioList,
+      scName,
+      parameterSetKeys,
+      "scenarios",
+      "Scenario",
+      result
+    )
 
     if (!is.null(sc$initialConditions) && length(sc$initialConditions) > 0) {
       invalidICs <- .danglingRefs(sc$initialConditions, initialConditionKeys)
@@ -1602,7 +1612,6 @@ validationSummary <- function(validationResults) {
         project,
         lookup$unreadable,
         observedDataHolders,
-        pendingIds,
         sourcesInRun = inScope("observedDataSources"),
         result = result
       )

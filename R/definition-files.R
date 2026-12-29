@@ -19,31 +19,34 @@
 # An inline project file, which carries its sections in `Project.json` with no
 # tree beside it, loads the same way (see `.loadDefinitionTree()`).
 #
-# Per-kind subfolder names and granularity (all under `definitions/`):
-#   scenarios                -> scenarios/                one file per scenario
-#   individuals              -> individuals/              one file per individual
-#   populations              -> populations/              one file per population
-#   parameterSets            -> parameter-sets/           one file per set
-#   initialConditions        -> initial-conditions/       one file per set
-#   applications             -> applications/             one file per application
-#   outputPaths              -> output-paths/             one file per path
-#   observedDataSources      -> observed-data-sources/    one file per source
-#   dataCombined             -> data-combined/            one file per entry
-#   plots                    -> plots/                    one file per plot
-#   plotGrids                -> plot-grids/               one file per grid
-#   parameterIdentification  -> parameter-identification/ one file per task
+# Per-kind subfolder names and granularity (all under `definitions/`, one file
+# per definition):
+#   scenarios                -> scenarios/                  one per scenario
+#   individuals              -> individuals/                one per individual
+#   populations              -> populations/                one per population
+#   parameterSets            -> parameter-sets/             one per set
+#   individualParameterSets  -> individual-parameter-sets/  one per set
+#   applicationParameterSets -> application-parameter-sets/ one per set
+#   initialConditions        -> initial-conditions/         one per set
+#   applications             -> applications/               one per application
+#   outputPaths              -> output-paths/               one per path
+#   observedDataSources      -> observed-data-sources/      one per source
+#   dataCombined             -> data-combined/              one per entry
+#   plots                    -> plots/                      one per plot
+#   plotGrids                -> plot-grids/                 one per grid
+#   parameterIdentification  -> parameter-identification/   one per task
 #
 # A section keyed by an id is one file per id (the id is the filename).
 #
-# The plots concern is three independent top-level keyed sections, each its own
-# kind: `dataCombined` (`data-combined/<id>.json`), `plots`
+# The plots concern is three independent top-level keyed sections, each
+# its own kind: `dataCombined` (`data-combined/<id>.json`), `plots`
 # (`plots/<id>.json`, the plot list keyed by `id`), and `plotGrids`
 # (`plot-grids/<id>.json`), one file per definition like every other
 # section. The inner cross-references (a grid's `plots` -> a plot's `id`
 # -> a `dataCombined`) are validated lazily by `.validatePlots()`, not at
 # write, so a dangling inner ref stays a Critical Error surfaced at
-# `validateProject()` / `createPlots()`, never a write-time abort. An inline
-# project file carries all three as three top-level JSON sections.
+# `validateProject()` / `createPlots()`, never a write-time abort. An
+# inline project file carries all three as three top-level JSON sections.
 
 # Guard a `definitionsFolder` value against escaping the project directory.
 # The field names one folder joined onto `projectDirPath`, and it drives the two
@@ -178,24 +181,11 @@
       parse = function(records, project) .parsePopulations(records),
       inline = function(jsonData) jsonData$populations
     ),
-    parameterSets = list(
-      kind = "parameter-sets",
-      serialize = function(section, project) {
-        .serializeParameterSetSet(section)
-      },
-      parse = function(records, project) .parseParameterSetTree(records),
-      # The inline fallback merges any legacy three-section `Project.json` into
-      # the one `parameterSets` map (a clash aborts), then re-expresses it as
-      # the per-record list shape the tree parser consumes. A genuinely absent
-      # section stays `NULL` (parsed to a bare `list()`); a present empty `{}`
-      # becomes an empty record list (parsed to a named-empty list), preserving
-      # the absent-vs-empty distinction the monolithic parser kept.
-      inline = function(jsonData) {
-        .mapSectionToRecords(
-          .mergeParameterSetSectionsOrNull(jsonData),
-          .parameterSetMapToRecords
-        )
-      }
+    # The parameter-set sections share one file format and one set of ids.
+    parameterSets = .parameterSetTreeSpec("parameterSets"),
+    individualParameterSets = .parameterSetTreeSpec("individualParameterSets"),
+    applicationParameterSets = .parameterSetTreeSpec(
+      "applicationParameterSets"
     ),
     initialConditions = list(
       kind = "initial-conditions",
@@ -573,25 +563,22 @@
   for (id in names(populations)) {
     .validateDefinitionTreeKey(id, "population")
     pop <- unclass(populations[[id]])
-    # A `programmatic` sentinel with a live object is frozen to CSV and rewritten
-    # before this runs (see `.persistProgrammaticPopulations`). One that reaches
-    # here is an orphan (read from disk with no backing object this session), so
-    # write it back verbatim; the run path aborts with an actionable message if a
-    # scenario tries to use it.
     out[[id]] <- c(list(id = id), pop)
   }
   out
 }
 
-# parameterSets: one file per set, `{id, parameters: [entries]}`.
+# Parameter-set sections (`parameterSets`, `individualParameterSets`,
+# `applicationParameterSets`): one file per set, `{id, parameters: [entries]}`.
+# `definitionLabel` names the section's kind in an error.
 #
 # @keywords internal
 # @noRd
-.serializeParameterSetSet <- function(parameterSets) {
+.serializeParameterSetSet <- function(parameterSets, definitionLabel) {
   parameterSets <- parameterSets %||% list()
   out <- list()
   for (id in names(parameterSets)) {
-    .validateDefinitionTreeKey(id, "parameterSet")
+    .validateDefinitionTreeKey(id, definitionLabel)
     out[[id]] <- list(
       id = id,
       parameters = unclass(parameterSets[[id]] %||% list())
@@ -602,21 +589,21 @@
 
 # @keywords internal
 # @noRd
-.parseParameterSetTree <- function(records) {
+.parseParameterSetTree <- function(records, definitionLabel) {
   if (is.null(records)) {
     return(list())
   }
   out <- structure(list(), names = character(0L))
   for (rec in records) {
-    id <- .keyedTreeRecordId(rec, "id", "parameterSet")
-    .assertNoEmptyObjectFields(rec, "parameterSet")
+    id <- .keyedTreeRecordId(rec, "id", definitionLabel)
+    .assertNoEmptyObjectFields(rec, definitionLabel)
     out[[id]] <- .asParameterSet(rec$parameters %||% list())
   }
   out
 }
 
 # Stamp a parameter set's array-of-entries with `c("ParameterSet", "list")` so
-# a single set read from `project$definitions$parameterSets[[id]]` dispatches its print
+# a single set read from a parameter-set section dispatches its print
 # method. The class is a transparent list wrapper; the serializers strip it
 # (`.serializeParameterSetSet` / `.parameterSetsToJson`) so it never reaches
 # JSON.
@@ -643,30 +630,6 @@
     return(NULL)
   }
   toRecords(mapSection)
-}
-
-# Merge the legacy/unified parameter-set sections, but preserve a genuinely
-# absent `parameterSets` (no section and no legacy sections) as `NULL` so the
-# inline fallback yields a bare `list()`, not a named-empty list.
-#
-# @keywords internal
-# @noRd
-.mergeParameterSetSectionsOrNull <- function(jsonData) {
-  hasLegacy <- any(
-    vapply(
-      list(
-        jsonData$modelParameterSets,
-        jsonData$individualParameterSets,
-        jsonData$applicationParameterSets
-      ),
-      function(x) length(x) > 0L,
-      logical(1)
-    )
-  )
-  if (is.null(jsonData$parameterSets) && !hasLegacy) {
-    return(NULL)
-  }
-  .mergeParameterSetSections(jsonData)
 }
 
 # Convert the inline `{id: [entries]}` parameter-set map (the inline project
@@ -722,7 +685,7 @@
 # `c("InitialConditionSet", "list")` so a single set read from
 # `project$definitions$initialConditions[[id]]` dispatches its print method. The class is a
 # transparent list wrapper; the serializers strip it
-# (`.serializeInitialConditionSet` / `.initialConditionsToJson`) so it never
+# (`.serializeInitialConditionSet` / `.parameterSetsToJson`) so it never
 # reaches JSON.
 #
 # @keywords internal

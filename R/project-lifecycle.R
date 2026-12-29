@@ -214,9 +214,10 @@ loadProject <- function(path = ".") {
   # each `outputPath` reference to the canonical id its definition was filed
   # under. There is no live `Project` yet to hand that parser (it reads
   # `project$definitions$outputPaths`), so a plain list exposing that one
-  # field stands in for it. The `parameterSets` inline fallback merges any
-  # legacy three-section `Project.json` into the one map (a clash aborts the
-  # load).
+  # field stands in for it. The parameter-set sections are loaded from their
+  # list in `.parameterSetSections`. Once every section is parsed, a set id
+  # found in two parameter-set sections (two folders, or two keys of an inline
+  # file) aborts the load.
   loadSection <- function(kind, project = NULL) {
     spec <- .definitionTreeSpec(kind)
     records <- .loadDefinitionTree(
@@ -228,8 +229,10 @@ loadProject <- function(path = ".") {
     spec$parse(records, project)
   }
   outputPaths <- loadSection("outputPaths")
+  parameterSets <- lapply(.parameterSetSectionNames(), loadSection)
+  .assertUniqueParameterSetIds(parameterSets)
 
-  list(
+  sections <- list(
     projectFilePath = jsonPath,
     projectDirPath = projectDirPath,
     schemaVersion = jsonData$schemaVersion,
@@ -242,7 +245,6 @@ loadProject <- function(path = ".") {
     excelData = excelData,
     outputPaths = outputPaths,
     scenarios = loadSection("scenarios"),
-    parameterSets = loadSection("parameterSets"),
     initialConditions = loadSection("initialConditions"),
     individuals = loadSection("individuals"),
     populations = loadSection("populations"),
@@ -261,6 +263,7 @@ loadProject <- function(path = ".") {
       list(definitions = list(outputPaths = outputPaths))
     )
   )
+  c(sections, parameterSets)
 }
 
 #' Save the project to the disk
@@ -328,16 +331,19 @@ saveProject <- function(project) {
   # data file changes and the DataSets stay pending; a move that fails after the
   # tree write leaves the ids not moved yet pending, and the next save retries.
   writtenObservedData <- .writePendingObservedData(self, private)
-  committed <- FALSE
+  writtenPopulations <- NULL
+  # After a save that succeeds the files are gone already: the move deletes each
+  # one (`.moveOverTarget()`).
   on.exit(
-    if (!committed) unlink(writtenObservedData$temporaryFiles),
+    unlink(c(
+      writtenObservedData$temporaryFiles,
+      writtenPopulations$temporaryFiles
+    )),
     add = TRUE
   )
-
-  # Same for a session-injected `Population`: freeze it to `<id>.csv` under the
-  # populations folder and rewrite its sentinel to a `csv` source, so it survives
-  # a reload. The ids stay in the runtime store until the whole save commits.
-  persistedPopulations <- .persistProgrammaticPopulations(self, private)
+  # Same for each population added with `addPopulationObject()` and not saved
+  # yet, whose entry is a `csv` source already.
+  writtenPopulations <- .writePendingPopulations(self, private)
 
   # Drive the full-tree reconciler: `.writeProjectTree()` writes every kind's
   # write-if-different, orphan-reconciled tree and the `containerOnly = TRUE`
@@ -354,13 +360,21 @@ saveProject <- function(project) {
   )
 
   # The tree write succeeded: move the data files into place, so the written
-  # DataSets are read from their files from now on.
-  .commitPendingObservedData(private, writtenObservedData, call = .call)
-  committed <- TRUE
-  # Same for the frozen populations, now file-backed.
-  for (id in persistedPopulations) {
-    private$.programmaticPopulations[[id]] <- NULL
-  }
+  # DataSets are read from their files from now on. Saved data reads the same
+  # from the file as from the staged copy, so the names cache stays valid.
+  .commitPendingData(
+    writtenObservedData,
+    "observed-data source",
+    private$.dropPendingObservedData,
+    call = .call
+  )
+  # Same for the populations.
+  .commitPendingData(
+    writtenPopulations,
+    "population",
+    private$.dropPendingPopulation,
+    call = .call
+  )
 
   # The container just written declares the format this version writes and the
   # version that wrote it, so the handle adopts both: after a save, what the
@@ -671,12 +685,10 @@ isProjectInitialized <- function(destination = ".") {
 #'
 #' @description
 #'
-#' Creates a new JSON-based esqlabsR project in `destination`: a
-#' `Project.json` file plus a `definitions/` folder holding one file per
-#' definition, alongside the working folders (`Models/`, `Data/`,
-#' `Populations/`, `Results/`). By default it also writes the optional Excel
-#' configuration files from the JSON; set `createExcel = FALSE` for a
-#' JSON-only project.
+#' Creates a new esqlabsR project in `destination`: a `Project.json`
+#' file plus a `definitions/` folder holding one file per definition, alongside
+#' the working folders (`Models/`, `Data/`, `Populations/`, `Results/`). By
+#' default it also writes the Excel configuration files.
 #'
 #' @param destination A string defining the path where to initialize the
 #'   project. Defaults to the current working directory. The folder is created
@@ -684,8 +696,8 @@ isProjectInitialized <- function(destination = ".") {
 #' @param type Type of project to create: `"minimal"` (default) creates an empty
 #'   project with just the directory structure, `"example"` creates a project
 #'   with example data, models, and configurations.
-#' @param createExcel If `TRUE` (default), generates Excel configuration files
-#'   from the JSON. Set to `FALSE` for a JSON-only workflow.
+#' @param createExcel If `TRUE` (default), generates Excel configuration files: `Project.xlsx` and the workbooks in the `Configurations`
+#'   folder.
 #' @param overwrite If TRUE, overwrites existing project without asking for
 #'   permission. If FALSE and a project already exists, asks user for permission
 #'   to overwrite.
