@@ -184,43 +184,35 @@
       ! Cannot change scenario "testscenario":
       x solverSettings$hMax must be a single non-negative number
 
-# a scenario record passed with field arguments alongside it aborts
+# addScenario(), setScenario() and duplicateScenario() stop when given a Scenario record as id
 
     Code
-      addScenario(project, sc, modelFile = "Other.pkml")
+      addScenario(project, sc)
     Condition
       Error in `addScenario()`:
-      ! A <Scenario> passed as `id` carries every field, so `modelFile` cannot be given alongside it.
-      i Edit the record's own field and pass it back (`sc$modelFile <- "other.pkml"`), or name the scenario's id instead of the record.
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
     Code
-      setScenario(project, sc, individual = NULL)
+      setScenario(project, sc)
     Condition
       Error in `setScenario()`:
-      ! A <Scenario> passed as `id` carries every field, so `individual` cannot be given alongside it.
-      i Edit the record's own field and pass it back (`sc$modelFile <- "other.pkml"`), or name the scenario's id instead of the record.
-
-# a scenario record passed with an unnamed field alongside it aborts
-
-    Code
-      setScenario(project, sc, "Other.pkml")
-    Condition
-      Error in `setScenario()`:
-      ! Every field must be named.
-      x No name on field 1.
-      i Pass each field as `name = value`.
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 ---
 
     Code
-      setScenario(project, sc, individual = NULL, "Other.pkml")
+      duplicateScenario(project, sc, "copied")
     Condition
-      Error in `setScenario()`:
-      ! Every field must be named.
-      x No name on field 2.
-      i Pass each field as `name = value`.
+      Error in `duplicateScenario()`:
+      ! `id` must be the id of a scenario, not a <Scenario> record.
+      i Pass the id (for a record `sc`, that is `sc$id`) and give each field as its own argument.
+      i To copy a scenario, pass its id to `duplicateScenario()`.
 
 # addScenario() refuses a one-element list for a single-value field
 
@@ -270,15 +262,6 @@
       ! `id` must be a single id, but 2 were given.
       i `addScenario()` adds one scenario per call. Call it once for each scenario.
 
-# addScenario() stops when given a list of several scenario records
-
-    Code
-      addScenario(project, records, overwrite = TRUE)
-    Condition
-      Error in `addScenario()`:
-      ! `id` must be a single id, but 2 were given.
-      i `addScenario()` adds one scenario per call. Call it once for each scenario.
-
 # setScenario aborts on a non-existent scenario
 
     Code
@@ -298,7 +281,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 ---
 
@@ -307,7 +290,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 ---
 
@@ -316,7 +299,7 @@
     Condition
       Error in `setScenario()`:
       ! Cannot change scenario "testscenario":
-      x modelFile is required and cannot be cleared; give the name of a '.pkml' file
+      x modelFile is required; give the name of a '.pkml' file
 
 # setScenario names a scenario whose id holds braces when a change is refused
 
@@ -335,15 +318,6 @@
     Code
       setScenario(project, c("testscenario", "populationscenario"),
       simulationTimeUnit = "min")
-    Condition
-      Error in `setScenario()`:
-      ! `id` must be a single id, but 2 were given.
-      i `setScenario()` changes one scenario per call. Call it once for each scenario.
-
-# setScenario() stops when given a list of several scenario records
-
-    Code
-      setScenario(project, records)
     Condition
       Error in `setScenario()`:
       ! `id` must be a single id, but 2 were given.
@@ -465,6 +439,35 @@
       Error in `duplicateScenario()`:
       ! Cannot use "populationscenario": a scenario with that id already exists.
 
+# duplicateScenario stops on a field it does not know
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2", modelfile = "Aciclovir_v2.pkml")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x Unknown field: "modelfile".
+      i Allowed fields: "modelFile", "label", "individual", "population", "application", "parameterSets", "initialConditions", "outputPaths", "simulationTime", "simulationTimeUnit", "steadyState", "steadyStateTime", "steadyStateTimeUnit", "overwriteFormulasInSS", and "solverSettings".
+
+# duplicateScenario stops on a reference that does not exist and changes nothing
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_female", individual = "adult_female")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_female":
+      x individual 'adult_female' not found in individuals
+
+# duplicateScenario stops on a reference copied from a scenario whose definition was removed
+
+    Code
+      duplicateScenario(project, "testscenario", "testscenario_v2")
+    Condition
+      Error in `duplicateScenario()`:
+      ! Cannot duplicate scenario "testscenario" as "testscenario_v2":
+      x outputPaths not found in outputPaths: aciclovir_pvb
+      i This value is copied from scenario "testscenario". Pass the field to `duplicateScenario()` to give the copy another value, or `NULL` to leave an optional field empty.
+
 # removeScenario warns when a dataCombined still references it
 
     Code
@@ -553,6 +556,15 @@
         * Solver Settings: <empty string>
         * Output Paths:
           * <empty vector>
+
+# addScenario stops on an empty modelFile and adds nothing
+
+    Code
+      addScenario(project, "aciclovir_no_model", modelFile = "")
+    Condition
+      Error in `addScenario()`:
+      ! Cannot add scenario "aciclovir_no_model":
+      x modelFile is required; give the name of a '.pkml' file
 
 # addScenario and setScenario refuse a label that is not one non-empty string
 

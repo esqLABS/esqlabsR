@@ -15,8 +15,8 @@
 #'   to disk until you save, there is no need for a working copy: the loaded
 #'   project itself is one. Reading a definition (for example
 #'   `sc <- project$definitions$scenarios[["my_scenario"]]`) hands you an
-#'   independent copy, so changing `sc` does not change the project until you
-#'   re-submit it with the matching set function.
+#'   independent copy, so changing `sc` does not change the project. To change a
+#'   definition, pass its id and the new values to the matching set function.
 #'
 #'   The public authoring methods (`project$addScenario(...)`,
 #'   `project$addOutputPath(...)`, the whole `add*` / `set*` / `remove*` family)
@@ -69,8 +69,9 @@
 #' @param overwrite Logical scalar controlling duplicate-collision behaviour of
 #'   the `add*` authoring methods. See [addParameterEntry()], [addPITask()].
 #' @param ... Passed to the matching authoring free function (e.g. the
-#'   partial-update fields of [setScenario()] / [setIndividual()], or the
-#'   remaining arguments of [createScenariosFromPKML()]).
+#'   partial-update fields of [setScenario()] / [setIndividual()], the fields
+#'   that differ in a copy made with [duplicateScenario()], or the remaining
+#'   arguments of [createScenariosFromPKML()]).
 #' @format NULL
 #' @import fs
 #' @export
@@ -302,9 +303,10 @@ Project <- R6::R6Class(
       private$.impl(.renameScenario_impl, id, newId)
     },
 
-    #' @description Duplicate a scenario. See [duplicateScenario()].
-    duplicateScenario = function(id, newId) {
-      private$.impl(.duplicateScenario_impl, id, newId)
+    #' @description Duplicate a scenario, optionally with different fields.
+    #'   See [duplicateScenario()].
+    duplicateScenario = function(id, newId, ...) {
+      private$.impl(.duplicateScenario_impl, id, newId, ...)
     },
 
     #' @description Create scenarios from PKML model files. See

@@ -75,7 +75,7 @@ test_that(".assertSingleId names the function and the definition for several ids
       "individual"
     )
   )
-  # Two scenario records passed back at once, as a list of the two.
+  # Two scenario records at once, as a list of the two.
   records <- list(
     Scenario(id = "aciclovir_iv", modelFile = "Aciclovir.pkml"),
     Scenario(id = "aciclovir_po", modelFile = "Aciclovir.pkml")

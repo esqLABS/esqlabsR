@@ -38,10 +38,9 @@
 #'   execution time.
 #'
 #'   A `Scenario` is a named list with copy semantics: an entry extracted from
-#'   `scenarios` definitions is an independent copy. The section accessor is
-#'   read-only, so to apply a change you edit the record and pass it to an
-#'   authoring function (`addScenario()` / `setScenario()`), which validates it
-#'   and puts it back into the project; [saveProject()] then writes it to disk.
+#'   `scenarios` definitions is an independent copy, and changing it does not
+#'   change the project. To change a scenario, pass its id and the new values to
+#'   [setScenario()]; [saveProject()] then writes it to disk.
 #'
 #' @param id Character. Id of the scenario. Required.
 #' @param label Character or `NULL`. Free-text name of the scenario, kept
@@ -60,8 +59,7 @@
 #'   serialization reads `names(outputPaths)` to rebuild the `outputPaths` id
 #'   array, so the named-vector invariant must be preserved. The project keeps
 #'   only the ids: a scenario read from `scenarios` definitions shows the path
-#'   each id has in `outputPaths` definitions at that moment, and a record
-#'   passed to [addScenario()] contributes its ids, not its paths.
+#'   each id has in `outputPaths` definitions at that moment.
 #' @param simulationType Character. `"Individual"` or `"Population"`. Defaults
 #'   to `"Population"` when `population` is set, `"Individual"` otherwise.
 #' @param steadyState Logical. If `TRUE`, run steady-state before the main
@@ -401,10 +399,9 @@ print.Scenario <- function(x, ...) {
 
 # Attach to each scenario the parameter sets its individual and its application
 # name, so `print.Scenario()` can show every set applied to the simulation. They
-# are an attribute and not a field: the scenario does not hold them, and a copy
-# passed back to `setScenario()` must not take them over as its own. The id is
-# kept with the sets so the print can tell when the copy names another
-# individual or application by now.
+# are an attribute and not a field: the scenario does not hold them. The id is
+# kept with the sets so the print can tell when a copy read from the project was
+# changed to another individual or application.
 #
 # @keywords internal
 # @noRd
@@ -1025,30 +1022,8 @@ buildSimulations <- function(
 
 #' Add a scenario to a Project
 #'
-#' @section Passing a scenario back:
-#'   `id` also takes a `Scenario` record read out of a project
-#'   (`project$definitions$scenarios[["sc"]]`), in which case the record
-#'   supplies every field and no other field argument may be given. That is how
-#'   a scenario is copied to another project, or revised by editing the record's
-#'   own field and passing it back:
-#'
-#'   ```
-#'   sc <- project$definitions$scenarios[["aciclovir_iv"]]
-#'   sc$modelFile <- "Aciclovir_v2.pkml"
-#'   addScenario(project, sc, overwrite = TRUE)
-#'   ```
-#'
-#'   An optional field the record leaves empty (`label`, `individual`,
-#'   `population`, `application`, `simulationTime`, `solverSettings`, or an
-#'   empty reference vector) is empty in the scenario too, so
-#'   `sc$individual <- NULL; setScenario(project, sc)` removes the individual. A
-#'   unit the record leaves empty (`simulationTimeUnit`, `steadyStateTimeUnit`)
-#'   is left to `addScenario()`'s default; `setScenario()` keeps the scenario's
-#'   current unit.
-#'
 #' @param project A `Project` object.
-#' @param id Character, the id of the new scenario. A `Scenario` record is also
-#'   accepted; see the section below.
+#' @param id Character, the id of the new scenario.
 #' @param modelFile Character, name of the `.pkml` model file (relative to model
 #'   folder).
 #' @param individual Character scalar or `NULL` (default). Id of an individual
@@ -1118,15 +1093,6 @@ addScenario <- function(
   overwrite = FALSE
 ) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  if (inherits(id, "Scenario")) {
-    .assertScenarioRecordAlone(
-      .addScenarioExtraFields(match.call(), missing(modelFile))
-    )
-    return(do.call(
-      project$addScenario,
-      c(.scenarioRecordArgs(id), list(overwrite = overwrite))
-    ))
-  }
   project$addScenario(
     id = id,
     modelFile = modelFile,
@@ -1178,6 +1144,7 @@ addScenario <- function(
 ) {
   rlang::local_error_call(.call)
   overwrite <- .validateOverwriteFlag(overwrite)
+  .assertScenarioIdNotRecord(id)
   .assertSingleId(id, "addScenario", "scenario")
   id <- .canonicalizeId(id)
   simulationTime <- .asSimulationTimeString(simulationTime)
@@ -1231,14 +1198,7 @@ addScenario <- function(
   fields,
   call = rlang::caller_env()
 ) {
-  errors <- character()
   modelFile <- fields$modelFile
-  if (!.isNonEmptyString(modelFile)) {
-    errors <- c(errors, "modelFile must be a non-empty string")
-  }
-  if (!is.null(fields$label) && !.isNonEmptyString(fields$label)) {
-    errors <- c(errors, messages$scenarioLabelNotString())
-  }
 
   # Canonicalize the foreign-key references the moment they enter the API, so a
   # definition and any later reference made from the same typed string land on
@@ -1255,45 +1215,19 @@ addScenario <- function(
     outputPaths <- unique(outputPaths)
   }
 
-  errors <- c(
-    errors,
-    .checkScalarScenarioFK(
-      individual,
-      "individual",
-      project$definitions$individuals,
-      "individuals"
-    ),
-    .checkScalarScenarioFK(
-      population,
-      "population",
-      project$definitions$populations,
-      "populations"
-    ),
-    .checkScalarScenarioFK(
-      application,
-      "application",
-      project$definitions$applications,
-      "applications"
-    ),
-    .checkVectorScenarioFK(
-      parameterSets,
-      "parameterSets",
-      .allParameterSets(project),
-      "the project's parameter sets"
-    ),
-    .checkVectorScenarioFK(
-      initialConditions,
-      "initialConditions",
-      project$definitions$initialConditions,
-      "project$definitions$initialConditions"
-    ),
-    .checkVectorScenarioFK(
-      outputPaths,
-      "outputPaths",
-      project$definitions$outputPaths,
-      "outputPaths"
-    ),
-    .checkSolverSettings(fields$solverSettings)
+  errors <- .scenarioEntryProblems(
+    project,
+    list(
+      modelFile = modelFile,
+      label = fields$label,
+      individual = individual,
+      population = population,
+      application = application,
+      parameterSets = parameterSets,
+      initialConditions = initialConditions,
+      outputPaths = outputPaths,
+      solverSettings = fields$solverSettings
+    )
   )
 
   if (length(errors) > 0L) {
@@ -1336,6 +1270,68 @@ addScenario <- function(
   )
 }
 
+# The problems of the scenario fields in `fields`, one string each: a missing
+# model file, a label that is not one string, a reference with no definition in
+# `project`, and unsound solver settings. A field that is not in `fields` is not
+# checked, so it serves a whole scenario as well as the fields one call changes.
+# The references in `fields` must already be canonical. Fields are read with
+# `[[`, which never partially matches.
+#
+# @keywords internal
+# @noRd
+.scenarioEntryProblems <- function(project, fields) {
+  errors <- character()
+  if (
+    "modelFile" %in% names(fields) && !.isNonEmptyString(fields[["modelFile"]])
+  ) {
+    errors <- c(errors, messages$scenarioModelFileRequired())
+  }
+  label <- fields[["label"]]
+  if (!is.null(label) && !.isNonEmptyString(label)) {
+    errors <- c(errors, messages$scenarioLabelNotString())
+  }
+  c(
+    errors,
+    .checkScalarScenarioFK(
+      fields[["individual"]],
+      "individual",
+      project$definitions$individuals,
+      "individuals"
+    ),
+    .checkScalarScenarioFK(
+      fields[["population"]],
+      "population",
+      project$definitions$populations,
+      "populations"
+    ),
+    .checkScalarScenarioFK(
+      fields[["application"]],
+      "application",
+      project$definitions$applications,
+      "applications"
+    ),
+    .checkVectorScenarioFK(
+      fields[["parameterSets"]],
+      "parameterSets",
+      .allParameterSets(project),
+      "the project's parameter sets"
+    ),
+    .checkVectorScenarioFK(
+      fields[["initialConditions"]],
+      "initialConditions",
+      project$definitions$initialConditions,
+      "project$definitions$initialConditions"
+    ),
+    .checkVectorScenarioFK(
+      fields[["outputPaths"]],
+      "outputPaths",
+      project$definitions$outputPaths,
+      "outputPaths"
+    ),
+    .checkSolverSettings(fields[["solverSettings"]])
+  )
+}
+
 #' Remove one or more scenarios from a Project
 #'
 #' Removes the scenarios with these ids. An id that is not in the project is
@@ -1375,10 +1371,8 @@ removeScenario <- function(project, id) {
 #' @description Changes fields of an existing scenario. Only the fields you pass
 #'   in `...` change; every other field keeps its value.
 #'
-#' @inheritSection addScenario Passing a scenario back
 #' @param project A `Project` object.
-#' @param id Character. The scenario must already exist. A `Scenario` record is
-#'   also accepted, and then supplies every field; see the section below.
+#' @param id Character. The scenario must already exist.
 #' @param ... Named fields to change. Accepted: `modelFile`, `individual`,
 #'   `population`, `application`, `parameterSets`, `initialConditions`,
 #'   `outputPaths`, `simulationTime`, `simulationTimeUnit`, `steadyState`,
@@ -1399,15 +1393,6 @@ setScenario <- function(project, id, ...) {
   if ("overwrite" %in% names(dots)) {
     cli::cli_abort(messages$setScenarioNoOverwrite())
   }
-  if (inherits(id, "Scenario")) {
-    # This branch returns before `.setScenario_impl()` runs, so the naming rule
-    # is enforced here too. An all-unnamed `...` has no names attribute at all,
-    # which would leave `.assertScenarioRecordAlone()` with nothing to report.
-    .assertAuthoringFieldsNamed(dots)
-    .assertScenarioRecordAlone(names(dots))
-    return(do.call(project$setScenario, .scenarioRecordArgs(id)))
-  }
-
   project$setScenario(id, ...)
 }
 
@@ -1455,6 +1440,7 @@ setScenario <- function(project, id, ...) {
 # @noRd
 .setScenario_impl <- function(self, private, id, ..., .call) {
   rlang::local_error_call(.call)
+  .assertScenarioIdNotRecord(id)
   .assertSingleId(id, "setScenario", "scenario")
   id <- .canonicalizeId(id)
   if (!id %in% names(self$definitions$scenarios)) {
@@ -1463,7 +1449,29 @@ setScenario <- function(project, id, ...) {
     )
   }
 
-  fields <- list(...)
+  problemHeader <- messages$scenarioChangeProblems(id)
+  fields <- .scenarioFieldChanges(list(...), id, problemHeader, .call)
+  scenarios <- private$.getSection("scenarios")
+  scenarios[[id]] <- .setOneScenario(
+    self,
+    self$definitions$scenarios[[id]],
+    fields,
+    problemHeader,
+    call = .call
+  )
+  private$.setSection("scenarios", scenarios)
+  invisible(self)
+}
+
+# Check the field changes passed in the `...` of `setScenario()` or
+# `duplicateScenario()` for the scenario `id`, and bring them to the form
+# `.setOneScenario()` applies. An unknown field aborts under `problemHeader`.
+# `call` attributes an abort to the public caller.
+#
+# @keywords internal
+# @noRd
+.scenarioFieldChanges <- function(fields, id, problemHeader, call) {
+  rlang::local_error_call(call)
   .assertAuthoringFieldsNamed(fields)
   # A name that is not a scenario field would otherwise be quietly dropped,
   # since nothing applies it.
@@ -1473,7 +1481,8 @@ setScenario <- function(project, id, ...) {
       "scenario",
       id,
       unknownFields,
-      .settableScenarioFields
+      .settableScenarioFields,
+      header = problemHeader
     ))
   }
   if ("simulationTime" %in% names(fields)) {
@@ -1485,43 +1494,29 @@ setScenario <- function(project, id, ...) {
       .asSimulationTimeString(fields$simulationTime)
     )
   }
-  fields <- .assertSingleValueFields(
+  .assertSingleValueFields(
     fields,
     except = .scenarioSeveralValueFields,
     keepNames = "solverSettings"
   )
-
-  scenarios <- private$.getSection("scenarios")
-  scenarios[[id]] <- .setOneScenario(self, id, fields, call = .call)
-  private$.setSection("scenarios", scenarios)
-  invisible(self)
 }
 
-# Apply a partial-update field set to one existing scenario, returning the
+# Apply a partial-update field set to the scenario record `sc`, returning the
 # updated `Scenario` record. `fields` carries only the names the caller
-# supplied (a present-but-NULL field clears it). Runs the foreign-key checks of
-# `addScenario()` on the supplied references. Aborts naming the scenario.
+# supplied (a present-but-NULL field clears it). Checks the supplied fields as
+# `addScenario()` does, and aborts under `problemHeader` (a catalog entry naming
+# the scenario) with one line per problem.
 #
 # @keywords internal
 # @noRd
-.setOneScenario <- function(project, id, fields, call = rlang::caller_env()) {
-  sc <- project$definitions$scenarios[[id]]
-  errors <- character()
+.setOneScenario <- function(
+  project,
+  sc,
+  fields,
+  problemHeader,
+  call = rlang::caller_env()
+) {
   supplied <- names(fields)
-
-  # The model file is required: a supplied value must be one `addScenario()`
-  # would accept, so `NULL`, `NA` or `""` cannot clear it.
-  if ("modelFile" %in% supplied && !.isNonEmptyString(fields$modelFile)) {
-    errors <- c(errors, messages$scenarioModelFileRequired())
-  }
-  if (
-    "label" %in%
-      supplied &&
-      !is.null(fields$label) &&
-      !.isNonEmptyString(fields$label)
-  ) {
-    errors <- c(errors, messages$scenarioLabelNotString())
-  }
 
   # Canonicalize the supplied foreign-key references (matching the definition
   # side) before validating, so a reference resolves to its definition.
@@ -1552,83 +1547,11 @@ setScenario <- function(project, id, ...) {
     }
   }
 
-  if ("solverSettings" %in% supplied) {
-    errors <- c(errors, .checkSolverSettings(fields$solverSettings))
-  }
-
-  # Validate only the foreign-key arguments the caller actually supplied,
-  # reusing the exact checks `addScenario()` runs.
-  if ("individual" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$individual,
-        "individual",
-        project$definitions$individuals,
-        "individuals"
-      )
-    )
-  }
-  if ("population" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$population,
-        "population",
-        project$definitions$populations,
-        "populations"
-      )
-    )
-  }
-  if ("application" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkScalarScenarioFK(
-        fields$application,
-        "application",
-        project$definitions$applications,
-        "applications"
-      )
-    )
-  }
-  if ("parameterSets" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$parameterSets,
-        "parameterSets",
-        .allParameterSets(project),
-        "the project's parameter sets"
-      )
-    )
-  }
-  if ("initialConditions" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$initialConditions,
-        "initialConditions",
-        project$definitions$initialConditions,
-        "project$definitions$initialConditions"
-      )
-    )
-  }
-  if ("outputPaths" %in% supplied) {
-    errors <- c(
-      errors,
-      .checkVectorScenarioFK(
-        fields$outputPaths,
-        "outputPaths",
-        project$definitions$outputPaths,
-        "outputPaths"
-      )
-    )
-  }
-
+  errors <- .scenarioEntryProblems(project, fields)
   if (length(errors) > 0L) {
     cli::cli_abort(
       c(
-        messages$scenarioChangeProblems(id),
+        problemHeader,
         stats::setNames(errors, rep("x", length(errors)))
       ),
       call = call
@@ -1791,37 +1714,64 @@ renameScenario <- function(project, id, newId) {
 
 #' Duplicate an existing scenario
 #'
-#' @description Creates a deep copy of the scenario currently keyed `id` under
-#'   `newId`, leaving the original untouched. The copy is a new definition
-#'   written through to `newId` (the in-memory store and the on-disk project
-#'   both gain an independent scenario). The copy has no `label`, since the
-#'   label names the original; give it one with `setScenario(project, newId,
-#'   label = ...)`.
+#' @description Copies the scenario `id` under the id `newId` and leaves the
+#'   original as it is. The copy keeps every field of `id` except the label and
+#'   the fields you give in `...`. It has no `label`, since the label names the
+#'   original, unless you pass one.
+#'
+#'   The copy is checked like a scenario added with [addScenario()]: every
+#'   individual, population, application, parameter set, initial-condition set
+#'   and output path it refers to must exist in the project. If a check fails,
+#'   the call stops with an error and the project stays as it was. The copy
+#'   is written to its own definition file on the next [saveProject()].
 #'
 #'   Both `id` and `newId` are canonicalized the same way [addScenario()]
 #'   canonicalizes an id (lowercased, made a safe single-path-segment id, with
 #'   a warning when the value changed).
+#'
+#'   Copying a scenario into another project is not supported.
 #'
 #' @param project A `Project` object.
 #' @param id Character. Id of the scenario to copy; must exist in
 #'   `scenarios` definitions (after canonicalization).
 #' @param newId Character. Id for the new copy; its canonical form must not
 #'   already belong to an existing scenario.
+#' @param ... Named fields that differ in the copy, with the names and rules of
+#'   [setScenario()]: a field you leave out is copied from `id`, a field passed
+#'   as `NULL` is left empty, and any other name is an error.
 #'
 #' @returns The `project` object, invisibly.
+#' @examples
+#' project <- loadProject(exampleProjectPath())
+#' # A copy that uses another model file
+#' duplicateScenario(
+#'   project,
+#'   "aciclovir_iv",
+#'   "aciclovir_iv_v2",
+#'   modelFile = "Aciclovir_v2.pkml"
+#' )
+#' # A copy with its own label
+#' duplicateScenario(
+#'   project,
+#'   "aciclovir_iv",
+#'   "aciclovir_iv_labelled",
+#'   label = "Aciclovir IV, 250 mg"
+#' )
+#' project$definitions$scenarios[["aciclovir_iv_labelled"]]
 #' @export
 #' @family scenario
-duplicateScenario <- function(project, id, newId) {
+duplicateScenario <- function(project, id, newId, ...) {
   ospsuite.utils::validateIsOfType(project, "Project")
-  project$duplicateScenario(id, newId)
+  project$duplicateScenario(id, newId, ...)
 }
 
 # Implementation behind `project$duplicateScenario()` / `duplicateScenario()`.
 #
 # @keywords internal
 # @noRd
-.duplicateScenario_impl <- function(self, private, id, newId, .call) {
+.duplicateScenario_impl <- function(self, private, id, newId, ..., .call) {
   rlang::local_error_call(.call)
+  .assertScenarioIdNotRecord(id)
   id <- .assertNonEmptyString(id, "id")
   newId <- .assertNonEmptyString(newId, "newId")
 
@@ -1829,13 +1779,30 @@ duplicateScenario <- function(project, id, newId) {
   .assertScenarioExists(self, id, "duplicate")
   newId <- .canonicalizeId(newId)
   .assertScenarioTargetFree(self, newId)
+  header <- messages$scenarioDuplicateProblems(id, newId)
+  fields <- .scenarioFieldChanges(list(...), id, header, .call)
 
-  # A `Scenario` is a plain-data list with copy semantics, so this is already a
-  # deep, independent copy; only its id has to follow the new key. The label
-  # names the original scenario, so the copy starts without one.
-  copy <- private$.getSection("scenarios")[[id]]
-  copy$id <- newId
-  copy["label"] <- list(NULL)
+  # A `Scenario` is a plain-data list with copy semantics, so the stored record
+  # is already an independent copy, with its output paths as ids. Its id follows
+  # the new key, and the label names the original scenario, so the copy starts
+  # without one.
+  base <- private$.getSection("scenarios")[[id]]
+  base$id <- newId
+  base["label"] <- list(NULL)
+
+  # The fields passed in `...` are checked as `setScenario()` checks them, and
+  # the whole copy as `addScenario()` checks a new scenario. The second check
+  # can only find a value the copy took over from `id`, such as a reference to
+  # a definition removed since.
+  copy <- .setOneScenario(self, base, fields, header, call = .call)
+  problems <- .scenarioEntryProblems(self, copy)
+  if (length(problems) > 0L) {
+    cli::cli_abort(c(
+      header,
+      stats::setNames(problems, rep("x", length(problems))),
+      messages$scenarioDuplicateInheritedHint(id, length(problems))
+    ))
+  }
 
   scenarios <- private$.getSection("scenarios")
   scenarios[[newId]] <- copy
@@ -1894,95 +1861,22 @@ duplicateScenario <- function(project, id, newId) {
   invisible(NULL)
 }
 
-# Translate a parsed `Scenario` record into the named argument list
-# `addScenario()` / `setScenario()` take, so a scenario read out of a project can
-# be handed straight back to the function that authors one.
-#
-# The record's fields carry the argument names, so only three shapes differ:
-# the `id -> path` map of `outputPaths` becomes its ids again, the base-unit
-# `steadyStateTime` returns to its declared unit, and the derived
-# `simulationType` is dropped because it is not an argument. A list of
-# `simulationTime` intervals is passed as it is, since the authoring functions
-# take that shape.
-#
-# A field whose authoring default is "none" (`.scenarioClearableFields`, and the
-# reference vectors, passed empty when the record has none) is always passed, so
-# a record handed to `setScenario()` clears what the record leaves empty, and
-# `addScenario()` gets the value its default would give anyway. Any other `NULL`
-# field is dropped, so the authoring default applies: that is what keeps
-# `steadyStateTime` / `steadyStateTimeUnit` round-tripping when the record
-# declares no unit.
+# Abort when a `Scenario` record is passed where `addScenario()`,
+# `setScenario()` or `duplicateScenario()` take the id of one scenario: copying
+# a scenario is `duplicateScenario()`, and a change is passed field by field.
+# Checked with `inherits()` rather than `ospsuite.utils::isOfType()`, which also
+# accepts an empty vector or list as an object of any type.
 #
 # @keywords internal
 # @noRd
-.scenarioRecordArgs <- function(record) {
-  fields <- setdiff(.scenarioFieldNames, "simulationType")
-  args <- lapply(stats::setNames(fields, fields), function(f) record[[f]])
-  args$outputPaths <- names(record$outputPaths) %||% record$outputPaths
-  for (field in c("parameterSets", "initialConditions", "outputPaths")) {
-    args[field] <- list(args[[field]] %||% character(0))
-  }
-  args["steadyStateTime"] <- list(
-    if (!is.null(record$steadyStateTimeUnit)) {
-      ospsuite::toUnit(
-        quantityOrDimension = ospsuite::ospDimensions$Time,
-        values = record$steadyStateTime,
-        targetUnit = record$steadyStateTimeUnit
-      )
-    }
-  )
-  if (length(args$solverSettings) == 0L) {
-    args["solverSettings"] <- list(NULL)
-  }
-  keep <- !vapply(args, is.null, logical(1)) |
-    names(args) %in% .scenarioClearableFields
-  args[keep]
-}
-
-# The optional scenario fields whose authoring default is `NULL`, so passing
-# `NULL` for one means "this scenario has none".
-#
-# @keywords internal
-# @noRd
-.scenarioClearableFields <- c(
-  "label",
-  "individual",
-  "population",
-  "application",
-  "simulationTime",
-  "solverSettings"
-)
-
-# Abort when a `Scenario` record is passed as `id` alongside field arguments.
-# The record is the whole field set, so an accompanying field would be silently
-# ignored; edit the record's own field and pass it back, or name the id instead
-# of the record. `extra` is the field names the caller was given, which each
-# entrypoint reads off its own arguments: `setScenario()` from its `...`,
-# `addScenario()` from `match.call()` plus the one field its formals let through
-# positionally.
-#
-# @keywords internal
-# @noRd
-.assertScenarioRecordAlone <- function(extra, errorCall = rlang::caller_env()) {
-  if (length(extra) > 0L) {
-    cli::cli_abort(messages$scenarioRecordWithFields(extra), call = errorCall)
+.assertScenarioIdNotRecord <- function(
+  id,
+  call = rlang::caller_env()
+) {
+  if (inherits(id, "Scenario")) {
+    cli::cli_abort(messages$scenarioRecordAsId(), call = call)
   }
   invisible(NULL)
-}
-
-# The field names an `addScenario()` call carried alongside a `Scenario` record.
-# `call` is the caller's `match.call()`, whose names cover every named argument;
-# `modelFileMissing` covers the one field that can be passed positionally (and a
-# further positional argument implies it was).
-#
-# @keywords internal
-# @noRd
-.addScenarioExtraFields <- function(call, modelFileMissing) {
-  extra <- setdiff(names(call), c("", "project", "id", "overwrite"))
-  if (!modelFileMissing) {
-    extra <- union("modelFile", extra)
-  }
-  extra
 }
 
 # Bring a `simulationTime` authoring argument to the one string form the rest of
