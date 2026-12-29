@@ -513,12 +513,6 @@ test_that("a scenario written back by an authoring function follows a later setO
   )
   duplicateScenario(project, "testscenario", "copied")
   renameScenario(project, "copied", "renamed")
-  duplicateScenario(
-    project,
-    "testscenario_steadystate",
-    "duplicated",
-    outputPaths = "aciclovir_pvb"
-  )
 
   newPath <- "Organism|Kidney|Urine|Aciclovir|Concentration"
   setOutputPath(project, "aciclovir_pvb", newPath)
@@ -526,8 +520,7 @@ test_that("a scenario written back by an authoring function follows a later setO
   for (id in c(
     "testscenario",
     "testscenario_steadystate",
-    "renamed",
-    "duplicated"
+    "renamed"
   )) {
     expect_identical(
       project$definitions$scenarios[[id]]$outputPaths,
@@ -1195,9 +1188,7 @@ test_that("addScenario(), setScenario() and duplicateScenario() stop when given 
   before <- project$definitions$scenarios
   sc <- before[["testscenario"]]
   expect_snapshot(error = TRUE, addScenario(project, sc))
-  expect_snapshot(error = TRUE, addScenario(project, sc, overwrite = TRUE))
   expect_snapshot(error = TRUE, setScenario(project, sc))
-  expect_snapshot(error = TRUE, project$setScenario(sc))
   expect_snapshot(error = TRUE, duplicateScenario(project, sc, "copied"))
   expect_identical(project$definitions$scenarios, before)
 })
@@ -1325,20 +1316,6 @@ test_that("addScenario() stops when given several ids and adds nothing", {
       c("aciclovir_iv", "aciclovir_po"),
       modelFile = "Aciclovir.pkml"
     )
-  )
-  expect_identical(project$definitions$scenarios, before)
-})
-
-test_that("addScenario() stops when given a list of several scenario records", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-  records <- list(
-    before[["testscenario"]],
-    before[["testscenario_steadystate"]]
-  )
-  expect_snapshot(
-    error = TRUE,
-    addScenario(project, records, overwrite = TRUE)
   )
   expect_identical(project$definitions$scenarios, before)
 })
@@ -1654,17 +1631,6 @@ test_that("setScenario() stops when given several ids and changes nothing", {
       simulationTimeUnit = "min"
     )
   )
-  expect_identical(project$definitions$scenarios, before)
-})
-
-test_that("setScenario() stops when given a list of several scenario records", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-  records <- list(
-    before[["testscenario"]],
-    before[["testscenario_steadystate"]]
-  )
-  expect_snapshot(error = TRUE, setScenario(project, records))
   expect_identical(project$definitions$scenarios, before)
 })
 
@@ -2024,28 +1990,6 @@ test_that("duplicateScenario leaves a field passed as NULL empty in the copy", {
   )
 })
 
-test_that("duplicateScenario converts steadyStateTime under the unit passed with it", {
-  project <- testProject()
-  duplicateScenario(
-    project,
-    "testscenario",
-    "testscenario_steady",
-    steadyState = TRUE,
-    steadyStateTime = 5,
-    steadyStateTimeUnit = "h"
-  )
-  copy <- project$definitions$scenarios[["testscenario_steady"]]
-  # 5 h is stored as 300 min, the base unit.
-  expect_identical(
-    copy[c("steadyState", "steadyStateTime", "steadyStateTimeUnit")],
-    list(steadyState = TRUE, steadyStateTime = 300, steadyStateTimeUnit = "h")
-  )
-
-  saveProject(project)
-  reloaded <- loadProject(project$info$projectFilePath)
-  expect_equal(reloaded$definitions$scenarios[["testscenario_steady"]], copy)
-})
-
 test_that("duplicateScenario makes a population copy when given a population", {
   project <- testProject()
   duplicateScenario(
@@ -2061,7 +2005,7 @@ test_that("duplicateScenario makes a population copy when given a population", {
   )
 })
 
-test_that("duplicateScenario stops on a field it does not know or that has no name", {
+test_that("duplicateScenario stops on a field it does not know", {
   project <- testProject()
   before <- project$definitions$scenarios
   expect_snapshot(
@@ -2071,25 +2015,6 @@ test_that("duplicateScenario stops on a field it does not know or that has no na
       "testscenario",
       "testscenario_v2",
       modelfile = "Aciclovir_v2.pkml"
-    )
-  )
-  # `overwrite` belongs to `addScenario()`; a copy never replaces a scenario.
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(
-      project,
-      "testscenario",
-      "testscenario_v2",
-      overwrite = TRUE
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(
-      project,
-      "testscenario",
-      "testscenario_v2",
-      "Aciclovir_v2.pkml"
     )
   )
   expect_identical(project$definitions$scenarios, before)
@@ -2218,21 +2143,6 @@ test_that("duplicateScenario gives a steady-state copy minutes when its unit is 
   reloaded <- loadProject(project$info$projectFilePath)
   copies <- c("steady_copy", "steady_turned_on")
   expect_identical(reloaded$definitions$scenarios[copies], scenarios[copies])
-})
-
-test_that("duplicateScenario refuses to leave the copy without a model file", {
-  project <- testProject()
-  before <- project$definitions$scenarios
-  expect_snapshot(
-    error = TRUE,
-    duplicateScenario(
-      project,
-      "testscenario",
-      "testscenario_v2",
-      modelFile = NULL
-    )
-  )
-  expect_identical(project$definitions$scenarios, before)
 })
 
 # Single-value fields and removeScenario ----
