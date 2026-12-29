@@ -941,7 +941,7 @@ convertProjectToV6 <- function(
   )
   project <- tryCatch(
     {
-      jsonData <- .finishImportedJson(.v5DropNulls(jsonData))
+      jsonData <- .finishImportedJson(.dropNull(jsonData))
       .importedJsonAsProject(jsonData)
     },
     error = function(e) {
@@ -1372,7 +1372,7 @@ convertProjectToV6 <- function(
   sheets <- .excelWorkbookSheets(path, call = .call)
   # `file` and `importerConfiguration` are paths from the data folder.
   id <- .observedDataIdFromFile(dataFile)
-  source <- .v5DropNulls(list(
+  source <- .dropNull(list(
     id = id,
     type = "excel",
     file = dataFile,
@@ -1984,7 +1984,7 @@ convertProjectToV6 <- function(
       c(refs, intersect(ids[[i]], setSheetNames)),
       renamed$newNames
     ))
-    .v5DropNulls(list(
+    .dropNull(list(
       id = ids[[i]],
       species = cells$text("Species"),
       population = cells$text("Population"),
@@ -2995,7 +2995,7 @@ convertProjectToV6 <- function(
     scenarios <- unique(unlist(lapply(group, function(i) {
       .parseCommaListToArray(rows[i, ][["Scenarios"]])
     })))
-    .v5DropNulls(list(
+    .dropNull(list(
       id = id,
       scenarios = as.list(scenarios),
       path = .v5PIPath(row[["Container Path"]], row[["Parameter Name"]]),
@@ -3111,7 +3111,7 @@ convertProjectToV6 <- function(
     outputPath <- as.character(row[["OutputPath"]])
     id <- .v5UniqueImportedId(sub(".*\\|", "", outputPath), ids)
     ids[[length(ids) + 1L]] <<- id
-    .v5DropNulls(list(
+    .dropNull(list(
       id = id,
       scenarios = as.list(.parseCommaListToArray(row[["Scenarios"]])),
       outputPath = .naToNull(outputPath),
@@ -3202,7 +3202,7 @@ convertProjectToV6 <- function(
   configRows <- .v5PITaskRows(configDf, task)
   if (nrow(configRows) > 0L) {
     row <- configRows[1, ]
-    configuration <- .v5DropNulls(list(
+    configuration <- .dropNull(list(
       algorithm = .naToNull(as.character(row[["Algorithm"]])),
       ciMethod = .naToNull(as.character(row[["CIMethod"]])),
       printEvaluationFeedback = .naToNull(
@@ -3216,7 +3216,7 @@ convertProjectToV6 <- function(
       )
     ))
 
-    objective <- .v5DropNulls(list(
+    objective <- .dropNull(list(
       type = .naToNull(as.character(row[["ObjectiveFunctionType"]])),
       residualWeightingMethod = .naToNull(
         as.character(row[["ResidualWeightingMethod"]])
@@ -3230,7 +3230,7 @@ convertProjectToV6 <- function(
       configuration$objectiveFunction <- objective
     }
 
-    runOptions <- .v5DropNulls(list(
+    runOptions <- .dropNull(list(
       numberOfCores = .naToNull(as.numeric(row[["numberOfCores"]])),
       checkForNegativeValues = .naToNull(
         .v5ToLogical(row[["checkForNegativeValues"]], "checkForNegativeValues")
@@ -3336,14 +3336,6 @@ convertProjectToV6 <- function(
     candidate <- paste0(base, "_", n)
   }
   candidate
-}
-
-# Drop the `NULL` elements of a list, so an optional field stays absent.
-#
-# @keywords internal
-# @noRd
-.v5DropNulls <- function(x) {
-  x[!vapply(x, is.null, logical(1))]
 }
 
 # Populations ----
