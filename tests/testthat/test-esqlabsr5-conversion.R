@@ -396,35 +396,38 @@ test_that("convertProjectToV6() puts the folder back when the project cannot be 
   expect_identical(.folderState(projectDir), before)
 })
 
-test_that("the restore keeps what a definitions folder held before the conversion", {
+# The conversion writes its own `definitions` folder, so a folder of that name
+# is in the way even when it holds no definition file.
+test_that("convertProjectToV6() refuses a folder with a definitions folder of the user", {
   projectDir <- .esqlabsR5LegacyProject()
   dir.create(file.path(projectDir, "definitions"))
   writeLines("notes", file.path(projectDir, "definitions", "README.md"))
   before <- .folderState(projectDir)
-  .localFailingProjectWrite()
 
-  expect_error(
-    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-    "The disk is full."
+  expect_snapshot(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    error = TRUE,
+    transform = .redactTmpDir
   )
   expect_identical(.folderState(projectDir), before)
 })
 
-# Both are left alone by a conversion that works: a workbook can be a link, whose
-# target it does not reach from `esqlabsR5/`, and `definitions` can be a file.
-test_that("the restore puts back a linked workbook and a file named definitions", {
+# A workbook can be a link, whose target it does not reach from `esqlabsR5/`.
+test_that("the restore puts back a linked workbook", {
   skip_on_os("windows")
   projectDir <- .esqlabsR5LegacyProject()
   scenariosFile <- file.path(projectDir, "Configurations", "Scenarios.xlsx")
   file.rename(scenariosFile, file.path(projectDir, "Shared.xlsx"))
   file.symlink("../Shared.xlsx", scenariosFile)
-  writeLines("notes", file.path(projectDir, "definitions"))
   before <- .folderState(projectDir)
+  .localFailingProjectWrite()
 
-  # The file stands where the folder of the definitions has to go.
-  expect_error(suppressWarnings(
-    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-  ))
+  expect_error(
+    suppressWarnings(
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    ),
+    "The disk is full."
+  )
   expect_identical(.folderState(projectDir), before)
   expect_identical(Sys.readlink(scenariosFile), "../Shared.xlsx")
 })
@@ -474,8 +477,7 @@ test_that("the restore keeps esqlabsR5/ while a file is left anywhere in it", {
     }
     .v5RestoreFolder(rlang::env(
       projectDir = projectDir,
-      moved = character(),
-      definitionsBefore = NULL
+      moved = character()
     ))
     .folderState(projectDir)
   }

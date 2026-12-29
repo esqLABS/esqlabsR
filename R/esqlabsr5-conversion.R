@@ -576,15 +576,15 @@
 .esqlabsR5Messages$folderHoldsProject <- function(dir, found) {
   v6Files <- setdiff(found, .esqlabsR5Folder)
   cliBullets(
-    "x" = "{.file {dir}} already holds a v6 project or an earlier conversion: \\
-    {.file {found}}.",
-    "i" = "Load the v6 project with {.fn loadProject}.",
+    "x" = "{.file {dir}} already holds {.file {found}}, \\
+    {cli::qty(length(found))}{?a name/names} a converted project uses.",
+    "i" = "If the folder holds a v6 project, load it with {.fn loadProject}.",
     "i" = if (.esqlabsR5Folder %in% found) {
       "To convert the esqlabsR 5 workbooks again, follow \"Converting again\" \\
       in {.code ?convertProjectToV6}."
     } else {
-      "To convert the esqlabsR 5 workbooks again, first move {.file {v6Files}} \\
-      out of the folder."
+      "To convert the esqlabsR 5 workbooks, first move {.file {v6Files}} out \\
+      of the folder or rename {cli::qty(length(v6Files))}{?it/them}."
     }
   )
 }
@@ -645,9 +645,10 @@
 #'
 #' @section When the conversion refuses to start:
 #' The conversion stops, before changing anything, for:
-#' - a folder that already holds a v6 project (`Project.json`, `Project.xlsx`
-#'   or definition files (`.json`) in `definitions/`) or an earlier conversion
-#'   (an `esqlabsR5/` folder);
+#' - a folder that already holds `Project.json`, `Project.xlsx`, a
+#'   `definitions/` folder or an `esqlabsR5/` folder: a v6 project, an earlier
+#'   conversion, or a folder of your own with one of these names, which you
+#'   move or rename first;
 #' - a project configuration workbook that is already in the v6 layout (it has
 #'   a `schemaVersion` row);
 #' - a workbook name that points outside the configurations folder, a data file
@@ -741,21 +742,14 @@ convertProjectToV6 <- function(
   as.data.frame(properties)
 }
 
-# The files of a v6 project a folder holds: `Project.json`, `Project.xlsx`, and
-# `definitions` when that folder holds a definition file.
+# The names of a v6 project a folder already holds: `Project.json`,
+# `Project.xlsx` and `definitions`, whatever is in it. The conversion writes
+# `definitions` itself, so nothing of that name may be there.
 #
 # @keywords internal
 # @noRd
 .v5ProjectFiles <- function(dir) {
-  definitionFiles <- list.files(
-    file.path(dir, "definitions"),
-    pattern = "\\.json$",
-    recursive = TRUE
-  )
-  c(
-    intersect(c("Project.json", "Project.xlsx"), list.files(dir)),
-    if (length(definitionFiles) > 0L) "definitions"
-  )
+  intersect(c("Project.json", "Project.xlsx", "definitions"), list.files(dir))
 }
 
 # The workbook of each section of an esqlabsR 5 project, named by the property
@@ -1421,19 +1415,9 @@ convertProjectToV6 <- function(
 # @noRd
 .v5ApplyConversion <- function(plan, .call = rlang::caller_env()) {
   projectDir <- plan$projectDir
-  definitionsDir <- file.path(projectDir, "definitions")
   state <- rlang::env(
     projectDir = projectDir,
-    moved = character(),
-    # `NULL` when there is nothing of that name, so the restore removes it.
-    definitionsBefore = if (file.exists(definitionsDir)) {
-      list.files(
-        definitionsDir,
-        recursive = TRUE,
-        all.files = TRUE,
-        include.dirs = TRUE
-      )
-    }
+    moved = character()
   )
   done <- FALSE
   on.exit(
@@ -1490,24 +1474,9 @@ convertProjectToV6 <- function(
 .v5RestoreFolder <- function(state) {
   projectDir <- state$projectDir
   unlink(file.path(projectDir, "Project.json"))
-  definitionsDir <- file.path(projectDir, "definitions")
-  if (is.null(state$definitionsBefore)) {
-    unlink(definitionsDir, recursive = TRUE)
-  } else if (dir.exists(definitionsDir)) {
-    added <- setdiff(
-      list.files(
-        definitionsDir,
-        recursive = TRUE,
-        all.files = TRUE,
-        include.dirs = TRUE
-      ),
-      state$definitionsBefore
-    )
-    # Deepest first, so a folder is empty by the time it is removed.
-    for (path in rev(sort(added))) {
-      unlink(file.path(definitionsDir, path), recursive = TRUE)
-    }
-  }
+  # Nothing called `definitions` is there before the conversion
+  # (`.v5CheckConvertible()`), so all of it was written by the conversion.
+  unlink(file.path(projectDir, "definitions"), recursive = TRUE)
 
   notRestored <- character()
   for (from in names(state$moved)) {

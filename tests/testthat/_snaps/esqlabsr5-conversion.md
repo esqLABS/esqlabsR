@@ -48,9 +48,9 @@
       convertProjectToV6(configPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' already holds a v6 project or an earlier conversion: 'Project.json' and 'definitions'.
-      i Load the v6 project with `loadProject()`.
-      i To convert the esqlabsR 5 workbooks again, first move 'Project.json' and 'definitions' out of the folder.
+      x '<tmp-path>' already holds 'Project.json' and 'definitions', names a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
+      i To convert the esqlabsR 5 workbooks, first move 'Project.json' and 'definitions' out of the folder or rename them.
 
 ---
 
@@ -58,8 +58,8 @@
       convertProjectToV6(configPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' already holds a v6 project or an earlier conversion: 'Project.xlsx' and 'esqlabsR5'.
-      i Load the v6 project with `loadProject()`.
+      x '<tmp-path>' already holds 'Project.xlsx' and 'esqlabsR5', names a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
       i To convert the esqlabsR 5 workbooks again, follow "Converting again" in `?convertProjectToV6`.
 
 # convertProjectToV6() stops on two scenario names that give one id, and changes nothing
@@ -94,6 +94,16 @@
       i Fix what the error below points at, then convert again. A workbook that is open in Excel cannot be moved, so close it first.
       Caused by error in `fail()`:
       ! The disk is full.
+
+# convertProjectToV6() refuses a folder with a definitions folder of the user
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' already holds 'definitions', a name a converted project uses.
+      i If the folder holds a v6 project, load it with `loadProject()`.
+      i To convert the esqlabsR 5 workbooks, first move 'definitions' out of the folder or rename it.
 
 # a file the restore cannot move back is named, and kept in esqlabsR5/
 
