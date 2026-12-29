@@ -1199,3 +1199,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 22:08: The converter drops the empty fields of a PIConfiguration row with the helper it uses for the other blocks. (#1426)
 - 2026-12-29 22:09: The converter uses the package's .dropNull() instead of a copy of it. (#1426)
 - 2026-12-29 22:10: The check of the ObservedDataSheet column reads the column itself instead of through a two-line helper. (#1426)
+- 2026-12-29 22:11: The converter gets the id of each name through one helper instead of ten copies of the same line. (#1426)

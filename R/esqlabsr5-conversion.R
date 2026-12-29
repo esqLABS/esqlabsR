@@ -1839,14 +1839,14 @@ convertProjectToV6 <- function(
   if (length(newNames) == 0L || length(ids) == 0L) {
     return(ids)
   }
-  canonical <- function(x) {
-    vapply(x, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
-  }
   ids <- as.character(ids)
   oldNames <- names(newNames)
   sheet <- match(ids, oldNames)
   inexact <- is.na(sheet)
-  sheet[inexact] <- match(canonical(ids[inexact]), canonical(oldNames))
+  sheet[inexact] <- match(
+    .v5CanonicalIds(ids[inexact]),
+    .v5CanonicalIds(oldNames)
+  )
   renamed <- !is.na(sheet) & newNames[sheet] != oldNames[sheet]
   ids[renamed] <- unname(newNames[sheet[renamed]])
   ids
@@ -1891,8 +1891,8 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5DropSkippedSheetRefs <- function(refs, skippedSheets) {
-  skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
-  refs[!(vapply(refs, .canonicalizeOneId, character(1)) %in% skipped)]
+  skipped <- .v5CanonicalIds(skippedSheets)
+  refs[!(.v5CanonicalIds(refs) %in% skipped)]
 }
 
 # The columns of the `IndividualBiometrics` sheet the conversion reads.
@@ -2115,7 +2115,7 @@ convertProjectToV6 <- function(
   for (i in seq_along(ids)) {
     sets <- .parseCommaListToArray(.v5CellValue(biometrics, column, i))
     own <- .canonicalizeOneId(ids[[i]])
-    other <- sets[vapply(sets, .canonicalizeOneId, character(1)) != own]
+    other <- sets[.v5CanonicalIds(sets) != own]
     namedIds <- c(namedIds, rep(ids[[i]], length(other)))
     namedSets <- c(namedSets, other)
   }
@@ -2148,15 +2148,11 @@ convertProjectToV6 <- function(
   skippedSheets,
   file
 ) {
-  skipped <- vapply(skippedSheets, .canonicalizeOneId, character(1))
+  skipped <- .v5CanonicalIds(skippedSheets)
   lostIds <- character()
   lostSheets <- character()
   for (i in seq_along(ids)) {
-    named <- vapply(
-      as.character(declared[[i]]),
-      .canonicalizeOneId,
-      character(1)
-    )
+    named <- .v5CanonicalIds(as.character(declared[[i]]))
     lost <- skippedSheets[skippedSheets == ids[[i]] | skipped %in% named]
     lostIds <- c(lostIds, rep(ids[[i]], length(lost)))
     lostSheets <- c(lostSheets, lost)
@@ -2191,7 +2187,7 @@ convertProjectToV6 <- function(
   scenarios,
   file
 ) {
-  defined <- vapply(ids, .canonicalizeOneId, character(1))
+  defined <- .v5CanonicalIds(ids)
   wanted <- unique(vapply(
     scenarios,
     function(scenario) {
@@ -2199,7 +2195,7 @@ convertProjectToV6 <- function(
     },
     character(1)
   ))
-  sheetIds <- vapply(setSheetNames, .canonicalizeOneId, character(1))
+  sheetIds <- .v5CanonicalIds(setSheetNames)
   dropped <- setSheetNames[sheetIds %in% setdiff(wanted, defined)]
   if (length(dropped) == 0L) {
     return(invisible(NULL))
@@ -2379,7 +2375,7 @@ convertProjectToV6 <- function(
   ids <- as.character(df$OutputPathId)
   newIds <- ids
   for (i in which(duplicated(ids))) {
-    taken <- vapply(newIds, .canonicalizeOneId, character(1))
+    taken <- .v5CanonicalIds(newIds)
     n <- 2L
     while (.canonicalizeOneId(paste0(ids[[i]], "_", n)) %in% taken) {
       n <- n + 1L
@@ -3490,12 +3486,9 @@ convertProjectToV6 <- function(
   readsCsv <- vapply(scenarios, \(x) isTRUE(x$readsCsv), logical(1)) &
     !is.na(ids)
 
-  canonical <- function(x) {
-    vapply(x, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
-  }
   populations <- unique(ids[readsCsv])
-  own <- canonical(populations)
-  taken <- canonical(c(
+  own <- .v5CanonicalIds(populations)
+  taken <- .v5CanonicalIds(c(
     as.character(demographicsIds),
     ids[!readsCsv & !is.na(ids)]
   ))
@@ -3504,7 +3497,7 @@ convertProjectToV6 <- function(
   newIds <- populations
   for (i in which(clashes)) {
     newIds[[i]] <- .v5UniqueSheetName(paste0(populations[[i]], "_CSV"), taken)
-    taken <- c(taken, canonical(newIds[[i]]))
+    taken <- c(taken, .v5CanonicalIds(newIds[[i]]))
   }
 
   for (i in seq_along(scenarios)) {
@@ -3858,6 +3851,14 @@ convertProjectToV6 <- function(
     )
   }
   invisible(NULL)
+}
+
+# The id each name gets in a v6 project.
+#
+# @keywords internal
+# @noRd
+.v5CanonicalIds <- function(names) {
+  vapply(names, .canonicalizeOneId, character(1), USE.NAMES = FALSE)
 }
 
 # One cell of a parsed sheet, `NA` where the sheet has no such column or row.
