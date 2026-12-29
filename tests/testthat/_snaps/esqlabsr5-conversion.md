@@ -1450,6 +1450,58 @@
       x Cannot read the SteadyState value "maybe" in '<tmp-path>' as true or false.
       i Use `TRUE` / `FALSE`, `1` / `0` or `Yes` / `No`, then convert again.
 
+# convertProjectToV6() stops at an id used by two rows, before changing the folder
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the Scenarios sheet in '<tmp-path>' has the Scenario_name "AdultScenario".
+      i Give each row its own Scenario_name, or delete the extra rows, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the IndividualBiometrics sheet in '<tmp-path>' has the IndividualId "Adult".
+      i Give each row its own IndividualId, or delete the extra rows, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the Demographics sheet in '<tmp-path>' has the PopulationName "AdultPop".
+      i Give each row its own PopulationName, or delete the extra rows, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the PIConfiguration sheet in '<tmp-path>' has the PITaskName "AciclovirFit".
+      i Give each row its own PITaskName, or delete the extra rows, then convert again.
+
+# text in a cell that holds a number is left out, and the cell is named
+
+    Code
+      cat(.redactTmpDir(converted$warnings), sep = "\n")
+    Output
+      ! 2 cells in the Demographics sheet of '<tmp-path>' hold text where a number belongs, so they were not converted:
+      x Row 3, column weightMin: "60 kg".
+      x Row 4, column weightMin: "60 kg".
+      i Set the values in the converted project, or correct the cells and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
+      ! 1 cell in the IndividualBiometrics sheet of '<tmp-path>' holds text where a number belongs, so it was not converted:
+      x Row 2, column Weight [kg]: "about {70}".
+      i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
+      ! 1 cell in the PIOutputMappings sheet of '<tmp-path>' holds text where a number belongs, so it was not converted:
+      x Row 2, column Weight: "1, x".
+      i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
+
 # a plot id used by two rows is reported, and the last row is kept
 
     Code

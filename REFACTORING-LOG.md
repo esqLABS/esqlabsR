@@ -1267,3 +1267,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-29 19:43: Merge of the import pull request with the converter rework (#1426, #1423). (#1425)
 - 2026-12-29 19:43: The .assertFlag() test names an argument that exists (overwrite), since importProjectFromExcel() has no copyAssets argument. (#1425)
 - 2026-12-29 19:56: Merge of the in-place import pull request with the converter rework (#1426). (#1424)
+- 2026-12-29 20:52: convertProjectToV6() reads the cells of the scenarios and parameter-identification workbooks as esqlabsR 5 did (line breaks removed, round numbers kept as names, repeated rows counted once, tasks taken from the parameters and mappings), keeps ScaleVar as true or false and a list of weights, names each text cell where a number belongs, and stops at two rows with the same scenario, individual or population name. (#1426)
+- 2026-12-29 20:52: Merge of the converter fixes (#1426). (#1423)
+- 2026-12-29 20:52: Merge of the converter fixes (#1426). (#1425)
+- 2026-12-29 20:52: Merge of the converter fixes (#1426). (#1424)
