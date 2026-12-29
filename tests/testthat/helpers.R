@@ -15,14 +15,13 @@
 #                         (the entry .xlsx) and localExcelProjectDir().
 #
 #   - TestProjectExcelLegacyV6/
-#                         v6 Excel project converted from a pre-5.6 one, so it
-#                         keeps the cell spellings real converted projects
-#                         carry. Reached via localLegacyExcelProject().
+#                         v6 Excel project with the cell spellings of
+#                         hand-maintained workbooks. Reached via
+#                         localLegacyExcelProject().
 #
 #   - TestProjectExcel/, TestProjectExcelLegacy/
-#                         the esqlabsR 5 projects the two above are converted
-#                         from (`data-raw/TestProjectExcelV6.R`), read by the
-#                         tests of convertProjectToV6().
+#                         the same two projects as esqlabsR 5 projects, read by
+#                         the tests of convertProjectToV6().
 #
 # None of the project fixtures holds its model: they all run the example
 # project's `Aciclovir.pkml` (testModelPath()), which each helper above, and the
@@ -450,14 +449,14 @@ testProjectExcelPath <- function(envir = parent.frame()) {
 
 # Legacy Excel fixture (issue #1213) ----
 #
-# `TestProjectExcelLegacyV6/` is the v6 conversion of `TestProjectExcelLegacy/`,
-# a pre-5.6 project. It keeps the cell spellings a converted project carries:
+# `TestProjectExcelLegacyV6/` is the pre-5.6 project `TestProjectExcelLegacy/` in
+# v6 workbooks. It keeps cell spellings that a hand-maintained workbook carries:
 # no `OverwriteFormulasInSS` column, a blank `SimulationTimeUnit`, quoted
 # multi-value cells, a number stored as text, and a populations CSV folder under
 # the configurations folder whose file keeps mixed case.
 #
 # `data-raw/TestProjectExcelLegacy.R` regenerates the esqlabsR 5 workbooks and
-# documents each legacy trait; `data-raw/TestProjectExcelV6.R` converts them.
+# documents each legacy trait. The v6 workbooks are edited by hand.
 
 #' Copy the legacy Excel fixture to a throwaway directory and return it.
 #'

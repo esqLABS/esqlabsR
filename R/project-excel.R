@@ -318,27 +318,7 @@ importProjectFromExcel <- function(
   filePathProps <- read$filePathProps
   conventionWorkbooks <- read$conventionWorkbooks
 
-  # Build an in-memory project from the imported data by writing the inlined
-  # JSON to a throwaway container and parsing it back. The container sits in a
-  # fresh folder of its own: a section loads from `definitions/<kind>/` beside
-  # the container whenever that folder exists, so a container written into
-  # `outputDir` would read back the project already there instead of the
-  # workbooks. `Project$new()` (not `loadProject()`) parses it without running
-  # the cross-reference warning pass, so a project with dangling refs imports
-  # quietly under `silent`.
-  treelessDir <- tempfile("excel_import")
-  dir.create(treelessDir)
-  on.exit(unlink(treelessDir, recursive = TRUE), add = TRUE)
-  treelessPath <- file.path(treelessDir, "Project.json")
-  jsonText <- jsonlite::toJSON(
-    jsonData,
-    pretty = TRUE,
-    auto_unbox = TRUE,
-    digits = NA,
-    null = "null"
-  )
-  writeLines(jsonText, treelessPath)
-  importedProject <- Project$new(projectFilePath = treelessPath)
+  importedProject <- .importedJsonAsProject(jsonData)
 
   # Write the imported project as a normal tree project: the slim
   # (`containerOnly`) `Project.json` container plus the `definitions/<kind>/`
@@ -404,6 +384,49 @@ importProjectFromExcel <- function(
   }
 
   invisible(outputPath)
+}
+
+# Build an in-memory project from an inlined `Project.json` shape by writing it
+# to a throwaway container and parsing it back. The container sits in a fresh
+# folder of its own: a section loads from `definitions/<kind>/` beside the
+# container whenever that folder exists, so a container written into a project
+# folder would read back the project already there instead of `jsonData`.
+# `Project$new()` (not `loadProject()`) parses it without running the
+# cross-reference warning pass, so a project with dangling refs is built quietly.
+#
+# @keywords internal
+# @noRd
+.importedJsonAsProject <- function(jsonData) {
+  treelessDir <- tempfile("excel_import")
+  dir.create(treelessDir)
+  on.exit(unlink(treelessDir, recursive = TRUE), add = TRUE)
+  treelessPath <- file.path(treelessDir, "Project.json")
+  jsonText <- jsonlite::toJSON(
+    jsonData,
+    pretty = TRUE,
+    auto_unbox = TRUE,
+    digits = NA,
+    null = "null"
+  )
+  writeLines(jsonText, treelessPath)
+  Project$new(projectFilePath = treelessPath)
+}
+
+# The last step of reading a project from workbooks: make every id of the
+# inlined `Project.json` shape a safe, lowercase, single-path-segment one.
+#
+# Every id and every reference to one gets the transform the authoring API
+# applies, because the definition-file tree keys files by id and so requires
+# canonical ids; applying it to definitions and references together keeps
+# foreign keys resolvable (a reference made from the same Excel spelling as its
+# definition still resolves). Excel ids that were not already canonical (e.g.
+# `Global`, `Aciclovir_PVB`) become `global`, `aciclovir_pvb`.
+#
+# @keywords internal
+# @noRd
+.finishImportedJson <- function(jsonData) {
+  jsonData <- .canonicalizeProjectJsonIds(jsonData)
+  .dataCombinedPathsAsOutputPathIds(jsonData)
 }
 
 # Read an Excel project into the in-memory `Project.json` shape, doing all of
@@ -655,16 +678,7 @@ importProjectFromExcel <- function(
   # resolves the `file` / `importerConfiguration` paths against `dataFolder`.
   jsonData <- .parseExcelObservedData(jsonData, prop, pcDir, projectDir)
 
-  # Canonicalize every id (and every reference to one) so the imported project
-  # uses safe, lowercase, single-path-segment ids. This is the same transform
-  # the authoring API applies, run here because the definition-file tree keys files
-  # by id and so requires canonical ids; applying it to definitions and
-  # references together keeps foreign keys resolvable (a reference made from the
-  # same Excel spelling as its definition still resolves). Excel ids that were
-  # not already canonical (e.g. `Global`, `Aciclovir_PVB`) become `global`,
-  # `aciclovir_pvb`.
-  jsonData <- .canonicalizeProjectJsonIds(jsonData)
-  jsonData <- .dataCombinedPathsAsOutputPathIds(jsonData)
+  jsonData <- .finishImportedJson(jsonData)
 
   # An observed curve that names no data set is kept as authored, so a user who
   # can still supply the missing piece is not silently robbed of the row. But
@@ -2588,6 +2602,23 @@ projectStatus <- function(project, silent = FALSE) {
 #' @keywords internal
 #' @noRd
 .warnIncompleteObservedCurves <- function(dataCombined) {
+  ids <- .incompleteObservedCurveIds(dataCombined)
+  if (length(ids) == 0L) {
+    return(invisible(NULL))
+  }
+  .warnFormatted(
+    messages$importIncompleteObservedCurves(ids),
+    "esqlabsR_importIncompleteObservedCurves"
+  )
+}
+
+# The ids of the data combinations with an observed curve that names no data
+# set.
+#
+# @param dataCombined The parsed `dataCombined` section (an unnamed list).
+# @keywords internal
+# @noRd
+.incompleteObservedCurveIds <- function(dataCombined) {
   incomplete <- vapply(
     dataCombined %||% list(),
     function(dc) {
@@ -2599,17 +2630,10 @@ projectStatus <- function(project, silent = FALSE) {
     },
     logical(1)
   )
-  if (!any(incomplete)) {
-    return(invisible(NULL))
-  }
-  ids <- vapply(
+  vapply(
     dataCombined[incomplete],
     function(dc) as.character(dc$id),
     character(1)
-  )
-  .warnFormatted(
-    messages$importIncompleteObservedCurves(ids),
-    "esqlabsR_importIncompleteObservedCurves"
   )
 }
 
