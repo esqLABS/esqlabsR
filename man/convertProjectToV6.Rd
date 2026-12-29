@@ -80,9 +80,10 @@ names each cell.
 
 The conversion stops, before changing anything, for:
 \itemize{
-\item a folder that already holds a v6 project (\code{Project.json}, \code{Project.xlsx}
-or definition files (\code{.json}) in \verb{definitions/}) or an earlier conversion
-(an \verb{esqlabsR5/} folder);
+\item a folder that already holds \code{Project.json}, \code{Project.xlsx}, a
+\verb{definitions/} folder or an \verb{esqlabsR5/} folder: a v6 project, an earlier
+conversion, or a folder of your own with one of these names, which you
+move or rename first;
 \item a project configuration workbook that is already in the v6 layout (it has
 a \code{schemaVersion} row);
 \item a workbook name that points outside the configurations folder, a data file
