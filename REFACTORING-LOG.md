@@ -1306,3 +1306,6 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:54: convertProjectToV6() names a project configuration workbook that opens but holds a damaged sheet. (#1426)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
 - 2026-12-30 12:19: NEWS no longer says that convertProjectToV6() takes output paths from the scenarios. (#1423)
+- 2026-12-30 13:52: Two test projects in the layout of esqlabsR 5.7.0: TestProjectV5, the example project of that release, and TestProjectV5Quoted, with quoted names and a population from a CSV file. (#1426)
+- 2026-12-30 13:52: convertProjectToV6() reads only the project layout of esqlabsR 5.7.0: it stops at a missing column, an unknown property, a time without a unit and a text other than TRUE or FALSE, and has no special cases for other versions. (#1426)
+- 2026-12-30 13:54: Merged #1429. The tests of the refusals of an esqlabsR 5 project use TestProjectV5; TestProjectExcel, TestProjectExcelLegacy and the script that made the latter are removed. (#1423)

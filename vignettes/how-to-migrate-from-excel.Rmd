@@ -24,6 +24,8 @@ library(esqlabsR)
 
 This guide is for modelers who have a project made with esqlabsR 5, driven by Excel workbooks, and want to work with it in esqlabsR 6.0.0, where a project is a `Project.json` file backed by a folder of one file per definition. If you are starting a new project, you do not need this guide; create the project directly in the new format instead.
 
+The project has to be one that esqlabsR 5.7.0 reads. If yours was made with an older version, update it for esqlabsR 5.7.0 first.
+
 The code below is shown but not run; substitute your own paths.
 
 ## Before you start: what will look different
@@ -68,7 +70,7 @@ The simulations stay the same. These parts of the project look different afterwa
 Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabsR5/`.
 
 * **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added, and the sheets that are not converted: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, an empty `exportConfiguration` or `UserDefinedVariability` sheet, and any other sheet without a counterpart.
-* **A warning names** content that esqlabsR 5 used, or that you filled in to be used: the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), a filled `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), a filled `UserDefinedVariability` sheet of the populations workbook, and an `Individual Parameter Sets` cell naming a set other than the individual's own sheet.
+* **A warning names** content that esqlabsR 5 used, or that you filled in to be used: the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), a filled `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), and a filled `UserDefinedVariability` sheet of the populations workbook.
 * **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet, and each parameter row whose `Value` cell holds text (`lower`, or `1,5` with a comma). Check this warning: a row left out because of a typing error is a parameter your simulations no longer set. Text in any other cell that holds a number, such as `60 kg` for a weight, is left out as well, and a warning names each cell.
 * **Rows esqlabsR 5 did not use** are left out without a message: a row without an id, such as a remark below the table, a repeated row in the parameter identification workbook, and the settings of a task that has no parameters and no output mappings.
 
@@ -78,6 +80,8 @@ The conversion refuses, before changing anything:
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
 * a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
+* a sheet without a column that esqlabsR 5.7.0 needs, or a property in `ProjectConfiguration.xlsx` that it does not know;
+* a scenario with a simulation time or a steady-state time but no unit for it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of them;
 * two rows with the same scenario name, individual id or population name, or two different rows for one task in the `PIConfiguration` sheet: esqlabsR 5 stops at them, too;
 * a project configuration workbook without a `dataFolder`, or an output mapping of a parameter identification without an output path;
 * a project whose configurations folder holds no esqlabsR 5 workbook.

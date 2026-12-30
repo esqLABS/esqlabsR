@@ -134,7 +134,7 @@ test_that("loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR
   dir <- withr::local_tempdir()
   snapshot <- file.path(dir, "ProjectConfiguration.json")
   file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
+    test_path("data", "TestProjectV5", "ProjectConfiguration.json"),
     snapshot
   )
 
@@ -150,7 +150,7 @@ test_that("loadProject() refuses the esqlabsR 5 snapshot JSON as not an esqlabsR
 test_that("opening an esqlabsR 5 project folder or snapshot JSON names convertProjectToV6()", {
   projectDir <- withr::local_tempdir()
   file.copy(
-    list.files(test_path("data", "TestProjectExcel"), full.names = TRUE),
+    list.files(test_path("data", "TestProjectV5"), full.names = TRUE),
     projectDir,
     recursive = TRUE
   )
