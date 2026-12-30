@@ -1015,6 +1015,29 @@ test_that("importProjectFromExcel names itself when the workbook cannot be read"
   )
 })
 
+# A workbook can open and still hold a damaged sheet. The reader's error then names
+# the sheet only.
+test_that("importProjectFromExcel names a project workbook with a damaged sheet", {
+  workbook <- exportProjectToExcel(
+    exampleProject(),
+    outputDir = withr::local_tempdir(),
+    silent = TRUE
+  )
+  local_mocked_bindings(
+    readExcel = function(...) stop("Sheet 'Project': Invalid sheet xml")
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    transform = .redactProjectWorkbookPath,
+    importProjectFromExcel(
+      workbook,
+      outputDir = withr::local_tempdir(),
+      silent = TRUE
+    )
+  )
+})
+
 # A damaged workbook the project file points to is reported like a damaged
 # project file: as an error of importProjectFromExcel() whose first line names the
 # workbook, with the reader's error below it.

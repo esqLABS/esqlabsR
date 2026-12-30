@@ -94,6 +94,8 @@ path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
 \item two rows with the same scenario name, individual id or population name, or
 two different rows for one task in the \code{PIConfiguration} sheet;
+\item a project configuration workbook without a \code{dataFolder}, or an output
+mapping of a parameter identification without an output path;
 \item a project whose configurations folder holds no esqlabsR 5 workbook.
 }
 }

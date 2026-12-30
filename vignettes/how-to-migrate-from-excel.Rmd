@@ -79,6 +79,7 @@ The conversion refuses, before changing anything:
 * a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
 * two rows with the same scenario name, individual id or population name, or two different rows for one task in the `PIConfiguration` sheet: esqlabsR 5 stops at them, too;
+* a project configuration workbook without a `dataFolder`, or an output mapping of a parameter identification without an output path;
 * a project whose configurations folder holds no esqlabsR 5 workbook.
 
 If you correct an esqlabsR 5 workbook afterwards, you can convert the project again. Delete `Project.json`, the `definitions/` folder and the Excel files you exported, if any, move the content of `esqlabsR5/` back into the project folder, and delete the empty `esqlabsR5/` folder. This discards every change you made to the project since the first conversion.
