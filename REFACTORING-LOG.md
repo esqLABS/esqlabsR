@@ -1283,3 +1283,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 17:03: The converter requires a value for every field of the project configuration except the output folder and the version. (#1426)
 - 2026-12-30 17:13: The summary of the conversion no longer lists the sheets that are not converted. (#1426)
 - 2026-12-30 17:25: The converter no longer warns about a filled UserDefinedVariability sheet. (#1426)
+- 2026-12-30 17:37: One test each for the age unit, the gestational age, and empty columns of a population. (#1426)

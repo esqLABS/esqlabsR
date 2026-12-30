@@ -930,10 +930,10 @@
       * "IV_5mg" -> "IV_5mg_2"
       i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
 
-# the age unit of a population is kept, and its gestational age is reported
+# the conversion warns that the gestational age of a population is not converted
 
     Code
-      cat(inMonths$warnings, sep = "\n")
+      cat(.redactTmpDir(converted$warnings), sep = "\n")
     Output
       ! A v6 population has no gestational age, so these columns of the Demographics sheet in '<tmp-path>' were not converted: gestationalAgeMin and gestationalAgeMax.
       i esqlabsR 5 used them to create the population, so the converted population can differ.
