@@ -1684,7 +1684,7 @@ test_that("a plot setting that does not convert is kept for validation", {
 
 # Parameter identification ----
 
-test_that("an ObservedDataSheet the data workbook lacks is reported", {
+test_that("convertProjectToV6() stops when an ObservedDataSheet is not in the data workbook", {
   projectDir <- .esqlabsR5QuotedProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
@@ -1693,12 +1693,14 @@ test_that("an ObservedDataSheet the data workbook lacks is reported", {
       sheets
     }
   )
+  before <- .folderState(projectDir)
 
-  warning <- expect_warning(
+  expect_snapshot(
     convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-    class = "esqlabsR_convertMissingPIObservedDataSheets"
+    error = TRUE,
+    transform = .redactTmpDir
   )
-  expect_snapshot(cat(conditionMessage(warning)))
+  expect_identical(.folderState(projectDir), before)
 })
 
 # esqlabsR 5 removes repeated rows, too. Counted twice, a mapping would give its
