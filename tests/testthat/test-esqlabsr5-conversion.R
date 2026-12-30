@@ -122,6 +122,18 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
   expect_identical(.folderState(projectDir), before)
 })
 
+test_that("convertProjectToV6() names a project configuration with a damaged sheet", {
+  configPath <- legacyExcelProjectPath(.esqlabsR5ProjectDir())
+  local_mocked_bindings(
+    readExcel = function(...) stop("Sheet 'Project': Invalid sheet xml")
+  )
+
+  expect_error(
+    convertProjectToV6(configPath),
+    "ProjectConfiguration\\.xlsx' cannot be read as an Excel workbook"
+  )
+})
+
 test_that("convertProjectToV6() names a damaged workbook of the project and changes nothing", {
   projectDir <- .esqlabsR5ProjectDir()
   writeLines(

@@ -688,8 +688,7 @@ convertProjectToV6 <- function(
   if (!file.exists(projectConfigPath)) {
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
-  .excelWorkbookSheets(projectConfigPath)
-  properties <- readExcel(projectConfigPath)
+  properties <- .readWorkbook(projectConfigPath, readExcel(projectConfigPath))
   if (!all(c("Property", "Value") %in% names(properties))) {
     cli::cli_abort(
       .esqlabsR5Messages$notProjectConfiguration(projectConfigPath)
