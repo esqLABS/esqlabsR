@@ -26,6 +26,9 @@ of esqlabsR loads, in the project's own folder. It reads the
 \verb{Configurations/} folder it names, and writes \code{Project.json} and the
 \verb{definitions/} folder.
 
+The project has to be one that esqlabsR 5.7.0 reads. Update a project of an
+older version for esqlabsR 5.7.0 first.
+
 The conversion does not write Excel files. To work with the converted project
 in Excel, load it with \code{\link[=loadProject]{loadProject()}} and write its Excel files with
 \code{\link[=exportProjectToExcel]{exportProjectToExcel()}}. The workbooks in the configurations folder get the
@@ -92,8 +95,13 @@ folder;
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
+\item a sheet without a column that esqlabsR 5.7.0 needs, or a property in the
+project configuration that it does not know;
 \item two rows with the same scenario name, individual id or population name, or
 two different rows for one task in the \code{PIConfiguration} sheet;
+\item a scenario with a simulation time or a steady-state time but no unit for
+it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of
+them;
 \item a project configuration workbook without a \code{dataFolder}, or an output
 mapping of a parameter identification without an output path;
 \item a project whose configurations folder holds no esqlabsR 5 workbook.
