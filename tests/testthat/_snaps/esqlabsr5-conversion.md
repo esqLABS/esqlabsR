@@ -764,17 +764,18 @@
         "outputPaths": []
       }
 
-# convertProjectToV6() stops when files the project configuration names do not exist
+# convertProjectToV6() stops when a folder or a file the project configuration names is not found
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x Files the project configuration names do not exist:
+      x The project configuration names folders or files that were not found:
+      * dataFolder: 'Data/'
       * plotsFile: 'Plots.xlsx'
       * dataFile: 'TestProject_TimeValuesData.xlsx'
       * dataImporterConfigurationFile: 'esqlabs_dataImporter_configuration.xml'
-      i Put the files in place, or clear the Value of a file the project does not use, then convert again.
+      i Correct the Value of each, or clear it if the project does not use it, then convert again.
 
 # convertProjectToV6() refuses a data file outside the data folder
 
@@ -793,34 +794,6 @@
       Error in `convertProjectToV6()`:
       x plotsFile points outside configurationsFolder: '../Plots.xlsx'.
       i Move the file into that folder, or point configurationsFolder at the folder that holds it, then convert again.
-
-# convertProjectToV6() refuses a project whose workbooks it cannot find
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x The configurations folder 'Missing' holds none of the workbooks the project configuration names, so there is nothing to convert.
-      i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x The configurations folder 'MYCONF' holds none of the workbooks the project configuration names, so there is nothing to convert.
-      i "MYCONF" is the name of a set environment variable, which esqlabsR 5 replaced by its value. The conversion does not: the configurations folder has to be a folder of the project.
-      i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x The project configuration names no configurationsFolder, so there is no esqlabsR 5 workbook to convert.
-      i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
 
 # convertProjectToV6() refuses a folder outside the project folder
 

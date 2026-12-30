@@ -587,7 +587,7 @@ test_that("a project whose populations all come from CSV files names a populatio
   expect_false(any(grepl("Populations.xlsx", converted$warnings, fixed = TRUE)))
 })
 
-test_that("convertProjectToV6() stops when files the project configuration names do not exist", {
+test_that("convertProjectToV6() stops when a folder or a file the project configuration names is not found", {
   projectDir <- .esqlabsR5QuotedProject()
   file.remove(file.path(projectDir, "Configurations", "Plots.xlsx"))
   unlink(file.path(projectDir, "Data"), recursive = TRUE)
@@ -636,22 +636,6 @@ test_that("convertProjectToV6() refuses a workbook file name outside the configu
     transform = .redactTmpDir
   )
   expect_identical(.folderState(projectDir), before)
-})
-
-test_that("convertProjectToV6() refuses a project whose workbooks it cannot find", {
-  withr::local_envvar(MYCONF = "Configurations")
-  for (configurationsFolder in c("Missing", "MYCONF", NA)) {
-    projectDir <- .esqlabsR5ProjectDir()
-    .setProperty(projectDir, "configurationsFolder", configurationsFolder)
-    before <- .folderState(projectDir)
-
-    expect_snapshot(
-      convertProjectToV6(legacyExcelProjectPath(projectDir)),
-      error = TRUE,
-      transform = .redactTmpDir
-    )
-    expect_identical(.folderState(projectDir), before)
-  }
 })
 
 test_that("convertProjectToV6() refuses a folder outside the project folder", {

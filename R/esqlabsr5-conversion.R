@@ -83,49 +83,20 @@
   )
 }
 
-.esqlabsR5Messages$noWorkbooks <- function(value) {
-  problem <- if (is.null(value)) {
-    "The project configuration names no {.field configurationsFolder}, so \\
-    there is no esqlabsR 5 workbook to convert."
-  } else {
-    "The configurations folder {.file {value}} holds none of the workbooks \\
-    the project configuration names, so there is nothing to convert."
-  }
-  parts <- strsplit(value %||% "", "/", fixed = TRUE)[[1]]
-  variables <- parts[vapply(
-    parts,
-    function(part) !identical(.v5EnvVarSegments(part), part),
-    logical(1)
-  )]
-  n <- length(variables)
+# `paths` holds the folders and files by property, as the project names them.
+.esqlabsR5Messages$pathsNotFound <- function(paths) {
   cliBullets(
-    "x" = problem,
-    "i" = if (n > 0L) {
-      "{.val {variables}} {cli::qty(n)}{?is the name of a set environment \\
-      variable/are the names of set environment variables}, which esqlabsR 5 \\
-      replaced by {?its/their} value. The conversion does not: the \\
-      configurations folder has to be a folder of the project."
-    },
-    "i" = "Point {.field configurationsFolder} at the folder of the project \\
-    that holds the workbooks, then convert again."
-  )
-}
-
-# `files` holds the file names by property.
-.esqlabsR5Messages$missingFiles <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "x" = "{cli::qty(n)}{?A file/Files} the project configuration names \\
-    {?does/do} not exist:",
+    "x" = "The project configuration names folders or files that were not \\
+    found:",
     stats::setNames(
       sprintf(
-        "{.field {names(files)[[%1$d]]}}: {.file {files[[%1$d]]}}",
-        seq_along(files)
+        "{.field {names(paths)[[%1$d]]}}: {.file {paths[[%1$d]]}}",
+        seq_along(paths)
       ),
-      rep("*", n)
+      rep("*", length(paths))
     ),
-    "i" = "Put {cli::qty(n)}{?the file/the files} in place, or clear the \\
-    {.field Value} of a file the project does not use, then convert again."
+    "i" = "Correct the {.field Value} of each, or clear it if the project does \\
+    not use it, then convert again."
   )
 }
 
@@ -628,9 +599,7 @@
 #'   them;
 #' - a project configuration workbook without a `dataFolder`, or an output
 #'   mapping of a parameter identification without an output path;
-#' - a project configuration that names a workbook, a data file or an importer
-#'   configuration that does not exist;
-#' - a project whose configurations folder holds no esqlabsR 5 workbook.
+#' - a project configuration that names a folder or a file that is not found.
 #'
 #' @section Converting again:
 #' A converted project can be converted a second time, for example after you
@@ -929,17 +898,12 @@ convertProjectToV6 <- function(
   table <- .v5WorkingFolders(table, projectDir, configsFolder, .call)
   props <- .v5PropertyLookup(table)
   targets <- .v5SectionTargets(props, configsFolder, .call)
-  if (!any(vapply(targets, .v5FileExists, logical(1)))) {
-    cli::cli_abort(.esqlabsR5Messages$noWorkbooks(
-      props("configurationsFolder")
-    ))
-  }
   dataFiles <- .v5DataFiles(props, projectDir, .call)
-  files <- c(targets, dataFiles)
-  missing <- files[!vapply(files, .v5FileExists, logical(1))]
-  if (length(missing) > 0L) {
-    cli::cli_abort(.esqlabsR5Messages$missingFiles(
-      vapply(missing, \(file) file$name, character(1))
+  paths <- c(.v5Folders(props, projectDir), targets, dataFiles)
+  notFound <- Filter(\(target) !file.exists(target$path), paths)
+  if (length(notFound) > 0L) {
+    cli::cli_abort(.esqlabsR5Messages$pathsNotFound(
+      vapply(notFound, \(target) target$name, character(1))
     ))
   }
   .v5RequireLayout(targets, .call)
@@ -1141,7 +1105,7 @@ convertProjectToV6 <- function(
 #
 # @param table The property table.
 # @param projectDir The project folder.
-# @param configsFolder The configurations folder, or `NULL`.
+# @param configsFolder The configurations folder.
 # @returns `list(values, rewrites)`: the `Value` column with the rewritten
 #   folders, and a data frame of the rewrites (`property`, `from`, `to`).
 # @keywords internal
@@ -1157,11 +1121,7 @@ convertProjectToV6 <- function(
     character(1),
     USE.NAMES = FALSE
   )
-  configsRelative <- if (is.null(configsFolder)) {
-    "."
-  } else {
-    as.character(fs::path_rel(configsFolder, projectDir))
-  }
+  configsRelative <- as.character(fs::path_rel(configsFolder, projectDir))
   populations <- which(
     table$Property == "populationsFolder" & folder & values != table$Value
   )
@@ -1216,13 +1176,13 @@ convertProjectToV6 <- function(
 # the esqlabsR 5 workbooks in it move into `esqlabsR5/`, keeping their path
 # inside the project.
 #
-# @returns The absolute folder, or NULL when the project names none.
+# @returns The absolute folder, the project folder when the project names none.
 # @keywords internal
 # @noRd
 .v5ConfigurationsFolder <- function(value, projectDir, .call) {
   rlang::local_error_call(.call)
   if (is.null(value)) {
-    return(NULL)
+    return(projectDir)
   }
   if (.declaresEnvVarPath(value) || .pathEscapesRoot(value, projectDir)) {
     cli::cli_abort(.esqlabsR5Messages$configurationsFolderOutside(value))
@@ -1279,14 +1239,13 @@ convertProjectToV6 <- function(
 #
 # @param value The `populationsFolder` value.
 # @param projectDir The project folder.
-# @param configsFolder The resolved configurations folder, or NULL.
+# @param configsFolder The resolved configurations folder.
 # @returns The value the v6 project holds.
 # @keywords internal
 # @noRd
 .v5ResolvePopulationsFolder <- function(value, projectDir, configsFolder) {
   if (
     .isBlankCell(value) ||
-      is.null(configsFolder) ||
       .declaresEnvVarPath(value) ||
       fs::is_absolute_path(value)
   ) {
@@ -1304,9 +1263,6 @@ convertProjectToV6 <- function(
 .v5SectionTargets <- function(props, configsFolder, .call) {
   rlang::local_error_call(.call)
   targets <- list()
-  if (is.null(configsFolder)) {
-    return(targets)
-  }
   for (property in names(.v5Layout)) {
     name <- props(property)
     if (is.null(name)) {
@@ -1366,12 +1322,22 @@ convertProjectToV6 <- function(
   )
 }
 
-# TRUE when a file of `.v5SectionTargets()` or `.v5DataFiles()` is there.
+# The folders the project names, `list(name, path)` by property.
 #
 # @keywords internal
 # @noRd
-.v5FileExists <- function(file) {
-  file.exists(file$path)
+.v5Folders <- function(props, projectDir) {
+  folders <- list()
+  for (property in unique(c("configurationsFolder", .v5FolderProperties))) {
+    name <- props(property)
+    if (!is.null(name)) {
+      folders[[property]] <- list(
+        name = name,
+        path = as.character(fs::path_abs(.resolvePathValue(name, projectDir)))
+      )
+    }
+  }
+  folders
 }
 
 # The data file and the importer configuration the project names, by property.
