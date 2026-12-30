@@ -733,6 +733,33 @@ test_that("convertProjectToV6() refuses a folder outside the project folder", {
   }
 })
 
+test_that("convertProjectToV6() refuses a project without a data folder", {
+  projectDir <- .esqlabsR5ProjectDir()
+  configPath <- .setProperty(projectDir, "dataFolder", NA)
+  before <- .folderState(projectDir)
+
+  expect_snapshot(convertProjectToV6(configPath), error = TRUE)
+  expect_identical(.folderState(projectDir), before)
+})
+
+test_that("convertProjectToV6() refuses an output mapping without an output path", {
+  projectDir <- .esqlabsR5ProjectDir()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "ParameterIdentification.xlsx"),
+    function(sheets) {
+      sheets$PIOutputMappings$OutputPath[[2]] <- NA
+      sheets
+    }
+  )
+  before <- .folderState(projectDir)
+
+  expect_snapshot(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    error = TRUE
+  )
+  expect_identical(.folderState(projectDir), before)
+})
+
 test_that("convertProjectToV6() refuses a population file outside the populations folder", {
   projectDir <- .esqlabsR5LegacyProject()
   editWorkbookSheets(
@@ -1880,24 +1907,6 @@ test_that(".v5PIOptionRows leaves out a row without an option name", {
   expect_identical(.v5PIOptionRows(blankName, "t1"), list(MaxIterations = 50))
 })
 
-# A mapping sheet whose `OutputPath` cell is blank parses: the mapping keeps no
-# `outputPath`, so validation reports the incomplete mapping (#1190).
-test_that(".v5ParsePIMappings parses a row with no output path", {
-  blankCell <- data.frame(
-    PITaskName = c("t1", "t1"),
-    OutputPath = c("Organism|A|Conc", NA),
-    Scenarios = c("s1", "s1"),
-    DataSet = c("d1", "d2"),
-    stringsAsFactors = FALSE
-  )
-  mappings <- .v5ParsePIMappings(blankCell, "t1", list())
-  expect_length(mappings, 2L)
-  expect_identical(mappings[[1]]$outputPath, "Organism|A|Conc")
-  expect_null(mappings[[2]]$outputPath)
-  # Still gets a usable, unique id.
-  expect_identical(mappings[[2]]$id, "item")
-})
-
 # The sheet's oldest revision has no `OutputPath` column at all: it identified a
 # mapping's output through the scenario, one mapping per output path the
 # scenario declares (#1192).
@@ -1926,7 +1935,7 @@ test_that(".v5ParsePIMappings derives a missing OutputPath column", {
   expect_identical(mappings[[1]]$scaling, "log")
 })
 
-test_that(".v5ParsePIMappings keeps and reports an underivable path", {
+test_that(".v5ParsePIMappings refuses a mapping whose scenario has no output path", {
   noColumn <- data.frame(
     PITaskName = "t1",
     Scenarios = "s1",
@@ -1934,19 +1943,10 @@ test_that(".v5ParsePIMappings keeps and reports an underivable path", {
     stringsAsFactors = FALSE
   )
 
-  expect_warning(
-    mappings <- .v5ParsePIMappings(noColumn, "t1", list(list(id = "s1"))),
-    class = "esqlabsR_convertIncompletePIOutputMappings"
+  expect_error(
+    .v5ParsePIMappings(noColumn, "t1", list(list(id = "s1"))),
+    "\"t1\" has no output path"
   )
-  expect_length(mappings, 1L)
-  expect_null(mappings[[1]]$outputPath)
-  expect_identical(mappings[[1]]$observedData, "d1")
-
-  warning <- expect_warning(
-    expect_length(.v5ParsePIMappings(noColumn, "t1", NULL), 1L),
-    class = "esqlabsR_convertIncompletePIOutputMappings"
-  )
-  expect_snapshot(cat(conditionMessage(warning)))
 })
 
 test_that(".v5ParsePIMappings matches a scenario on its canonical id", {
@@ -2368,12 +2368,13 @@ test_that("a PIOutputMappings sheet with no OutputPath column converts", {
     })
   }
 
-  # The fixture's PI scenarios declare no output path, so give the one this task
-  # uses two of them: the derivation has to fan a single row out over both.
+  # The fixture's PI scenarios declare no output path. The one this task uses
+  # gets two of them: the derivation has to fan a single row out over both.
   rewriteSheet(
     file.path(configDir, "Scenarios.xlsx"),
     "Scenarios",
     function(df) {
+      df$OutputPathsIds[startsWith(df$Scenario_name, "PI")] <- "Aciclovir_PVB"
       df$OutputPathsIds[df$Scenario_name == "PITestScenario"] <-
         "Aciclovir_PVB, Aciclovir_fat_cell"
       df
@@ -2401,26 +2402,6 @@ test_that("a PIOutputMappings sheet with no OutputPath column converts", {
     task$outputMappings,
     function(m) grepl("^Laskin 1982", m$observedData),
     logical(1)
-  )))
-
-  # The task whose scenario declares output paths has no complaint against it.
-  results <- suppressWarnings(validateProject(project))
-  errors <- unlist(lapply(results, function(section) {
-    vapply(section$critical_errors %||% list(), \(e) e$message, character(1))
-  })) %||%
-    character()
-  expect_false(any(grepl("aciclovirsimple'.*outputPath", errors)))
-
-  # The fixture's other task runs against scenarios that declare no output path,
-  # so its mappings cannot be derived. They load anyway and validation names them,
-  # rather than vanishing from the task.
-  other <- .unwrapDefinitionList(project$definitions$parameterIdentification)[[
-    "aciclovirmultiscenario"
-  ]]
-  expect_length(other$outputMappings, 2L)
-  expect_true(any(grepl(
-    "aciclovirmultiscenario'.*does not define an outputPath",
-    errors
   )))
 })
 

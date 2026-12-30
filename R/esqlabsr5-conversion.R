@@ -131,6 +131,14 @@
   )
 }
 
+.esqlabsR5Messages$noDataFolder <- function() {
+  cliBullets(
+    "x" = "The project configuration names no {.field dataFolder}.",
+    "i" = "Give {.field dataFolder} the path of the data folder from the \\
+    project folder, then convert again."
+  )
+}
+
 .esqlabsR5Messages$missingDataFile <- function(dataFile) {
   cliBullets(
     "!" = "The data file {.file {dataFile}} was not found, so the converted \\
@@ -513,25 +521,12 @@
   )
 }
 
-.esqlabsR5Messages$incompletePIOutputMappings <- function(taskId, scenarios) {
-  n <- length(scenarios)
+.esqlabsR5Messages$piMappingWithoutOutputPath <- function(taskId) {
   cliBullets(
-    "!" = "{cli::qty(n)}{n} output {?mapping/mappings} of \\
-    parameter-identification task {.val {taskId}} {cli::qty(n)}{?has/have} no \\
-    output path.",
-    stats::setNames(
-      sprintf(
-        "Scenarios cell {.val {scenarios[[%1$d]]}}.",
-        seq_along(scenarios)
-      ),
-      rep("x", length(scenarios))
-    ),
-    "i" = "This {.field PIOutputMappings} sheet has no {.field OutputPath} \\
-    column, so each mapping takes its outputs from the {.field OutputPathsIds} \\
-    of the scenarios it names, and these scenarios name none.",
-    "i" = "The mappings are kept, and {.fn validateProject} reports each one \\
-    until you replace it with one that has an output path, with \\
-    {.fn removePIOutputMapping} and {.fn addPIOutputMapping}."
+    "x" = "An output mapping of parameter identification task \\
+    {.val {taskId}} has no output path.",
+    "i" = "Fill the {.field OutputPath} column in every row of the \\
+    {.field PIOutputMappings} sheet, then convert again."
   )
 }
 
@@ -635,6 +630,8 @@
 #'   through an environment variable, written as `${SHARED}/Data`;
 #' - two rows with the same scenario name, individual id or population name, or
 #'   two different rows for one task in the `PIConfiguration` sheet;
+#' - a project configuration workbook without a `dataFolder`, or an output
+#'   mapping of a parameter identification without an output path;
 #' - a project whose configurations folder holds no esqlabsR 5 workbook.
 #'
 #' @section Converting again:
@@ -1296,11 +1293,14 @@ convertProjectToV6 <- function(
 # @noRd
 .v5ObservedData <- function(props, projectDir, .call) {
   rlang::local_error_call(.call)
+  if (is.null(props("dataFolder"))) {
+    cli::cli_abort(.esqlabsR5Messages$noDataFolder())
+  }
   dataFile <- props("dataFile")
   if (is.null(dataFile)) {
     return(list())
   }
-  dataFolder <- .resolvePathValue(props("dataFolder") %||% ".", projectDir)
+  dataFolder <- .resolvePathValue(props("dataFolder"), projectDir)
   if (.pathEscapesRoot(dataFile, dataFolder)) {
     cli::cli_abort(
       .esqlabsR5Messages$fileOutside("dataFile", "dataFolder", dataFile)
@@ -2720,7 +2720,12 @@ convertProjectToV6 <- function(
 
   lapply(taskNames, function(task) {
     params <- .v5ParsePIParams(sheets$PIParameters, task)
-    mappings <- .v5ParsePIMappings(sheets$PIOutputMappings, task, scenarios)
+    mappings <- .v5ParsePIMappings(
+      sheets$PIOutputMappings,
+      task,
+      scenarios,
+      .call
+    )
     # A task's scenarios are those its parameters and mappings name: the layout
     # has no list of its own.
     taskScenarios <- unique(unlist(lapply(
@@ -2861,15 +2866,21 @@ convertProjectToV6 <- function(
 #
 # The oldest revision of the sheet has no `OutputPath` column: it identified a
 # mapping's outputs through the scenarios it names, and
-# `.v5PIDerivedMappingRows()` does the same. A blank cell in a present column is
-# an authoring gap instead, left for `validateProject()` to report.
+# `.v5PIDerivedMappingRows()` does the same. A mapping without an output path is
+# refused, as esqlabsR 5 does.
 #
 # @keywords internal
 # @noRd
-.v5ParsePIMappings <- function(df, task, scenarios) {
+.v5ParsePIMappings <- function(df, task, scenarios, .call = NULL) {
   rows <- .v5PITaskRows(df, task)
   if (nrow(rows) > 0L && !("OutputPath" %in% names(rows))) {
-    rows <- .v5PIDerivedMappingRows(rows, task, scenarios)
+    rows <- .v5PIDerivedMappingRows(rows, scenarios)
+  }
+  if (any(vapply(rows[["OutputPath"]], .isBlankCell, logical(1)))) {
+    cli::cli_abort(
+      .esqlabsR5Messages$piMappingWithoutOutputPath(task),
+      call = .call
+    )
   }
   ids <- character()
   lapply(seq_len(nrow(rows)), function(i) {
@@ -2896,18 +2907,16 @@ convertProjectToV6 <- function(
 # taking each row's outputs from the scenarios it names.
 #
 # A row becomes one row per output path its scenarios declare, naming the
-# scenarios that declare it. A row whose scenarios declare none still yields one
-# row, with no path, and is named in a warning, which can say which cell to fill
-# as validation cannot. Scenarios are matched on the canonical id, since the two
-# sheets are maintained separately.
+# scenarios that declare it, or one row with no path if they declare none.
+# Scenarios are matched on the canonical id, since the two sheets are maintained
+# separately.
 #
 # @param rows One task's rows of the sheet.
-# @param task The task id, for the warning.
 # @param scenarios The scenario records.
 # @returns The rows with an `OutputPath` column.
 # @keywords internal
 # @noRd
-.v5PIDerivedMappingRows <- function(rows, task, scenarios) {
+.v5PIDerivedMappingRows <- function(rows, scenarios) {
   canonical <- vapply(
     scenarios %||% list(),
     function(scenario) .canonicalizeOneId(as.character(scenario$id)),
@@ -2922,7 +2931,6 @@ convertProjectToV6 <- function(
   }
 
   derived <- list()
-  unresolved <- character()
   for (i in seq_len(nrow(rows))) {
     named <- .parseCommaListToArray(rows[i, ][["Scenarios"]])
     byPath <- list()
@@ -2932,11 +2940,10 @@ convertProjectToV6 <- function(
       }
     }
     if (length(byPath) == 0L) {
-      unresolved <- c(
-        unresolved,
-        if (length(named) == 0L) "" else paste(named, collapse = ", ")
+      derived[[length(derived) + 1L]] <- cbind(
+        rows[i, , drop = FALSE],
+        OutputPath = NA_character_
       )
-      byPath <- stats::setNames(list(named), NA_character_)
     }
     for (path in names(byPath)) {
       row <- rows[i, , drop = FALSE]
@@ -2946,15 +2953,6 @@ convertProjectToV6 <- function(
     }
   }
 
-  if (length(unresolved) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$incompletePIOutputMappings(task, unresolved),
-      class = "esqlabsR_convertIncompletePIOutputMappings"
-    )
-  }
-  if (length(derived) == 0L) {
-    return(rows[0, , drop = FALSE])
-  }
   as.data.frame(dplyr::bind_rows(derived))
 }
 

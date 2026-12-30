@@ -1361,6 +1361,24 @@
       x configurationsFolder points outside the project folder: '${ESQLABSR_TEST_CONFIGURATIONS}'.
       i The esqlabsR 5 workbooks move into the 'esqlabsR5' folder of the project, so they have to be inside it. Move the configurations folder into the project and give its path from the project folder, then convert again.
 
+# convertProjectToV6() refuses a project without a data folder
+
+    Code
+      convertProjectToV6(configPath)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The project configuration names no dataFolder.
+      i Give dataFolder the path of the data folder from the project folder, then convert again.
+
+# convertProjectToV6() refuses an output mapping without an output path
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x An output mapping of parameter identification task "AciclovirSimplePathId" has no output path.
+      i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
+
 # convertProjectToV6() refuses a population file outside the populations folder
 
     Code
@@ -1541,16 +1559,6 @@
     Output
       ! The data file 'TestProject_TimeValuesData.xlsx' was not found, so the converted project has no observed data.
       i A plot or a parameter identification that uses observed data does not work until you add the data with `addObservedDataSource()`.
-
-# .v5ParsePIMappings keeps and reports an underivable path
-
-    Code
-      cat(conditionMessage(warning))
-    Output
-      ! 1 output mapping of parameter-identification task "t1" has no output path.
-      x Scenarios cell "s1".
-      i This PIOutputMappings sheet has no OutputPath column, so each mapping takes its outputs from the OutputPathsIds of the scenarios it names, and these scenarios name none.
-      i The mappings are kept, and `validateProject()` reports each one until you replace it with one that has an output path, with `removePIOutputMapping()` and `addPIOutputMapping()`.
 
 # an unpairable ontogeny declaration warns instead of dropping it in silence
 

@@ -1217,3 +1217,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 10:26: The comment on the tests of a damaged workbook says what the check adds to the reader's error. (#1478)
 - 2026-12-30 10:26: The comment on the preconditions of importProjectFromExcel() is back above its test, and the log entry of the last merge names the file that holds the shared checks. (#1478)
 - 2026-12-30 10:26: Merge of the smaller tests of the shared argument checks (#1478). (#1426)
+- 2026-12-30 11:45: convertProjectToV6() stops at a project configuration without a dataFolder and at a parameter identification output mapping without an output path. (#1426)
