@@ -2000,7 +2000,18 @@ test_that("the conversion renames a duplicate parameter-set id and re-points its
     }
   )
 
-  project <- convertExcelProject(projectDir)$project
+  converted <- convertExcelProject(projectDir)
+  project <- converted$project
+
+  # One warning for each of the two workbooks with a renamed sheet.
+  renamed <- grep("renamed:", converted$warnings, value = TRUE)
+  expect_length(renamed, 2L)
+  expect_match(renamed[[1]], '"Indiv1" -> "Indiv1_2"', fixed = TRUE)
+  expect_match(
+    renamed[[2]],
+    '"Protocol_250mg" -> "Protocol_250mg_2"',
+    fixed = TRUE
+  )
 
   # Both sets survive: the model-parameters sheet keeps the plain id, the later
   # workbook's sheet gets the suffixed one, in the section of its workbook.
@@ -2025,36 +2036,6 @@ test_that("the conversion renames a duplicate parameter-set id and re-points its
     unlist(project$definitions$applications[["protocol_250mg"]]$parameterSets),
     "protocol_250mg_2"
   )
-})
-
-test_that("the conversion warns naming each renamed duplicate parameter set", {
-  projectDir <- .esqlabsR5ProjectDir()
-
-  # Rename the individuals workbook's parameter sheet onto a model-parameters
-  # sheet name (`Global`), so the individuals workbook is the one that loses the
-  # id and the warning names it.
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Individuals.xlsx"),
-    function(sheets) {
-      names(sheets)[names(sheets) == "Indiv1"] <- "Global"
-      sheets
-    }
-  )
-
-  # Snapshot the rename warning alone, caught by its own condition class.
-  renameWarning <- NULL
-  suppressWarnings(withCallingHandlers(
-    convertProjectToV6(
-      legacyExcelProjectPath(projectDir),
-      silent = TRUE
-    ),
-    esqlabsR_convertRenamedParameterSets = function(cnd) {
-      renameWarning <<- conditionMessage(cnd)
-      invokeRestart("muffleWarning")
-    }
-  ))
-
-  expect_snapshot(cat(renameWarning))
 })
 
 # Two populations that differ in nothing but their ontogenies convert to two
