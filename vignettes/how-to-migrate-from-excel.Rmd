@@ -80,7 +80,7 @@ The conversion refuses, before changing anything:
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
 * a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
-* a sheet without a column that esqlabsR 5.7.0 needs, or a property in `ProjectConfiguration.xlsx` that it does not know;
+* a missing sheet or column that esqlabsR 5.7.0 needs, or a property in `ProjectConfiguration.xlsx` that it does not know;
 * a scenario with a simulation time or a steady-state time but no unit for it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of them;
 * two rows with the same scenario name, individual id or population name, or two different rows for one task in the `PIConfiguration` sheet: esqlabsR 5 stops at them, too;
 * a project configuration workbook without a `dataFolder`, or an output mapping of a parameter identification without an output path;
