@@ -104,16 +104,6 @@
       Caused by error in `fail()`:
       ! The disk is full.
 
-# convertProjectToV6() refuses a folder with a definitions folder of the user
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' already holds 'definitions', a name a converted project uses.
-      i If the folder holds a v6 project, load it with `loadProject()`.
-      i To convert the esqlabsR 5 workbooks, first move 'definitions' out of the folder or rename it.
-
 # a file the restore cannot move back is named, and kept in esqlabsR5/
 
     Code
