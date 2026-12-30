@@ -587,14 +587,17 @@ test_that("a project whose populations all come from CSV files names a populatio
   expect_false(any(grepl("Populations.xlsx", converted$warnings, fixed = TRUE)))
 })
 
-test_that("a workbook the project configuration names but the folder lacks is reported", {
+test_that("convertProjectToV6() stops when files the project configuration names do not exist", {
   projectDir <- .esqlabsR5QuotedProject()
   file.remove(file.path(projectDir, "Configurations", "Plots.xlsx"))
+  unlink(file.path(projectDir, "Data"), recursive = TRUE)
+  before <- .folderState(projectDir)
 
-  converted <- convertExcelProject(projectDir)
-
-  expect_snapshot(cat(converted$warnings, sep = "\n\n"))
-  expect_length(converted$project$definitions$plots, 0L)
+  expect_snapshot(
+    convertProjectToV6(legacyExcelProjectPath(projectDir)),
+    error = TRUE
+  )
+  expect_identical(.folderState(projectDir), before)
 })
 
 test_that("a project with its workbooks in the project folder is converted", {
@@ -1735,16 +1738,6 @@ test_that("an ObservedDataSheet the data workbook lacks is reported", {
     class = "esqlabsR_convertMissingPIObservedDataSheets"
   )
   expect_snapshot(cat(conditionMessage(warning)))
-})
-
-test_that("a missing data workbook is reported once, not for each ObservedDataSheet", {
-  projectDir <- .esqlabsR5QuotedProject()
-  unlink(file.path(projectDir, "Data"), recursive = TRUE)
-
-  converted <- convertExcelProject(projectDir)
-
-  expect_snapshot(cat(converted$warnings[[1]]))
-  expect_false(any(grepl("ObservedDataSheet", converted$warnings)))
 })
 
 # esqlabsR 5 removes repeated rows, too. Counted twice, a mapping would give its
