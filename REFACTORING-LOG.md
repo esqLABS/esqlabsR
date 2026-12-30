@@ -1277,3 +1277,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 15:51: Two converter tests of a definitions folder go; the first test of a folder that already holds a project covers the case. (#1426)
 - 2026-12-30 16:00: One whole-project snapshot of the converter instead of two, because the second project reached no other code. (#1426)
 - 2026-12-30 16:23: The converter no longer warns about workbooks the project configuration does not name. (#1426)
+- 2026-12-30 16:31: The converter stops when a workbook, the data file or the importer configuration the project names does not exist. (#1426)
