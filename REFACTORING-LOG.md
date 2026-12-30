@@ -1151,3 +1151,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 10:26: The comment on the preconditions of importProjectFromExcel() is back above its test, and the log entry of the last merge names the file that holds the shared checks. (#1478)
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
+- 2026-12-30 15:13: The 5.7.0 section of NEWS.md is the one of the release; overwriteFormulasInSS moves to the development section.
