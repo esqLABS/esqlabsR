@@ -95,7 +95,7 @@ folder;
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
-\item a sheet without a column that esqlabsR 5.7.0 needs, or a property in the
+\item a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 project configuration that it does not know;
 \item two rows with the same scenario name, individual id or population name, or
 two different rows for one task in the \code{PIConfiguration} sheet;
