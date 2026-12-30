@@ -1145,6 +1145,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:46: Removed three tests of the Excel export, import and sync status that other tests cover or that check an unlikely case, and shortened the one for a project without an excel block. (#1316)
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
+- 2026-12-29 18:39: exportProjectToExcel() writes the age unit of a population in an ageUnit column of the Demographics sheet, and the import reads it. (#1543)
 - 2026-12-29 11:06: Merged v6; the overwrite check moved along to R/authoring-checks.R, the shared checks for TRUE / FALSE and NA arguments are in R/utils.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
 - 2026-12-30 10:26: The two direct tests of the shared TRUE / FALSE and NA checks are removed; the tests of the functions that use the checks cover the same cases. (#1478)
 - 2026-12-30 10:26: The comment on the tests of a damaged workbook says what the check adds to the reader's error. (#1478)
@@ -1152,3 +1153,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
 - 2026-12-30 15:13: The 5.7.0 section of NEWS.md is the one of the release; overwriteFormulasInSS moves to the development section.
+- 2026-12-30 15:24: The test of the age unit says in its title what it checks. (#1543)
