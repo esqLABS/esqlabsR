@@ -1289,3 +1289,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 17:54: The converter stops when a cell a plot needs is empty, with one check for all of them. (#1426)
 - 2026-12-30 18:04: The converter stops when an ObservedDataSheet is not in the data workbook. (#1426)
 - 2026-12-30 18:09: One test less for the warning about renamed parameter sets. (#1426)
+- 2026-12-30 18:19: Merged the two esqlabsR 5 test projects into `TestProjectV5`. (#1426)

@@ -19,9 +19,8 @@
 #                         hand-maintained workbooks. Reached via
 #                         localLegacyExcelProject().
 #
-#   - TestProjectV5/, TestProjectV5Quoted/
-#                         the same two projects as esqlabsR 5.7 projects, read by
-#                         the tests of convertProjectToV6().
+#   - TestProjectV5/      esqlabsR 5.7 project, read by the tests of
+#                         convertProjectToV6().
 #
 # None of the project fixtures holds its model: they all run the example
 # project's `Aciclovir.pkml` (testModelPath()), which each helper above, and the
