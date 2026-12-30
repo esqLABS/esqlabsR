@@ -1619,23 +1619,48 @@ test_that("the esqlabsR 5 columns of the plot sheets become the fields of a v6 p
   )
 })
 
-test_that("an observed curve without a data set is converted and reported", {
+test_that("convertProjectToV6() stops when cells a plot needs are empty", {
   projectDir <- .esqlabsR5QuotedProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Plots.xlsx"),
     function(sheets) {
-      sheets$DataCombined$dataSet <- NA_character_
+      # One row per rule. The last row has no name, so it is not converted.
+      sheets$DataCombined <- data.frame(
+        DataCombinedName = c("DC", "DC", "DC", "DC", "DC", "DC", NA),
+        dataType = c(
+          "simulated",
+          "observed",
+          NA,
+          "simulated",
+          "simulated",
+          "observed",
+          "observed"
+        ),
+        label = c("Sim", "Obs", "No type", NA, "Empty", "Empty", NA),
+        scenario = c("AdultScenario", NA, NA, "AdultScenario", NA, NA, NA),
+        path = c("Aciclovir_PVB", NA, NA, "Aciclovir_PVB", NA, NA, NA),
+        dataSet = c(NA, "Laskin", NA, NA, NA, NA, NA)
+      )
+      for (column in setdiff(
+        .v5Layout$plotsFile$DataCombined,
+        names(sheets$DataCombined)
+      )) {
+        sheets$DataCombined[[column]] <- NA
+      }
+      sheets$plotConfiguration$DataCombinedName[[1]] <- NA
+      sheets$plotConfiguration$plotType[[2]] <- NA
+      sheets$plotGrids$plotIDs[[1]] <- NA
       sheets
     }
   )
+  before <- .folderState(projectDir)
 
-  converted <- convertExcelProject(projectDir)
-
-  expect_snapshot(cat(converted$warnings[[1]]))
-  expect_length(
-    converted$project$definitions$dataCombined[["aciclovirpvb"]]$observed,
-    1L
+  expect_snapshot(
+    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
+    error = TRUE,
+    transform = .redactTmpDir
   )
+  expect_identical(.folderState(projectDir), before)
 })
 
 test_that("a plot setting that does not convert is kept for validation", {

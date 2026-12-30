@@ -1306,3 +1306,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 17:37: One test each for the age unit, the gestational age, and empty columns of a population. (#1426)
 - 2026-12-30 17:41: Clearer names for three tests of the converter. (#1426)
 - 2026-12-30 17:45: The converter stops at two plots or two plot grids with the same id, as at the other ids. (#1426)
+- 2026-12-30 17:54: The converter stops when a cell a plot needs is empty, with one check for all of them. (#1426)

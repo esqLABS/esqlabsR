@@ -100,6 +100,10 @@ project configuration that it does not know;
 \item two rows with the same scenario name, individual id, population name, plot
 id or plot grid name, or two different rows for one task in the
 \code{PIConfiguration} sheet;
+\item an empty cell that a plot needs: the label, the data type, the scenario and
+path of a simulated curve, or the data set of an observed curve in the
+\code{DataCombined} sheet, the data combination or the type of a plot, or the
+plots of a plot grid;
 \item a scenario with a simulation time or a steady-state time but no unit for
 it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of
 them;
