@@ -995,8 +995,9 @@ test_that("importProjectFromExcel names itself when the workbook cannot be read"
   )
 })
 
-# A damaged workbook the project file points to is named, not reported by the
-# reader's error alone, which does not say which workbook it was reading.
+# A damaged workbook the project file points to is reported like a damaged
+# project file: as an error of importProjectFromExcel() whose first line names the
+# workbook, with the reader's error below it.
 test_that("importProjectFromExcel names a damaged workbook of the project", {
   excelDir <- withr::local_tempdir()
   workbook <- exportProjectToExcel(

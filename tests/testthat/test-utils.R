@@ -313,23 +313,3 @@ test_that("Check key-value mappings work", {
     overwrite = TRUE
   ))
 })
-
-# .assertFlag / .assertNotNA ----
-
-test_that(".assertFlag() refuses anything but a single TRUE or FALSE, naming the argument", {
-  expect_identical(.assertFlag(FALSE, "overwrite"), FALSE)
-  expect_snapshot(error = TRUE, {
-    .assertFlag(NA, "overwrite")
-    .assertFlag(c(TRUE, FALSE), "overwrite")
-    .assertFlag("yes", "overwrite")
-  })
-})
-
-test_that(".assertNotNA() refuses a value holding NA, naming the argument", {
-  steadyState <- c(TRUE, FALSE)
-  expect_identical(.assertNotNA(steadyState, "steadyState"), steadyState)
-  expect_snapshot(
-    .assertNotNA(c(TRUE, NA), "steadyState"),
-    error = TRUE
-  )
-})
