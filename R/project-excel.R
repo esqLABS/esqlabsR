@@ -312,7 +312,10 @@ importProjectFromExcel <- function(
   projectFileName = "Project.json"
 ) {
   ospsuite.utils::validateIsString(projectConfigPath)
-  ospsuite.utils::validateIsLogical(copyAssets)
+  .assertNotNA(projectConfigPath, "projectConfigPath")
+  .assertFlag(overwrite, "overwrite")
+  .assertFlag(silent, "silent")
+  .assertFlag(copyAssets, "copyAssets")
   .validateFilenameSegment(projectFileName, messages$invalidProjectFileName)
 
   # The import writes beside the Excel project unless told otherwise, and the
@@ -329,12 +332,12 @@ importProjectFromExcel <- function(
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
 
-  # A file the workbook reader cannot open as Excel is refused.
+  # A file that is not Excel by its name or its first bytes is refused.
   if (
     !fs::is_file(projectConfigPath) ||
       is.na(readxl::excel_format(projectConfigPath))
   ) {
-    cli::cli_abort(messages$importNotExcelFile(projectConfigPath))
+    cli::cli_abort(messages$excelFileUnreadable(projectConfigPath))
   }
 
   # Append `.json` rather than `fs::path_ext_set()`, which would *replace* an
@@ -489,18 +492,8 @@ importProjectFromExcel <- function(
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
 
-  # Read the Project.xlsx to get path settings. A corrupt or empty file is not
-  # a valid Excel workbook, so `readxl` raises a raw "zip file cannot be opened"
-  # error that names nothing useful; wrap it in a clear message naming the path.
-  pcExcel <- tryCatch(
-    readExcel(projectConfigPath),
-    error = function(e) {
-      cli::cli_abort(
-        messages$excelProjectFileUnreadable(projectConfigPath),
-        parent = e
-      )
-    }
-  )
+  # Read the Project.xlsx to get path settings.
+  pcExcel <- .readWorkbook(projectConfigPath, readExcel(projectConfigPath))
   pcDir <- dirname(fs::path_abs(projectConfigPath))
 
   # Read before any section, so an invalid setting aborts the read before
@@ -661,6 +654,9 @@ importProjectFromExcel <- function(
     if (is.null(named)) {
       conventionWorkbooks <- c(conventionWorkbooks, basename(file))
     }
+    # Opened here, once for every section, so a damaged workbook is named
+    # rather than reported by whichever sheet read in `parse` reaches it first.
+    .excelWorkbookSheets(file)
     jsonData <- section$parse(file, jsonData)
   }
   if (length(missingWorkbooks) > 0L) {
@@ -3110,10 +3106,17 @@ projectStatus <- function(project, silent = FALSE) {
 #'   expands to one is anchored here rather than at the Excel source, matching
 #'   how the loader (`Project$.resolveWorkingFolder()`) will resolve the very
 #'   same stored value.
+#' @param call The frame an unreadable data workbook is attributed to.
 #' @returns `jsonData` with an `observedDataSources` section added when applicable.
 #' @keywords internal
 #' @noRd
-.parseExcelObservedData <- function(jsonData, prop, pcDir, projectDir = pcDir) {
+.parseExcelObservedData <- function(
+  jsonData,
+  prop,
+  pcDir,
+  projectDir = pcDir,
+  call = rlang::caller_env()
+) {
   dataFile <- prop("dataFile")
   if (is.null(dataFile) || is.na(dataFile) || dataFile == "") {
     return(jsonData)
@@ -3167,7 +3170,7 @@ projectStatus <- function(project, silent = FALSE) {
     id = id,
     type = "excel",
     file = dataFile,
-    sheets = as.list(readxl::excel_sheets(dataFilePath))
+    sheets = as.list(.excelWorkbookSheets(dataFilePath, call = call))
   )
   if (
     !is.null(importerConfig) && !is.na(importerConfig) && importerConfig != ""
