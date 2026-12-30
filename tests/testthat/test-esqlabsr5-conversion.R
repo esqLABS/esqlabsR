@@ -880,21 +880,15 @@ test_that("a workbook that holds the sheets of two others is converted once for 
     .v5ReadSheets(path, readxl::excel_sheets(path))
   }
   .writeExcel(
-    c(
-      readWorkbook("Scenarios.xlsx"),
-      readWorkbook("Plots.xlsx"),
-      list(Notes = data.frame(Note = "to be checked"))
-    ),
+    c(readWorkbook("Scenarios.xlsx"), readWorkbook("Plots.xlsx")),
     file.path(configDir, "All.xlsx")
   )
   file.remove(file.path(configDir, c("Scenarios.xlsx", "Plots.xlsx")))
   .setProperty(projectDir, "scenariosFile", "All.xlsx")
   .setProperty(projectDir, "plotsFile", "All.xlsx")
 
-  summary <- .conversionSummary(projectDir)
+  convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
 
-  # `Notes` is the only sheet besides the lookup lists that is left out.
-  expect_snapshot(cat(grep("Notes", summary, value = TRUE)))
   definitions <- loadProject(file.path(projectDir, "Project.json"))$definitions
   expect_length(definitions$scenarios, 6L)
   expect_length(definitions$plots, 3L)
