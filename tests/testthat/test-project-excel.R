@@ -1010,11 +1010,7 @@ test_that("importProjectFromExcel names a project workbook with a damaged sheet"
   expect_snapshot(
     error = TRUE,
     transform = .redactProjectWorkbookPath,
-    importProjectFromExcel(
-      workbook,
-      outputDir = withr::local_tempdir(),
-      silent = TRUE
-    )
+    importProjectFromExcel(workbook, silent = TRUE)
   )
 })
 

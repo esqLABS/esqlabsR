@@ -1285,3 +1285,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 11:54: convertProjectToV6() names a project configuration workbook that opens but holds a damaged sheet. (#1426)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
+- 2026-12-30 12:19: NEWS no longer says that convertProjectToV6() takes output paths from the scenarios. (#1423)
