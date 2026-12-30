@@ -1146,3 +1146,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
 - 2026-12-29 11:06: Merged v6; the checks for TRUE / FALSE and NA arguments moved along to R/authoring-checks.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
+- 2026-12-30 10:26: The two direct tests of the shared TRUE / FALSE and NA checks are removed; the tests of the functions that use the checks cover the same cases. (#1478)
