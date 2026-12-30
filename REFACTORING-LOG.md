@@ -1221,3 +1221,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:50: convertProjectToV6() no longer takes the output paths of a PIOutputMappings sheet without an OutputPath column from the scenarios; it stops, as esqlabsR 5.7.0 does. (#1426)
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 11:54: convertProjectToV6() names a project configuration workbook that opens but holds a damaged sheet. (#1426)
+- 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)

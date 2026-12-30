@@ -67,11 +67,14 @@ readExcel <- function(path, sheet = NULL, ...) {
   ))
 }
 
-# Runs `read`, code that reads the workbook at `path`, and names `path` in the
-# error when that fails. The reader's own error is kept as `parent`. A folder is
-# refused before the reader sees it, which on Windows would warn first.
+# Read a workbook, and name it in the error when that fails. The reader's own
+# error is kept as `parent`. A folder is refused before the reader sees it, which
+# on Windows would warn first.
 #
+# @param path Path to the workbook.
+# @param read The call that reads the workbook, such as `readExcel(path)`.
 # @param call The frame the error is attributed to.
+# @returns The value of `read`.
 # @keywords internal
 # @noRd
 .readWorkbook <- function(path, read, call = rlang::caller_env()) {
