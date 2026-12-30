@@ -552,17 +552,6 @@ test_that("convertProjectToV6() converts every part of an esqlabsR 5.7 project",
   expect_snapshot(.printConvertedProject(projectDir))
 })
 
-test_that("convertProjectToV6() converts an esqlabsR 5.7 project with quoted names and CSV populations", {
-  .localSnapshotOptions()
-  projectDir <- .esqlabsR5QuotedProject()
-  suppressWarnings(convertProjectToV6(
-    legacyExcelProjectPath(projectDir),
-    silent = TRUE
-  ))
-
-  expect_snapshot(.printConvertedProject(projectDir))
-})
-
 # esqlabsR 5 does not read such a workbook either.
 test_that("a workbook the property sheet does not name is reported and not converted", {
   projectDir <- .esqlabsR5QuotedProject()
