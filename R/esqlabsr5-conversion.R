@@ -337,23 +337,6 @@
   )
 }
 
-.esqlabsR5Messages$droppedSheets <- function(dropped) {
-  workbooks <- names(dropped)
-  n <- length(unlist(dropped))
-  cliBullets(
-    "i" = "{cli::qty(n)}{?A sheet/Some sheets} with no place in a v6 project \\
-    {?was/were} not converted. The esqlabsR 5 workbooks in {.file esqlabsR5} \\
-    keep {cli::qty(n)}{?it/them}:",
-    stats::setNames(
-      sprintf(
-        "{.file {workbooks[[%1$d]]}}: {.val {dropped[[%1$d]]}}",
-        seq_along(dropped)
-      ),
-      rep("*", length(dropped))
-    )
-  )
-}
-
 # `columns` holds the columns by workbook, then by sheet.
 .esqlabsR5Messages$unknownColumns <- function(columns) {
   sheets <- unlist(lapply(columns, names), use.names = FALSE)
@@ -564,8 +547,8 @@
 #'
 #' - Columns you added to a sheet, such as a comment column. The summary of the
 #'   conversion lists them.
-#' - Sheets without a counterpart, such as the lists of plot types. The summary
-#'   lists them too.
+#' - Sheets without a counterpart, such as the lists of plot types or a sheet
+#'   you added.
 #' - Sheets beside the parameter sheets that are not parameter sheets, such as a
 #'   notes sheet, and parameter rows with text in the `Value` cell. A warning
 #'   names them.
@@ -880,8 +863,6 @@ convertProjectToV6 <- function(
 #                      summary
 #   - renamedPopulations : the populations read from a CSV file that got their
 #                      own id (`list(from, to)`), for the summary
-#   - droppedSheets  : the sheets not converted that no warning names, by
-#                      workbook, for the summary
 #   - unknownColumns : the filled columns a v6 project has no place for, by
 #                      workbook and sheet, for the summary
 # @keywords internal
@@ -919,7 +900,6 @@ convertProjectToV6 <- function(
   # What each workbook reader returns: the `sections` of the project it filled,
   # and what it found no place for.
   jsonData <- list()
-  droppedSheets <- list()
   unknownColumns <- list()
   add <- function(property, read) {
     jsonData[names(read$sections)] <<- read$sections
@@ -927,13 +907,6 @@ convertProjectToV6 <- function(
     if (is.null(name)) {
       return(invisible(NULL))
     }
-    # Two properties can name one workbook. A sheet is dropped only if neither
-    # reads it.
-    dropped <- as.character(read$dropped)
-    droppedSheets[[name]] <<- intersect(
-      droppedSheets[[name]] %||% dropped,
-      dropped
-    )
     unknownColumns[[name]] <<- c(
       unknownColumns[[name]],
       Filter(length, read$unknownColumns)
@@ -1022,7 +995,6 @@ convertProjectToV6 <- function(
     moves = moves,
     envVarRewrites = envVarRewrites$rewrites,
     renamedPopulations = csvPopulations$renamed,
-    droppedSheets = Filter(length, droppedSheets),
     unknownColumns = Filter(length, unknownColumns)
   )
 }
@@ -1421,9 +1393,6 @@ convertProjectToV6 <- function(
       plan$renamedPopulations$from,
       plan$renamedPopulations$to
     ))
-  }
-  if (length(plan$droppedSheets) > 0L) {
-    inform(.esqlabsR5Messages$droppedSheets(plan$droppedSheets))
   }
   if (length(plan$unknownColumns) > 0L) {
     inform(.esqlabsR5Messages$unknownColumns(plan$unknownColumns))
@@ -2019,13 +1988,11 @@ convertProjectToV6 <- function(
 #
 # @param file The esqlabsR 5 scenarios workbook.
 # @param .call The frame an abort is attributed to.
-# @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the other
-#   sheets. Each scenario record has a `readsCsv` field, which
-#   `.v5CsvPopulations()` takes out.
+# @returns `list(sections, unknownColumns)`. Each scenario record has a
+#   `readsCsv` field, which `.v5CsvPopulations()` takes out.
 # @keywords internal
 # @noRd
 .v5ReadScenariosWorkbook <- function(file, .call = NULL) {
-  sheetNames <- readxl::excel_sheets(file)
   sheets <- lapply(
     .v5ReadSheets(file, c("Scenarios", "OutputPaths")),
     .v5CleanText
@@ -2042,7 +2009,6 @@ convertProjectToV6 <- function(
   )
   list(
     sections = list(scenarios = scenarios, outputPaths = paths$outputPaths),
-    dropped = setdiff(sheetNames, c("Scenarios", "OutputPaths")),
     unknownColumns = Map(
       .v5UnknownColumns,
       sheets,
@@ -2236,12 +2202,11 @@ convertProjectToV6 <- function(
 
 # The data combinations, plots and plot grids of the plots workbook. The other
 # sheets have no place in a v6 project: the `dataTypes`, `plotTypes` and
-# `ObservedDataNames` lookup lists are dropped, and an `exportConfiguration`
+# `ObservedDataNames` lookup lists are not read, and an `exportConfiguration`
 # sheet that holds rows is reported.
 #
 # @param file The esqlabsR 5 plots workbook.
-# @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the
-#   sheets not converted that no warning names.
+# @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
 .v5ReadPlotsWorkbook <- function(file) {
@@ -2253,8 +2218,7 @@ convertProjectToV6 <- function(
       c("DataCombined", "plotConfiguration", "plotGrids", "exportConfiguration")
     )
   )
-  exportRows <- NROW(sheets$exportConfiguration)
-  if (exportRows > 0L) {
+  if (NROW(sheets$exportConfiguration) > 0L) {
     .v5WarnSkippedPlotExportConfiguration(sheets$exportConfiguration, file)
   }
   if (NROW(sheets$DataCombined) > 0L) {
@@ -2286,15 +2250,6 @@ convertProjectToV6 <- function(
       dataCombined = .v5ReadDataCombined(sheets$DataCombined),
       plots = .v5ReadPlots(sheets$plotConfiguration),
       plotGrids = .v5ReadPlotGrids(sheets$plotGrids)
-    ),
-    dropped = setdiff(
-      sheetNames,
-      c(
-        "DataCombined",
-        "plotConfiguration",
-        "plotGrids",
-        if (exportRows > 0L) "exportConfiguration"
-      )
     ),
     unknownColumns = unknownColumns
   )
@@ -2490,7 +2445,7 @@ convertProjectToV6 <- function(
 # @param file The esqlabsR 5 parameter-identification workbook.
 # @param dataSheets The sheets of the data workbook.
 # @param .call The frame an abort is attributed to.
-# @returns `list(sections, dropped, unknownColumns)`.
+# @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
 .v5ReadPIWorkbook <- function(file, dataSheets, .call = NULL) {
@@ -2504,7 +2459,6 @@ convertProjectToV6 <- function(
   .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
   list(
     sections = list(parameterIdentification = tasks),
-    dropped = setdiff(sheetNames, names(.v5Layout$parameterIdentificationFile)),
     unknownColumns = Map(
       .v5UnknownColumns,
       sheets,
@@ -2988,8 +2942,7 @@ convertProjectToV6 <- function(
 # @param file The esqlabsR 5 populations workbook.
 # @param demographics Its `Demographics` sheet.
 # @param csvPopulations The populations read from a CSV file.
-# @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the
-#   sheets not converted that no warning names.
+# @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
 .v5ReadPopulationsWorkbook <- function(file, demographics, csvPopulations) {
@@ -3015,20 +2968,17 @@ convertProjectToV6 <- function(
     )
   }
 
-  dropped <- setdiff(readxl::excel_sheets(file), "Demographics")
-  if ("UserDefinedVariability" %in% dropped) {
+  if ("UserDefinedVariability" %in% readxl::excel_sheets(file)) {
     rows <- nrow(readExcel(file, sheet = "UserDefinedVariability"))
     if (rows > 0L) {
       cli::cli_warn(
         .esqlabsR5Messages$userDefinedVariability(file, rows),
         class = "esqlabsR_convertUserDefinedVariability"
       )
-      dropped <- setdiff(dropped, "UserDefinedVariability")
     }
   }
   list(
     sections = list(populations = c(populations, csvPopulations)),
-    dropped = dropped,
     unknownColumns = list(
       Demographics = .v5UnknownColumns(
         demographics,

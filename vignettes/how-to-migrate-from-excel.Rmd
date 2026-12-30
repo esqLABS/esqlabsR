@@ -69,7 +69,8 @@ The simulations stay the same. These parts of the project look different afterwa
 
 Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabsR5/`.
 
-* **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added, and the sheets that are not converted: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, an empty `exportConfiguration` or `UserDefinedVariability` sheet, and any other sheet without a counterpart.
+* **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added.
+* **Sheets without a counterpart** are not converted, and the summary does not list them: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, and any sheet you added.
 * **A warning names** content that esqlabsR 5 used, or that you filled in to be used: the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), a filled `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead), and a filled `UserDefinedVariability` sheet of the populations workbook.
 * **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet, and each parameter row whose `Value` cell holds text (`lower`, or `1,5` with a comma). Check this warning: a row left out because of a typing error is a parameter your simulations no longer set. Text in any other cell that holds a number, such as `60 kg` for a weight, is left out as well, and a warning names each cell.
 * **Rows esqlabsR 5 did not use** are left out without a message: a row without an id, such as a remark below the table, a repeated row in the parameter identification workbook, and the settings of a task that has no parameters and no output mappings.
