@@ -67,22 +67,19 @@ readExcel <- function(path, sheet = NULL, ...) {
   ))
 }
 
-# The sheet names of the workbook at `path`, or an abort naming `path` when it
-# is not a file that `readxl` can open as a workbook.
-#
-# The reader's own error is kept as `parent`, because it says why: a file that
-# is not a zip archive, an unknown format, an encrypted workbook. A folder is
+# Runs `read`, code that reads the workbook at `path`, and names `path` in the
+# error when that fails. The reader's own error is kept as `parent`. A folder is
 # refused before the reader sees it, which on Windows would warn first.
 #
 # @param call The frame the error is attributed to.
 # @keywords internal
 # @noRd
-.excelWorkbookSheets <- function(path, call = rlang::caller_env()) {
+.readWorkbook <- function(path, read, call = rlang::caller_env()) {
   if (!fs::is_file(path)) {
     cli::cli_abort(messages$excelFileUnreadable(path), call = call)
   }
   tryCatch(
-    readxl::excel_sheets(path),
+    read,
     error = function(e) {
       cli::cli_abort(
         messages$excelFileUnreadable(path),
@@ -91,6 +88,14 @@ readExcel <- function(path, sheet = NULL, ...) {
       )
     }
   )
+}
+
+# The sheet names of the workbook at `path`.
+#
+# @keywords internal
+# @noRd
+.excelWorkbookSheets <- function(path, call = rlang::caller_env()) {
+  .readWorkbook(path, readxl::excel_sheets(path), call = call)
 }
 
 # TRUE for each element of one parsed sheet column that holds no value. A

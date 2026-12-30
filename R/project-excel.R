@@ -494,11 +494,8 @@ importProjectFromExcel <- function(
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
 
-  # Read the Project.xlsx to get path settings. A corrupt or empty file makes
-  # `readxl` raise a raw "zip file cannot be opened" error that names nothing
-  # useful, so the workbook is opened through the check that names the path.
-  .excelWorkbookSheets(projectConfigPath)
-  pcExcel <- readExcel(projectConfigPath)
+  # Read the Project.xlsx to get path settings.
+  pcExcel <- .readWorkbook(projectConfigPath, readExcel(projectConfigPath))
   pcDir <- dirname(fs::path_abs(projectConfigPath))
 
   # Read before any section, so an invalid setting aborts the read before

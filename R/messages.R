@@ -885,7 +885,7 @@ messages$excelCsvPopulationRepeated <- function(ids) {
 }
 
 # Raised for every workbook that `importProjectFromExcel()` reads, mostly
-# through `.excelWorkbookSheets()`.
+# through `.readWorkbook()`.
 messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
