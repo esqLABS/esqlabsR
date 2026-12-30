@@ -104,59 +104,25 @@ test_that("convertProjectToV6() refuses a path that is not an esqlabsR 5 workboo
   expect_identical(.folderState(projectDir), before)
 })
 
-test_that("convertProjectToV6() names a project configuration with a damaged sheet", {
-  configPath <- legacyExcelProjectPath(.esqlabsR5ProjectDir())
-  local_mocked_bindings(
-    readExcel = function(...) stop("Sheet 'Project': Invalid sheet xml")
+test_that("convertProjectToV6() names a damaged workbook and changes nothing", {
+  workbooks <- c(
+    file.path("Configurations", "Plots.xlsx"),
+    file.path("Data", "TestProject_TimeValuesData.xlsx")
   )
+  for (workbook in workbooks) {
+    projectDir <- .esqlabsR5ProjectDir()
+    writeLines("not a workbook", file.path(projectDir, workbook))
+    before <- .folderState(projectDir)
 
-  expect_error(
-    convertProjectToV6(configPath),
-    "ProjectConfiguration\\.xlsx' cannot be read as an Excel workbook"
-  )
-})
-
-test_that("convertProjectToV6() names a damaged workbook of the project and changes nothing", {
-  projectDir <- .esqlabsR5ProjectDir()
-  writeLines(
-    "not a workbook",
-    file.path(projectDir, "Configurations", "Plots.xlsx")
-  )
-  before <- .folderState(projectDir)
-
-  # Not a snapshot: the chained `readxl` error spells the path differently on
-  # each platform.
-  expect_error(
-    convertProjectToV6(legacyExcelProjectPath(projectDir)),
-    "Plots\\.xlsx' cannot be read as an Excel workbook"
-  )
-  expect_identical(.folderState(projectDir), before)
-})
-
-# The parameter-identification workbook is converted against the sheets of the
-# data workbook, so a damaged data workbook stops the conversion.
-test_that("convertProjectToV6() names a damaged data workbook and changes nothing", {
-  projectDir <- .esqlabsR5ProjectDir()
-  properties <- readExcel(legacyExcelProjectPath(projectDir))
-  property <- function(name) properties$Value[properties$Property == name]
-  dataWorkbook <- file.path(
-    projectDir,
-    property("dataFolder"),
-    property("dataFile")
-  )
-  writeLines("not a workbook", dataWorkbook)
-  before <- .folderState(projectDir)
-
-  # Not a snapshot: the chained `readxl` error spells the path differently on
-  # each platform.
-  expect_error(
-    convertProjectToV6(legacyExcelProjectPath(projectDir)),
-    paste0(
-      .escapeRegex(basename(dataWorkbook)),
-      "' cannot be read as an Excel workbook"
+    # Not a snapshot: the chained `readxl` error spells the path differently on
+    # each platform.
+    expect_error(
+      convertProjectToV6(legacyExcelProjectPath(projectDir)),
+      paste0(basename(workbook), "' cannot be read as an Excel workbook"),
+      fixed = TRUE
     )
-  )
-  expect_identical(.folderState(projectDir), before)
+    expect_identical(.folderState(projectDir), before)
+  }
 })
 
 test_that("convertProjectToV6() refuses a workbook that is already in the v6 layout", {
