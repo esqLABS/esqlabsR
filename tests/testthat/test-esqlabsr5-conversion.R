@@ -1439,7 +1439,9 @@ test_that("convertProjectToV6() stops when two rows have the same id", {
     c("Scenarios.xlsx", "Scenarios"),
     c("Individuals.xlsx", "IndividualBiometrics"),
     c("Populations.xlsx", "Demographics"),
-    c("ParameterIdentification.xlsx", "PIConfiguration")
+    c("ParameterIdentification.xlsx", "PIConfiguration"),
+    c("Plots.xlsx", "plotConfiguration"),
+    c("Plots.xlsx", "plotGrids")
   )) {
     projectDir <- .esqlabsR5QuotedProject()
     editWorkbookSheets(
@@ -1615,29 +1617,6 @@ test_that("the esqlabsR 5 columns of the plot sheets become the fields of a v6 p
       list(id = "Aciclovir2", plots = list("P2"))
     )
   )
-})
-
-test_that("a plot id used by two rows is reported, and the last row is kept", {
-  projectDir <- .esqlabsR5QuotedProject()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Plots.xlsx"),
-    function(sheets) {
-      sheets$plotConfiguration$plotID[[2]] <- "P1"
-      sheets$plotConfiguration$title <- c("First", "Second", "Third")
-      sheets
-    }
-  )
-
-  warning <- expect_warning(
-    jsonPath <- convertProjectToV6(
-      legacyExcelProjectPath(projectDir),
-      silent = TRUE
-    ),
-    class = "esqlabsR_convertDuplicatePlotIds"
-  )
-  expect_snapshot(cat(conditionMessage(warning)))
-  project <- suppressWarnings(loadProject(jsonPath))
-  expect_identical(project$definitions$plots[["p1"]]$title, "Second")
 })
 
 test_that("an observed curve without a data set is converted and reported", {
