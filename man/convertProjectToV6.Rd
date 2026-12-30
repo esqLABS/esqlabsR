@@ -97,8 +97,9 @@ path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
 \item a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 project configuration that it does not know;
-\item two rows with the same scenario name, individual id or population name, or
-two different rows for one task in the \code{PIConfiguration} sheet;
+\item two rows with the same scenario name, individual id, population name, plot
+id or plot grid name, or two different rows for one task in the
+\code{PIConfiguration} sheet;
 \item a scenario with a simulation time or a steady-state time but no unit for
 it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of
 them;
