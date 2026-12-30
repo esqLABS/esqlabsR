@@ -358,16 +358,6 @@ messages$importWouldOverwriteProject <- function(outputDir) {
   )
 }
 
-# Raised from `importProjectFromExcel()` for a path that is not a file `readxl`
-# recognizes as Excel.
-messages$importNotExcelFile <- function(path) {
-  cliBullets(
-    "x" = "{.file {path}} is not an Excel file. \\
-    {.fn importProjectFromExcel} reads the {.file Project.xlsx} or \\
-    {.file ProjectConfiguration.xlsx} workbook of a project."
-  )
-}
-
 messages$importUncopiedAssetFolders <- function(folders) {
   ospsuite.utils::cliFormat(
     "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",
@@ -912,14 +902,10 @@ messages$excelCsvPopulationRepeated <- function(ids) {
   )
 }
 
-# Raised from `.excelToProjectJson()`. `.projectSyncStatus()` attaches this
-# error as the `parent` of its own warning.
-messages$excelProjectFileUnreadable <- function(projectConfigPath) {
-  cliBullets(
-    "{.path {projectConfigPath}} is not a readable Excel project file.",
-    "i" = "It must be a valid {.field .xlsx} workbook (the project's \\
-    {.file Project.xlsx})."
-  )
+# Raised for every workbook that `importProjectFromExcel()` reads, mostly
+# through `.readWorkbook()`.
+messages$excelFileUnreadable <- function(path) {
+  cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
 
 # Raised from `.excelToProjectJson()`.
@@ -2846,12 +2832,17 @@ messages$observedDataPathEscapes <- function(entryLabel, path) {
   )
 }
 
-# Abort shared by every `add*` authoring function when `overwrite` is not a
-# single `TRUE` or `FALSE`.
-messages$invalidOverwriteFlag <- function() {
+# Raised through `.assertFlag()` for an argument that is not a single `TRUE` or
+# `FALSE`.
+messages$invalidFlag <- function(argument) {
   ospsuite.utils::cliFormat(
-    "{.arg overwrite} must be a single {.code TRUE} or {.code FALSE}."
+    "{.arg {argument}} must be a single {.code TRUE} or {.code FALSE}."
   )
+}
+
+# Raised through `.assertNotNA()`.
+messages$argumentIsNA <- function(argument) {
+  ospsuite.utils::cliFormat("{.arg {argument}} must not be {.code NA}.")
 }
 
 # Duplicate-collision abort shared by every `add*` authoring function: adding a

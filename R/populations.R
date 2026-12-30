@@ -323,6 +323,7 @@ extendPopulationByUserDefinedParams <- function(
 extendPopulationFromXLS <- function(population, XLSpath, sheet = NULL) {
   ospsuite.utils::validateIsOfType(population, "Population")
   ospsuite.utils::validateIsString(XLSpath)
+  .assertNotNA(XLSpath, "XLSpath")
   ospsuite.utils::validateIsString(sheet, nullAllowed = TRUE)
   if (is.null(sheet)) {
     sheet <- 1
