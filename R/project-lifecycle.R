@@ -421,7 +421,7 @@ saveProject <- function(project) {
 #'   A folder holding only Excel configuration files (a `Project.xlsx` and a
 #'   `Configurations/` folder, i.e. a pre-6.0.0 project that has not been
 #'   migrated yet) is therefore reported as *not* initialized. Turn it into a
-#'   project with [importProjectFromExcel()].
+#'   project with [convertProjectToV6()].
 #'
 #' @param destination A string defining the path to check for an existing
 #'   project. Defaults to current working directory.

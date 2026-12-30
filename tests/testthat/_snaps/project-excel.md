@@ -85,6 +85,16 @@
       Caused by error in `utils::unzip()`:
       ! zip file '<tmp-path>/Project.xlsx' cannot be opened
 
+# importProjectFromExcel names a project workbook with a damaged sheet
+
+    Code
+      importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
+      Caused by error in `readExcel()`:
+      ! Sheet 'Project': Invalid sheet xml
+
 # importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and writes nothing
 
     Code
