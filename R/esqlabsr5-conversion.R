@@ -2,11 +2,11 @@
 #
 # `convertProjectToV6()` is the only part of the package that reads the esqlabsR
 # 5 workbook layout, and it reads only the layout of release 5.7.0. It reads the
-# sheets into the fields a v6 project has and writes that project. It never writes a workbook: the v6 workbook
-# layout is known to `exportProjectToExcel()` and `importProjectFromExcel()`
-# only. Everything the conversion needs lives in this file, including copies
-# (prefixed `.v5`) of the helpers that read the esqlabsR 5 layout, so removing
-# it later touches nothing else.
+# sheets into the fields a v6 project has and writes that project. It never
+# writes a workbook: the v6 workbook layout is known to `exportProjectToExcel()`
+# and `importProjectFromExcel()` only. Everything the conversion needs lives in
+# this file, including copies (prefixed `.v5`) of the helpers that read the
+# esqlabsR 5 layout, so removing it later touches nothing else.
 
 # The subfolder of the project the esqlabsR 5 workbooks move to.
 .esqlabsR5Folder <- "esqlabsR5"
