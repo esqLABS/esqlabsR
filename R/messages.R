@@ -674,8 +674,7 @@ messages$excelCsvPopulationRepeated <- function(ids) {
 }
 
 # Raised for every workbook that `importProjectFromExcel()` and
-# `convertProjectToV6()` read, mostly through `.excelWorkbookSheets()`, with the
-# reader's own error as `parent`.
+# `convertProjectToV6()` read, mostly through `.readWorkbook()`.
 messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
@@ -2577,7 +2576,7 @@ messages$observedDataPathEscapes <- function(entryLabel, path) {
 }
 
 # Raised through `.assertFlag()` for an argument that is not a single `TRUE` or
-# `FALSE`, such as the `overwrite` of every `add*` authoring function.
+# `FALSE`.
 messages$invalidFlag <- function(argument) {
   ospsuite.utils::cliFormat(
     "{.arg {argument}} must be a single {.code TRUE} or {.code FALSE}."
