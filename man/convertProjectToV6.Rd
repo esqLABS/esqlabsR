@@ -111,7 +111,9 @@ them;
 \code{outputFolder} and the \code{esqlabsRVersion}, or an output
 mapping of a parameter identification without an output path;
 \item a project configuration that names a folder or a file that is not found,
-except for the \code{outputFolder}.
+except for the \code{outputFolder};
+\item an \code{ObservedDataSheet} of a parameter identification that is not a sheet of
+the data workbook.
 }
 }
 
