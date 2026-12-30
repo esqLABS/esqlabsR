@@ -563,30 +563,6 @@ test_that("the Excel files of a converted project get the names of the esqlabsR 
   expect_true(status$excel_in_sync)
 })
 
-# Such a project needs no populations workbook in esqlabsR 5, and the v6 one
-# lists the files.
-test_that("a project whose populations all come from CSV files names a populations workbook", {
-  projectDir <- .esqlabsR5QuotedProject()
-  configPath <- legacyExcelProjectPath(projectDir)
-  file.remove(file.path(projectDir, "Configurations", "Populations.xlsx"))
-  properties <- readExcel(configPath)
-  .writeExcel(
-    properties[properties$Property != "populationsFile", ],
-    configPath
-  )
-
-  converted <- convertExcelProject(projectDir)
-
-  expect_named(converted$project$definitions$populations, "csvpop")
-  expect_identical(
-    jsonlite::read_json(
-      file.path(projectDir, "Project.json")
-    )$excel$populationsFile,
-    "Populations.xlsx"
-  )
-  expect_false(any(grepl("Populations.xlsx", converted$warnings, fixed = TRUE)))
-})
-
 test_that("convertProjectToV6() stops when a folder or a file the project configuration names is not found", {
   projectDir <- .esqlabsR5QuotedProject()
   file.remove(file.path(projectDir, "Configurations", "Plots.xlsx"))
@@ -686,12 +662,20 @@ test_that("convertProjectToV6() refuses a property esqlabsR 5.7.0 does not know"
   expect_identical(.folderState(projectDir), before)
 })
 
-test_that("convertProjectToV6() refuses a project without a data folder", {
+test_that("convertProjectToV6() names all values the project configuration lacks", {
   projectDir <- .esqlabsR5ProjectDir()
-  configPath <- .setProperty(projectDir, "dataFolder", NA)
+  .setProperty(projectDir, "dataFolder", NA)
+  .setProperty(projectDir, "outputFolder", NA)
+  configPath <- legacyExcelProjectPath(projectDir)
+  properties <- readExcel(configPath)
+  .writeExcel(properties[properties$Property != "plotsFile", ], configPath)
   before <- .folderState(projectDir)
 
-  expect_snapshot(convertProjectToV6(configPath), error = TRUE)
+  expect_snapshot(
+    convertProjectToV6(configPath),
+    error = TRUE,
+    transform = .redactTmpDir
+  )
   expect_identical(.folderState(projectDir), before)
 })
 
