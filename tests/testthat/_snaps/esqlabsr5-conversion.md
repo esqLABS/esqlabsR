@@ -75,59 +75,23 @@
       x "Adult Scenario" and "Adult,Scenario" -> "adult_scenario"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
-# a workbook without a sheet of the esqlabsR 5.7 layout is named, and nothing changes
+# all sheets and columns missing from the esqlabsR 5.7 layout are named at once
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' has no OutputPaths sheet.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' has no IndividualBiometrics sheet.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' has no Demographics sheet.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' has no DataCombined and plotGrids sheets.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-    Condition
-      Error in `convertProjectToV6()`:
-      x '<tmp-path>' has no PIParameters sheet.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
-
-# a sheet without a column of the esqlabsR 5.7 layout is named, and nothing changes
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
-    Condition
-      Error in `convertProjectToV6()`:
-      x The Scenarios sheet of '<tmp-path>' has no ReadPopulationFromCSV and ModelFile columns.
-      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the sheet to that layout, then convert again.
+      x The conversion reads only the workbook layout of esqlabsR 5.7.0, and this project does not have it:
+      * 'Scenarios.xlsx' has no OutputPaths sheet.
+      * 'Populations.xlsx' has no Demographics sheet.
+      * 'Plots.xlsx' has no DataCombined and plotGrids sheets.
+      * 'ParameterIdentification.xlsx' has no PIParameters sheet.
+      * The Scenarios sheet of 'Scenarios.xlsx' has no ReadPopulationFromCSV and ModelFile columns.
+      * The IndividualBiometrics sheet of 'Individuals.xlsx' has no Protein Ontogenies column.
+      * The plotConfiguration sheet of 'Plots.xlsx' has no plotID column.
+      * The PIOutputMappings sheet of 'ParameterIdentification.xlsx' has no OutputPath column.
+      * The PIConfiguration sheet of 'ParameterIdentification.xlsx' has no CIMethod column.
+      i Add what is missing, then convert again.
 
 # convertProjectToV6() puts the folder back when the project cannot be written
 
