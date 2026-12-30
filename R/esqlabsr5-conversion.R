@@ -95,8 +95,7 @@
       ),
       rep("*", length(paths))
     ),
-    "i" = "Correct the {.field Value} of each, or clear it if the project does \\
-    not use it, then convert again."
+    "i" = "Correct the {.field Value} of each, then convert again."
   )
 }
 
@@ -111,11 +110,11 @@
   )
 }
 
-.esqlabsR5Messages$noDataFolder <- function() {
+.esqlabsR5Messages$emptyProperties <- function(path, properties) {
+  n <- length(properties)
   cliBullets(
-    "x" = "The project configuration names no {.field dataFolder}.",
-    "i" = "Give {.field dataFolder} the path of the data folder from the \\
-    project folder, then convert again."
+    "x" = "{.file {path}} gives no {.field Value} for {.field {properties}}.",
+    "i" = "Fill {cli::qty(n)}{?it/them}, then convert again."
   )
 }
 
@@ -597,7 +596,8 @@
 #' - a scenario with a simulation time or a steady-state time but no unit for
 #'   it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of
 #'   them;
-#' - a project configuration workbook without a `dataFolder`, or an output
+#' - a project configuration with an empty `Value`, except for the
+#'   `outputFolder` and the `esqlabsRVersion`, or an output
 #'   mapping of a parameter identification without an output path;
 #' - a project configuration that names a folder or a file that is not found,
 #'   except for the `outputFolder`.
@@ -665,11 +665,17 @@ convertProjectToV6 <- function(
   if ("schemaVersion" %in% properties$Property) {
     cli::cli_abort(.esqlabsR5Messages$alreadyV6Workbook(projectConfigPath))
   }
-  unknown <- setdiff(.v5PropertyTable(properties)$Property, .v5Properties)
+  table <- .v5PropertyTable(properties)
+  unknown <- setdiff(table$Property, .v5Properties)
   if (length(unknown) > 0L) {
     cli::cli_abort(
       .esqlabsR5Messages$unknownProperties(projectConfigPath, unknown)
     )
+  }
+  filled <- table$Property[!vapply(table$Value, .isBlankCell, logical(1))]
+  empty <- setdiff(.v5Properties, c(filled, .v5OptionalProperties))
+  if (length(empty) > 0L) {
+    cli::cli_abort(.esqlabsR5Messages$emptyProperties(projectConfigPath, empty))
   }
 
   projectDir <- dirname(fs::path_abs(projectConfigPath))
@@ -974,20 +980,8 @@ convertProjectToV6 <- function(
       .v5ReadPIWorkbook(file, observedData$sheets, .call)
     }
   )
-  for (property in intersect(names(readers), names(targets))) {
+  for (property in names(readers)) {
     add(property, readers[[property]](pathOf(property)))
-  }
-
-  # A project whose scenarios read their populations from CSV files needs no
-  # populations workbook in esqlabsR 5, but its v6 workbooks list those files.
-  if (
-    length(jsonData$populations) > 0L &&
-      !("populationsFile" %in% table$Property)
-  ) {
-    table <- rbind(
-      table,
-      data.frame(Property = "populationsFile", Value = "Populations.xlsx")
-    )
   }
 
   jsonData <- c(.v5ProjectContainer(table), jsonData)
@@ -1079,6 +1073,9 @@ convertProjectToV6 <- function(
   "outputFolder",
   "esqlabsRVersion"
 )
+
+# The properties that may be empty.
+.v5OptionalProperties <- c("outputFolder", "esqlabsRVersion")
 
 # The working folders of an esqlabsR 5 project.
 .v5FolderProperties <- c(
@@ -1177,14 +1174,11 @@ convertProjectToV6 <- function(
 # the esqlabsR 5 workbooks in it move into `esqlabsR5/`, keeping their path
 # inside the project.
 #
-# @returns The absolute folder, the project folder when the project names none.
+# @returns The absolute folder.
 # @keywords internal
 # @noRd
 .v5ConfigurationsFolder <- function(value, projectDir, .call) {
   rlang::local_error_call(.call)
-  if (is.null(value)) {
-    return(projectDir)
-  }
   if (.declaresEnvVarPath(value) || .pathEscapesRoot(value, projectDir)) {
     cli::cli_abort(.esqlabsR5Messages$configurationsFolderOutside(value))
   }
@@ -1266,9 +1260,6 @@ convertProjectToV6 <- function(
   targets <- list()
   for (property in names(.v5Layout)) {
     name <- props(property)
-    if (is.null(name)) {
-      next
-    }
     if (.pathEscapesRoot(name, configsFolder)) {
       cli::cli_abort(.esqlabsR5Messages$fileOutside(
         property,
@@ -1335,12 +1326,10 @@ convertProjectToV6 <- function(
     setdiff(.v5FolderProperties, "outputFolder")
   )) {
     name <- props(property)
-    if (!is.null(name)) {
-      folders[[property]] <- list(
-        name = name,
-        path = as.character(fs::path_abs(.resolvePathValue(name, projectDir)))
-      )
-    }
+    folders[[property]] <- list(
+      name = name,
+      path = as.character(fs::path_abs(.resolvePathValue(name, projectDir)))
+    )
   }
   folders
 }
@@ -1355,12 +1344,9 @@ convertProjectToV6 <- function(
 # @noRd
 .v5DataFiles <- function(props, projectDir, .call) {
   rlang::local_error_call(.call)
-  if (is.null(props("dataFolder"))) {
-    cli::cli_abort(.esqlabsR5Messages$noDataFolder())
-  }
   dataFolder <- .resolvePathValue(props("dataFolder"), projectDir)
   dataFile <- props("dataFile")
-  if (!is.null(dataFile) && .pathEscapesRoot(dataFile, dataFolder)) {
+  if (.pathEscapesRoot(dataFile, dataFolder)) {
     cli::cli_abort(
       .esqlabsR5Messages$fileOutside("dataFile", "dataFolder", dataFile)
     )
@@ -1368,15 +1354,10 @@ convertProjectToV6 <- function(
   files <- list()
   for (property in c("dataFile", "dataImporterConfigurationFile")) {
     name <- props(property)
-    if (!is.null(name)) {
-      files[[property]] <- list(
-        name = name,
-        path = .absoluteAgainstRoot(
-          name,
-          as.character(fs::path_abs(dataFolder))
-        )
-      )
-    }
+    files[[property]] <- list(
+      name = name,
+      path = .absoluteAgainstRoot(name, as.character(fs::path_abs(dataFolder)))
+    )
   }
   files
 }
@@ -1385,17 +1366,13 @@ convertProjectToV6 <- function(
 # workbook in `dataFolder`, with all its sheets.
 #
 # @param props The property lookup, with the folder values of the v6 project.
-# @param path The path to the data workbook, or `NULL` when the project names
-#   none.
+# @param path The path to the data workbook.
 # @param .call The frame an abort is attributed to.
 # @returns `list(sources, sheets)`: the `observedDataSources` section and the
-#   sheets of the data workbook. Empty when the project names no data workbook.
+#   sheets of the data workbook.
 # @keywords internal
 # @noRd
 .v5ObservedData <- function(props, path, .call) {
-  if (is.null(path)) {
-    return(list())
-  }
   dataFile <- props("dataFile")
   sheets <- .excelWorkbookSheets(path, call = .call)
   # `file` and `importerConfiguration` are paths from the data folder.
@@ -1583,8 +1560,7 @@ convertProjectToV6 <- function(
 # sheets of the model-parameters workbook and protocols, so the new names of
 # both are returned for `.v5RenameScenarioReferences()`.
 #
-# @param modelParamsFile,individualsFile,applicationsFile The workbooks, `NULL`
-#   for one the project does not have.
+# @param modelParamsFile,individualsFile,applicationsFile The workbooks.
 # @param scenarios The scenario records.
 # @param .call The frame an abort is attributed to.
 # @returns A list: `workbooks`, what was read from each workbook by property;
@@ -1599,42 +1575,29 @@ convertProjectToV6 <- function(
   scenarios,
   .call = NULL
 ) {
-  taken <- character()
-  workbooks <- list()
-  modelParameterNames <- character()
-  protocolNames <- character()
-
-  if (!is.null(modelParamsFile)) {
-    parsed <- .v5ParseParameterSheets(modelParamsFile)
-    renamed <- .v5RenameParameterSets(parsed$sets, taken, modelParamsFile)
-    taken <- renamed$taken
-    modelParameterNames <- renamed$newNames
-    workbooks$modelParamsFile <- list(
-      sections = list(parameterSets = .withoutPlaceholderSet(renamed$sets)),
-      unknownColumns = parsed$unknownColumns
-    )
-  }
-  if (!is.null(individualsFile)) {
-    workbooks$individualsFile <- .v5ReadIndividualsWorkbook(
-      individualsFile,
-      taken,
-      scenarios,
-      .call
-    )
-    taken <- workbooks$individualsFile$taken
-  }
-  if (!is.null(applicationsFile)) {
-    workbooks$applicationsFile <- .v5ReadApplicationsWorkbook(
-      applicationsFile,
-      taken
-    )
-    protocolNames <- workbooks$applicationsFile$protocolNames
-  }
-
+  parsed <- .v5ParseParameterSheets(modelParamsFile)
+  renamed <- .v5RenameParameterSets(parsed$sets, character(), modelParamsFile)
+  individuals <- .v5ReadIndividualsWorkbook(
+    individualsFile,
+    renamed$taken,
+    scenarios,
+    .call
+  )
+  applications <- .v5ReadApplicationsWorkbook(
+    applicationsFile,
+    individuals$taken
+  )
   list(
-    workbooks = workbooks,
-    modelParameterNames = modelParameterNames,
-    protocolNames = protocolNames
+    workbooks = list(
+      modelParamsFile = list(
+        sections = list(parameterSets = .withoutPlaceholderSet(renamed$sets)),
+        unknownColumns = parsed$unknownColumns
+      ),
+      individualsFile = individuals,
+      applicationsFile = applications
+    ),
+    modelParameterNames = renamed$newNames,
+    protocolNames = applications$protocolNames
   )
 }
 
@@ -2054,8 +2017,7 @@ convertProjectToV6 <- function(
 
 # The scenarios and the output paths of the scenarios workbook.
 #
-# @param file The esqlabsR 5 scenarios workbook, or `NULL` when the project has
-#   none.
+# @param file The esqlabsR 5 scenarios workbook.
 # @param .call The frame an abort is attributed to.
 # @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the other
 #   sheets. Each scenario record has a `readsCsv` field, which
@@ -2063,9 +2025,6 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5ReadScenariosWorkbook <- function(file, .call = NULL) {
-  if (is.null(file)) {
-    return(list(sections = list(scenarios = list())))
-  }
   sheetNames <- readxl::excel_sheets(file)
   sheets <- lapply(
     .v5ReadSheets(file, c("Scenarios", "OutputPaths")),
@@ -2529,8 +2488,7 @@ convertProjectToV6 <- function(
 # The tasks of the parameter-identification workbook.
 #
 # @param file The esqlabsR 5 parameter-identification workbook.
-# @param dataSheets The sheets of the data workbook, or `NULL` when the project
-#   has none.
+# @param dataSheets The sheets of the data workbook.
 # @param .call The frame an abort is attributed to.
 # @returns `list(sections, dropped, unknownColumns)`.
 # @keywords internal
@@ -2600,21 +2558,17 @@ convertProjectToV6 <- function(
 }
 
 # Report an `ObservedDataSheet` that is not a sheet of the data workbook: the
-# data sets on it are not in the project. Silent when the project has no data
-# workbook, which `.v5ObservedData()` reports.
+# data sets on it are not in the project.
 #
 # The column names the sheet of the data workbook a mapping's data set is read
 # from. A v6 project lists the data sheets in its observed-data source and
 # finds a data set by its name, so the column is not converted.
 #
 # @param df The `PIOutputMappings` sheet, or `NULL`.
-# @param dataSheets The sheets of the data workbook, or `NULL`.
+# @param dataSheets The sheets of the data workbook.
 # @keywords internal
 # @noRd
 .v5WarnMissingPIObservedDataSheets <- function(df, dataSheets) {
-  if (is.null(dataSheets)) {
-    return(invisible(NULL))
-  }
   declared <- unique(as.character(df$ObservedDataSheet))
   missing <- setdiff(declared[!is.na(declared) & nzchar(declared)], dataSheets)
   if (length(missing) == 0L) {
@@ -3004,15 +2958,12 @@ convertProjectToV6 <- function(
 # The `Demographics` sheet of an esqlabsR 5 populations workbook, the only sheet
 # esqlabsR 5 reads populations from.
 #
-# @param file The workbook, or `NULL` when the project has none.
+# @param file The workbook.
 # @param .call The frame an abort is attributed to.
-# @returns The sheet, or `NULL` when there is no workbook.
+# @returns The sheet.
 # @keywords internal
 # @noRd
 .v5ReadDemographics <- function(file, .call = NULL) {
-  if (is.null(file)) {
-    return(NULL)
-  }
   demographics <- .v5ReadSheets(file, "Demographics")[[1L]]
   demographics <- .v5TypedColumns(
     .v5DropRowsWithoutId(demographics, "PopulationName"),
@@ -3034,9 +2985,8 @@ convertProjectToV6 <- function(
 # read from a CSV file. The other sheets of the workbook have no place in a v6
 # project; a `UserDefinedVariability` sheet that holds rows is reported.
 #
-# @param file The esqlabsR 5 populations workbook, or `NULL` when the project
-#   has none.
-# @param demographics Its `Demographics` sheet, or `NULL`.
+# @param file The esqlabsR 5 populations workbook.
+# @param demographics Its `Demographics` sheet.
 # @param csvPopulations The populations read from a CSV file.
 # @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the
 #   sheets not converted that no warning names.
@@ -3065,9 +3015,7 @@ convertProjectToV6 <- function(
     )
   }
 
-  dropped <- if (!is.null(file)) {
-    setdiff(readxl::excel_sheets(file), "Demographics")
-  }
+  dropped <- setdiff(readxl::excel_sheets(file), "Demographics")
   if ("UserDefinedVariability" %in% dropped) {
     rows <- nrow(readExcel(file, sheet = "UserDefinedVariability"))
     if (rows > 0L) {
