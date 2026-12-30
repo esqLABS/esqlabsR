@@ -796,6 +796,9 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-16 12:30: The DataCombined validation tests expect the reworded message for a data set no source provides. (#1388)
 - 2026-12-16 15:35: Merged v6 again; no conflict in the code. (#1451)
 - 2026-12-17 15:33: Merged v6; no conflict in the code. (#1470)
+- 2026-12-18 15:19: importProjectFromExcel() names any workbook it cannot open, the project file, a Configurations workbook or the data workbook, with one shared message.
+- 2026-12-18 15:30: Shared messages for a TRUE / FALSE argument that is not one value and an argument that is NA; importProjectFromExcel(), saveScenarioResults(), createScenariosFromPKML() and the Excel readers of parameters, initial conditions and population variability use them, and every add* function's overwrite check reads the same as before.
+- 2026-12-18 15:31: NEWS says saveScenarioResults() names saveSimulationsToPKML when it is not one TRUE or FALSE, and readParametersFromXLS() and extendPopulationFromXLS() name an NA path. (#1478)
 - 2026-12-18 14:02: Added the shared check and message for functions that take one definition per call. (#1476)
 - 2026-12-18 14:02: A plot or grid field given as a list is stored as the values the list holds. (#1476)
 - 2026-12-18 14:07: The one-definition checks let chosen fields hold several values, count one scenario record as one definition, and drop a plot field given as an empty list. (#1476)
@@ -1143,3 +1146,9 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
 - 2026-12-29 18:39: exportProjectToExcel() writes the age unit of a population in an ageUnit column of the Demographics sheet, and the import reads it. (#1543)
+- 2026-12-29 11:06: Merged v6; the overwrite check moved along to R/authoring-checks.R, the shared checks for TRUE / FALSE and NA arguments are in R/utils.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
+- 2026-12-30 10:26: The two direct tests of the shared TRUE / FALSE and NA checks are removed; the tests of the functions that use the checks cover the same cases. (#1478)
+- 2026-12-30 10:26: The comment on the tests of a damaged workbook says what the check adds to the reader's error. (#1478)
+- 2026-12-30 10:26: The comment on the preconditions of importProjectFromExcel() is back above its test, and the log entry of the last merge names the file that holds the shared checks. (#1478)
+- 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
+- 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)

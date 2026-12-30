@@ -185,3 +185,17 @@
       x All vector arguments with length > 1 must have the same length
       i Found lengths: 2 and 3
 
+# createScenariosFromPKML() refuses an NA in its TRUE / FALSE arguments
+
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project, steadyState = NA)
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `steadyState` must not be `NA`.
+    Code
+      createScenariosFromPKML(pkmlInProject(project), project = project,
+      overwriteFormulasInSS = NA)
+    Condition
+      Error in `createScenariosFromPKML()`:
+      ! `overwriteFormulasInSS` must not be `NA`.
+

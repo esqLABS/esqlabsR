@@ -57,3 +57,11 @@
       * "A/B" and "A_B"
       i Rename the scenarios so their file-safe names differ before saving.
 
+# saveScenarioResults() refuses a saveSimulationsToPKML that is not a single TRUE or FALSE
+
+    Code
+      saveScenarioResults(list(), testProject(), saveSimulationsToPKML = NA)
+    Condition
+      Error in `saveScenarioResults()`:
+      ! `saveSimulationsToPKML` must be a single `TRUE` or `FALSE`.
+

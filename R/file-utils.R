@@ -67,6 +67,40 @@ readExcel <- function(path, sheet = NULL, ...) {
   ))
 }
 
+# Read a workbook, and name it in the error when that fails. The reader's own
+# error is kept as `parent`. A folder is refused before the reader sees it, which
+# on Windows would warn first.
+#
+# @param path Path to the workbook.
+# @param read The call that reads the workbook, such as `readExcel(path)`.
+# @param call The frame the error is attributed to.
+# @returns The value of `read`.
+# @keywords internal
+# @noRd
+.readWorkbook <- function(path, read, call = rlang::caller_env()) {
+  if (!fs::is_file(path)) {
+    cli::cli_abort(messages$excelFileUnreadable(path), call = call)
+  }
+  tryCatch(
+    read,
+    error = function(e) {
+      cli::cli_abort(
+        messages$excelFileUnreadable(path),
+        parent = e,
+        call = call
+      )
+    }
+  )
+}
+
+# The sheet names of the workbook at `path`.
+#
+# @keywords internal
+# @noRd
+.excelWorkbookSheets <- function(path, call = rlang::caller_env()) {
+  .readWorkbook(path, readxl::excel_sheets(path), call = call)
+}
+
 # TRUE for each element of one parsed sheet column that holds no value. A
 # `col_types = "list"` column comes back as a list, whose elements are tested
 # one at a time.

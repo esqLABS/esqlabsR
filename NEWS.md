@@ -94,6 +94,7 @@ The functions below still work but show a deprecation warning; they will be remo
 
 ## Minor improvements and bug fixes
 
+- Improved argument checks. (#1478)
 - `createPlots()` applies the background, panel, axis-line, and grid settings of a plot and `errorbarsCapSize`. With `{ospsuite}` 12.1 or later they had no effect. (#969)
 - A plot keeps its `watermark*`, `displayLLOQ`, and `foldLinesLegendDiagonal` settings, and `linesLinetype` on an observed-versus-simulated plot, but `createPlots()` does not draw them: the OSP Suite plot functions have no option for them yet. `validateProject()` warns when a plot sets one. (#969)
 - The `{ospsuite.plots}` watermark is off by default, so the figures from `createPlots()` print without it. Set `options(ospsuite.plots.watermarkEnabled = TRUE)` to show it. (#915)

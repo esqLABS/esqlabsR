@@ -139,6 +139,32 @@ compareWithNA <- function(v1, v2) {
   value
 }
 
+# Abort unless `value` is a single `TRUE` or `FALSE`, naming the argument.
+# `ospsuite.utils::validateIsLogical()` checks the type only, so it lets `NA`
+# and a vector of any length through. Returns the value unchanged.
+#
+# @keywords internal
+# @noRd
+.assertFlag <- function(value, argName, call = rlang::caller_env()) {
+  if (!is.logical(value) || length(value) != 1L || is.na(value)) {
+    cli::cli_abort(messages$invalidFlag(argName), call = call)
+  }
+  value
+}
+
+# Abort when `value` holds an `NA`, naming the argument. For an argument whose
+# type a `validateIs*()` call already checked: those let `NA` through. Returns
+# the value unchanged.
+#
+# @keywords internal
+# @noRd
+.assertNotNA <- function(value, argName, call = rlang::caller_env()) {
+  if (anyNA(value)) {
+    cli::cli_abort(messages$argumentIsNA(argName), call = call)
+  }
+  value
+}
+
 # Parse simulation time intervals from a string of form "start,end,res" or
 # "start1,end1,res1;start2,end2,res2". Returns a list of numeric vectors, or
 # NULL if input is NULL.
