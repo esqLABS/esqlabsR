@@ -1001,6 +1001,24 @@
       x More than one row of the PIConfiguration sheet in '<tmp-path>' has the PITaskName "AciclovirFit".
       i Give each row its own PITaskName, or delete the extra rows, then convert again.
 
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the plotConfiguration sheet in '<tmp-path>' has the plotID "P1".
+      i Give each row its own plotID, or delete the extra rows, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x More than one row of the plotGrids sheet in '<tmp-path>' has the name "Aciclovir".
+      i Give each row its own name, or delete the extra rows, then convert again.
+
 # text in a cell that holds a number is left out, and the cell is named
 
     Code
@@ -1016,14 +1034,6 @@
       ! 1 cell in the PIOutputMappings sheet of '<tmp-path>' holds text where a number belongs, so it was not converted:
       x Row 2, column Weight: "1, x".
       i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
-
-# a plot id used by two rows is reported, and the last row is kept
-
-    Code
-      cat(conditionMessage(warning))
-    Output
-      ! 1 id is used by more than one row of the plotConfiguration sheet: "P1".
-      i The converted project has only the last row of this id. To keep every row, give each one its own id in the esqlabsR 5 workbook and convert the project again, see `?convertProjectToV6`.
 
 # an observed curve without a data set is converted and reported
 
