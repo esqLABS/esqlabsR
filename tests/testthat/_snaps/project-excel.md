@@ -88,7 +88,7 @@
 # importProjectFromExcel names a project workbook with a damaged sheet
 
     Code
-      importProjectFromExcel(workbook, outputDir = withr::local_tempdir(), silent = TRUE)
+      importProjectFromExcel(workbook, silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
       ! '<tmp-path>/Project.xlsx' cannot be read as an Excel workbook.
