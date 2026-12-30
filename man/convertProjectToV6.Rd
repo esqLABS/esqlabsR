@@ -66,8 +66,8 @@ workbooks in \verb{esqlabsR5/} keep them.
 \itemize{
 \item Columns you added to a sheet, such as a comment column. The summary of the
 conversion lists them.
-\item Sheets without a counterpart, such as the lists of plot types. The summary
-lists them too.
+\item Sheets without a counterpart, such as the lists of plot types or a sheet
+you added.
 \item Sheets beside the parameter sheets that are not parameter sheets, such as a
 notes sheet, and parameter rows with text in the \code{Value} cell. A warning
 names them.

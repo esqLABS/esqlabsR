@@ -900,9 +900,6 @@
       * dataFolder: "OBSDATA" -> "${OBSDATA}"
       i A population that scenarios read from a CSV file has the same id as a population created from demographics. In a v6 project they are two populations, so the one read from the file got its own id:
       * "TestPopulation" -> "TestPopulation_CSV"
-      i Some sheets with no place in a v6 project were not converted. The esqlabsR 5 workbooks in 'esqlabsR5' keep them:
-      * 'Populations.xlsx': "UserDefinedVariability"
-      * 'Plots.xlsx': "exportConfiguration", "dataTypes", "plotTypes", and "ObservedDataNames"
       i Load '<tmp-path>' with `loadProject()` and check the project with `validateProject()`.
       i To work with the project in Excel, write its Excel files with `exportProjectToExcel()`.
 
@@ -917,15 +914,6 @@
       * 'Plots.xlsx', sheet "DataCombined": Comment
       * 'Plots.xlsx', sheet "plotConfiguration": Comment
       * 'Plots.xlsx', sheet "plotGrids": Comment
-
-# a workbook that holds the sheets of two others is converted once for each
-
-    Code
-      cat(grep("Notes", summary, value = TRUE))
-    Output
-      i Some sheets with no place in a v6 project were not converted. The esqlabsR 5 workbooks in 'esqlabsR5' keep them:
-      * 'All.xlsx': "exportConfiguration", "dataTypes", "plotTypes", and "Notes"
-      * 'Populations.xlsx': "UserDefinedVariability"
 
 # references to two sheets whose names give one id keep their own sheet
 
