@@ -338,6 +338,31 @@ test_that("convertProjectToV6() stops on two scenario names that give one id, an
   expect_identical(.folderState(projectDir), before)
 })
 
+# esqlabsR 5.7.0 needs each of these sheets as well.
+test_that("a workbook without a sheet of the esqlabsR 5.7 layout is named, and nothing changes", {
+  for (missing in list(
+    list("Scenarios.xlsx", "OutputPaths"),
+    list("Individuals.xlsx", "IndividualBiometrics"),
+    list("Populations.xlsx", "Demographics"),
+    list("Plots.xlsx", c("DataCombined", "plotGrids")),
+    list("ParameterIdentification.xlsx", "PIParameters")
+  )) {
+    projectDir <- .esqlabsR5QuotedProject()
+    editWorkbookSheets(
+      file.path(projectDir, "Configurations", missing[[1]]),
+      function(sheets) sheets[!(names(sheets) %in% missing[[2]])]
+    )
+    before <- .folderState(projectDir)
+
+    expect_snapshot(
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
+      error = TRUE,
+      transform = .redactTmpDir
+    )
+    expect_identical(.folderState(projectDir), before)
+  }
+})
+
 # esqlabsR 5.7.0 stops at each of these sheets as well.
 test_that("a sheet without a column of the esqlabsR 5.7 layout is named, and nothing changes", {
   projectDir <- .esqlabsR5QuotedProject()
@@ -589,22 +614,22 @@ test_that("convertProjectToV6() converts an esqlabsR 5.7 project with quoted nam
   expect_snapshot(.printConvertedProject(projectDir))
 })
 
-test_that("a workbook the property sheet does not name is read under its usual name", {
+# esqlabsR 5 does not read such a workbook either.
+test_that("a workbook the property sheet does not name is reported and not converted", {
   projectDir <- .esqlabsR5QuotedProject()
   configPath <- legacyExcelProjectPath(projectDir)
   properties <- readExcel(configPath)
   .writeExcel(properties[properties$Property != "plotsFile", ], configPath)
 
-  project <- convertExcelProject(projectDir)$project
+  converted <- convertExcelProject(projectDir)
 
-  expect_named(project$definitions$plots, c("p1", "p2", "p3"))
-  # The project names the workbook, so the export writes it under that name.
-  expect_identical(
-    jsonlite::read_json(
-      file.path(projectDir, "Project.json")
-    )$excel$plotsFile,
+  expect_snapshot(cat(converted$warnings, sep = "\n\n"))
+  expect_length(converted$project$definitions$plots, 0L)
+  expect_true(file.exists(file.path(
+    projectDir,
+    "Configurations",
     "Plots.xlsx"
-  )
+  )))
 })
 
 test_that("the Excel files of a converted project get the names of the esqlabsR 5 workbooks", {
@@ -1946,33 +1971,27 @@ test_that(".v5ScenarioLabel strips wrapping quotes before it compares and keeps"
 # esqlabsR 5 names the id columns `plotID` and `name`. A column under the v6
 # name is not one of its columns, so it is listed as not converted.
 test_that("a plot sheet column under its v6 name is not read", {
-  plotsFile <- withr::local_tempfile(fileext = ".xlsx")
-  writexl::write_xlsx(
-    list(
-      plotConfiguration = data.frame(
-        plotID = c("p_old", "same"),
-        plotId = c("p_new", "same"),
-        DataCombinedName = c("dc", "dc"),
-        plotType = c("individual", "individual")
-      ),
-      plotGrids = data.frame(
-        name = "g_old",
-        plotGridId = "g_new",
-        plotIDs = "p_old"
-      )
-    ),
-    plotsFile
+  plotsFile <- file.path(
+    .esqlabsR5QuotedProject(),
+    "Configurations",
+    "Plots.xlsx"
   )
+  editWorkbookSheets(plotsFile, function(sheets) {
+    sheets$plotConfiguration$plotId <- "p_new"
+    sheets$plotGrids$plotGridId <- "g_new"
+    sheets
+  })
 
   read <- .v5ReadPlotsWorkbook(plotsFile)
 
+  ids <- function(records) vapply(records, \(x) x$id, character(1))
+  expect_identical(ids(read$sections$plots), c("P1", "P2", "P3"))
   expect_identical(
-    vapply(read$sections$plots, function(p) p$id, character(1)),
-    c("p_old", "same")
+    ids(read$sections$plotGrids),
+    c("Aciclovir", "AciclovirPop")
   )
-  expect_identical(read$sections$plotGrids[[1]]$id, "g_old")
   expect_identical(
-    read$unknownColumns,
+    read$unknownColumns[c("plotConfiguration", "plotGrids")],
     list(plotConfiguration = "plotId", plotGrids = "plotGridId")
   )
 })

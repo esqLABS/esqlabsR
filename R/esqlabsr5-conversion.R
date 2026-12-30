@@ -88,8 +88,8 @@
     "The property sheet names no {.field configurationsFolder}, so there is \\
     no esqlabsR 5 workbook to convert."
   } else {
-    "No esqlabsR 5 workbook was found in the configurations folder \\
-    {.file {value}}, so there is nothing to convert."
+    "The configurations folder {.file {value}} holds none of the workbooks \\
+    the project configuration names, so there is nothing to convert."
   }
   parts <- strsplit(value %||% "", "/", fixed = TRUE)[[1]]
   variables <- parts[vapply(
@@ -164,6 +164,15 @@
     populations folder: {.file {file}}.",
     "i" = "Move the file into the {.field populationsFolder}, give its name \\
     without {.file .csv} as the {.field PopulationId}, and convert again."
+  )
+}
+
+.esqlabsR5Messages$missingSheets <- function(filePath, sheets) {
+  n <- length(sheets)
+  cliBullets(
+    "x" = "{.file {filePath}} has no {.field {sheets}} {cli::qty(n)}sheet{?s}.",
+    "i" = "The conversion reads only the workbook layout of esqlabsR 5.7.0. \\
+    Bring the workbook to that layout, then convert again."
   )
 }
 
@@ -608,7 +617,7 @@
 #' - a folder value that points outside the project folder, such as an absolute
 #'   path or one starting with `../`: a v6 project reaches such a folder
 #'   through an environment variable, written as `${SHARED}/Data`;
-#' - a sheet without a column that esqlabsR 5.7.0 needs, or a property in the
+#' - a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 #'   project configuration that it does not know;
 #' - two rows with the same scenario name, individual id or population name, or
 #'   two different rows for one task in the `PIConfiguration` sheet;
@@ -718,17 +727,16 @@ convertProjectToV6 <- function(
   names[file.exists(file.path(dir, names)) | names %in% list.files(dir)]
 }
 
-# The workbook of each section of an esqlabsR 5 project, named by the property
-# that names it, with the file name read when the property sheet has no such
-# row.
-.v5SectionWorkbooks <- c(
-  scenariosFile = "Scenarios.xlsx",
-  modelParamsFile = "ModelParameters.xlsx",
-  individualsFile = "Individuals.xlsx",
-  populationsFile = "Populations.xlsx",
-  applicationsFile = "Applications.xlsx",
-  plotsFile = "Plots.xlsx",
-  parameterIdentificationFile = "ParameterIdentification.xlsx"
+# The properties that name the workbook of a section of an esqlabsR 5 project,
+# with the sheets the workbook must have.
+.v5SectionSheets <- list(
+  scenariosFile = c("Scenarios", "OutputPaths"),
+  modelParamsFile = character(),
+  individualsFile = "IndividualBiometrics",
+  populationsFile = "Demographics",
+  applicationsFile = character(),
+  plotsFile = c("DataCombined", "plotConfiguration", "plotGrids"),
+  parameterIdentificationFile = c("PIOutputMappings", "PIParameters")
 )
 
 # Read an esqlabsR 5 project and build the v6 project from it, changing nothing
@@ -777,8 +785,15 @@ convertProjectToV6 <- function(
   }
   # Every workbook is opened before any is read, so a damaged one is named
   # rather than reported by whichever sheet read reaches it first.
-  for (section in sections) {
-    .excelWorkbookSheets(section$path)
+  for (property in names(sections)) {
+    path <- sections[[property]]$path
+    missingSheets <- setdiff(
+      .v5SectionSheets[[property]],
+      .excelWorkbookSheets(path)
+    )
+    if (length(missingSheets) > 0L) {
+      cli::cli_abort(.esqlabsR5Messages$missingSheets(path, missingSheets))
+    }
   }
   pathOf <- function(property) sections[[property]]$path
 
@@ -790,6 +805,9 @@ convertProjectToV6 <- function(
   add <- function(property, read) {
     jsonData[names(read$sections)] <<- read$sections
     name <- targets[[property]]$name
+    if (is.null(name)) {
+      return(invisible(NULL))
+    }
     # Two properties can name one workbook. A sheet is dropped only if neither
     # reads it.
     dropped <- as.character(read$dropped)
@@ -849,14 +867,17 @@ convertProjectToV6 <- function(
 
   # A project whose scenarios read their populations from CSV files needs no
   # populations workbook in esqlabsR 5, but its v6 workbooks list those files.
-  used <- union(
-    names(sections),
-    if (length(jsonData$populations) > 0L) "populationsFile"
+  hasPopulations <- length(jsonData$populations) > 0L
+  missing <- setdiff(
+    names(targets),
+    c(names(sections), if (hasPopulations) "populationsFile")
   )
-  missing <- Filter(
-    \(property) !is.null(props(property)),
-    setdiff(names(targets), used)
-  )
+  if (hasPopulations && !("populationsFile" %in% table$Property)) {
+    table <- rbind(
+      table,
+      data.frame(Property = "populationsFile", Value = "Populations.xlsx")
+    )
+  }
   .v5WarnUnreadWorkbooks(
     missing = vapply(targets[missing], \(x) x$name, character(1)),
     configsFolder = configsFolder,
@@ -867,7 +888,6 @@ convertProjectToV6 <- function(
     )
   )
 
-  table <- .v5DeclareWorkbooks(table, targets[used])
   jsonData <- c(.v5ProjectContainer(table), jsonData)
   project <- tryCatch(
     {
@@ -1138,20 +1158,23 @@ convertProjectToV6 <- function(
   as.character(fs::path_rel(fs::path(configsFolder, value), projectDir))
 }
 
-# Where each section workbook is, `list(name, path)` by property: the file the
-# project names, or the usual name, under the configurations folder. A file name
-# that climbs out of the configurations folder aborts naming the property.
+# Where each section workbook the project names is, `list(name, path)` by
+# property. A file name that climbs out of the configurations folder aborts
+# naming the property.
 #
 # @keywords internal
 # @noRd
 .v5SectionTargets <- function(props, configsFolder, .call) {
   rlang::local_error_call(.call)
-  if (is.null(configsFolder)) {
-    return(list())
-  }
   targets <- list()
-  for (property in names(.v5SectionWorkbooks)) {
-    name <- props(property) %||% .v5SectionWorkbooks[[property]]
+  if (is.null(configsFolder)) {
+    return(targets)
+  }
+  for (property in names(.v5SectionSheets)) {
+    name <- props(property)
+    if (is.null(name)) {
+      next
+    }
     if (.pathEscapesRoot(name, configsFolder)) {
       cli::cli_abort(.esqlabsR5Messages$fileOutside(
         property,
@@ -1184,28 +1207,6 @@ convertProjectToV6 <- function(
     value <- values[[name]]
     if (.isBlankCell(value)) NULL else value
   }
-}
-
-# Add a row to the property table for each workbook the project read under its
-# usual name without naming it, so the converted project names it and
-# `exportProjectToExcel()` writes it under that name.
-#
-# @param table The property table.
-# @param used The workbooks of the project, `list(name, path)` by property.
-# @keywords internal
-# @noRd
-.v5DeclareWorkbooks <- function(table, used) {
-  for (property in setdiff(names(used), table$Property)) {
-    table <- rbind(
-      table,
-      data.frame(
-        Property = property,
-        Value = used[[property]]$name,
-        stringsAsFactors = FALSE
-      )
-    )
-  }
-  table
 }
 
 # The project fields and file names of the property sheet: the working folders
@@ -1793,9 +1794,6 @@ convertProjectToV6 <- function(
     unknownColumns = parsed$unknownColumns,
     taken = renamed$taken
   )
-  if (!("IndividualBiometrics" %in% sheetNames)) {
-    return(read)
-  }
 
   biometrics <- .v5TypedColumns(
     .v5DropRowsWithoutId(
@@ -1999,11 +1997,21 @@ convertProjectToV6 <- function(
   }
   sheetNames <- readxl::excel_sheets(file)
   sheets <- lapply(
-    .v5ReadSheets(file, intersect(sheetNames, c("Scenarios", "OutputPaths"))),
+    .v5ReadSheets(file, c("Scenarios", "OutputPaths")),
     .v5CleanText
   )
-  read <- list(
-    sections = list(scenarios = list(), outputPaths = list()),
+  paths <- .v5ReadOutputPaths(sheets$OutputPaths, file, .call)
+  scenarios <- lapply(
+    .v5ReadScenarios(sheets$Scenarios, file, .call),
+    function(scenario) {
+      scenario["outputPaths"] <- list(unlist(
+        lapply(scenario$outputPaths, \(id) paths$ids[[id]] %||% id)
+      ))
+      scenario
+    }
+  )
+  list(
+    sections = list(scenarios = scenarios, outputPaths = paths$outputPaths),
     dropped = setdiff(sheetNames, c("Scenarios", "OutputPaths")),
     unknownColumns = list(
       Scenarios = .v5UnknownColumns(sheets$Scenarios, .v5ScenarioColumns),
@@ -2013,23 +2021,6 @@ convertProjectToV6 <- function(
       )
     )
   )
-  if (!is.null(sheets$Scenarios)) {
-    read$sections$scenarios <- .v5ReadScenarios(sheets$Scenarios, file, .call)
-  }
-  if (!is.null(sheets$OutputPaths)) {
-    paths <- .v5ReadOutputPaths(sheets$OutputPaths, file, .call)
-    read$sections$outputPaths <- paths$outputPaths
-    read$sections$scenarios <- lapply(
-      read$sections$scenarios,
-      function(scenario) {
-        scenario["outputPaths"] <- list(unlist(
-          lapply(scenario$outputPaths, \(id) paths$ids[[id]] %||% id)
-        ))
-        scenario
-      }
-    )
-  }
-  read
 }
 
 # The scenarios of a `Scenarios` sheet, one record per row that names one.
@@ -2267,7 +2258,7 @@ convertProjectToV6 <- function(
   if (exportRows > 0L) {
     .v5WarnSkippedPlotExportConfiguration(sheets$exportConfiguration, file)
   }
-  for (sheet in intersect(names(.v5PlotRequiredColumns), names(sheets))) {
+  for (sheet in names(.v5PlotRequiredColumns)) {
     .v5RequireColumns(
       sheets[[sheet]],
       .v5PlotRequiredColumns[[sheet]],
@@ -2290,12 +2281,12 @@ convertProjectToV6 <- function(
     plotConfiguration = c("plotID", "DataCombinedName"),
     plotGrids = c("name", "plotIDs")
   )
-  for (sheet in intersect(names(idColumns), names(sheets))) {
+  for (sheet in names(idColumns)) {
     sheets[[sheet]] <- .v5TextIds(sheets[[sheet]], idColumns[[sheet]])
   }
   unknownColumns <- list()
   known <- .v5PlotColumns(names(sheets$plotGrids))
-  for (sheet in intersect(names(known), names(sheets))) {
+  for (sheet in names(known)) {
     df <- sheets[[sheet]]
     unknownColumns[[sheet]] <- .v5UnknownColumns(df, known[[sheet]])
     sheets[[sheet]] <- df[names(df) %in% known[[sheet]]]
@@ -3037,11 +3028,11 @@ convertProjectToV6 <- function(
 #
 # @param file The workbook, or `NULL` when the project has none.
 # @param .call The frame an abort is attributed to.
-# @returns The sheet, or `NULL` when there is none.
+# @returns The sheet, or `NULL` when there is no workbook.
 # @keywords internal
 # @noRd
 .v5ReadDemographics <- function(file, .call = NULL) {
-  if (is.null(file) || !("Demographics" %in% readxl::excel_sheets(file))) {
+  if (is.null(file)) {
     return(NULL)
   }
   demographics <- .v5ReadSheets(file, "Demographics")[[1L]]

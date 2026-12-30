@@ -1270,3 +1270,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 13:52: convertProjectToV6() reads only the project layout of esqlabsR 5.7.0: it stops at a missing column, an unknown property, a time without a unit and a text other than TRUE or FALSE, and has no special cases for other versions. (#1426)
 - 2026-12-30 13:54: Merged #1429. The tests of the refusals of an esqlabsR 5 project use TestProjectV5; TestProjectExcel, TestProjectExcelLegacy and the script that made the latter are removed. (#1423)
 - 2026-12-30 13:56: Rewrapped the header comment of the conversion file. (#1426)
+- 2026-12-30 15:11: convertProjectToV6() stops at a workbook without a sheet esqlabsR 5.7.0 needs, and converts only the workbooks the project configuration names. (#1426)
