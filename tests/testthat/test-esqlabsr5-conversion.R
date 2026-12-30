@@ -17,7 +17,7 @@
   stats::setNames(hashes, paths)
 }
 
-# Set one property of a copied project's esqlabsR 5 property sheet.
+# Set one property in the project configuration of a copied esqlabsR 5 project.
 .setProperty <- function(projectDir, property, value) {
   configPath <- legacyExcelProjectPath(projectDir)
   properties <- readExcel(configPath)
@@ -269,7 +269,7 @@ test_that("convertProjectToV6() moves the esqlabsR 5 workbooks and writes a proj
   )
   after <- .folderState(projectDir)
 
-  # The property workbook, the esqlabsR 5 snapshot JSON beside it, and every
+  # The project configuration, the esqlabsR 5 snapshot JSON beside it, and every
   # workbook the project names moved, unchanged.
   moved <- c(
     "ProjectConfiguration.xlsx",
@@ -540,24 +540,6 @@ test_that("convertProjectToV6() converts every part of an esqlabsR 5.7 project",
   expect_snapshot(.printConvertedProject(projectDir))
 })
 
-# esqlabsR 5 does not read such a workbook either.
-test_that("a workbook the property sheet does not name is reported and not converted", {
-  projectDir <- .esqlabsR5QuotedProject()
-  configPath <- legacyExcelProjectPath(projectDir)
-  properties <- readExcel(configPath)
-  .writeExcel(properties[properties$Property != "plotsFile", ], configPath)
-
-  converted <- convertExcelProject(projectDir)
-
-  expect_snapshot(cat(converted$warnings, sep = "\n\n"))
-  expect_length(converted$project$definitions$plots, 0L)
-  expect_true(file.exists(file.path(
-    projectDir,
-    "Configurations",
-    "Plots.xlsx"
-  )))
-})
-
 test_that("the Excel files of a converted project get the names of the esqlabsR 5 workbooks", {
   projectDir <- .esqlabsR5ProjectDir()
   configDir <- file.path(projectDir, "Configurations")
@@ -605,25 +587,17 @@ test_that("a project whose populations all come from CSV files names a populatio
   expect_false(any(grepl("Populations.xlsx", converted$warnings, fixed = TRUE)))
 })
 
-test_that("a workbook that is missing and one that is not used are reported", {
+test_that("a workbook the project configuration names but the folder lacks is reported", {
   projectDir <- .esqlabsR5QuotedProject()
-  configDir <- file.path(projectDir, "Configurations")
-  file.remove(file.path(configDir, "Plots.xlsx"))
-  file.copy(
-    file.path(configDir, "Scenarios.xlsx"),
-    file.path(configDir, "Scenarios - Copy.xlsx")
-  )
+  file.remove(file.path(projectDir, "Configurations", "Plots.xlsx"))
 
   converted <- convertExcelProject(projectDir)
 
   expect_snapshot(cat(converted$warnings, sep = "\n\n"))
   expect_length(converted$project$definitions$plots, 0L)
-  expect_true(file.exists(file.path(configDir, "Scenarios - Copy.xlsx")))
 })
 
-# `"."` puts the workbooks beside `Data/`, so the data workbook is in the
-# configurations folder too.
-test_that("the data workbook is not reported as one the conversion left out", {
+test_that("a project with its workbooks in the project folder is converted", {
   projectDir <- .esqlabsR5QuotedProject()
   configDir <- file.path(projectDir, "Configurations")
   file.rename(
@@ -633,7 +607,10 @@ test_that("the data workbook is not reported as one the conversion left out", {
   unlink(configDir, recursive = TRUE)
   .setProperty(projectDir, "configurationsFolder", ".")
 
-  expect_identical(convertExcelProject(projectDir)$warnings, character())
+  expect_identical(
+    .convertedDefinitions(projectDir),
+    .convertedDefinitions(.esqlabsR5QuotedProject())
+  )
 })
 
 test_that("convertProjectToV6() refuses a data file outside the data folder", {

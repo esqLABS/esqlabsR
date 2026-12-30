@@ -26,8 +26,8 @@
 
 .esqlabsR5Messages$alreadyV6Workbook <- function(path) {
   cliBullets(
-    "x" = "{.file {path}} is already a v6 workbook: its property sheet has a \\
-    {.field schemaVersion} row.",
+    "x" = "{.file {path}} is already the project configuration of a v6 \\
+    project: it has a {.field schemaVersion} row.",
     "i" = "Import it with {.fn importProjectFromExcel}."
   )
 }
@@ -85,8 +85,8 @@
 
 .esqlabsR5Messages$noWorkbooks <- function(value) {
   problem <- if (is.null(value)) {
-    "The property sheet names no {.field configurationsFolder}, so there is \\
-    no esqlabsR 5 workbook to convert."
+    "The project configuration names no {.field configurationsFolder}, so \\
+    there is no esqlabsR 5 workbook to convert."
   } else {
     "The configurations folder {.file {value}} holds none of the workbooks \\
     the project configuration names, so there is nothing to convert."
@@ -117,16 +117,6 @@
     "!" = "{cli::qty(n)}{n} workbook{?s} the project configuration names \\
     {?is/are} not in the configurations folder: {.file {files}}.",
     "i" = "The converted project has nothing from {cli::qty(n)}{?it/them}."
-  )
-}
-
-.esqlabsR5Messages$unusedWorkbooks <- function(files) {
-  n <- length(files)
-  cliBullets(
-    "!" = "{cli::qty(n)}{n} workbook{?s} in the configurations folder \\
-    {?was/were} not converted: {.file {files}}.",
-    "i" = "Only the workbooks the project configuration names are converted. \\
-    {cli::qty(n)}{?This one stays/These stay} where {?it is/they are}."
   )
 }
 
@@ -680,10 +670,10 @@ convertProjectToV6 <- function(
   invisible(jsonPath)
 }
 
-# Abort unless `projectConfigPath` is an esqlabsR 5 property workbook in a folder
-# that holds no v6 project and no earlier conversion. Nothing is changed.
+# Abort unless `projectConfigPath` is an esqlabsR 5 project configuration in a
+# folder that holds no v6 project and no earlier conversion. Nothing is changed.
 #
-# @returns The property sheet, as read.
+# @returns The project configuration, as read.
 # @keywords internal
 # @noRd
 .v5CheckConvertible <- function(
@@ -1028,15 +1018,14 @@ convertProjectToV6 <- function(
       data.frame(Property = "populationsFile", Value = "Populations.xlsx")
     )
   }
-  .v5WarnUnreadWorkbooks(
-    missing = vapply(targets[missing], \(x) x$name, character(1)),
-    configsFolder = configsFolder,
-    read = c(
-      projectConfigPath,
-      vapply(sections, \(section) section$path, character(1)),
-      observedData$path
+  if (length(missing) > 0L) {
+    cli::cli_warn(
+      .esqlabsR5Messages$missingWorkbooks(
+        vapply(targets[missing], \(target) target$name, character(1))
+      ),
+      class = "esqlabsR_convertMissingWorkbooks"
     )
-  )
+  }
 
   jsonData <- c(.v5ProjectContainer(table), jsonData)
   project <- tryCatch(
@@ -1062,7 +1051,7 @@ convertProjectToV6 <- function(
   }
 
   # The JSON file `snapshotProjectConfiguration()` of esqlabsR 5 saved beside
-  # the property workbook describes the same project, so it goes with it.
+  # the project configuration describes the same project, so it goes with it.
   snapshot <- as.character(fs::path_ext_set(projectConfigPath, "json"))
   moves <- unique(c(
     projectConfigPath,
@@ -1094,7 +1083,7 @@ convertProjectToV6 <- function(
   )
 }
 
-# The property sheet as a `Property` / `Value` table of character columns,
+# The project configuration as a `Property` / `Value` table of character columns,
 # without the rows that name no property.
 #
 # @keywords internal
@@ -1340,8 +1329,8 @@ convertProjectToV6 <- function(
   targets
 }
 
-# A `Property -> Value` lookup over the property sheet, returning NULL for a
-# property the sheet has no row for or leaves blank.
+# A `Property -> Value` lookup over the project configuration, returning NULL for
+# a property that has no row or a blank value.
 #
 # @keywords internal
 # @noRd
@@ -1359,9 +1348,9 @@ convertProjectToV6 <- function(
   }
 }
 
-# The project fields and file names of the property sheet: the working folders
-# and data files in `filePaths`, the configurations folder and the workbook names
-# in `excel`. `modelFolder` gets its v6 name, `simulationsFolder`.
+# The project fields and file names of the project configuration: the working
+# folders and data files in `filePaths`, the configurations folder and the
+# workbook names in `excel`. `modelFolder` gets its v6 name, `simulationsFolder`.
 #
 # @param table The property table.
 # @keywords internal
@@ -1379,41 +1368,15 @@ convertProjectToV6 <- function(
   )
 }
 
-# Report the workbooks the conversion did not read: those the property sheet
-# names that are not there, and those in the configurations folder that the
-# project does not use, such as a copy of a workbook.
-#
-# @param missing The names of the workbooks that are not there.
-# @param configsFolder The configurations folder.
-# @param read The workbooks the conversion read.
-# @keywords internal
-# @noRd
-.v5WarnUnreadWorkbooks <- function(missing, configsFolder, read) {
-  if (length(missing) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$missingWorkbooks(missing),
-      class = "esqlabsR_convertMissingWorkbooks"
-    )
-  }
-  unused <- .unconsumedExcelWorkbooks(configsFolder, read)
-  if (length(unused) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$unusedWorkbooks(unused),
-      class = "esqlabsR_convertUnusedWorkbooks"
-    )
-  }
-  invisible(NULL)
-}
-
 # The project's experimental data as an observed-data source: the `dataFile`
 # workbook in `dataFolder`, with all its sheets.
 #
 # @param props The property lookup, with the folder values of the v6 project.
 # @param projectDir The project folder.
 # @param .call The frame an abort is attributed to.
-# @returns `list(sources, sheets, path)`: the `observedDataSources` section, the
-#   sheets of the data workbook and its path. Empty when the project names no
-#   data workbook, or, with a warning, when it is not there.
+# @returns `list(sources, sheets)`: the `observedDataSources` section and the
+#   sheets of the data workbook. Empty when the project names no data workbook,
+#   or, with a warning, when it is not there.
 # @keywords internal
 # @noRd
 .v5ObservedData <- function(props, projectDir, .call) {
@@ -1451,8 +1414,7 @@ convertProjectToV6 <- function(
   ))
   list(
     sources = stats::setNames(list(source), id),
-    sheets = sheets,
-    path = path
+    sheets = sheets
   )
 }
 

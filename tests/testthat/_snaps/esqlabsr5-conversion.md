@@ -39,7 +39,7 @@
       convertProjectToV6(workbook)
     Condition
       Error in `convertProjectToV6()`:
-      x '<tmp-path>' is already a v6 workbook: its property sheet has a schemaVersion row.
+      x '<tmp-path>' is already the project configuration of a v6 project: it has a schemaVersion row.
       i Import it with `importProjectFromExcel()`.
 
 # convertProjectToV6() does not overwrite a v6 project or an earlier conversion beside the workbook
@@ -764,24 +764,13 @@
         "outputPaths": []
       }
 
-# a workbook the property sheet does not name is reported and not converted
-
-    Code
-      cat(converted$warnings, sep = "\n\n")
-    Output
-      ! 1 workbook in the configurations folder was not converted: 'Plots.xlsx'.
-      i Only the workbooks the project configuration names are converted. This one stays where it is.
-
-# a workbook that is missing and one that is not used are reported
+# a workbook the project configuration names but the folder lacks is reported
 
     Code
       cat(converted$warnings, sep = "\n\n")
     Output
       ! 1 workbook the project configuration names is not in the configurations folder: 'Plots.xlsx'.
       i The converted project has nothing from it.
-      
-      ! 1 workbook in the configurations folder was not converted: 'Scenarios - Copy.xlsx'.
-      i Only the workbooks the project configuration names are converted. This one stays where it is.
 
 # convertProjectToV6() refuses a data file outside the data folder
 
@@ -826,7 +815,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x The property sheet names no configurationsFolder, so there is no esqlabsR 5 workbook to convert.
+      x The project configuration names no configurationsFolder, so there is no esqlabsR 5 workbook to convert.
       i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
 
 # convertProjectToV6() refuses a folder outside the project folder
