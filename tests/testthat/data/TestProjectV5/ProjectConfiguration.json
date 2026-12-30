@@ -138,6 +138,16 @@
           "Height [cm]": "176",
           "Age [year(s)]": "30",
           "Protein Ontogenies": "CYP3A4:CYP3A4,CYP2D6:CYP2C8"
+        },
+        {
+          "IndividualId": "Child",
+          "Species": "Human",
+          "Population": "European_ICRP_2002",
+          "Gender": "FEMALE",
+          "Weight [kg]": "20",
+          "Height [cm]": "115",
+          "Age [year(s)]": "6",
+          "Protein Ontogenies": "CYP3A4:CYP3A4, CYP2D6:CYP2C8"
         }
       ]
     },
@@ -148,6 +158,17 @@
           "Container Path": "Organism|Kidney",
           "Parameter Name": "GFR",
           "Value": "90",
+          "Units": "ml/min"
+        }
+      ]
+    },
+    "Child": {
+      "column_names": ["Container Path", "Parameter Name", "Value", "Units"],
+      "rows": [
+        {
+          "Container Path": "Organism|Kidney",
+          "Parameter Name": "GFR",
+          "Value": "60",
           "Units": "ml/min"
         }
       ]
@@ -325,6 +346,21 @@
           "SteadyStateTimeUnit": null,
           "ModelFile": "Aciclovir.pkml",
           "OutputPathsIds": null
+        },
+        {
+          "Scenario_name": "ChildScenario",
+          "IndividualId": "Child",
+          "PopulationId": null,
+          "ReadPopulationFromCSV": null,
+          "ModelParameterSheets": "Global",
+          "ApplicationProtocol": "Aciclovir_iv_250mg",
+          "SimulationTime": "0, 24, 60",
+          "SimulationTimeUnit": "h",
+          "SteadyState": null,
+          "SteadyStateTime": null,
+          "SteadyStateTimeUnit": null,
+          "ModelFile": "Aciclovir.pkml",
+          "OutputPathsIds": "Aciclovir_PVB"
         }
       ]
     },
@@ -382,7 +418,7 @@
       "column_names": ["DataCombinedName", "dataType", "label", "scenario", "path", "dataSet", "group", "xOffsets", "xOffsetsUnits", "yOffsets", "yOffsetsUnits", "xScaleFactors", "yScaleFactors"],
       "rows": [
         {
-          "DataCombinedName": "AciclovirPVB",
+          "DataCombinedName": "\"AciclovirPVB\"",
           "dataType": "simulated",
           "label": "Aciclovir simulated",
           "scenario": "TestScenario",
@@ -397,7 +433,7 @@
           "yScaleFactors": null
         },
         {
-          "DataCombinedName": "AciclovirPVB",
+          "DataCombinedName": "\"AciclovirPVB\"",
           "dataType": "observed",
           "label": "Aciclovri observed",
           "scenario": null,
@@ -412,7 +448,7 @@
           "yScaleFactors": null
         },
         {
-          "DataCombinedName": "AciclovirPop",
+          "DataCombinedName": "\"AciclovirPop\"",
           "dataType": "simulated",
           "label": "Aciclovir simulated",
           "scenario": "PopulationScenario",
@@ -427,7 +463,7 @@
           "yScaleFactors": null
         },
         {
-          "DataCombinedName": "AciclovirPop",
+          "DataCombinedName": "\"AciclovirPop\"",
           "dataType": "observed",
           "label": "Aciclovri observed",
           "scenario": null,
@@ -448,7 +484,7 @@
       "rows": [
         {
           "plotID": "P1",
-          "DataCombinedName": "AciclovirPVB",
+          "DataCombinedName": "\"AciclovirPVB\"",
           "plotType": "individual",
           "title": "PlotTitle",
           "xUnit": "h",
@@ -465,7 +501,7 @@
         },
         {
           "plotID": "P2",
-          "DataCombinedName": "AciclovirPVB",
+          "DataCombinedName": "\"AciclovirPVB\"",
           "plotType": "observedVsSimulated",
           "title": null,
           "xUnit": null,
@@ -482,7 +518,7 @@
         },
         {
           "plotID": "P3",
-          "DataCombinedName": "AciclovirPVB",
+          "DataCombinedName": "\"AciclovirPVB\"",
           "plotType": "residualsVsSimulated",
           "title": null,
           "xUnit": null,
@@ -499,7 +535,7 @@
         },
         {
           "plotID": "P4",
-          "DataCombinedName": "AciclovirPop",
+          "DataCombinedName": "\"AciclovirPop\"",
           "plotType": "population",
           "title": null,
           "xUnit": "h",
@@ -627,7 +663,7 @@
           "Scenarios": "PIScenario_500mg",
           "OutputPath": "Organism|PeripheralVenousBlood|Aciclovir|Plasma (Peripheral Venous Blood)",
           "ObservedDataSheet": "Laskin 1982.Group A",
-          "DataSet": "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_5.0 mg/kg_iv_",
+          "DataSet": "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_",
           "Scaling": "log",
           "xOffset": null,
           "yOffset": null,
