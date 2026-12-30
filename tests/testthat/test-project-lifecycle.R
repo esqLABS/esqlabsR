@@ -126,7 +126,7 @@ test_that("loadProject() on the esqlabsR 5 snapshot JSON says how to restore and
   dir <- withr::local_tempdir()
   snapshot <- file.path(dir, "ProjectConfiguration.json")
   file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
+    test_path("data", "TestProjectV5", "ProjectConfiguration.json"),
     snapshot
   )
 
@@ -143,7 +143,7 @@ test_that("loadProject() on the esqlabsR 5 snapshot JSON says how to restore and
 test_that("loadProject() on a folder holding only the esqlabsR 5 snapshot JSON gives the restore advice", {
   dir <- withr::local_tempdir()
   file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
+    test_path("data", "TestProjectV5", "ProjectConfiguration.json"),
     file.path(dir, "ProjectConfiguration.json")
   )
 
@@ -154,8 +154,8 @@ test_that("loadProject() on a folder holding only the esqlabsR 5 snapshot JSON g
 # JSON was saved from, so the advice is to import those (#1417).
 test_that("loadProject() on an esqlabsR 5 project folder points at its workbook", {
   workDir <- withr::local_tempdir()
-  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
-  projectDir <- file.path(workDir, "TestProjectExcel")
+  file.copy(test_path("data", "TestProjectV5"), workDir, recursive = TRUE)
+  projectDir <- file.path(workDir, "TestProjectV5")
 
   expect_snapshot(
     loadProject(projectDir),
