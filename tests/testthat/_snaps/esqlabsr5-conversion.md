@@ -1061,12 +1061,3 @@
       x The ObservedDataSheet column of the PIOutputMappings sheet in '<tmp-path>' names a sheet that is not in the data workbook: "Laskin 1982.Group B".
       i Correct the name, or add the sheet to the data workbook, then convert again.
 
-# the conversion warns naming each renamed duplicate parameter set
-
-    Code
-      cat(renameWarning)
-    Output
-      ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
-      * "Global" -> "Global_2"
-      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
-
