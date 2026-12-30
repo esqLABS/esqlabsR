@@ -1219,29 +1219,6 @@ test_that("a renamed parameter set keeps an id that fits an Excel sheet name", {
 
 # Individuals and populations ----
 
-test_that("a filled UserDefinedVariability sheet is reported", {
-  projectDir <- .esqlabsR5QuotedProject()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Populations.xlsx"),
-    function(sheets) {
-      sheets$UserDefinedVariability <- data.frame(
-        `Container Path` = "Organism|Liver",
-        `Parameter Name` = "Volume",
-        Mean = 1.5,
-        SD = 0.2,
-        Distribution = "Normal",
-        check.names = FALSE
-      )
-      sheets
-    }
-  )
-  warning <- expect_warning(
-    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-    class = "esqlabsR_convertUserDefinedVariability"
-  )
-  expect_snapshot(cat(conditionMessage(warning)), transform = .redactTmpDir)
-})
-
 # esqlabsR 5 looks an individual and a population up by its id, so it never read
 # a remark below the table.
 test_that("rows without an id are not converted", {

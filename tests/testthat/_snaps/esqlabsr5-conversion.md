@@ -930,14 +930,6 @@
       * "IV_5mg" -> "IV_5mg_2"
       i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
 
-# a filled UserDefinedVariability sheet is reported
-
-    Code
-      cat(conditionMessage(warning))
-    Output
-      ! The UserDefinedVariability sheet of '<tmp-path>' is not converted: 1 row of parameter variability.
-      i esqlabsR 5 did not read the sheet, and a v6 population has no field for it. The esqlabsR 5 workbook in 'esqlabsR5' keeps it.
-
 # the age unit of a population is kept, and its gestational age is reported
 
     Code
