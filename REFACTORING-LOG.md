@@ -1222,3 +1222,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 11:54: convertProjectToV6() names a project configuration workbook that opens but holds a damaged sheet. (#1426)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
+- 2026-12-30 13:52: Two test projects in the layout of esqlabsR 5.7.0: TestProjectV5, the example project of that release, and TestProjectV5Quoted, with quoted names and a population from a CSV file. (#1426)
