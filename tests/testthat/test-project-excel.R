@@ -1106,7 +1106,7 @@ test_that("importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and write
   dir <- withr::local_tempdir()
   snapshot <- file.path(dir, "ProjectConfiguration.json")
   file.copy(
-    test_path("data", "TestProjectExcel", "ProjectConfiguration.json"),
+    test_path("data", "TestProjectV5", "ProjectConfiguration.json"),
     snapshot
   )
   expect_snapshot(
@@ -1121,8 +1121,8 @@ test_that("importProjectFromExcel refuses the esqlabsR 5 snapshot JSON and write
 
   # The JSON file beside the Excel files it was saved from.
   workDir <- withr::local_tempdir()
-  file.copy(test_path("data", "TestProjectExcel"), workDir, recursive = TRUE)
-  projectDir <- file.path(workDir, "TestProjectExcel")
+  file.copy(test_path("data", "TestProjectV5"), workDir, recursive = TRUE)
+  projectDir <- file.path(workDir, "TestProjectV5")
   before <- list.files(projectDir, recursive = TRUE, all.files = TRUE)
   expect_snapshot(
     importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.json")),
@@ -1179,7 +1179,7 @@ test_that("importProjectFromExcel refuses a workbook without a schemaVersion row
   outputDir <- withr::local_tempdir()
   expect_snapshot(
     importProjectFromExcel(
-      test_path("data", "TestProjectExcel", "ProjectConfiguration.xlsx"),
+      test_path("data", "TestProjectV5", "ProjectConfiguration.xlsx"),
       outputDir = outputDir
     ),
     error = TRUE

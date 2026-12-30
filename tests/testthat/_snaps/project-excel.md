@@ -144,11 +144,11 @@
 # importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
 
     Code
-      importProjectFromExcel(test_path("data", "TestProjectExcel",
+      importProjectFromExcel(test_path("data", "TestProjectV5",
         "ProjectConfiguration.xlsx"), outputDir = outputDir)
     Condition
       Error in `importProjectFromExcel()`:
-      x 'data/TestProjectExcel/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      x 'data/TestProjectV5/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
       i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 

@@ -42,10 +42,10 @@
       x '<tmp-path>' is already a v6 workbook: its property sheet has a schemaVersion row.
       i Import it with `importProjectFromExcel()`.
 
-# convertProjectToV6() refuses a folder that holds a v6 project or an earlier conversion
+# convertProjectToV6() does not overwrite a v6 project or an earlier conversion beside the workbook
 
     Code
-      convertProjectToV6(configPath(projectDir))
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
       x '<tmp-path>' already holds 'Project.json' and 'definitions', names a converted project uses.
@@ -55,7 +55,7 @@
 ---
 
     Code
-      convertProjectToV6(configPath(projectDir))
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
       x '<tmp-path>' already holds 'Project.xlsx' and 'esqlabsR5', names a converted project uses.
@@ -75,14 +75,14 @@
       x "Adult Scenario" and "Adult,Scenario" -> "adult_scenario"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
-# a sheet without a column the conversion needs is named, and nothing changes
+# a sheet without a column of the esqlabsR 5.7 layout is named, and nothing changes
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x The Scenarios sheet of '<tmp-path>' has no Scenario_name and ModelFile columns.
-      i Add them to the sheet, then convert again. The cells can stay blank.
+      x The Scenarios sheet of '<tmp-path>' has no ReadPopulationFromCSV and ModelFile columns.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the sheet to that layout, then convert again.
 
 # convertProjectToV6() puts the folder back when the project cannot be written
 
@@ -113,7 +113,7 @@
       ! The project folder could not be put back completely. These files are not where they were before: 'ProjectConfiguration.xlsx', 'Configurations/Scenarios.xlsx', 'Configurations/ModelParameters.xlsx', 'Configurations/Individuals.xlsx', 'Configurations/Populations.xlsx', 'Configurations/Applications.xlsx', 'Configurations/Plots.xlsx', and 'Configurations/ParameterIdentification.xlsx'.
       i Find them in the 'esqlabsR5' folder and move them back by hand.
 
-# convertProjectToV6() writes the whole project
+# convertProjectToV6() converts every part of an esqlabsR 5.7 project
 
     Code
       .printConvertedProject(projectDir)
@@ -161,7 +161,7 @@
         "id": "aciclovir_iv_250mg",
         "parameters": [
           {
-            "containerPath": "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+            "containerPath": "Events|IV 250mg 10min|Application_1|ProtocolSchemaItem",
             "parameterName": "Dose",
             "value": 250,
             "units": "mg"
@@ -173,7 +173,7 @@
         "id": "protocol_250mg",
         "parameters": [
           {
-            "containerPath": "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+            "containerPath": "Events|IV 250mg 10min|Application_1|ProtocolSchemaItem",
             "parameterName": "Dose",
             "value": 250,
             "units": "mg"
@@ -185,7 +185,7 @@
         "id": "protocol_500mg",
         "parameters": [
           {
-            "containerPath": "Events|IV 250mg 10min|No formulation|Application_1|ProtocolSchemaItem",
+            "containerPath": "Events|IV 250mg 10min|Application_1|ProtocolSchemaItem",
             "parameterName": "Dose",
             "value": 500,
             "units": "mg"
@@ -765,7 +765,7 @@
         "outputPaths": []
       }
 
-# convertProjectToV6() writes the whole pre-5.6 project
+# convertProjectToV6() converts an esqlabsR 5.7 project with quoted names and CSV populations
 
     Code
       .printConvertedProject(projectDir)
@@ -1361,6 +1361,15 @@
       x configurationsFolder points outside the project folder: '${ESQLABSR_TEST_CONFIGURATIONS}'.
       i The esqlabsR 5 workbooks move into the 'esqlabsR5' folder of the project, so they have to be inside it. Move the configurations folder into the project and give its path from the project folder, then convert again.
 
+# convertProjectToV6() refuses a property esqlabsR 5.7.0 does not know
+
+    Code
+      convertProjectToV6(configPath)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has properties that esqlabsR 5.7.0 does not know: simulationsFolder and reviewedBy.
+      i Remove the rows or give them the names esqlabsR 5.7.0 uses, then convert again.
+
 # convertProjectToV6() refuses a project without a data folder
 
     Code
@@ -1377,15 +1386,6 @@
     Condition
       Error in `convertProjectToV6()`:
       x An output mapping of parameter identification task "AciclovirSimplePathId" has no output path.
-      i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
-
----
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x An output mapping of parameter identification task "AciclovirSimple" has no output path.
       i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
 
 # convertProjectToV6() refuses a population file outside the populations folder
@@ -1450,15 +1450,6 @@
       * "IV_5mg" -> "IV_5mg_2"
       i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
 
-# an Individual Parameter Sets cell naming another set is reported
-
-    Code
-      cat(conditionMessage(warning))
-    Output
-      ! The Individual Parameter Sets column of '<tmp-path>' names a parameter set that esqlabsR 5 did not apply, and that is not linked to the individual:
-      x Individual "Adult": "Global".
-      i esqlabsR 5 applies to an individual the sheet named after it, and so does the converted project. To apply another set as well, add it to the `parameterSets` of the individual with `setIndividual()`.
-
 # a filled UserDefinedVariability sheet is reported
 
     Code
@@ -1481,8 +1472,26 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x Cannot read the SteadyState value "maybe" in '<tmp-path>' as true or false.
-      i Use `TRUE` / `FALSE`, `1` / `0` or `Yes` / `No`, then convert again.
+      x Cannot read the SteadyState value "yes" in '<tmp-path>' as true or false.
+      i Use `TRUE` or `FALSE`, then convert again.
+
+# convertProjectToV6() stops at a time without a unit, before changing the folder
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x Scenarios "AdultScenario" and "ChildScenario" in '<tmp-path>' have a SimulationTime without a SimulationTimeUnit.
+      i Fill the unit, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x Scenarios "AdultScenario" and "ChildScenario" in '<tmp-path>' have a SteadyStateTime without a SteadyStateTimeUnit.
+      i Fill the unit, then convert again.
 
 # convertProjectToV6() stops at an id used by two rows, before changing the folder
 
@@ -1568,27 +1577,6 @@
     Output
       ! The data file 'TestProject_TimeValuesData.xlsx' was not found, so the converted project has no observed data.
       i A plot or a parameter identification that uses observed data does not work until you add the data with `addObservedDataSource()`.
-
-# an unpairable ontogeny declaration warns instead of dropping it in silence
-
-    Code
-      unmatched <- .readOntogenies(Protein = "CYP3A4,CYP2D6", Ontogeny = "CYP3A4")
-    Condition
-      Warning:
-      ! The protein ontogenies of individual "Indiv1" are not converted: the Protein and Ontogeny columns cannot be paired.
-      i 2 proteins against 1 ontogeny; each protein needs exactly one ontogeny.
-      i Set them with `setIndividual()`, for example `proteinOntogenies = "CYP3A4:CYP3A4"`.
-
----
-
-    Code
-      alone <- .readOntogenies(Protein = "CYP3A4", Ontogeny = NA, recordType = "population",
-        recordId = "Pop1")
-    Condition
-      Warning:
-      ! The protein ontogenies of population "Pop1" are not converted: the Protein and Ontogeny columns cannot be paired.
-      i 1 protein against 0 ontogenies; each protein needs exactly one ontogeny.
-      i Set them with `setPopulation()`, for example `proteinOntogenies = "CYP3A4:CYP3A4"`.
 
 # the conversion warns naming each renamed duplicate parameter set
 

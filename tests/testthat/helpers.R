@@ -19,8 +19,8 @@
 #                         hand-maintained workbooks. Reached via
 #                         localLegacyExcelProject().
 #
-#   - TestProjectExcel/, TestProjectExcelLegacy/
-#                         the same two projects as esqlabsR 5 projects, read by
+#   - TestProjectV5/, TestProjectV5Quoted/
+#                         the same two projects as esqlabsR 5.7 projects, read by
 #                         the tests of convertProjectToV6().
 #
 # None of the project fixtures holds its model: they all run the example
@@ -321,7 +321,7 @@ localExcelProjectDir <- function(envir = parent.frame()) {
   .copyExcelFixture("TestProjectExcelV6", projectDir)
 }
 
-#' A writable copy of `TestProjectExcel` whose data folder is the project folder.
+#' A writable copy of `TestProjectExcelV6` whose data folder is the project folder.
 #'
 #' The data workbook and its importer configuration sit beside
 #' `ProjectConfiguration.xlsx` instead of in `Data/`, and the workbook says
@@ -449,14 +449,11 @@ testProjectExcelPath <- function(envir = parent.frame()) {
 
 # Legacy Excel fixture (issue #1213) ----
 #
-# `TestProjectExcelLegacyV6/` is the pre-5.6 project `TestProjectExcelLegacy/` in
-# v6 workbooks. It keeps cell spellings that a hand-maintained workbook carries:
-# no `OverwriteFormulasInSS` column, a blank `SimulationTimeUnit`, quoted
+# `TestProjectExcelLegacyV6/` keeps cell spellings that a hand-maintained workbook
+# carries: no `OverwriteFormulasInSS` column, a blank `SimulationTimeUnit`, quoted
 # multi-value cells, a number stored as text, and a populations CSV folder under
-# the configurations folder whose file keeps mixed case.
-#
-# `data-raw/TestProjectExcelLegacy.R` regenerates the esqlabsR 5 workbooks and
-# documents each legacy trait. The v6 workbooks are edited by hand.
+# the configurations folder whose file keeps mixed case. Its workbooks are edited
+# by hand.
 
 #' Copy the legacy Excel fixture to a throwaway directory and return it.
 #'
