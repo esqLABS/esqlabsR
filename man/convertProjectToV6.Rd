@@ -104,9 +104,7 @@ it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds o
 them;
 \item a project configuration workbook without a \code{dataFolder}, or an output
 mapping of a parameter identification without an output path;
-\item a project configuration that names a workbook, a data file or an importer
-configuration that does not exist;
-\item a project whose configurations folder holds no esqlabsR 5 workbook.
+\item a project configuration that names a folder or a file that is not found.
 }
 }
 
