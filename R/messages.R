@@ -885,10 +885,7 @@ messages$excelCsvPopulationRepeated <- function(ids) {
 }
 
 # Raised for every workbook that `importProjectFromExcel()` reads, mostly
-# through `.excelWorkbookSheets()`, with the reader's own error as `parent`.
-# Built with `cliBullets()` because a path may hold `{` or `}`. The header is
-# unnamed: `.projectSyncStatus()` attaches this error as the `parent` of its own
-# warning, where a bullet glyph would render doubled.
+# through `.excelWorkbookSheets()`.
 messages$excelFileUnreadable <- function(path) {
   cliBullets("{.file {path}} cannot be read as an Excel workbook.")
 }
@@ -2818,7 +2815,7 @@ messages$observedDataPathEscapes <- function(entryLabel, path) {
 }
 
 # Raised through `.assertFlag()` for an argument that is not a single `TRUE` or
-# `FALSE`, such as the `overwrite` of every `add*` authoring function.
+# `FALSE`.
 messages$invalidFlag <- function(argument) {
   ospsuite.utils::cliFormat(
     "{.arg {argument}} must be a single {.code TRUE} or {.code FALSE}."
