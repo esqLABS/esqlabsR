@@ -412,18 +412,6 @@
   )
 }
 
-.esqlabsR5Messages$duplicatePlotIds <- function(sheet, ids) {
-  n <- length(ids)
-  cliBullets(
-    "!" = "{cli::qty(n)}{n} id{?s} {?is/are} used by more than one row of the \\
-    {.field {sheet}} sheet: {.val {ids}}.",
-    "i" = "The converted project has only the last row of \\
-    {cli::qty(n)}{?this id/each id}. To keep every row, give each one its own \\
-    id in the esqlabsR 5 workbook and convert the project again, see \\
-    {.code ?convertProjectToV6}."
-  )
-}
-
 .esqlabsR5Messages$incompleteObservedCurves <- function(ids) {
   n <- length(ids)
   cliBullets(
@@ -565,8 +553,9 @@
 #'   through an environment variable, written as `${SHARED}/Data`;
 #' - a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 #'   project configuration that it does not know;
-#' - two rows with the same scenario name, individual id or population name, or
-#'   two different rows for one task in the `PIConfiguration` sheet;
+#' - two rows with the same scenario name, individual id, population name, plot
+#'   id or plot grid name, or two different rows for one task in the
+#'   `PIConfiguration` sheet;
 #' - a scenario with a simulation time or a steady-state time but no unit for
 #'   it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of
 #'   them;
@@ -939,7 +928,7 @@ convertProjectToV6 <- function(
     )
   )
   readers <- list(
-    plotsFile = function(file) .v5ReadPlotsWorkbook(file),
+    plotsFile = function(file) .v5ReadPlotsWorkbook(file, .call),
     parameterIdentificationFile = function(file) {
       .v5ReadPIWorkbook(file, observedData$sheets, .call)
     }
@@ -2197,10 +2186,11 @@ convertProjectToV6 <- function(
 # sheet that holds rows is reported.
 #
 # @param file The esqlabsR 5 plots workbook.
+# @param .call The frame an abort is attributed to.
 # @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
-.v5ReadPlotsWorkbook <- function(file) {
+.v5ReadPlotsWorkbook <- function(file, .call = NULL) {
   sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadSheets(
     file,
@@ -2227,7 +2217,17 @@ convertProjectToV6 <- function(
     plotGrids = c("name", "plotIDs")
   )
   for (sheet in names(idColumns)) {
-    sheets[[sheet]] <- .v5TextIds(sheets[[sheet]], idColumns[[sheet]])
+    df <- .v5TextIds(sheets[[sheet]], idColumns[[sheet]])
+    idColumn <- idColumns[[sheet]][[1]]
+    df <- .v5DropRowsWithoutId(df, idColumn)
+    .v5RequireUniqueIds(
+      .stripWrappingQuotes(as.character(df[[idColumn]])),
+      idColumn,
+      sheet,
+      file,
+      .call
+    )
+    sheets[[sheet]] <- df
   }
   unknownColumns <- list()
   known <- .v5PlotColumns(names(sheets$plotGrids))
@@ -2283,7 +2283,6 @@ convertProjectToV6 <- function(
 .v5ReadPlots <- function(df) {
   .v5ReadPlotRows(
     df,
-    sheet = "plotConfiguration",
     idColumn = "plotID",
     field = "dataCombined",
     column = "DataCombinedName",
@@ -2310,7 +2309,6 @@ convertProjectToV6 <- function(
 .v5ReadPlotGrids <- function(df) {
   .v5ReadPlotRows(
     df,
-    sheet = "plotGrids",
     idColumn = "name",
     field = "plots",
     column = "plotIDs",
@@ -2327,13 +2325,12 @@ convertProjectToV6 <- function(
 # cell.
 #
 # @param df The sheet, or `NULL`.
-# @param sheet The sheet name, for the warnings.
 # @param idColumn The column that holds the id.
 # @param field,column The v6 field that esqlabsR 5 names `column`.
 # @param convert Function that converts the fields of one record.
 # @keywords internal
 # @noRd
-.v5ReadPlotRows <- function(df, sheet, idColumn, field, column, convert) {
+.v5ReadPlotRows <- function(df, idColumn, field, column, convert) {
   if (is.null(df)) {
     return(list())
   }
@@ -2347,7 +2344,6 @@ convertProjectToV6 <- function(
     names(fields)[names(fields) == column] <- field
     records[[length(records) + 1L]] <- convert(c(list(id = id), fields))
   }
-  .v5WarnDuplicatePlotIds(records, sheet)
   records
 }
 
@@ -2366,29 +2362,6 @@ convertProjectToV6 <- function(
     return(if (is.na(number)) value else number)
   }
   value
-}
-
-# Report the rows of a plot sheet that reuse the id of an earlier row. Each id
-# is one definition, made from the last row that has it.
-#
-# @param records The records of the sheet.
-# @param sheet The sheet name.
-# @keywords internal
-# @noRd
-.v5WarnDuplicatePlotIds <- function(records, sheet) {
-  ids <- vapply(
-    records,
-    \(record) .stripWrappingQuotes(record$id),
-    character(1)
-  )
-  repeated <- unique(ids[duplicated(ids)])
-  if (length(repeated) == 0L) {
-    return(invisible(NULL))
-  }
-  cli::cli_warn(
-    .esqlabsR5Messages$duplicatePlotIds(sheet, repeated),
-    class = "esqlabsR_convertDuplicatePlotIds"
-  )
 }
 
 # Report an esqlabsR 5 `exportConfiguration` sheet that holds rows.
