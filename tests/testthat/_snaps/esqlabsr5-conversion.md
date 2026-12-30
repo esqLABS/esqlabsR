@@ -1035,13 +1035,22 @@
       x Row 2, column Weight: "1, x".
       i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
 
-# an observed curve without a data set is converted and reported
+# convertProjectToV6() stops when cells a plot needs are empty
 
     Code
-      cat(converted$warnings[[1]])
-    Output
-      ! 1 data combination has an observed curve that names no data set: "aciclovirpvb".
-      i A row marked "observed" in the DataCombined sheet has an empty dataSet cell. The curve is converted without a data set, and `validateProject()` reports it until you define the data combination again with `addDataCombined()`.
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x Required cells in '<tmp-path>' are empty:
+      * Sheet DataCombined, row 4: dataType
+      * Sheet DataCombined, row 5: label
+      * Sheet DataCombined, row 6: scenario
+      * Sheet DataCombined, row 6: path
+      * Sheet DataCombined, row 7: dataSet
+      * Sheet plotConfiguration, row 2: DataCombinedName
+      * Sheet plotConfiguration, row 3: plotType
+      * Sheet plotGrids, row 2: plotIDs
+      i Fill the cells, or delete the rows, then convert again.
 
 # an ObservedDataSheet the data workbook lacks is reported
 

@@ -412,15 +412,22 @@
   )
 }
 
-.esqlabsR5Messages$incompleteObservedCurves <- function(ids) {
-  n <- length(ids)
+# `cells` has one row per empty cell: `sheet`, `row` and `column`.
+.esqlabsR5Messages$emptyPlotCells <- function(filePath, cells) {
+  n <- nrow(cells)
   cliBullets(
-    "!" = "{cli::qty(n)}{n} data combination{?s} {?has/have} an observed curve \\
-    that names no data set: {.val {ids}}.",
-    "i" = "A row marked {.val observed} in the {.field DataCombined} sheet has \\
-    an empty {.field dataSet} cell. The curve is converted without a data set, \\
-    and {.fn validateProject} reports it until you define the data combination \\
-    again with {.fn addDataCombined}."
+    "x" = "{cli::qty(n)}{?A required cell/Required cells} in \\
+    {.file {filePath}} {cli::qty(n)}{?is/are} empty:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.field {cells$sheet[[%1$d]]}}, row {cells$row[[%1$d]]}: \\
+        {.field {cells$column[[%1$d]]}}",
+        seq_len(n)
+      ),
+      rep("*", n)
+    ),
+    "i" = "Fill {cli::qty(n)}{?the cell, or delete the row/the cells, or \\
+    delete the rows}, then convert again."
   )
 }
 
@@ -556,6 +563,10 @@
 #' - two rows with the same scenario name, individual id, population name, plot
 #'   id or plot grid name, or two different rows for one task in the
 #'   `PIConfiguration` sheet;
+#' - an empty cell that a plot needs: the label, the data type, the scenario and
+#'   path of a simulated curve, or the data set of an observed curve in the
+#'   `DataCombined` sheet, the data combination or the type of a plot, or the
+#'   plots of a plot grid;
 #' - a scenario with a simulation time or a steady-state time but no unit for
 #'   it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of
 #'   them;
@@ -951,14 +962,6 @@ convertProjectToV6 <- function(
       )
     }
   )
-
-  incomplete <- .incompleteObservedCurveIds(jsonData$dataCombined)
-  if (length(incomplete) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$incompleteObservedCurves(incomplete),
-      class = "esqlabsR_convertIncompleteObservedCurves"
-    )
-  }
 
   # The JSON file `snapshotProjectConfiguration()` of esqlabsR 5 saved beside
   # the project configuration describes the same project, so it goes with it.
@@ -2199,6 +2202,7 @@ convertProjectToV6 <- function(
       c("DataCombined", "plotConfiguration", "plotGrids", "exportConfiguration")
     )
   )
+  .v5RequirePlotCells(sheets, file, .call)
   if (NROW(sheets$exportConfiguration) > 0L) {
     .v5WarnSkippedPlotExportConfiguration(sheets$exportConfiguration, file)
   }
@@ -2271,6 +2275,57 @@ convertProjectToV6 <- function(
       observed = curves[names == name & observed]
     )
   })
+}
+
+# Abort when a cell esqlabsR 5.7.0 needs to create a plot is empty, naming all
+# such cells. A row without an id is not converted, so it is not checked.
+#
+# @param sheets The sheets of the plots workbook, as read.
+# @param file The workbook, for the abort.
+# @param .call The frame the abort is attributed to.
+# @keywords internal
+# @noRd
+.v5RequirePlotCells <- function(sheets, file, .call = NULL) {
+  dataType <- .stripWrappingQuotes(as.character(sheets$DataCombined$dataType))
+  emptyCells <- function(sheet, idColumn, columns, rows = TRUE) {
+    df <- sheets[[sheet]]
+    sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
+    checked <- rows & !.blankColumnCells(df[[idColumn]])
+    do.call(
+      rbind,
+      lapply(columns, function(column) {
+        cells <- df[[column]] %||% rep(NA, nrow(df))
+        # +1 for the header, so the number is the row Excel shows.
+        row <- sheetRow[checked & .blankColumnCells(cells)] + 1L
+        data.frame(
+          sheet = rep(sheet, length(row)),
+          row = row,
+          column = rep(column, length(row))
+        )
+      })
+    )
+  }
+  curves <- function(columns, rows = TRUE) {
+    emptyCells("DataCombined", "DataCombinedName", columns, rows)
+  }
+  empty <- rbind(
+    curves(c("dataType", "label")),
+    curves(c("scenario", "path"), rows = dataType %in% "simulated"),
+    curves("dataSet", rows = dataType %in% "observed"),
+    emptyCells(
+      "plotConfiguration",
+      "plotID",
+      c("DataCombinedName", "plotType")
+    ),
+    emptyCells("plotGrids", "name", "plotIDs")
+  )
+  if (nrow(empty) > 0L) {
+    cli::cli_abort(
+      .esqlabsR5Messages$emptyPlotCells(file, empty),
+      call = .call
+    )
+  }
+  invisible(NULL)
 }
 
 # The plots of a `plotConfiguration` sheet. `plotID` and `DataCombinedName`
