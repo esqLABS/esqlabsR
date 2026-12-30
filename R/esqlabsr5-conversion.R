@@ -850,7 +850,7 @@ convertProjectToV6 <- function(
   readers <- list(
     plotsFile = function(file) .v5ReadPlotsWorkbook(file, .call),
     parameterIdentificationFile = function(file) {
-      .v5ReadPIWorkbook(file, scenarios, observedData$sheets, .call)
+      .v5ReadPIWorkbook(file, observedData$sheets, .call)
     }
   )
   for (property in intersect(names(readers), names(sections))) {
@@ -2599,22 +2599,20 @@ convertProjectToV6 <- function(
 # The tasks of the parameter-identification workbook.
 #
 # @param file The esqlabsR 5 parameter-identification workbook.
-# @param scenarios The scenario records, with the names they have in the
-#   workbooks.
 # @param dataSheets The sheets of the data workbook, or `NULL` when the project
 #   has none.
 # @param .call The frame an abort is attributed to.
 # @returns `list(sections, dropped, unknownColumns)`.
 # @keywords internal
 # @noRd
-.v5ReadPIWorkbook <- function(file, scenarios, dataSheets, .call = NULL) {
+.v5ReadPIWorkbook <- function(file, dataSheets, .call = NULL) {
   sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadPISheets(
     file,
     intersect(names(.v5PIColumns), sheetNames),
     .call
   )
-  tasks <- .v5ParsePI(sheets, scenarios, file, .call)
+  tasks <- .v5ParsePI(sheets, file, .call)
   .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
   list(
     sections = list(parameterIdentification = tasks),
@@ -2701,14 +2699,12 @@ convertProjectToV6 <- function(
 # `{id, scenarios[], parameters[], outputMappings[], configuration}`.
 #
 # @param sheets The workbook's sheets of the layout, by name.
-# @param scenarios The scenario records, which the oldest mapping layout takes
-#   its output paths from.
 # @param file The workbook, named when a boolean cell cannot be read.
 # @param .call The frame that abort is attributed to.
 # @returns An unnamed list of task records (empty when no sheet names a task).
 # @keywords internal
 # @noRd
-.v5ParsePI <- function(sheets, scenarios, file, .call = NULL) {
+.v5ParsePI <- function(sheets, file, .call = NULL) {
   # A task is one that has parameters or output mappings, as in esqlabsR 5.
   # Gathered unquoted, as `.v5PITaskRows()` matches them, so a sheet quoting a
   # task name still describes the same task.
@@ -2720,12 +2716,7 @@ convertProjectToV6 <- function(
 
   lapply(taskNames, function(task) {
     params <- .v5ParsePIParams(sheets$PIParameters, task)
-    mappings <- .v5ParsePIMappings(
-      sheets$PIOutputMappings,
-      task,
-      scenarios,
-      .call
-    )
+    mappings <- .v5ParsePIMappings(sheets$PIOutputMappings, task, .call)
     # A task's scenarios are those its parameters and mappings name: the layout
     # has no list of its own.
     taskScenarios <- unique(unlist(lapply(
@@ -2863,20 +2854,14 @@ convertProjectToV6 <- function(
 
 # One task's output mappings from the `PIOutputMappings` rows. The id is coined
 # from the output path's last part, unique within the task.
-#
-# The oldest revision of the sheet has no `OutputPath` column: it identified a
-# mapping's outputs through the scenarios it names, and
-# `.v5PIDerivedMappingRows()` does the same. A mapping without an output path is
-# refused, as esqlabsR 5 does.
+# A mapping without an output path is refused, as esqlabsR 5 does.
 #
 # @keywords internal
 # @noRd
-.v5ParsePIMappings <- function(df, task, scenarios, .call = NULL) {
+.v5ParsePIMappings <- function(df, task, .call = NULL) {
   rows <- .v5PITaskRows(df, task)
-  if (nrow(rows) > 0L && !("OutputPath" %in% names(rows))) {
-    rows <- .v5PIDerivedMappingRows(rows, scenarios)
-  }
-  if (any(vapply(rows[["OutputPath"]], .isBlankCell, logical(1)))) {
+  paths <- rows[["OutputPath"]] %||% rep(NA_character_, nrow(rows))
+  if (any(vapply(paths, .isBlankCell, logical(1)))) {
     cli::cli_abort(
       .esqlabsR5Messages$piMappingWithoutOutputPath(task),
       call = .call
@@ -2901,59 +2886,6 @@ convertProjectToV6 <- function(
       weight = .v5Numbers(row[["Weight"]])
     ))
   })
-}
-
-# Give the rows of an `OutputPath`-less `PIOutputMappings` sheet that column,
-# taking each row's outputs from the scenarios it names.
-#
-# A row becomes one row per output path its scenarios declare, naming the
-# scenarios that declare it, or one row with no path if they declare none.
-# Scenarios are matched on the canonical id, since the two sheets are maintained
-# separately.
-#
-# @param rows One task's rows of the sheet.
-# @param scenarios The scenario records.
-# @returns The rows with an `OutputPath` column.
-# @keywords internal
-# @noRd
-.v5PIDerivedMappingRows <- function(rows, scenarios) {
-  canonical <- vapply(
-    scenarios %||% list(),
-    function(scenario) .canonicalizeOneId(as.character(scenario$id)),
-    character(1)
-  )
-  outputPathsOf <- function(name) {
-    match <- which(canonical == .canonicalizeOneId(name))
-    if (length(match) == 0L) {
-      return(NULL)
-    }
-    unlist(scenarios[[match[[1]]]]$outputPaths)
-  }
-
-  derived <- list()
-  for (i in seq_len(nrow(rows))) {
-    named <- .parseCommaListToArray(rows[i, ][["Scenarios"]])
-    byPath <- list()
-    for (name in named %||% character()) {
-      for (path in outputPathsOf(name)) {
-        byPath[[path]] <- c(byPath[[path]], name)
-      }
-    }
-    if (length(byPath) == 0L) {
-      derived[[length(derived) + 1L]] <- cbind(
-        rows[i, , drop = FALSE],
-        OutputPath = NA_character_
-      )
-    }
-    for (path in names(byPath)) {
-      row <- rows[i, , drop = FALSE]
-      row[["OutputPath"]] <- path
-      row[["Scenarios"]] <- .formatArrayToCommaList(byPath[[path]])
-      derived[[length(derived) + 1L]] <- row
-    }
-  }
-
-  as.data.frame(dplyr::bind_rows(derived))
 }
 
 # One task's `configuration`, from its `PIConfiguration` row and its

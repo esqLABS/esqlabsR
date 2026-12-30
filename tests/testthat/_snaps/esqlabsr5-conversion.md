@@ -1379,6 +1379,15 @@
       x An output mapping of parameter identification task "AciclovirSimplePathId" has no output path.
       i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
 
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x An output mapping of parameter identification task "AciclovirSimple" has no output path.
+      i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
+
 # convertProjectToV6() refuses a population file outside the populations folder
 
     Code
