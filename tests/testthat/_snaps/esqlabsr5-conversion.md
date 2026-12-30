@@ -75,6 +75,51 @@
       x "Adult Scenario" and "Adult,Scenario" -> "adult_scenario"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
+# a workbook without a sheet of the esqlabsR 5.7 layout is named, and nothing changes
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has no OutputPaths sheet.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has no IndividualBiometrics sheet.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has no Demographics sheet.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has no DataCombined and plotGrids sheets.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x '<tmp-path>' has no PIParameters sheet.
+      i The conversion reads only the workbook layout of esqlabsR 5.7.0. Bring the workbook to that layout, then convert again.
+
 # a sheet without a column of the esqlabsR 5.7 layout is named, and nothing changes
 
     Code
@@ -1246,6 +1291,14 @@
         ]
       }
 
+# a workbook the property sheet does not name is reported and not converted
+
+    Code
+      cat(converted$warnings, sep = "\n\n")
+    Output
+      ! 1 workbook in the configurations folder was not converted: 'Plots.xlsx'.
+      i Only the workbooks the project configuration names are converted. This one stays where it is.
+
 # a workbook that is missing and one that is not used are reported
 
     Code
@@ -1281,7 +1334,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x No esqlabsR 5 workbook was found in the configurations folder 'Missing', so there is nothing to convert.
+      x The configurations folder 'Missing' holds none of the workbooks the project configuration names, so there is nothing to convert.
       i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
 
 ---
@@ -1290,7 +1343,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x No esqlabsR 5 workbook was found in the configurations folder 'MYCONF', so there is nothing to convert.
+      x The configurations folder 'MYCONF' holds none of the workbooks the project configuration names, so there is nothing to convert.
       i "MYCONF" is the name of a set environment variable, which esqlabsR 5 replaced by its value. The conversion does not: the configurations folder has to be a folder of the project.
       i Point configurationsFolder at the folder of the project that holds the workbooks, then convert again.
 
