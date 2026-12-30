@@ -1145,6 +1145,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:46: Removed three tests of the Excel export, import and sync status that other tests cover or that check an unlikely case, and shortened the one for a project without an excel block. (#1316)
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
-- 2026-12-29 11:06: Merged v6; the checks for TRUE / FALSE and NA arguments moved along to R/authoring-checks.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
+- 2026-12-29 11:06: Merged v6; the overwrite check moved along to R/authoring-checks.R, the shared checks for TRUE / FALSE and NA arguments are in R/utils.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
 - 2026-12-30 10:26: The two direct tests of the shared TRUE / FALSE and NA checks are removed; the tests of the functions that use the checks cover the same cases. (#1478)
 - 2026-12-30 10:26: The comment on the tests of a damaged workbook says what the check adds to the reader's error. (#1478)
+- 2026-12-30 10:26: The comment on the preconditions of importProjectFromExcel() is back above its test, and the log entry of the last merge names the file that holds the shared checks. (#1478)
