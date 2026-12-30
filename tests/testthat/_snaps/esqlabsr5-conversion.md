@@ -938,7 +938,7 @@
       ! A v6 population has no gestational age, so these columns of the Demographics sheet in '<tmp-path>' were not converted: gestationalAgeMin and gestationalAgeMax.
       i esqlabsR 5 used them to create the population, so the converted population can differ.
 
-# convertProjectToV6() stops on a scenario boolean it cannot read, before changing the folder
+# convertProjectToV6() stops when SteadyState is neither TRUE nor FALSE
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir))
@@ -947,7 +947,7 @@
       x Cannot read the SteadyState value "yes" in '<tmp-path>' as true or false.
       i Use `TRUE` or `FALSE`, then convert again.
 
-# convertProjectToV6() stops at a time without a unit, before changing the folder
+# convertProjectToV6() stops when a scenario has a time without a unit
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir))
@@ -965,7 +965,7 @@
       x Scenarios "AdultScenario" and "ChildScenario" in '<tmp-path>' have a SteadyStateTime without a SteadyStateTimeUnit.
       i Fill the unit, then convert again.
 
-# convertProjectToV6() stops at an id used by two rows, before changing the folder
+# convertProjectToV6() stops when two rows have the same id
 
     Code
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)

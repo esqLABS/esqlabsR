@@ -1390,7 +1390,7 @@ test_that("convertProjectToV6() keeps a scenario name as the label when the id c
   expect_null(scenarios[["adultscenario"]]$label)
 })
 
-test_that("convertProjectToV6() stops on a scenario boolean it cannot read, before changing the folder", {
+test_that("convertProjectToV6() stops when SteadyState is neither TRUE nor FALSE", {
   projectDir <- .esqlabsR5QuotedProject()
   editWorkbookSheets(
     file.path(projectDir, "Configurations", "Scenarios.xlsx"),
@@ -1410,7 +1410,7 @@ test_that("convertProjectToV6() stops on a scenario boolean it cannot read, befo
 })
 
 # esqlabsR 5.7.0 stops at such a scenario, too, and does not assume a unit.
-test_that("convertProjectToV6() stops at a time without a unit, before changing the folder", {
+test_that("convertProjectToV6() stops when a scenario has a time without a unit", {
   for (column in c("SimulationTimeUnit", "SteadyStateTimeUnit")) {
     projectDir <- .esqlabsR5QuotedProject()
     editWorkbookSheets(
@@ -1434,7 +1434,7 @@ test_that("convertProjectToV6() stops at a time without a unit, before changing 
 
 # esqlabsR 5 stops at a repeated name as well, and which row is meant cannot be
 # told.
-test_that("convertProjectToV6() stops at an id used by two rows, before changing the folder", {
+test_that("convertProjectToV6() stops when two rows have the same id", {
   for (sheet in list(
     c("Scenarios.xlsx", "Scenarios"),
     c("Individuals.xlsx", "IndividualBiometrics"),
