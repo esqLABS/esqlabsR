@@ -111,12 +111,21 @@
   )
 }
 
-.esqlabsR5Messages$missingWorkbooks <- function(files) {
+# `files` holds the file names by property.
+.esqlabsR5Messages$missingFiles <- function(files) {
   n <- length(files)
   cliBullets(
-    "!" = "{cli::qty(n)}{n} workbook{?s} the project configuration names \\
-    {?is/are} not in the configurations folder: {.file {files}}.",
-    "i" = "The converted project has nothing from {cli::qty(n)}{?it/them}."
+    "x" = "{cli::qty(n)}{?A file/Files} the project configuration names \\
+    {?does/do} not exist:",
+    stats::setNames(
+      sprintf(
+        "{.field {names(files)[[%1$d]]}}: {.file {files[[%1$d]]}}",
+        seq_along(files)
+      ),
+      rep("*", n)
+    ),
+    "i" = "Put {cli::qty(n)}{?the file/the files} in place, or clear the \\
+    {.field Value} of a file the project does not use, then convert again."
   )
 }
 
@@ -136,15 +145,6 @@
     "x" = "The project configuration names no {.field dataFolder}.",
     "i" = "Give {.field dataFolder} the path of the data folder from the \\
     project folder, then convert again."
-  )
-}
-
-.esqlabsR5Messages$missingDataFile <- function(dataFile) {
-  cliBullets(
-    "!" = "The data file {.file {dataFile}} was not found, so the converted \\
-    project has no observed data.",
-    "i" = "A plot or a parameter identification that uses observed data does \\
-    not work until you add the data with {.fn addObservedDataSource}."
   )
 }
 
@@ -628,6 +628,8 @@
 #'   them;
 #' - a project configuration workbook without a `dataFolder`, or an output
 #'   mapping of a parameter identification without an output path;
+#' - a project configuration that names a workbook, a data file or an importer
+#'   configuration that does not exist;
 #' - a project whose configurations folder holds no esqlabsR 5 workbook.
 #'
 #' @section Converting again:
@@ -927,15 +929,21 @@ convertProjectToV6 <- function(
   table <- .v5WorkingFolders(table, projectDir, configsFolder, .call)
   props <- .v5PropertyLookup(table)
   targets <- .v5SectionTargets(props, configsFolder, .call)
-  found <- vapply(targets, \(target) file.exists(target$path), logical(1))
-  sections <- targets[found]
-  if (length(sections) == 0L) {
+  if (!any(vapply(targets, .v5FileExists, logical(1)))) {
     cli::cli_abort(.esqlabsR5Messages$noWorkbooks(
       props("configurationsFolder")
     ))
   }
-  .v5RequireLayout(sections, .call)
-  pathOf <- function(property) sections[[property]]$path
+  dataFiles <- .v5DataFiles(props, projectDir, .call)
+  files <- c(targets, dataFiles)
+  missing <- files[!vapply(files, .v5FileExists, logical(1))]
+  if (length(missing) > 0L) {
+    cli::cli_abort(.esqlabsR5Messages$missingFiles(
+      vapply(missing, \(file) file$name, character(1))
+    ))
+  }
+  .v5RequireLayout(targets, .call)
+  pathOf <- function(property) targets[[property]]$path
 
   # What each workbook reader returns: the `sections` of the project it filled,
   # and what it found no place for.
@@ -961,7 +969,7 @@ convertProjectToV6 <- function(
     )
   }
 
-  observedData <- .v5ObservedData(props, projectDir, .call)
+  observedData <- .v5ObservedData(props, dataFiles$dataFile$path, .call)
   jsonData$observedDataSources <- observedData$sources
   scenariosWorkbook <- .v5ReadScenariosWorkbook(pathOf("scenariosFile"), .call)
   demographics <- .v5ReadDemographics(pathOf("populationsFile"), .call)
@@ -1001,29 +1009,19 @@ convertProjectToV6 <- function(
       .v5ReadPIWorkbook(file, observedData$sheets, .call)
     }
   )
-  for (property in intersect(names(readers), names(sections))) {
+  for (property in intersect(names(readers), names(targets))) {
     add(property, readers[[property]](pathOf(property)))
   }
 
   # A project whose scenarios read their populations from CSV files needs no
   # populations workbook in esqlabsR 5, but its v6 workbooks list those files.
-  hasPopulations <- length(jsonData$populations) > 0L
-  missing <- setdiff(
-    names(targets),
-    c(names(sections), if (hasPopulations) "populationsFile")
-  )
-  if (hasPopulations && !("populationsFile" %in% table$Property)) {
+  if (
+    length(jsonData$populations) > 0L &&
+      !("populationsFile" %in% table$Property)
+  ) {
     table <- rbind(
       table,
       data.frame(Property = "populationsFile", Value = "Populations.xlsx")
-    )
-  }
-  if (length(missing) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$missingWorkbooks(
-        vapply(targets[missing], \(target) target$name, character(1))
-      ),
-      class = "esqlabsR_convertMissingWorkbooks"
     )
   }
 
@@ -1056,7 +1054,7 @@ convertProjectToV6 <- function(
   moves <- unique(c(
     projectConfigPath,
     if (file.exists(snapshot)) snapshot,
-    vapply(sections, function(section) section$path, character(1))
+    vapply(targets, function(target) target$path, character(1))
   ))
 
   list(
@@ -1368,40 +1366,66 @@ convertProjectToV6 <- function(
   )
 }
 
-# The project's experimental data as an observed-data source: the `dataFile`
-# workbook in `dataFolder`, with all its sheets.
+# TRUE when a file of `.v5SectionTargets()` or `.v5DataFiles()` is there.
+#
+# @keywords internal
+# @noRd
+.v5FileExists <- function(file) {
+  file.exists(file$path)
+}
+
+# The data file and the importer configuration the project names, by property.
 #
 # @param props The property lookup, with the folder values of the v6 project.
 # @param projectDir The project folder.
 # @param .call The frame an abort is attributed to.
-# @returns `list(sources, sheets)`: the `observedDataSources` section and the
-#   sheets of the data workbook. Empty when the project names no data workbook,
-#   or, with a warning, when it is not there.
+# @returns One `list(name, path)` per file named.
 # @keywords internal
 # @noRd
-.v5ObservedData <- function(props, projectDir, .call) {
+.v5DataFiles <- function(props, projectDir, .call) {
   rlang::local_error_call(.call)
   if (is.null(props("dataFolder"))) {
     cli::cli_abort(.esqlabsR5Messages$noDataFolder())
   }
-  dataFile <- props("dataFile")
-  if (is.null(dataFile)) {
-    return(list())
-  }
   dataFolder <- .resolvePathValue(props("dataFolder"), projectDir)
-  if (.pathEscapesRoot(dataFile, dataFolder)) {
+  dataFile <- props("dataFile")
+  if (!is.null(dataFile) && .pathEscapesRoot(dataFile, dataFolder)) {
     cli::cli_abort(
       .esqlabsR5Messages$fileOutside("dataFile", "dataFolder", dataFile)
     )
   }
-  path <- .absoluteAgainstRoot(dataFile, as.character(fs::path_abs(dataFolder)))
-  if (!file.exists(path)) {
-    cli::cli_warn(
-      .esqlabsR5Messages$missingDataFile(dataFile),
-      class = "esqlabsR_convertMissingDataFile"
-    )
+  files <- list()
+  for (property in c("dataFile", "dataImporterConfigurationFile")) {
+    name <- props(property)
+    if (!is.null(name)) {
+      files[[property]] <- list(
+        name = name,
+        path = .absoluteAgainstRoot(
+          name,
+          as.character(fs::path_abs(dataFolder))
+        )
+      )
+    }
+  }
+  files
+}
+
+# The project's experimental data as an observed-data source: the `dataFile`
+# workbook in `dataFolder`, with all its sheets.
+#
+# @param props The property lookup, with the folder values of the v6 project.
+# @param path The path to the data workbook, or `NULL` when the project names
+#   none.
+# @param .call The frame an abort is attributed to.
+# @returns `list(sources, sheets)`: the `observedDataSources` section and the
+#   sheets of the data workbook. Empty when the project names no data workbook.
+# @keywords internal
+# @noRd
+.v5ObservedData <- function(props, path, .call) {
+  if (is.null(path)) {
     return(list())
   }
+  dataFile <- props("dataFile")
   sheets <- .excelWorkbookSheets(path, call = .call)
   # `file` and `importerConfiguration` are paths from the data folder.
   id <- .observedDataIdFromFile(dataFile)

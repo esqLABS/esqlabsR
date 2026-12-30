@@ -764,13 +764,17 @@
         "outputPaths": []
       }
 
-# a workbook the project configuration names but the folder lacks is reported
+# convertProjectToV6() stops when files the project configuration names do not exist
 
     Code
-      cat(converted$warnings, sep = "\n\n")
-    Output
-      ! 1 workbook the project configuration names is not in the configurations folder: 'Plots.xlsx'.
-      i The converted project has nothing from it.
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
+    Condition
+      Error in `convertProjectToV6()`:
+      x Files the project configuration names do not exist:
+      * plotsFile: 'Plots.xlsx'
+      * dataFile: 'TestProject_TimeValuesData.xlsx'
+      * dataImporterConfigurationFile: 'esqlabs_dataImporter_configuration.xml'
+      i Put the files in place, or clear the Value of a file the project does not use, then convert again.
 
 # convertProjectToV6() refuses a data file outside the data folder
 
@@ -1084,14 +1088,6 @@
       ! A sheet named in the ObservedDataSheet column of the PIOutputMappings sheet is not in the data workbook: "Laskin 1982.Group B".
       i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project, and `validateProject()` reports the mapping that names it.
       i Add the data with `addObservedDataSource()`.
-
-# a missing data workbook is reported once, not for each ObservedDataSheet
-
-    Code
-      cat(converted$warnings[[1]])
-    Output
-      ! The data file 'TestProject_TimeValuesData.xlsx' was not found, so the converted project has no observed data.
-      i A plot or a parameter identification that uses observed data does not work until you add the data with `addObservedDataSource()`.
 
 # the conversion warns naming each renamed duplicate parameter set
 
