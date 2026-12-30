@@ -1294,3 +1294,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 15:11: convertProjectToV6() stops at a workbook without a sheet esqlabsR 5.7.0 needs, and converts only the workbooks the project configuration names. (#1426)
 - 2026-12-30 15:24: The test of the age unit says in its title what it checks. (#1543)
 - 2026-12-30 15:37: The converter checks all workbooks against one table of the 5.7 layout, and names all missing sheets and columns at once. (#1426)
+- 2026-12-30 15:51: Two converter tests of a definitions folder go; the first test of a folder that already holds a project covers the case. (#1426)
