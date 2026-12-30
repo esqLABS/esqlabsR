@@ -102,7 +102,8 @@ two different rows for one task in the \code{PIConfiguration} sheet;
 \item a scenario with a simulation time or a steady-state time but no unit for
 it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of
 them;
-\item a project configuration workbook without a \code{dataFolder}, or an output
+\item a project configuration with an empty \code{Value}, except for the
+\code{outputFolder} and the \code{esqlabsRVersion}, or an output
 mapping of a parameter identification without an output path;
 \item a project configuration that names a folder or a file that is not found,
 except for the \code{outputFolder}.

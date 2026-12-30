@@ -1235,3 +1235,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 16:31: The converter stops when a workbook, the data file or the importer configuration the project names does not exist. (#1426)
 - 2026-12-30 16:49: The converter stops when any folder or file the project configuration names is not found, with one check for all of them. (#1426)
 - 2026-12-30 16:57: A missing output folder does not stop the conversion. (#1426)
+- 2026-12-30 17:03: The converter requires a value for every field of the project configuration except the output folder and the version. (#1426)
