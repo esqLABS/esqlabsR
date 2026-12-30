@@ -86,7 +86,8 @@ The conversion refuses, before changing anything:
 * two rows with the same scenario name, individual id, population name, plot id or plot grid name, or two different rows for one task in the `PIConfiguration` sheet: esqlabsR 5 stops at them, too;
 * an empty cell that a plot needs: `label`, `dataType`, `scenario` and `path` of a simulated curve or `dataSet` of an observed curve in the `DataCombined` sheet, `DataCombinedName` or `plotType` in `plotConfiguration`, or `plotIDs` in `plotGrids`;
 * a `ProjectConfiguration.xlsx` with an empty `Value`, except for the `outputFolder` and the `esqlabsRVersion`, or an output mapping of a parameter identification without an output path;
-* a `ProjectConfiguration.xlsx` that names a folder or a file that is not found, except for the `outputFolder`: correct its `Value`.
+* a `ProjectConfiguration.xlsx` that names a folder or a file that is not found, except for the `outputFolder`: correct its `Value`;
+* an `ObservedDataSheet` in the `PIOutputMappings` sheet that is not a sheet of the data workbook.
 
 If you correct an esqlabsR 5 workbook afterwards, you can convert the project again. Delete `Project.json`, the `definitions/` folder and the Excel files you exported, if any, move the content of `esqlabsR5/` back into the project folder, and delete the empty `esqlabsR5/` folder. This discards every change you made to the project since the first conversion.
 
