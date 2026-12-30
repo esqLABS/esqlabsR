@@ -1052,14 +1052,14 @@
       * Sheet plotGrids, row 2: plotIDs
       i Fill the cells, or delete the rows, then convert again.
 
-# an ObservedDataSheet the data workbook lacks is reported
+# convertProjectToV6() stops when an ObservedDataSheet is not in the data workbook
 
     Code
-      cat(conditionMessage(warning))
-    Output
-      ! A sheet named in the ObservedDataSheet column of the PIOutputMappings sheet is not in the data workbook: "Laskin 1982.Group B".
-      i A v6 project reads every sheet of the data workbook and finds a mapping's data set by its name, so the column is not converted. A data set on a sheet the workbook does not have is not in the project, and `validateProject()` reports the mapping that names it.
-      i Add the data with `addObservedDataSource()`.
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The ObservedDataSheet column of the PIOutputMappings sheet in '<tmp-path>' names a sheet that is not in the data workbook: "Laskin 1982.Group B".
+      i Correct the name, or add the sheet to the data workbook, then convert again.
 
 # the conversion warns naming each renamed duplicate parameter set
 

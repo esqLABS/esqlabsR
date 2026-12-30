@@ -457,17 +457,15 @@
   )
 }
 
-.esqlabsR5Messages$missingPIObservedDataSheets <- function(sheets) {
+.esqlabsR5Messages$missingObservedDataSheets <- function(filePath, sheets) {
   n <- length(sheets)
   cliBullets(
-    "!" = "{cli::qty(n)}{?A sheet/Sheets} named in the \\
-    {.field ObservedDataSheet} column of the {.field PIOutputMappings} sheet \\
-    {cli::qty(n)}{?is/are} not in the data workbook: {.val {sheets}}.",
-    "i" = "A v6 project reads every sheet of the data workbook and finds a \\
-    mapping's data set by its name, so the column is not converted. A \\
-    data set on a sheet the workbook does not have is not in the project, \\
-    and {.fn validateProject} reports the mapping that names it.",
-    "i" = "Add the data with {.fn addObservedDataSource}."
+    "x" = "The {.field ObservedDataSheet} column of the \\
+    {.field PIOutputMappings} sheet in {.file {filePath}} names \\
+    {cli::qty(n)}{?a sheet that is/sheets that are} not in the data workbook: \\
+    {.val {sheets}}.",
+    "i" = "Correct the {cli::qty(n)}{?name/names}, or add the \\
+    {?sheet/sheets} to the data workbook, then convert again."
   )
 }
 
@@ -574,7 +572,9 @@
 #'   `outputFolder` and the `esqlabsRVersion`, or an output
 #'   mapping of a parameter identification without an output path;
 #' - a project configuration that names a folder or a file that is not found,
-#'   except for the `outputFolder`.
+#'   except for the `outputFolder`;
+#' - an `ObservedDataSheet` of a parameter identification that is not a sheet of
+#'   the data workbook.
 #'
 #' @section Converting again:
 #' A converted project can be converted a second time, for example after you
@@ -2475,7 +2475,12 @@ convertProjectToV6 <- function(
     .call
   )
   tasks <- .v5ParsePI(sheets, file, .call)
-  .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
+  .v5RequireObservedDataSheets(
+    sheets$PIOutputMappings,
+    dataSheets,
+    file,
+    .call
+  )
   list(
     sections = list(parameterIdentification = tasks),
     unknownColumns = Map(
@@ -2530,27 +2535,28 @@ convertProjectToV6 <- function(
   sheets
 }
 
-# Report an `ObservedDataSheet` that is not a sheet of the data workbook: the
-# data sets on it are not in the project.
+# Abort when `ObservedDataSheet` names a sheet the data workbook does not have.
+# An empty cell is accepted, as in esqlabsR 5.
 #
-# The column names the sheet of the data workbook a mapping's data set is read
-# from. A v6 project lists the data sheets in its observed-data source and
-# finds a data set by its name, so the column is not converted.
+# The column is not converted: a v6 project lists the data sheets in its
+# observed-data source and finds a data set by its name.
 #
-# @param df The `PIOutputMappings` sheet, or `NULL`.
+# @param df The `PIOutputMappings` sheet.
 # @param dataSheets The sheets of the data workbook.
+# @param file The parameter-identification workbook, for the abort.
+# @param .call The frame the abort is attributed to.
 # @keywords internal
 # @noRd
-.v5WarnMissingPIObservedDataSheets <- function(df, dataSheets) {
-  declared <- unique(as.character(df$ObservedDataSheet))
-  missing <- setdiff(declared[!is.na(declared) & nzchar(declared)], dataSheets)
-  if (length(missing) == 0L) {
-    return(invisible(NULL))
+.v5RequireObservedDataSheets <- function(df, dataSheets, file, .call = NULL) {
+  named <- unique(as.character(df$ObservedDataSheet))
+  missing <- setdiff(named[!.blankColumnCells(named)], dataSheets)
+  if (length(missing) > 0L) {
+    cli::cli_abort(
+      .esqlabsR5Messages$missingObservedDataSheets(file, missing),
+      call = .call
+    )
   }
-  cli::cli_warn(
-    .esqlabsR5Messages$missingPIObservedDataSheets(missing),
-    class = "esqlabsR_convertMissingPIObservedDataSheets"
-  )
+  invisible(NULL)
 }
 
 # Read the esqlabsR 5 parameter-identification layout into task records. One
