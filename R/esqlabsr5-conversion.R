@@ -384,15 +384,6 @@
   )
 }
 
-.esqlabsR5Messages$userDefinedVariability <- function(filePath, rows) {
-  cliBullets(
-    "!" = "The {.field UserDefinedVariability} sheet of {.file {filePath}} is \\
-    not converted: {cli::qty(rows)}{rows} row{?s} of parameter variability.",
-    "i" = "esqlabsR 5 did not read the sheet, and a v6 population has no \\
-    field for it. The esqlabsR 5 workbook in {.file esqlabsR5} keeps it."
-  )
-}
-
 .esqlabsR5Messages$notLogical <- function(field, value, file) {
   cliBullets(
     "x" = "Cannot read the {.field {field}} value {.val {value}} in \\
@@ -555,8 +546,8 @@
 #' - Text in a cell that holds a number, such as `60 kg` for a weight. A warning
 #'   names each cell.
 #' - The gestational age of a population. A warning names the columns.
-#' - The size and file name of a figure (`exportConfiguration`), and the
-#'   `UserDefinedVariability` sheet. A warning says so if they are filled.
+#' - The size and file name of a figure (`exportConfiguration`). A warning says
+#'   so if the sheet is filled.
 #'
 #' @section When the conversion refuses to start:
 #' The conversion stops, before changing anything, for:
@@ -2936,8 +2927,7 @@ convertProjectToV6 <- function(
 }
 
 # The populations of a project: those of the `Demographics` sheet, then those
-# read from a CSV file. The other sheets of the workbook have no place in a v6
-# project; a `UserDefinedVariability` sheet that holds rows is reported.
+# read from a CSV file.
 #
 # @param file The esqlabsR 5 populations workbook.
 # @param demographics Its `Demographics` sheet.
@@ -2966,16 +2956,6 @@ convertProjectToV6 <- function(
       .esqlabsR5Messages$gestationalAge(file, gestationalAge),
       class = "esqlabsR_convertGestationalAge"
     )
-  }
-
-  if ("UserDefinedVariability" %in% readxl::excel_sheets(file)) {
-    rows <- nrow(readExcel(file, sheet = "UserDefinedVariability"))
-    if (rows > 0L) {
-      cli::cli_warn(
-        .esqlabsR5Messages$userDefinedVariability(file, rows),
-        class = "esqlabsR_convertUserDefinedVariability"
-      )
-    }
   }
   list(
     sections = list(populations = c(populations, csvPopulations)),
