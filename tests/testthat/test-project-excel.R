@@ -315,6 +315,35 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
   )
 })
 
+test_that("Excel round-trip keeps the age unit of a population, or NULL if none is specified", {
+  project <- exampleProject()
+  addPopulation(
+    project,
+    "infants",
+    species = "Human",
+    numberOfIndividuals = 2,
+    ageMin = 6,
+    ageMax = 11,
+    ageUnit = "month(s)"
+  )
+  addPopulation(
+    project,
+    "adults",
+    species = "Human",
+    numberOfIndividuals = 2,
+    ageMin = 20,
+    ageMax = 40
+  )
+
+  reimported <- excelRoundTrip(project)
+
+  expect_identical(
+    reimported$definitions$populations[["infants"]]$ageUnit,
+    "month(s)"
+  )
+  expect_null(reimported$definitions$populations[["adults"]]$ageUnit)
+})
+
 test_that("Excel round-trip preserves a grid whose plot id had a comma canonicalized out", {
   project <- exampleProject()
 

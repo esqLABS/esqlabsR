@@ -430,8 +430,9 @@
        [4] "numberOfIndividuals" "proportionOfFemales" "weightMin"          
        [7] "weightMax"           "weightUnit"          "heightMin"          
       [10] "heightMax"           "heightUnit"          "ageMin"             
-      [13] "ageMax"              "BMIMin"              "BMIMax"             
-      [16] "BMIUnit"             "seed"                "Protein Ontogenies" 
+      [13] "ageMax"              "ageUnit"             "BMIMin"             
+      [16] "BMIMax"              "BMIUnit"             "seed"               
+      [19] "Protein Ontogenies" 
       
       $Populations.xlsx$CSVPopulations
       [1] "PopulationName" "file"          
