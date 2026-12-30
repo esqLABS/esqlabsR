@@ -775,7 +775,7 @@
       * plotsFile: 'Plots.xlsx'
       * dataFile: 'TestProject_TimeValuesData.xlsx'
       * dataImporterConfigurationFile: 'esqlabs_dataImporter_configuration.xml'
-      i Correct the Value of each, or clear it if the project does not use it, then convert again.
+      i Correct the Value of each, then convert again.
 
 # convertProjectToV6() refuses a data file outside the data folder
 
@@ -862,14 +862,14 @@
       x '<tmp-path>' has properties that esqlabsR 5.7.0 does not know: simulationsFolder and reviewedBy.
       i Remove the rows or give them the names esqlabsR 5.7.0 uses, then convert again.
 
-# convertProjectToV6() refuses a project without a data folder
+# convertProjectToV6() names all values the project configuration lacks
 
     Code
       convertProjectToV6(configPath)
     Condition
       Error in `convertProjectToV6()`:
-      x The project configuration names no dataFolder.
-      i Give dataFolder the path of the data folder from the project folder, then convert again.
+      x '<tmp-path>' gives no Value for plotsFile and dataFolder.
+      i Fill them, then convert again.
 
 # convertProjectToV6() refuses an output mapping without an output path
 
