@@ -1264,38 +1264,42 @@ test_that("rows without an id are not converted", {
   )
 })
 
-# esqlabsR 5 passes every filled column to `createPopulationCharacteristics()`,
-# so both columns take part in creating the population.
-test_that("the age unit of a population is kept, and its gestational age is reported", {
-  convertWith <- function(columns) {
-    projectDir <- .esqlabsR5QuotedProject()
-    editWorkbookSheets(
-      file.path(projectDir, "Configurations", "Populations.xlsx"),
-      function(sheets) {
-        sheets$Demographics[names(columns)] <- columns
-        sheets
-      }
-    )
-    converted <- convertExcelProject(projectDir)
-    list(
-      ageUnit = converted$project$definitions$populations[[
-        "adultpop"
-      ]]$ageUnit,
-      warnings = .redactTmpDir(converted$warnings)
-    )
-  }
-
-  inMonths <- convertWith(list(
-    ageUnit = "month(s)",
-    gestationalAgeMin = 30,
-    gestationalAgeMax = 40
-  ))
-  expect_identical(inMonths$ageUnit, "month(s)")
-  expect_snapshot(cat(inMonths$warnings, sep = "\n"))
-  expect_identical(
-    convertWith(list(ageUnit = NA, gestationalAgeMin = NA)),
-    list(ageUnit = NULL, warnings = character())
+# Convert the project with `columns` set on its `Demographics` sheet.
+.convertWithDemographics <- function(columns) {
+  projectDir <- .esqlabsR5QuotedProject()
+  editWorkbookSheets(
+    file.path(projectDir, "Configurations", "Populations.xlsx"),
+    function(sheets) {
+      sheets$Demographics[names(columns)] <- columns
+      sheets
+    }
   )
+  convertExcelProject(projectDir)
+}
+
+test_that("a population keeps the age unit of the Demographics sheet", {
+  converted <- .convertWithDemographics(list(ageUnit = "month(s)"))
+
+  population <- converted$project$definitions$populations[["adultpop"]]
+  expect_identical(population$ageUnit, "month(s)")
+})
+
+test_that("the conversion warns that the gestational age of a population is not converted", {
+  converted <- .convertWithDemographics(
+    list(gestationalAgeMin = 30, gestationalAgeMax = 40)
+  )
+
+  expect_snapshot(cat(.redactTmpDir(converted$warnings), sep = "\n"))
+})
+
+test_that("empty age unit and gestational age columns are ignored", {
+  converted <- .convertWithDemographics(
+    list(ageUnit = NA, gestationalAgeMin = NA)
+  )
+
+  population <- converted$project$definitions$populations[["adultpop"]]
+  expect_null(population$ageUnit)
+  expect_identical(converted$warnings, character())
 })
 
 test_that(".v5CsvPopulations keeps an id that only stands for the file", {
