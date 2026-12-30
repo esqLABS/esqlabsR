@@ -316,8 +316,7 @@ test_that("Excel round-trip keeps the seed of an individual and a population", {
   )
 })
 
-# Without its unit, an age range in months reads back as one in years (#1543).
-test_that("Excel round-trip keeps the age unit of a population, and its absence", {
+test_that("Excel round-trip keeps the age unit of a population, or NULL if none is specified", {
   project <- exampleProject()
   addPopulation(
     project,
