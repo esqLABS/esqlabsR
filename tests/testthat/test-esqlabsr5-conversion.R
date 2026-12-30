@@ -591,6 +591,8 @@ test_that("convertProjectToV6() stops when a folder or a file the project config
   projectDir <- .esqlabsR5QuotedProject()
   file.remove(file.path(projectDir, "Configurations", "Plots.xlsx"))
   unlink(file.path(projectDir, "Data"), recursive = TRUE)
+  # The output folder is not reported: it is created when results are saved.
+  unlink(file.path(projectDir, "Results"), recursive = TRUE)
   before <- .folderState(projectDir)
 
   expect_snapshot(

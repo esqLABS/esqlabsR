@@ -599,7 +599,8 @@
 #'   them;
 #' - a project configuration workbook without a `dataFolder`, or an output
 #'   mapping of a parameter identification without an output path;
-#' - a project configuration that names a folder or a file that is not found.
+#' - a project configuration that names a folder or a file that is not found,
+#'   except for the `outputFolder`.
 #'
 #' @section Converting again:
 #' A converted project can be converted a second time, for example after you
@@ -1322,13 +1323,17 @@ convertProjectToV6 <- function(
   )
 }
 
-# The folders the project names, `list(name, path)` by property.
+# The folders the project reads from, `list(name, path)` by property. Without
+# `outputFolder`, which is created when results are saved.
 #
 # @keywords internal
 # @noRd
 .v5Folders <- function(props, projectDir) {
   folders <- list()
-  for (property in unique(c("configurationsFolder", .v5FolderProperties))) {
+  for (property in c(
+    "configurationsFolder",
+    setdiff(.v5FolderProperties, "outputFolder")
+  )) {
     name <- props(property)
     if (!is.null(name)) {
       folders[[property]] <- list(
