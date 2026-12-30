@@ -1259,3 +1259,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 10:26: The comment on the preconditions of importProjectFromExcel() is back above its test, and the log entry of the last merge names the file that holds the shared checks. (#1478)
 - 2026-12-30 10:26: Merge of the smaller tests of the shared argument checks (#1478). (#1426)
 - 2026-12-30 10:26: Merge of the smaller tests of the shared argument checks (#1478). (#1423)
+- 2026-12-30 11:44: The help page of isProjectInitialized() names convertProjectToV6() for a project that has not been migrated. (#1423)
