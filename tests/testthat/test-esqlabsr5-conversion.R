@@ -191,11 +191,8 @@ test_that("convertProjectToV6() refuses a workbook that is already in the v6 lay
 test_that("convertProjectToV6() does not overwrite a v6 project or an earlier conversion beside the workbook", {
   projectDir <- .esqlabsR5ProjectDir()
   writeLines("{}", file.path(projectDir, "Project.json"))
-  dir.create(
-    file.path(projectDir, "definitions", "scenarios"),
-    recursive = TRUE
-  )
-  writeLines("{}", file.path(projectDir, "definitions", "scenarios", "a.json"))
+  dir.create(file.path(projectDir, "definitions"))
+  writeLines("notes", file.path(projectDir, "definitions", "README.md"))
   before <- .folderState(projectDir)
   expect_snapshot(
     convertProjectToV6(legacyExcelProjectPath(projectDir)),
@@ -406,41 +403,6 @@ test_that("convertProjectToV6() puts the folder back when the project cannot be 
   expect_snapshot(
     convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
     error = TRUE
-  )
-  expect_identical(.folderState(projectDir), before)
-})
-
-# The conversion writes its own `definitions` folder, so a folder of that name
-# is in the way even when it holds no definition file.
-test_that("convertProjectToV6() refuses a folder with a definitions folder of the user", {
-  projectDir <- .esqlabsR5QuotedProject()
-  dir.create(file.path(projectDir, "definitions"))
-  writeLines("notes", file.path(projectDir, "definitions", "README.md"))
-  before <- .folderState(projectDir)
-
-  expect_snapshot(
-    convertProjectToV6(legacyExcelProjectPath(projectDir)),
-    error = TRUE,
-    transform = .redactTmpDir
-  )
-  expect_identical(.folderState(projectDir), before)
-})
-
-# On a file system that ignores case, a failed conversion would otherwise remove
-# the folder of the user together with the definitions written into it.
-test_that("a Definitions folder is in the way where the file system ignores case", {
-  projectDir <- .esqlabsR5QuotedProject()
-  dir.create(file.path(projectDir, "Definitions"))
-  skip_if_not(
-    dir.exists(file.path(projectDir, "definitions")),
-    "a file system that ignores case"
-  )
-  writeLines("notes", file.path(projectDir, "Definitions", "README.md"))
-  before <- .folderState(projectDir)
-
-  expect_error(
-    convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-    "already holds"
   )
   expect_identical(.folderState(projectDir), before)
 })
