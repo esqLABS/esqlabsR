@@ -109,7 +109,7 @@
     Code
       cat(warnings, sep = "\n")
     Output
-      ! The project folder could not be put back completely. These files are not where they were before: 'ProjectConfiguration.xlsx', 'Configurations/Scenarios.xlsx', 'Configurations/ModelParameters.xlsx', 'Configurations/Individuals.xlsx', 'Configurations/Populations.xlsx', 'Configurations/Applications.xlsx', 'Configurations/Plots.xlsx', and 'Configurations/ParameterIdentification.xlsx'.
+      ! The project folder could not be put back completely. These files are not where they were before: 'ProjectConfiguration.xlsx', 'ProjectConfiguration.json', 'Configurations/Scenarios.xlsx', 'Configurations/ModelParameters.xlsx', 'Configurations/Individuals.xlsx', 'Configurations/Populations.xlsx', 'Configurations/Applications.xlsx', 'Configurations/Plots.xlsx', and 'Configurations/ParameterIdentification.xlsx'.
       i Find them in the 'esqlabsR5' folder and move them back by hand.
 
 # convertProjectToV6() converts every part of an esqlabsR 5.7 project
@@ -258,6 +258,18 @@
           }
         ]
       }
+      ## definitions/individual-parameter-sets/child.json 
+      {
+        "id": "child",
+        "parameters": [
+          {
+            "containerPath": "Organism|Kidney",
+            "parameterName": "GFR",
+            "value": 60,
+            "units": "ml/min"
+          }
+        ]
+      }
       ## definitions/individual-parameter-sets/indiv1.json 
       {
         "id": "indiv1",
@@ -268,6 +280,20 @@
             "value": 90,
             "units": "ml/min"
           }
+        ]
+      }
+      ## definitions/individuals/child.json 
+      {
+        "id": "child",
+        "species": "Human",
+        "population": "European_ICRP_2002",
+        "gender": "FEMALE",
+        "weight": 20,
+        "height": 115,
+        "age": 6,
+        "proteinOntogenies": ["CYP3A4:CYP3A4", "CYP2D6:CYP2C8"],
+        "parameterSets": [
+          "child"
         ]
       }
       ## definitions/individuals/indiv1.json 
@@ -369,7 +395,7 @@
               "piscenario_500mg"
             ],
             "outputPath": "aciclovir_pvb",
-            "observedData": "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_5.0 mg/kg_iv_",
+            "observedData": "Laskin 1982.Group A_Aciclovir_1_Human_MALE_PeripheralVenousBlood_Plasma_2.5 mg/kg_iv_",
             "scaling": "log",
             "xOffset": 0,
             "yOffset": 0,
@@ -604,6 +630,27 @@
         "ageMin": 22,
         "ageMax": 41,
         "BMIUnit": "kg/m²"
+      }
+      ## definitions/scenarios/childscenario.json 
+      {
+        "id": "childscenario",
+        "individual": "child",
+        "population": null,
+        "parameterSets": [
+          "global"
+        ],
+        "initialConditions": [],
+        "application": "aciclovir_iv_250mg",
+        "simulationTime": "0, 24, 60",
+        "simulationTimeUnit": "h",
+        "steadyState": false,
+        "steadyStateTime": 1000,
+        "steadyStateTimeUnit": "min",
+        "overwriteFormulasInSS": false,
+        "modelFile": "Aciclovir.pkml",
+        "outputPaths": [
+          "aciclovir_pvb"
+        ]
       }
       ## definitions/scenarios/piscenario_250mg.json 
       {
@@ -886,7 +933,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x The population "../CsvPop" is read from a file outside the populations folder: '../CsvPop.csv'.
+      x The population "../TestPopulation" is read from a file outside the populations folder: '../TestPopulation.csv'.
       i Move the file into the populationsFolder, give its name without '.csv' as the PopulationId, and convert again.
 
 # the conversion summary names each folder value it rewrote
@@ -953,7 +1000,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x Scenarios "AdultScenario" and "ChildScenario" in '<tmp-path>' have a SimulationTime without a SimulationTimeUnit.
+      x Scenarios "TestScenario" and "TestScenario2" in '<tmp-path>' have a SimulationTime without a SimulationTimeUnit.
       i Fill the unit, then convert again.
 
 ---
@@ -962,7 +1009,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x Scenarios "AdultScenario" and "ChildScenario" in '<tmp-path>' have a SteadyStateTime without a SteadyStateTimeUnit.
+      x Scenarios "TestScenario" and "TestScenario2" in '<tmp-path>' have a SteadyStateTime without a SteadyStateTimeUnit.
       i Fill the unit, then convert again.
 
 # convertProjectToV6() stops when two rows have the same id
@@ -971,7 +1018,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x More than one row of the Scenarios sheet in '<tmp-path>' has the Scenario_name "AdultScenario".
+      x More than one row of the Scenarios sheet in '<tmp-path>' has the Scenario_name "TestScenario".
       i Give each row its own Scenario_name, or delete the extra rows, then convert again.
 
 ---
@@ -980,7 +1027,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x More than one row of the IndividualBiometrics sheet in '<tmp-path>' has the IndividualId "Adult".
+      x More than one row of the IndividualBiometrics sheet in '<tmp-path>' has the IndividualId "Indiv1".
       i Give each row its own IndividualId, or delete the extra rows, then convert again.
 
 ---
@@ -989,7 +1036,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x More than one row of the Demographics sheet in '<tmp-path>' has the PopulationName "AdultPop".
+      x More than one row of the Demographics sheet in '<tmp-path>' has the PopulationName "TestPopulation".
       i Give each row its own PopulationName, or delete the extra rows, then convert again.
 
 ---
@@ -998,7 +1045,7 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
-      x More than one row of the PIConfiguration sheet in '<tmp-path>' has the PITaskName "AciclovirFit".
+      x More than one row of the PIConfiguration sheet in '<tmp-path>' has the PITaskName "AciclovirSimple".
       i Give each row its own PITaskName, or delete the extra rows, then convert again.
 
 ---
