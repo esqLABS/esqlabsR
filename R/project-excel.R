@@ -332,9 +332,7 @@ importProjectFromExcel <- function(
     cli::cli_abort(messages$fileNotFound(projectConfigPath))
   }
 
-  # A file that is not Excel by its name or its first bytes is refused. Only
-  # the format is checked here: the workbook is read after the destination
-  # checks below, which a damaged `.xlsx` must not mask.
+  # A file that is not Excel by its name or its first bytes is refused.
   if (
     !fs::is_file(projectConfigPath) ||
       is.na(readxl::excel_format(projectConfigPath))
