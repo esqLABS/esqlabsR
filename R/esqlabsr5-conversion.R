@@ -167,22 +167,34 @@
   )
 }
 
-.esqlabsR5Messages$missingSheets <- function(filePath, sheets) {
-  n <- length(sheets)
+# `missingSheets` holds the sheets by workbook, `missingColumns` the columns by
+# workbook, then by sheet.
+.esqlabsR5Messages$wrongLayout <- function(missingSheets, missingColumns) {
+  sheets <- unlist(lapply(missingColumns, names), use.names = FALSE)
+  workbooks <- rep(names(missingColumns), lengths(missingColumns))
+  columns <- unlist(missingColumns, recursive = FALSE, use.names = FALSE)
   cliBullets(
-    "x" = "{.file {filePath}} has no {.field {sheets}} {cli::qty(n)}sheet{?s}.",
-    "i" = "The conversion reads only the workbook layout of esqlabsR 5.7.0. \\
-    Bring the workbook to that layout, then convert again."
-  )
-}
-
-.esqlabsR5Messages$missingColumns <- function(sheet, filePath, columns) {
-  n <- length(columns)
-  cliBullets(
-    "x" = "The {.field {sheet}} sheet of {.file {filePath}} has no \\
-    {.field {columns}} {cli::qty(n)}column{?s}.",
-    "i" = "The conversion reads only the workbook layout of esqlabsR 5.7.0. \\
-    Bring the sheet to that layout, then convert again."
+    "x" = "The conversion reads only the workbook layout of esqlabsR 5.7.0, \\
+    and this project does not have it:",
+    stats::setNames(
+      sprintf(
+        "{.file {names(missingSheets)[[%1$d]]}} has no \\
+        {.field {missingSheets[[%1$d]]}} \\
+        {cli::qty(length(missingSheets[[%1$d]]))}sheet{?s}.",
+        seq_along(missingSheets)
+      ),
+      rep("*", length(missingSheets))
+    ),
+    stats::setNames(
+      sprintf(
+        "The {.field {sheets[[%1$d]]}} sheet of {.file {workbooks[[%1$d]]}} \\
+        has no {.field {columns[[%1$d]]}} \\
+        {cli::qty(length(columns[[%1$d]]))}column{?s}.",
+        seq_along(sheets)
+      ),
+      rep("*", length(sheets))
+    ),
+    "i" = "Add what is missing, then convert again."
   )
 }
 
@@ -727,17 +739,166 @@ convertProjectToV6 <- function(
   names[file.exists(file.path(dir, names)) | names %in% list.files(dir)]
 }
 
-# The properties that name the workbook of a section of an esqlabsR 5 project,
-# with the sheets the workbook must have.
-.v5SectionSheets <- list(
-  scenariosFile = c("Scenarios", "OutputPaths"),
-  modelParamsFile = character(),
-  individualsFile = "IndividualBiometrics",
-  populationsFile = "Demographics",
-  applicationsFile = character(),
-  plotsFile = c("DataCombined", "plotConfiguration", "plotGrids"),
-  parameterIdentificationFile = c("PIOutputMappings", "PIParameters")
+# The layout of the workbooks esqlabsR 5.7.0 reads: for the property that names
+# each workbook, the sheets with a fixed name and the columns they must have.
+.v5Layout <- list(
+  scenariosFile = list(
+    Scenarios = c(
+      "Scenario_name",
+      "IndividualId",
+      "PopulationId",
+      "ReadPopulationFromCSV",
+      "ModelParameterSheets",
+      "ApplicationProtocol",
+      "SimulationTime",
+      "SimulationTimeUnit",
+      "SteadyState",
+      "SteadyStateTime",
+      "SteadyStateTimeUnit",
+      "ModelFile",
+      "OutputPathsIds"
+    ),
+    OutputPaths = c("OutputPathId", "OutputPath")
+  ),
+  modelParamsFile = list(),
+  individualsFile = list(
+    IndividualBiometrics = c(
+      "IndividualId",
+      "Species",
+      "Population",
+      "Gender",
+      "Weight [kg]",
+      "Height [cm]",
+      "Age [year(s)]",
+      "Protein Ontogenies"
+    )
+  ),
+  populationsFile = list(
+    Demographics = c(
+      "PopulationName",
+      "species",
+      "population",
+      "numberOfIndividuals",
+      "proportionOfFemales",
+      "weightMin",
+      "weightMax",
+      "weightUnit",
+      "heightMin",
+      "heightMax",
+      "heightUnit",
+      "ageMin",
+      "ageMax",
+      "BMIMin",
+      "BMIMax",
+      "BMIUnit",
+      "Protein Ontogenies"
+    )
+  ),
+  applicationsFile = list(),
+  plotsFile = list(
+    DataCombined = c(
+      "DataCombinedName",
+      "dataType",
+      "label",
+      "scenario",
+      "dataSet",
+      "xOffsets",
+      "xOffsetsUnits",
+      "yOffsets",
+      "yOffsetsUnits",
+      "xScaleFactors",
+      "yScaleFactors"
+    ),
+    plotConfiguration = c("plotID", "DataCombinedName", "plotType"),
+    plotGrids = c("name", "plotIDs")
+  ),
+  parameterIdentificationFile = list(
+    PIParameters = c(
+      "PITaskName",
+      "Scenarios",
+      "Container Path",
+      "Parameter Name",
+      "Units",
+      "MinValue",
+      "MaxValue",
+      "StartValue",
+      "Group"
+    ),
+    PIOutputMappings = c(
+      "PITaskName",
+      "Scenarios",
+      "OutputPath",
+      "ObservedDataSheet",
+      "DataSet",
+      "Scaling",
+      "xOffset",
+      "yOffset",
+      "xFactor",
+      "yFactor",
+      "Weight"
+    ),
+    PIConfiguration = c(
+      "PITaskName",
+      "Algorithm",
+      "CIMethod",
+      "PrintEvaluationFeedback",
+      "AutoEstimateCI",
+      "numberOfCores",
+      "checkForNegativeValues",
+      "ObjectiveFunctionType",
+      "ResidualWeightingMethod",
+      "RobustMethod",
+      "ScaleVar",
+      "LinScaleCV",
+      "LogScaleSD"
+    ),
+    AlgorithmOptions = c("PITaskName", "OptionName", "OptionValue"),
+    CIOptions = c("PITaskName", "OptionName", "OptionValue")
+  )
 )
+
+# The sheets of the layout a workbook may lack.
+.v5OptionalSheets <- c("PIConfiguration", "AlgorithmOptions", "CIOptions")
+
+# Abort when a workbook lacks a sheet or a column of `.v5Layout`, naming all that
+# is missing in the project.
+#
+# @param sections The workbooks (`.v5SectionTargets()`), by property.
+# @param .call The frame the abort is attributed to.
+# @keywords internal
+# @noRd
+.v5RequireLayout <- function(sections, .call = rlang::caller_env()) {
+  missingSheets <- list()
+  missingColumns <- list()
+  for (property in names(sections)) {
+    path <- sections[[property]]$path
+    workbook <- basename(path)
+    layout <- .v5Layout[[property]]
+    sheetNames <- .excelWorkbookSheets(path, call = .call)
+    missingSheets[[workbook]] <- c(
+      missingSheets[[workbook]],
+      setdiff(names(layout), c(sheetNames, .v5OptionalSheets))
+    )
+    present <- intersect(names(layout), sheetNames)
+    columns <- lapply(stats::setNames(nm = present), function(sheet) {
+      header <- readExcel(path, sheet = sheet, n_max = 0)
+      setdiff(layout[[sheet]], names(header))
+    })
+    missingColumns[[workbook]] <- c(
+      missingColumns[[workbook]],
+      Filter(length, columns)
+    )
+  }
+  missingSheets <- Filter(length, missingSheets)
+  missingColumns <- Filter(length, missingColumns)
+  if (length(missingSheets) > 0L || length(missingColumns) > 0L) {
+    cli::cli_abort(
+      .esqlabsR5Messages$wrongLayout(missingSheets, missingColumns),
+      call = .call
+    )
+  }
+  invisible(NULL)
+}
 
 # Read an esqlabsR 5 project and build the v6 project from it, changing nothing
 # on disk. Every warning about the project, and every abort about what its
@@ -783,18 +944,7 @@ convertProjectToV6 <- function(
       props("configurationsFolder")
     ))
   }
-  # Every workbook is opened before any is read, so a damaged one is named
-  # rather than reported by whichever sheet read reaches it first.
-  for (property in names(sections)) {
-    path <- sections[[property]]$path
-    missingSheets <- setdiff(
-      .v5SectionSheets[[property]],
-      .excelWorkbookSheets(path)
-    )
-    if (length(missingSheets) > 0L) {
-      cli::cli_abort(.esqlabsR5Messages$missingSheets(path, missingSheets))
-    }
-  }
+  .v5RequireLayout(sections, .call)
   pathOf <- function(property) sections[[property]]$path
 
   # What each workbook reader returns: the `sections` of the project it filled,
@@ -856,7 +1006,7 @@ convertProjectToV6 <- function(
     )
   )
   readers <- list(
-    plotsFile = function(file) .v5ReadPlotsWorkbook(file, .call),
+    plotsFile = function(file) .v5ReadPlotsWorkbook(file),
     parameterIdentificationFile = function(file) {
       .v5ReadPIWorkbook(file, observedData$sheets, .call)
     }
@@ -1170,7 +1320,7 @@ convertProjectToV6 <- function(
   if (is.null(configsFolder)) {
     return(targets)
   }
-  for (property in names(.v5SectionSheets)) {
+  for (property in names(.v5Layout)) {
     name <- props(property)
     if (is.null(name)) {
       next
@@ -1759,18 +1909,6 @@ convertProjectToV6 <- function(
   })
 }
 
-# The columns of the `IndividualBiometrics` sheet.
-.v5BiometricsColumns <- c(
-  "IndividualId",
-  "Species",
-  "Population",
-  "Gender",
-  "Weight [kg]",
-  "Height [cm]",
-  "Age [year(s)]",
-  "Protein Ontogenies"
-)
-
 # The individuals of the `IndividualBiometrics` sheet, and the individual
 # parameter sets, which are the other sheets of the workbook. Each individual
 # uses the set named after it.
@@ -1804,16 +1942,9 @@ convertProjectToV6 <- function(
     file,
     numbers = c("Weight [kg]", "Height [cm]", "Age [year(s)]")
   )
-  .v5RequireColumns(
-    biometrics,
-    .v5BiometricsColumns,
-    "IndividualBiometrics",
-    file,
-    .call
-  )
   read$unknownColumns$IndividualBiometrics <- .v5UnknownColumns(
     biometrics,
-    .v5BiometricsColumns
+    .v5Layout$individualsFile$IndividualBiometrics
   )
   skippedSheets <- setdiff(paramSheetNames, setSheetNames)
   ids <- biometrics$IndividualId
@@ -1964,23 +2095,6 @@ convertProjectToV6 <- function(
 
 # Scenarios ----
 
-# The columns of the `Scenarios` sheet.
-.v5ScenarioColumns <- c(
-  "Scenario_name",
-  "IndividualId",
-  "PopulationId",
-  "ReadPopulationFromCSV",
-  "ModelParameterSheets",
-  "ApplicationProtocol",
-  "SimulationTime",
-  "SimulationTimeUnit",
-  "SteadyState",
-  "SteadyStateTime",
-  "SteadyStateTimeUnit",
-  "ModelFile",
-  "OutputPathsIds"
-)
-
 # The scenarios and the output paths of the scenarios workbook.
 #
 # @param file The esqlabsR 5 scenarios workbook, or `NULL` when the project has
@@ -2000,7 +2114,7 @@ convertProjectToV6 <- function(
     .v5ReadSheets(file, c("Scenarios", "OutputPaths")),
     .v5CleanText
   )
-  paths <- .v5ReadOutputPaths(sheets$OutputPaths, file, .call)
+  paths <- .v5ReadOutputPaths(sheets$OutputPaths, file)
   scenarios <- lapply(
     .v5ReadScenarios(sheets$Scenarios, file, .call),
     function(scenario) {
@@ -2013,12 +2127,10 @@ convertProjectToV6 <- function(
   list(
     sections = list(scenarios = scenarios, outputPaths = paths$outputPaths),
     dropped = setdiff(sheetNames, c("Scenarios", "OutputPaths")),
-    unknownColumns = list(
-      Scenarios = .v5UnknownColumns(sheets$Scenarios, .v5ScenarioColumns),
-      OutputPaths = .v5UnknownColumns(
-        sheets$OutputPaths,
-        c("OutputPathId", "OutputPath")
-      )
+    unknownColumns = Map(
+      .v5UnknownColumns,
+      sheets,
+      .v5Layout$scenariosFile[names(sheets)]
     )
   )
 }
@@ -2031,7 +2143,6 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5ReadScenarios <- function(df, file, .call = NULL) {
-  .v5RequireColumns(df, .v5ScenarioColumns, "Scenarios", file, .call)
   df <- .v5TypedColumns(
     .v5DropRowsWithoutId(df, "Scenario_name"),
     "Scenarios",
@@ -2126,19 +2237,11 @@ convertProjectToV6 <- function(
 #
 # @param df The sheet.
 # @param file The workbook, named when the sheet cannot be read.
-# @param .call The frame an abort is attributed to.
 # @returns `list(outputPaths, ids)`: the paths by their id, and for each
 #   `OutputPathId` of the sheet the ids that now stand for it.
 # @keywords internal
 # @noRd
-.v5ReadOutputPaths <- function(df, file, .call = NULL) {
-  .v5RequireColumns(
-    df,
-    c("OutputPathId", "OutputPath"),
-    "OutputPaths",
-    file,
-    .call
-  )
+.v5ReadOutputPaths <- function(df, file) {
   df <- .v5TypedColumns(
     .v5DropRowsWithoutId(df, "OutputPathId"),
     "OutputPaths",
@@ -2190,25 +2293,6 @@ convertProjectToV6 <- function(
 
 # Plots ----
 
-# The columns esqlabsR 5.7.0 needs in the plot sheets.
-.v5PlotRequiredColumns <- list(
-  DataCombined = c(
-    "DataCombinedName",
-    "dataType",
-    "label",
-    "scenario",
-    "dataSet",
-    "xOffsets",
-    "xOffsetsUnits",
-    "yOffsets",
-    "yOffsetsUnits",
-    "xScaleFactors",
-    "yScaleFactors"
-  ),
-  plotConfiguration = c("plotID", "DataCombinedName", "plotType"),
-  plotGrids = c("name", "plotIDs")
-)
-
 # The columns of the plot sheets the conversion reads: the fields a v6
 # definition can have, under their esqlabsR 5 names. `lloqOnBothAxes` is a plot
 # setting esqlabsR 5 does not have.
@@ -2240,12 +2324,11 @@ convertProjectToV6 <- function(
 # sheet that holds rows is reported.
 #
 # @param file The esqlabsR 5 plots workbook.
-# @param .call The frame an abort is attributed to.
 # @returns `list(sections, dropped, unknownColumns)`, `dropped` naming the
 #   sheets not converted that no warning names.
 # @keywords internal
 # @noRd
-.v5ReadPlotsWorkbook <- function(file, .call = NULL) {
+.v5ReadPlotsWorkbook <- function(file) {
   sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadSheets(
     file,
@@ -2257,15 +2340,6 @@ convertProjectToV6 <- function(
   exportRows <- NROW(sheets$exportConfiguration)
   if (exportRows > 0L) {
     .v5WarnSkippedPlotExportConfiguration(sheets$exportConfiguration, file)
-  }
-  for (sheet in names(.v5PlotRequiredColumns)) {
-    .v5RequireColumns(
-      sheets[[sheet]],
-      .v5PlotRequiredColumns[[sheet]],
-      sheet,
-      file,
-      .call
-    )
   }
   if (NROW(sheets$DataCombined) > 0L) {
     sheets$DataCombined <- .v5TypedColumns(
@@ -2487,52 +2561,6 @@ convertProjectToV6 <- function(
 # task's configuration across `PIConfiguration`, `AlgorithmOptions` and
 # `CIOptions`.
 
-# The sheets of the esqlabsR 5 parameter-identification layout, with their
-# columns.
-.v5PIColumns <- list(
-  PIParameters = c(
-    "PITaskName",
-    "Scenarios",
-    "Container Path",
-    "Parameter Name",
-    "Units",
-    "MinValue",
-    "MaxValue",
-    "StartValue",
-    "Group"
-  ),
-  PIOutputMappings = c(
-    "PITaskName",
-    "Scenarios",
-    "OutputPath",
-    "ObservedDataSheet",
-    "DataSet",
-    "Scaling",
-    "xOffset",
-    "yOffset",
-    "xFactor",
-    "yFactor",
-    "Weight"
-  ),
-  PIConfiguration = c(
-    "PITaskName",
-    "Algorithm",
-    "CIMethod",
-    "PrintEvaluationFeedback",
-    "AutoEstimateCI",
-    "numberOfCores",
-    "checkForNegativeValues",
-    "ObjectiveFunctionType",
-    "ResidualWeightingMethod",
-    "RobustMethod",
-    "ScaleVar",
-    "LinScaleCV",
-    "LogScaleSD"
-  ),
-  AlgorithmOptions = c("PITaskName", "OptionName", "OptionValue"),
-  CIOptions = c("PITaskName", "OptionName", "OptionValue")
-)
-
 # The columns of the parameter-identification sheets that hold numbers. `Weight`
 # holds one number or a list of them.
 .v5PINumbers <- list(
@@ -2554,18 +2582,18 @@ convertProjectToV6 <- function(
   sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadPISheets(
     file,
-    intersect(names(.v5PIColumns), sheetNames),
+    intersect(names(.v5Layout$parameterIdentificationFile), sheetNames),
     .call
   )
   tasks <- .v5ParsePI(sheets, file, .call)
   .v5WarnMissingPIObservedDataSheets(sheets$PIOutputMappings, dataSheets)
   list(
     sections = list(parameterIdentification = tasks),
-    dropped = setdiff(sheetNames, names(.v5PIColumns)),
+    dropped = setdiff(sheetNames, names(.v5Layout$parameterIdentificationFile)),
     unknownColumns = Map(
       .v5UnknownColumns,
       sheets,
-      .v5PIColumns[names(sheets)]
+      .v5Layout$parameterIdentificationFile[names(sheets)]
     )
   )
 }
@@ -2585,13 +2613,6 @@ convertProjectToV6 <- function(
 .v5ReadPISheets <- function(file, sheetNames, .call = NULL) {
   sheets <- .v5ReadSheets(file, sheetNames)
   for (sheet in sheetNames) {
-    .v5RequireColumns(
-      sheets[[sheet]],
-      .v5PIColumns[[sheet]],
-      sheet,
-      file,
-      .call
-    )
     df <- .v5DropRowsWithoutId(.v5CleanText(sheets[[sheet]]), "PITaskName")
     if (sheet %in% names(.v5PINumbers)) {
       df <- .v5TypedColumns(
@@ -2601,7 +2622,11 @@ convertProjectToV6 <- function(
         numbers = .v5PINumbers[[sheet]],
         numberLists = "Weight"
       )
-      df <- df[!duplicated(df[.v5PIColumns[[sheet]]]), , drop = FALSE]
+      df <- df[
+        !duplicated(df[.v5Layout$parameterIdentificationFile[[sheet]]]),
+        ,
+        drop = FALSE
+      ]
     } else {
       df <- .v5TextIds(df, "PITaskName")
     }
@@ -3012,10 +3037,6 @@ convertProjectToV6 <- function(
   seed = "number"
 )
 
-# The columns of the `Demographics` sheet that may be missing. esqlabsR 5 passes
-# them on when they are there.
-.v5OptionalDemographics <- c("ageUnit", "seed")
-
 # More such columns, which a v6 population has no field for.
 .v5GestationalAgeColumns <- c(
   "gestationalAgeMin",
@@ -3036,17 +3057,6 @@ convertProjectToV6 <- function(
     return(NULL)
   }
   demographics <- .v5ReadSheets(file, "Demographics")[[1L]]
-  .v5RequireColumns(
-    demographics,
-    c(
-      "PopulationName",
-      setdiff(names(.v5DemographicsFields), .v5OptionalDemographics),
-      "Protein Ontogenies"
-    ),
-    "Demographics",
-    file,
-    .call
-  )
   demographics <- .v5TypedColumns(
     .v5DropRowsWithoutId(demographics, "PopulationName"),
     "Demographics",
@@ -3219,26 +3229,6 @@ convertProjectToV6 <- function(
 }
 
 # Shared cell readers ----
-
-# Abort when a sheet lacks a column esqlabsR 5.7.0 requires. The conversion reads
-# only the layout of that release.
-#
-# @param df The sheet.
-# @param columns The columns it must have.
-# @param sheet,file The sheet name and the workbook, for the message.
-# @param .call The frame the abort is attributed to.
-# @keywords internal
-# @noRd
-.v5RequireColumns <- function(df, columns, sheet, file, .call = NULL) {
-  missing <- setdiff(columns, names(df))
-  if (length(missing) > 0L) {
-    cli::cli_abort(
-      .esqlabsR5Messages$missingColumns(sheet, file, missing),
-      call = .call
-    )
-  }
-  invisible(NULL)
-}
 
 # The filled columns of a sheet the conversion does not read, such as a comment
 # column, for the summary.

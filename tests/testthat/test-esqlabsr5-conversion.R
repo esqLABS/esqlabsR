@@ -351,72 +351,47 @@ test_that("convertProjectToV6() stops on two scenario names that give one id, an
 })
 
 # esqlabsR 5.7.0 needs each of these sheets as well.
-test_that("a workbook without a sheet of the esqlabsR 5.7 layout is named, and nothing changes", {
-  for (missing in list(
-    list("Scenarios.xlsx", "OutputPaths"),
-    list("Individuals.xlsx", "IndividualBiometrics"),
-    list("Populations.xlsx", "Demographics"),
-    list("Plots.xlsx", c("DataCombined", "plotGrids")),
-    list("ParameterIdentification.xlsx", "PIParameters")
-  )) {
-    projectDir <- .esqlabsR5QuotedProject()
-    editWorkbookSheets(
-      file.path(projectDir, "Configurations", missing[[1]]),
-      function(sheets) sheets[!(names(sheets) %in% missing[[2]])]
-    )
-    before <- .folderState(projectDir)
-
-    expect_snapshot(
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-      error = TRUE,
-      transform = .redactTmpDir
-    )
-    expect_identical(.folderState(projectDir), before)
-  }
-})
-
-# esqlabsR 5.7.0 stops at each of these sheets as well.
-test_that("a sheet without a column of the esqlabsR 5.7 layout is named, and nothing changes", {
+test_that("all sheets and columns missing from the esqlabsR 5.7 layout are named at once", {
   projectDir <- .esqlabsR5QuotedProject()
-  editWorkbookSheets(
-    file.path(projectDir, "Configurations", "Scenarios.xlsx"),
-    function(sheets) {
-      sheets$Scenarios$ReadPopulationFromCSV <- NULL
-      sheets$Scenarios$ModelFile <- NULL
-      sheets
-    }
+  # Take sheets out of a workbook, and columns out of its other sheets.
+  strip <- function(workbook, sheets = character(), columns = list()) {
+    editWorkbookSheets(
+      file.path(projectDir, "Configurations", workbook),
+      function(content) {
+        for (sheet in names(columns)) {
+          content[[sheet]][columns[[sheet]]] <- NULL
+        }
+        content[setdiff(names(content), sheets)]
+      }
+    )
+  }
+  strip(
+    "Scenarios.xlsx",
+    "OutputPaths",
+    list(Scenarios = c("ReadPopulationFromCSV", "ModelFile"))
+  )
+  strip(
+    "Individuals.xlsx",
+    columns = list(IndividualBiometrics = "Protein Ontogenies")
+  )
+  strip("Populations.xlsx", "Demographics")
+  strip(
+    "Plots.xlsx",
+    c("DataCombined", "plotGrids"),
+    list(plotConfiguration = "plotID")
+  )
+  strip(
+    "ParameterIdentification.xlsx",
+    "PIParameters",
+    list(PIOutputMappings = "OutputPath", PIConfiguration = "CIMethod")
   )
   before <- .folderState(projectDir)
 
   expect_snapshot(
     convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-    error = TRUE,
-    transform = .redactTmpDir
+    error = TRUE
   )
   expect_identical(.folderState(projectDir), before)
-
-  for (missing in list(
-    c("Individuals.xlsx", "IndividualBiometrics", "Protein Ontogenies"),
-    c("Populations.xlsx", "Demographics", "Protein Ontogenies"),
-    c("Plots.xlsx", "DataCombined", "xOffsets"),
-    c("Plots.xlsx", "plotConfiguration", "plotID"),
-    c("Plots.xlsx", "plotGrids", "plotIDs"),
-    c("ParameterIdentification.xlsx", "PIOutputMappings", "OutputPath"),
-    c("ParameterIdentification.xlsx", "PIConfiguration", "CIMethod")
-  )) {
-    projectDir <- .esqlabsR5QuotedProject()
-    editWorkbookSheets(
-      file.path(projectDir, "Configurations", missing[[1]]),
-      function(sheets) {
-        sheets[[missing[[2]]]][[missing[[3]]]] <- NULL
-        sheets
-      }
-    )
-    expect_error(
-      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
-      sprintf("%s sheet of .* has no %s column", missing[[2]], missing[[3]])
-    )
-  }
 })
 
 # Make the conversion fail after the project was written, for the calling test:
@@ -1493,7 +1468,7 @@ test_that(".v5CsvPopulations keeps an id that only stands for the file", {
 # esqlabsR 5 gives a scenario every path listed under the id it names.
 test_that("an OutputPathId listed for several paths keeps all of them", {
   scenarios <- data.frame(Scenario_name = c("both", "other", "none"))
-  scenarios[.v5ScenarioColumns[-1]] <- NA
+  scenarios[.v5Layout$scenariosFile$Scenarios[-1]] <- NA
   scenarios$OutputPathsIds <- c("Plasma, Fat", "Fat", NA)
   scenariosFile <- withr::local_tempfile(fileext = ".xlsx")
   .writeExcel(
