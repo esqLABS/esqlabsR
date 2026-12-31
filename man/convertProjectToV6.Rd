@@ -66,16 +66,12 @@ workbooks in \verb{esqlabsR5/} keep them.
 \itemize{
 \item Columns you added to a sheet, such as a comment column. The summary of the
 conversion lists them.
-\item Sheets without a counterpart, such as the lists of plot types or a sheet
-you added.
+\item Sheets without a counterpart, such as the lists of plot types, the
+\code{exportConfiguration} sheet with the size and file name of each figure, or
+a sheet you added.
 \item Sheets beside the parameter sheets that are not parameter sheets, such as a
-notes sheet, and parameter rows with text in the \code{Value} cell. A warning
-names them.
-\item Text in a cell that holds a number, such as \verb{60 kg} for a weight. A warning
-names each cell.
+notes sheet. A warning names them.
 \item The gestational age of a population. A warning names the columns.
-\item The size and file name of a figure (\code{exportConfiguration}). A warning says
-so if the sheet is filled.
 }
 }
 
@@ -89,24 +85,29 @@ conversion, or a folder of your own with one of these names, which you
 move or rename first;
 \item a project configuration workbook that is already in the v6 layout (it has
 a \code{schemaVersion} row);
-\item a workbook name that points outside the configurations folder, a data file
-outside the data folder, or a population file outside the populations
-folder;
+\item a workbook name that points outside the configurations folder, or a data
+file outside the data folder;
 \item a folder value that points outside the project folder, such as an absolute
 path or one starting with \verb{../}: a v6 project reaches such a folder
 through an environment variable, written as \verb{$\{SHARED\}/Data};
 \item a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 project configuration that it does not know;
-\item two rows with the same scenario name, individual id, population name, plot
-id or plot grid name, or two different rows for one task in the
-\code{PIConfiguration} sheet;
+\item two rows with the same scenario name, output path id, individual id,
+population name, plot id or plot grid name, or two different rows for one
+task in the \code{PIConfiguration} sheet;
+\item two names that give the same id, such as the scenarios \verb{Adult 1} and
+\code{Adult_1}, or two parameter sheets of one workbook called like this;
+\item text in a cell that holds a number, such as \verb{60 kg} for a weight, or
+\code{lower} in the \code{Value} column of a parameter sheet;
 \item an empty cell that a plot needs: the label, the data type, the scenario and
 path of a simulated curve, or the data set of an observed curve in the
 \code{DataCombined} sheet, the data combination or the type of a plot, or the
 plots of a plot grid;
 \item a scenario with a simulation time or a steady-state time but no unit for
-it, or with a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of
-them;
+it;
+\item a text other than \code{TRUE} or \code{FALSE} in a cell that holds one of them;
+\item rows of a parameter identification with the same \code{Group} and parameter, but
+different start values or bounds;
 \item a project configuration with an empty \code{Value}, except for the
 \code{outputFolder} and the \code{esqlabsRVersion}, or an output
 mapping of a parameter identification without an output path;
