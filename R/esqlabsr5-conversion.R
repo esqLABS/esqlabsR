@@ -118,15 +118,6 @@
   )
 }
 
-.esqlabsR5Messages$populationFileOutside <- function(id, file) {
-  cliBullets(
-    "x" = "The population {.val {id}} is read from a file outside the \\
-    populations folder: {.file {file}}.",
-    "i" = "Move the file into the {.field populationsFolder}, give its name \\
-    without {.file .csv} as the {.field PopulationId}, and convert again."
-  )
-}
-
 # `missingSheets` holds the sheets by workbook, `missingColumns` the columns by
 # workbook, then by sheet.
 .esqlabsR5Messages$wrongLayout <- function(missingSheets, missingColumns) {
@@ -248,30 +239,6 @@
   )
 }
 
-.esqlabsR5Messages$skippedNonNumericRows <- function(
-  filePath,
-  sheets,
-  rows,
-  values
-) {
-  n <- length(rows)
-  cliBullets(
-    "!" = "{cli::qty(n)}Skipped {n} {?row/rows} in {.file {filePath}}: \\
-    the {.field Value} cell is not a number.",
-    # One bullet per row, so each can be found in the workbook and corrected.
-    stats::setNames(
-      sprintf(
-        "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
-        {.val {values[[%1$d]]}}.",
-        seq_len(n)
-      ),
-      rep("x", n)
-    ),
-    "i" = "A blank cell is allowed; any other cell has to hold a number, with \\
-    {.val .} as the decimal separator."
-  )
-}
-
 .esqlabsR5Messages$notNumbers <- function(
   filePath,
   sheet,
@@ -281,20 +248,20 @@
 ) {
   n <- length(rows)
   cliBullets(
-    "!" = "{cli::qty(n)}{n} cell{?s} in the {.field {sheet}} sheet of \\
+    "x" = "{cli::qty(n)}{?A cell/Cells} in the {.field {sheet}} sheet of \\
     {.file {filePath}} {cli::qty(n)}{?holds/hold} text where a number \\
-    belongs, so {?it was/they were} not converted:",
+    belongs:",
+    # One bullet per cell, so each can be found in the workbook and corrected.
     stats::setNames(
       sprintf(
         "Row {rows[[%1$d]]}, column {.field {columns[[%1$d]]}}: \\
-        {.val {values[[%1$d]]}}.",
+        {.val {values[[%1$d]]}}",
         seq_len(n)
       ),
-      rep("x", n)
+      rep("*", n)
     ),
-    "i" = "Set the {cli::qty(n)}value{?s} in the converted project, or correct \\
-    the {cli::qty(n)}cell{?s} and convert the project again, see \\
-    {.code ?convertProjectToV6}. The decimal separator is {.val .}."
+    "i" = "Enter {cli::qty(n)}{?a number/numbers}, with {.val .} as the \\
+    decimal separator, then convert again."
   )
 }
 
@@ -312,28 +279,13 @@
   cliBullets(
     "!" = "{cli::qty(n)}{n} individual{?s} in {.file {filePath}} \\
     {cli::qty(n)}{?is/are} converted without the parameter set of \\
-    {?its/their} own sheet, because no parameter could be read from the \\
-    sheet: {.val {ids}}.",
+    {?its/their} own sheet, because the sheet is not a parameter sheet: \\
+    {.val {ids}}.",
     "i" = "Nothing else reports this: no parameter set is applied to the \\
     individual, and the project still validates, so every scenario using it \\
     runs on the unmodified model. Add the set with \\
     {.fn addIndividualParameterSet} and name it in the {.arg parameterSets} of \\
     the individual with {.fn setIndividual}."
-  )
-}
-
-.esqlabsR5Messages$undefinedIndividualSheets <- function(filePath, sheets) {
-  n <- length(sheets)
-  cliBullets(
-    "!" = "{cli::qty(n)}{n} parameter {?sheet/sheets} of {.file {filePath}} \\
-    {cli::qty(n)}{?names/name} an individual that \\
-    {.field IndividualBiometrics} does not define, so that individual is not \\
-    converted: {.val {sheets}}.",
-    "i" = "An individual comes from its {.field IndividualBiometrics} row, so \\
-    the sheet becomes a parameter set that no individual uses, and the \\
-    project has no individual for the scenarios that name it.",
-    "i" = "Add the individual with {.fn addIndividual} and name the set in its \\
-    {.arg parameterSets}."
   )
 }
 
@@ -392,26 +344,6 @@
   )
 }
 
-.esqlabsR5Messages$skippedPlotExportConfiguration <- function(
-  filePath,
-  rows,
-  grids
-) {
-  n <- length(grids)
-  cliBullets(
-    "!" = "The {.field exportConfiguration} sheet of {.file {filePath}} is \\
-    not converted: {cli::qty(rows)}{rows} {?row/rows} describing where a plot \\
-    grid's figure is written and at what size.",
-    if (length(grids) > 0L) {
-      c("x" = "{cli::qty(n)}Plot grid{?s} {.val {grids}}.")
-    },
-    "i" = "A project has no field for a figure's filename, width or height: \\
-    {.fn createPlots} returns the plots, and you save them yourself, for \\
-    example with {.fn ospsuite.plots::exportPlot}. The esqlabsR 5 workbook in \\
-    {.file esqlabsR5} keeps the sheet."
-  )
-}
-
 # `cells` has one row per empty cell: `sheet`, `row` and `column`.
 .esqlabsR5Messages$emptyPlotCells <- function(filePath, cells) {
   n <- nrow(cells)
@@ -431,20 +363,16 @@
   )
 }
 
-.esqlabsR5Messages$unmergedPIParameterGroups <- function(taskId, paths) {
+.esqlabsR5Messages$piGroupBoundsDiffer <- function(taskId, paths) {
   n <- length(paths)
   cliBullets(
-    "!" = "{cli::qty(n)}{n} {.field Group}{cli::qty(n)}{?s} of \\
-    parameter-identification task {.val {taskId}} {cli::qty(n)}{?does/do} not \\
-    agree on the bounds, so {?its/their} rows were converted as one parameter \\
-    each: {.val {paths}}.",
-    "i" = "The rows of one {.field Group} are one parameter estimated across \\
-    the scenarios they name, so they share one {.field MinValue}, \\
-    {.field MaxValue} and {.field StartValue}.",
-    "i" = "As converted, each row is estimated independently, which is not \\
-    what the group asked for. To estimate them together, remove them with \\
-    {.fn removePIParameter} and add one parameter with the scenarios of all of \\
-    them with {.fn addPIParameter}."
+    "x" = "The rows of a {.field Group} in the {.field PIParameters} sheet \\
+    differ in {.field MinValue}, {.field MaxValue} or {.field StartValue}. \\
+    Parameter identification task {.val {taskId}}, \\
+    {cli::qty(n)}parameter{?s} {.val {paths}}.",
+    "i" = "The rows of a {.field Group} are one parameter estimated for all \\
+    their scenarios. Give them the same values, or a {.field Group} each, \\
+    then convert again."
   )
 }
 
@@ -531,16 +459,12 @@
 #'
 #' - Columns you added to a sheet, such as a comment column. The summary of the
 #'   conversion lists them.
-#' - Sheets without a counterpart, such as the lists of plot types or a sheet
-#'   you added.
+#' - Sheets without a counterpart, such as the lists of plot types, the
+#'   `exportConfiguration` sheet with the size and file name of each figure, or
+#'   a sheet you added.
 #' - Sheets beside the parameter sheets that are not parameter sheets, such as a
-#'   notes sheet, and parameter rows with text in the `Value` cell. A warning
-#'   names them.
-#' - Text in a cell that holds a number, such as `60 kg` for a weight. A warning
-#'   names each cell.
+#'   notes sheet. A warning names them.
 #' - The gestational age of a population. A warning names the columns.
-#' - The size and file name of a figure (`exportConfiguration`). A warning says
-#'   so if the sheet is filled.
 #'
 #' @section When the conversion refuses to start:
 #' The conversion stops, before changing anything, for:
@@ -550,24 +474,29 @@
 #'   move or rename first;
 #' - a project configuration workbook that is already in the v6 layout (it has
 #'   a `schemaVersion` row);
-#' - a workbook name that points outside the configurations folder, a data file
-#'   outside the data folder, or a population file outside the populations
-#'   folder;
+#' - a workbook name that points outside the configurations folder, or a data
+#'   file outside the data folder;
 #' - a folder value that points outside the project folder, such as an absolute
 #'   path or one starting with `../`: a v6 project reaches such a folder
 #'   through an environment variable, written as `${SHARED}/Data`;
 #' - a missing sheet or column that esqlabsR 5.7.0 needs, or a property in the
 #'   project configuration that it does not know;
-#' - two rows with the same scenario name, individual id, population name, plot
-#'   id or plot grid name, or two different rows for one task in the
-#'   `PIConfiguration` sheet;
+#' - two rows with the same scenario name, output path id, individual id,
+#'   population name, plot id or plot grid name, or two different rows for one
+#'   task in the `PIConfiguration` sheet;
+#' - two names that give the same id, such as the scenarios `Adult 1` and
+#'   `Adult_1`, or two parameter sheets of one workbook called like this;
+#' - text in a cell that holds a number, such as `60 kg` for a weight, or
+#'   `lower` in the `Value` column of a parameter sheet;
 #' - an empty cell that a plot needs: the label, the data type, the scenario and
 #'   path of a simulated curve, or the data set of an observed curve in the
 #'   `DataCombined` sheet, the data combination or the type of a plot, or the
 #'   plots of a plot grid;
 #' - a scenario with a simulation time or a steady-state time but no unit for
-#'   it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of
-#'   them;
+#'   it;
+#' - a text other than `TRUE` or `FALSE` in a cell that holds one of them;
+#' - rows of a parameter identification with the same `Group` and parameter, but
+#'   different start values or bounds;
 #' - a project configuration with an empty `Value`, except for the
 #'   `outputFolder` and the `esqlabsRVersion`, or an output
 #'   mapping of a parameter identification without an output path;
@@ -912,30 +841,24 @@ convertProjectToV6 <- function(
     scenariosWorkbook$sections$scenarios,
     demographics$PopulationName
   )
-  .v5CheckPopulationFiles(csvPopulations$populations, props, projectDir, .call)
-  scenarios <- csvPopulations$scenarios
+  scenariosWorkbook$sections$scenarios <- csvPopulations$scenarios
   parameterWorkbooks <- .v5ReadParameterWorkbooks(
     pathOf("modelParamsFile"),
     pathOf("individualsFile"),
     pathOf("applicationsFile"),
-    scenarios,
     .call
   )
-  scenariosWorkbook$sections$scenarios <- .v5RenameScenarioReferences(
-    scenarios,
-    parameterWorkbooks$modelParameterNames,
-    parameterWorkbooks$protocolNames
-  )
   add("scenariosFile", scenariosWorkbook)
-  for (property in names(parameterWorkbooks$workbooks)) {
-    add(property, parameterWorkbooks$workbooks[[property]])
+  for (property in names(parameterWorkbooks)) {
+    add(property, parameterWorkbooks[[property]])
   }
   add(
     "populationsFile",
     .v5ReadPopulationsWorkbook(
       pathOf("populationsFile"),
       demographics,
-      csvPopulations$populations
+      csvPopulations$populations,
+      .call
     )
   )
   readers <- list(
@@ -1458,10 +1381,8 @@ convertProjectToV6 <- function(
 
   notRestored <- character()
   for (from in names(state$moved)) {
-    # A move recorded but not taken left the file where it was. A link that
-    # does not reach its file from `esqlabsR5/` still has to move back.
-    moved <- state$moved[[from]]
-    if (!file.exists(moved) && !nzchar(Sys.readlink(moved))) {
+    # A move recorded but not taken left the file where it was.
+    if (file.exists(from)) {
       next
     }
     restored <- tryCatch(
@@ -1508,61 +1429,51 @@ convertProjectToV6 <- function(
 # The three workbooks had a sheet namespace each, while the parameter sets of a
 # v6 project share one list of ids, so a sheet name can be taken by an earlier
 # workbook, in the order they are read here: the later set is renamed, and the
-# references to it follow (see `.v5RenameParameterSets()`). Only scenarios name
-# sheets of the model-parameters workbook and protocols, so the new names of
-# both are returned for `.v5RenameScenarioReferences()`.
+# individual or application that uses it follows (see
+# `.v5RenameParameterSets()`).
 #
 # @param modelParamsFile,individualsFile,applicationsFile The workbooks.
-# @param scenarios The scenario records.
 # @param .call The frame an abort is attributed to.
-# @returns A list: `workbooks`, what was read from each workbook by property;
-#   and `modelParameterNames` and `protocolNames`, the new names of the
-#   model-parameters sheets and of the protocols by their old ones.
+# @returns What was read from each workbook, by property.
 # @keywords internal
 # @noRd
 .v5ReadParameterWorkbooks <- function(
   modelParamsFile,
   individualsFile,
   applicationsFile,
-  scenarios,
   .call = NULL
 ) {
-  parsed <- .v5ParseParameterSheets(modelParamsFile)
-  renamed <- .v5RenameParameterSets(parsed$sets, character(), modelParamsFile)
+  parsed <- .v5ParseParameterSheets(modelParamsFile, .call = .call)
   individuals <- .v5ReadIndividualsWorkbook(
     individualsFile,
-    renamed$taken,
-    scenarios,
+    .v5CanonicalIds(names(parsed$sets)),
     .call
   )
   applications <- .v5ReadApplicationsWorkbook(
     applicationsFile,
-    individuals$taken
+    individuals$taken,
+    .call
   )
   list(
-    workbooks = list(
-      modelParamsFile = list(
-        sections = list(parameterSets = .withoutPlaceholderSet(renamed$sets)),
-        unknownColumns = parsed$unknownColumns
-      ),
-      individualsFile = individuals,
-      applicationsFile = applications
+    modelParamsFile = list(
+      sections = list(parameterSets = .withoutPlaceholderSet(parsed$sets)),
+      unknownColumns = parsed$unknownColumns
     ),
-    modelParameterNames = renamed$newNames,
-    protocolNames = applications$protocolNames
+    individualsFile = individuals,
+    applicationsFile = applications
   )
 }
 
 # Read the parameter sheets of an esqlabsR 5 workbook.
 #
 # esqlabsR 5 opens only the sheets a scenario, an individual or a protocol
-# names, so its workbooks often keep a notes, organ-list or fit-bounds sheet
-# beside the parameter sheets. Such a sheet is recognized by its columns and
-# skipped with a warning, and so is a row whose `Value` is text (a fit-bounds
-# sheet copied from a parameter sheet holds `lower` and `upper` there).
+# names, so its workbooks often keep a notes or organ-list sheet beside the
+# parameter sheets. Such a sheet is recognized by its columns and skipped with a
+# warning.
 #
 # @param filePath The workbook.
 # @param sheetNames The sheets to read, all by default.
+# @param .call The frame an abort is attributed to.
 # @returns `list(sets, unknownColumns)`, both by sheet name: `sets` holds only
 #   the sheets that are parameter sheets, with one `list(containerPath,
 #   parameterName, value, units)` per row; `unknownColumns` their other filled
@@ -1571,16 +1482,12 @@ convertProjectToV6 <- function(
 # @noRd
 .v5ParseParameterSheets <- function(
   filePath,
-  sheetNames = readxl::excel_sheets(filePath)
+  sheetNames = readxl::excel_sheets(filePath),
+  .call = NULL
 ) {
   sets <- list()
   unknownColumns <- list()
   skipped <- character()
-  # Parallel accumulators for the skipped rows, so one warning covers the whole
-  # workbook rather than one per row.
-  badSheets <- character()
-  badRows <- integer()
-  badValues <- character()
   for (sheet in sheetNames) {
     df <- readExcel(filePath, sheet = sheet)
     # The check belongs to the sheet, not the cell: a missing column reads as
@@ -1591,39 +1498,25 @@ convertProjectToV6 <- function(
       skipped <- c(skipped, sheet)
       next
     }
-    # Where each kept row sits in the workbook, so a row reported to the user can
-    # be found there. Blank rows were dropped on read, which makes `i` untrue as a
-    # workbook coordinate; the fallback covers a frame with no such record.
-    sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
-    entries <- list()
+    df <- .v5TypedColumns(
+      df,
+      sheet,
+      filePath,
+      numbers = "Value",
+      .call = .call
+    )
     # A row with text only beside the parameter columns, such as a remark in a
     # comment column, is no parameter.
     blank <- Reduce(`&`, lapply(df[.parameterSheetColumns], .blankColumnCells))
-    for (i in which(!blank)) {
-      value <- df[["Value"]][[i]]
-      if (.isUnusableNumericCell(value)) {
-        badSheets <- c(badSheets, sheet)
-        # +1 for the header, so the number is the row Excel shows.
-        badRows <- c(badRows, sheetRow[[i]] + 1L)
-        badValues <- c(badValues, as.character(value))
-        next
-      }
-      units <- as.character(df[["Units"]][[i]])
-      entries[[length(entries) + 1L]] <- list(
+    entries <- lapply(which(!blank), function(i) {
+      units <- df[["Units"]][[i]]
+      list(
         containerPath = as.character(df[["Container Path"]][[i]]),
         parameterName = as.character(df[["Parameter Name"]][[i]]),
-        # A blank cell stays an absent value.
-        value = if (.isBlankCell(value)) NA_real_ else as.numeric(value),
-        units = if (.isBlankCell(units)) NULL else units
+        value = df[["Value"]][[i]],
+        units = if (.isBlankCell(units)) NULL else as.character(units)
       )
-    }
-    # A sheet that had rows but kept none describes no parameter at all, so it is
-    # left out rather than becoming an empty parameter set, and nothing refers to
-    # it. A header-only sheet is a different thing, a real set that happens to be
-    # empty, and still comes through.
-    if (any(!blank) && length(entries) == 0L) {
-      next
-    }
+    })
     sets[[sheet]] <- entries
     unknownColumns[[sheet]] <- .v5UnknownColumns(df, .parameterSheetColumns)
   }
@@ -1633,78 +1526,37 @@ convertProjectToV6 <- function(
       class = "esqlabsR_convertSkippedNonParameterSheets"
     )
   }
-  if (length(badRows) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$skippedNonNumericRows(
-        filePath,
-        badSheets,
-        badRows,
-        badValues
-      ),
-      class = "esqlabsR_convertSkippedNonNumericRows"
-    )
-  }
   list(sets = sets, unknownColumns = unknownColumns)
 }
 
-# The longest sheet name Excel allows.
-.v5MaxSheetName <- 31L
-
-# A sheet name for a parameter set whose id is not yet taken.
-#
-# The name is kept when its canonical id is free. Otherwise `_2`, `_3`, ... is
-# added, as `.v5UniqueImportedId()` adds it to an id, cutting the name so the
-# result still fits an Excel sheet name, which `exportProjectToExcel()` makes of
-# the id. The check is on the canonical id,
-# because two names that canonicalize alike (`Rat`, `rat`) become one id.
-#
-# @param name The sheet name.
-# @param taken The canonical ids already taken.
-# @returns The name whose canonical id the set gets.
-# @keywords internal
-# @noRd
-.v5UniqueSheetName <- function(name, taken) {
-  if (!(.canonicalizeOneId(name) %in% taken)) {
-    return(name)
-  }
-  n <- 1L
-  repeat {
-    n <- n + 1L
-    suffix <- paste0("_", n)
-    candidate <- paste0(
-      substr(name, 1L, .v5MaxSheetName - nchar(suffix)),
-      suffix
-    )
-    if (!(.canonicalizeOneId(candidate) %in% taken)) {
-      return(candidate)
-    }
-  }
-}
-
-# Rename the sets of one workbook whose id a set of an earlier workbook, or an
-# earlier sheet of the same workbook, already took.
+# Rename the sets of one workbook whose id a set of an earlier workbook already
+# took.
 #
 # Before 6.0.0 the model-parameters, individuals and applications workbooks were
-# three namespaces, so the same sheet name in two of them is legitimate; in one
-# workbook, two sheet names that canonicalize alike are too. The set read first
-# keeps the id, the later one is renamed (`Indiv1` -> `Indiv1_2`), and a
-# warning names each rename and the workbook.
+# three namespaces, so the same sheet name in two of them is legitimate. The set
+# read first keeps the id, the later one is renamed (`Indiv1` -> `Indiv1_2`),
+# and a warning names each rename and the workbook.
 #
 # @param sets The sets of one workbook, by sheet name.
-# @param taken The canonical ids of the sets read so far.
+# @param taken The canonical ids of the sets of the earlier workbooks.
 # @param source The workbook `sets` was read from, named in the warning.
-# @returns `list(sets, newNames, taken)`: `sets` by their new sheet names, a
-#   named character vector mapping every old sheet name to the new one, which
-#   `.v5ApplyNewNames()` applies to the references to the workbook's sheets, and
-#   `taken` with the ids of `sets` added.
+# @returns `list(sets, newNames, taken)`: `sets` by their new names, a named
+#   character vector with the new name of every sheet, and `taken` with the ids
+#   of `sets` added.
 # @keywords internal
 # @noRd
 .v5RenameParameterSets <- function(sets, taken, source) {
   oldNames <- names(sets)
-  newNames <- character(length(sets))
-  for (i in seq_along(sets)) {
-    newNames[[i]] <- .v5UniqueSheetName(oldNames[[i]], taken)
-    taken <- c(taken, .canonicalizeOneId(newNames[[i]]))
+  newNames <- oldNames
+  ids <- .v5CanonicalIds(oldNames)
+  for (i in which(ids %in% taken)) {
+    n <- 2L
+    while (
+      .canonicalizeOneId(paste0(oldNames[[i]], "_", n)) %in% c(taken, ids)
+    ) {
+      n <- n + 1L
+    }
+    newNames[[i]] <- paste0(oldNames[[i]], "_", n)
   }
 
   renamed <- newNames != oldNames
@@ -1722,63 +1574,8 @@ convertProjectToV6 <- function(
   list(
     sets = stats::setNames(sets, newNames),
     newNames = stats::setNames(newNames, oldNames),
-    taken = taken
+    taken = c(taken, .v5CanonicalIds(newNames))
   )
-}
-
-# Point parameter-set references at the sets `.v5RenameParameterSets()` renamed.
-#
-# A reference means the sheet with exactly its name, as in esqlabsR 5: `Dose A`
-# and `Dose_A` are two sheets, although both names give the id `dose_a`. Only a
-# reference that is the name of no sheet is matched on the canonical id, so a
-# cell with `indiv1` names the sheet `Indiv1`.
-#
-# @param ids Referenced sheet names.
-# @param newNames Named character vector, old sheet name -> new sheet name.
-# @returns `ids` with each reference to a renamed sheet replaced.
-# @keywords internal
-# @noRd
-.v5ApplyNewNames <- function(ids, newNames) {
-  if (length(newNames) == 0L || length(ids) == 0L) {
-    return(ids)
-  }
-  ids <- as.character(ids)
-  oldNames <- names(newNames)
-  sheet <- match(ids, oldNames)
-  inexact <- is.na(sheet)
-  sheet[inexact] <- match(
-    .v5CanonicalIds(ids[inexact]),
-    .v5CanonicalIds(oldNames)
-  )
-  renamed <- !is.na(sheet) & newNames[sheet] != oldNames[sheet]
-  ids[renamed] <- unname(newNames[sheet[renamed]])
-  ids
-}
-
-# Point the parameter sets and the application of each scenario at the renamed
-# sheets.
-#
-# @param scenarios The scenario records.
-# @param modelParameterNames,protocolNames Named character vectors, old name ->
-#   new name.
-# @keywords internal
-# @noRd
-.v5RenameScenarioReferences <- function(
-  scenarios,
-  modelParameterNames,
-  protocolNames
-) {
-  lapply(scenarios, function(scenario) {
-    scenario["parameterSets"] <- list(.v5ApplyNewNames(
-      scenario$parameterSets,
-      modelParameterNames
-    ))
-    scenario["application"] <- list(.v5ApplyNewNames(
-      scenario$application,
-      protocolNames
-    ))
-    scenario
-  })
 }
 
 # The individuals of the `IndividualBiometrics` sheet, and the individual
@@ -1787,16 +1584,15 @@ convertProjectToV6 <- function(
 #
 # @param file The esqlabsR 5 individuals workbook.
 # @param taken The canonical ids of the parameter sets read so far.
-# @param scenarios The scenario records.
 # @param .call The frame an abort is attributed to.
 # @returns `list(sections, unknownColumns, taken)`, `taken` with the ids of this
 #   workbook added.
 # @keywords internal
 # @noRd
-.v5ReadIndividualsWorkbook <- function(file, taken, scenarios, .call = NULL) {
+.v5ReadIndividualsWorkbook <- function(file, taken, .call = NULL) {
   sheetNames <- readxl::excel_sheets(file)
   paramSheetNames <- setdiff(sheetNames, "IndividualBiometrics")
-  parsed <- .v5ParseParameterSheets(file, sheetNames = paramSheetNames)
+  parsed <- .v5ParseParameterSheets(file, paramSheetNames, .call)
   setSheetNames <- names(parsed$sets)
   renamed <- .v5RenameParameterSets(parsed$sets, taken, file)
   read <- list(
@@ -1812,7 +1608,8 @@ convertProjectToV6 <- function(
     ),
     "IndividualBiometrics",
     file,
-    numbers = c("Weight [kg]", "Height [cm]", "Age [year(s)]")
+    numbers = c("Weight [kg]", "Height [cm]", "Age [year(s)]"),
+    .call = .call
   )
   read$unknownColumns$IndividualBiometrics <- .v5UnknownColumns(
     biometrics,
@@ -1828,16 +1625,12 @@ convertProjectToV6 <- function(
     .call
   )
   .v5WarnUnparametrizedIndividuals(ids, skippedSheets, file)
-  .v5WarnUndefinedIndividualSheets(ids, setSheetNames, scenarios, file)
 
   read$sections$individuals <- lapply(seq_along(ids), function(i) {
     cells <- .v5RowReader(biometrics, i)
     # The sheet named exactly like the individual is the individual's own set,
     # as in esqlabsR 5.
-    refs <- .v5ApplyNewNames(
-      intersect(ids[[i]], setSheetNames),
-      renamed$newNames
-    )
+    refs <- unname(renamed$newNames[intersect(ids[[i]], setSheetNames)])
     .dropNull(list(
       id = ids[[i]],
       species = cells$text("Species"),
@@ -1862,44 +1655,23 @@ convertProjectToV6 <- function(
 #
 # @param file The esqlabsR 5 applications workbook.
 # @param taken The canonical ids of the parameter sets read so far.
-# @returns `list(sections, unknownColumns, protocolNames)`, `protocolNames` with
-#   the new names of the protocols by their old ones.
+# @param .call The frame an abort is attributed to.
+# @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
-.v5ReadApplicationsWorkbook <- function(file, taken) {
-  parsed <- .v5ParseParameterSheets(file)
+.v5ReadApplicationsWorkbook <- function(file, taken, .call = NULL) {
+  parsed <- .v5ParseParameterSheets(file, .call = .call)
   renamed <- .v5RenameParameterSets(parsed$sets, taken, file)
-  protocolNames <- .v5ProtocolNames(names(parsed$sets))
   list(
     sections = list(
       applicationParameterSets = renamed$sets,
       applications = stats::setNames(
         lapply(names(renamed$sets), \(set) list(parameterSets = list(set))),
-        unname(protocolNames)
+        names(parsed$sets)
       )
     ),
-    unknownColumns = parsed$unknownColumns,
-    protocolNames = protocolNames
+    unknownColumns = parsed$unknownColumns
   )
-}
-
-# The id of each protocol: the name of its sheet, or, when an earlier sheet name
-# gives the same id (`IV 5mg`, `IV_5mg`), that name with `_2`, `_3`, ... The
-# parameter set of such a sheet is renamed as well, and that warning names the
-# sheet (`.v5RenameParameterSets()`).
-#
-# @param sheetNames The protocol sheets.
-# @returns Named character vector, sheet name -> protocol id.
-# @keywords internal
-# @noRd
-.v5ProtocolNames <- function(sheetNames) {
-  ids <- character(length(sheetNames))
-  taken <- character()
-  for (i in seq_along(sheetNames)) {
-    ids[[i]] <- .v5UniqueSheetName(sheetNames[[i]], taken)
-    taken <- c(taken, .canonicalizeOneId(ids[[i]]))
-  }
-  stats::setNames(ids, sheetNames)
 }
 
 # Report the individuals a skipped sheet leaves without their parameter set.
@@ -1925,46 +1697,6 @@ convertProjectToV6 <- function(
   )
 }
 
-# Report a parameter sheet named after an individual that the
-# `IndividualBiometrics` sheet does not define.
-#
-# Individuals come from the biometrics rows, so such an individual is not
-# converted: its sheet becomes a parameter set no individual uses, and a
-# scenario naming the individual names nothing. Only a sheet named after an
-# individual a scenario uses is reported, so a set that only lives in this
-# workbook is not mistaken for a dropped individual.
-#
-# @param ids The `IndividualId` cells.
-# @param setSheetNames The sheets of the workbook that are parameter sets.
-# @param scenarios The scenario records.
-# @param file The workbook, named in the warning.
-# @keywords internal
-# @noRd
-.v5WarnUndefinedIndividualSheets <- function(
-  ids,
-  setSheetNames,
-  scenarios,
-  file
-) {
-  defined <- .v5CanonicalIds(ids)
-  wanted <- unique(vapply(
-    scenarios,
-    function(scenario) {
-      .canonicalizeOneId(scenario$individual %||% NA_character_)
-    },
-    character(1)
-  ))
-  sheetIds <- .v5CanonicalIds(setSheetNames)
-  dropped <- setSheetNames[sheetIds %in% setdiff(wanted, defined)]
-  if (length(dropped) == 0L) {
-    return(invisible(NULL))
-  }
-  cli::cli_warn(
-    .esqlabsR5Messages$undefinedIndividualSheets(file, dropped),
-    class = "esqlabsR_convertUndefinedIndividualSheets"
-  )
-}
-
 # Scenarios ----
 
 # The scenarios and the output paths of the scenarios workbook.
@@ -1980,18 +1712,11 @@ convertProjectToV6 <- function(
     .v5ReadSheets(file, c("Scenarios", "OutputPaths")),
     .v5CleanText
   )
-  paths <- .v5ReadOutputPaths(sheets$OutputPaths, file)
-  scenarios <- lapply(
-    .v5ReadScenarios(sheets$Scenarios, file, .call),
-    function(scenario) {
-      scenario["outputPaths"] <- list(unlist(
-        lapply(scenario$outputPaths, \(id) paths$ids[[id]] %||% id)
-      ))
-      scenario
-    }
-  )
   list(
-    sections = list(scenarios = scenarios, outputPaths = paths$outputPaths),
+    sections = list(
+      scenarios = .v5ReadScenarios(sheets$Scenarios, file, .call),
+      outputPaths = .v5ReadOutputPaths(sheets$OutputPaths, file, .call)
+    ),
     unknownColumns = Map(
       .v5UnknownColumns,
       sheets,
@@ -2012,7 +1737,8 @@ convertProjectToV6 <- function(
     .v5DropRowsWithoutId(df, "Scenario_name"),
     "Scenarios",
     file,
-    numbers = "SteadyStateTime"
+    numbers = "SteadyStateTime",
+    .call = .call
   )
   .v5RequireUniqueIds(
     df$Scenario_name,
@@ -2028,7 +1754,8 @@ convertProjectToV6 <- function(
     # `list(NULL)` elements stay, so every record has every field.
     list(
       id = name,
-      label = .v5ScenarioLabel(name),
+      # The id is lowercase, so the label keeps the name as it was typed.
+      label = name,
       individual = cells$text("IndividualId"),
       population = cells$text("PopulationId"),
       readsCsv = isTRUE(cells$flag("ReadPopulationFromCSV")),
@@ -2073,60 +1800,23 @@ convertProjectToV6 <- function(
   invisible(NULL)
 }
 
-# The label of a scenario: its `Scenario_name` when
-# canonicalizing it into an id changes more than its case, so the spelling
-# esqlabsR 5 showed is not lost: `Aciclovir_IV-2.5mg/kg` gets the id
-# `aciclovir_iv-2.5mg_kg` and the label `Aciclovir_IV-2.5mg/kg`. A name the id
-# only lowercases gets no label, since the id reads the same. Wrapping quotes
-# are cell syntax, not part of the name, so they are stripped first.
-#
-# @param name The `Scenario_name` cell.
-# @returns The label, or `NULL`.
-# @keywords internal
-# @noRd
-.v5ScenarioLabel <- function(name) {
-  name <- .stripWrappingQuotes(name)
-  if (identical(.canonicalizeOneId(name), tolower(name))) {
-    return(NULL)
-  }
-  name
-}
-
-# The output paths of an `OutputPaths` sheet, with an id of their own for each
-# path of an `OutputPathId` listed for several paths.
-#
-# esqlabsR 5 reads every row of the id a scenario names, so the scenario has all
-# those paths. A v6 output path has one path: the first row keeps the id, a later
-# one gets `<OutputPathId>_2`, `_3`, ..., and a scenario naming the id names all
-# of them.
+# The output paths of an `OutputPaths` sheet, by their id.
 #
 # @param df The sheet.
 # @param file The workbook, named when the sheet cannot be read.
-# @returns `list(outputPaths, ids)`: the paths by their id, and for each
-#   `OutputPathId` of the sheet the ids that now stand for it.
+# @param .call The frame an abort is attributed to.
 # @keywords internal
 # @noRd
-.v5ReadOutputPaths <- function(df, file) {
-  df <- .v5TypedColumns(
-    .v5DropRowsWithoutId(df, "OutputPathId"),
+.v5ReadOutputPaths <- function(df, file, .call = NULL) {
+  df <- .v5TextIds(.v5DropRowsWithoutId(df, "OutputPathId"), names(df))
+  .v5RequireUniqueIds(
+    df$OutputPathId,
+    "OutputPathId",
     "OutputPaths",
-    file
+    file,
+    .call
   )
-  df <- df[!duplicated(df[c("OutputPathId", "OutputPath")]), , drop = FALSE]
-  ids <- as.character(df$OutputPathId)
-  newIds <- ids
-  for (i in which(duplicated(ids))) {
-    taken <- .v5CanonicalIds(newIds)
-    n <- 2L
-    while (.canonicalizeOneId(paste0(ids[[i]], "_", n)) %in% taken) {
-      n <- n + 1L
-    }
-    newIds[[i]] <- paste0(ids[[i]], "_", n)
-  }
-  list(
-    outputPaths = stats::setNames(as.list(as.character(df$OutputPath)), newIds),
-    ids = split(newIds, ids)
-  )
+  stats::setNames(as.list(as.character(df$OutputPath)), df$OutputPathId)
 }
 
 # Read one esqlabsR 5 boolean cell as `TRUE`, `FALSE` or `NA` (blank).
@@ -2137,12 +1827,11 @@ convertProjectToV6 <- function(
 #
 # @param x One cell.
 # @param field The column, for the abort.
-# @param file The workbook, for the abort. `NULL` only where the caller catches
-#   the abort.
+# @param file The workbook, for the abort.
 # @param .call The frame the abort is attributed to.
 # @keywords internal
 # @noRd
-.v5ToLogical <- function(x, field, file = NULL, .call = NULL) {
+.v5ToLogical <- function(x, field, file, .call = NULL) {
   if (.isBlankCell(x)) {
     return(NA)
   }
@@ -2184,9 +1873,8 @@ convertProjectToV6 <- function(
 }
 
 # The data combinations, plots and plot grids of the plots workbook. The other
-# sheets have no place in a v6 project: the `dataTypes`, `plotTypes` and
-# `ObservedDataNames` lookup lists are not read, and an `exportConfiguration`
-# sheet that holds rows is reported.
+# sheets have no place in a v6 project and are not read: `exportConfiguration`
+# and the `dataTypes`, `plotTypes` and `ObservedDataNames` lookup lists.
 #
 # @param file The esqlabsR 5 plots workbook.
 # @param .call The frame an abort is attributed to.
@@ -2194,44 +1882,34 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5ReadPlotsWorkbook <- function(file, .call = NULL) {
-  sheetNames <- readxl::excel_sheets(file)
   sheets <- .v5ReadSheets(
     file,
-    intersect(
-      sheetNames,
-      c("DataCombined", "plotConfiguration", "plotGrids", "exportConfiguration")
-    )
+    names(.v5Layout$plotsFile)
   )
   .v5RequirePlotCells(sheets, file, .call)
-  if (NROW(sheets$exportConfiguration) > 0L) {
-    .v5WarnSkippedPlotExportConfiguration(sheets$exportConfiguration, file)
-  }
-  if (NROW(sheets$DataCombined) > 0L) {
-    sheets$DataCombined <- .v5TypedColumns(
-      .v5DropRowsWithoutId(sheets$DataCombined, "DataCombinedName"),
-      "DataCombined",
-      file,
-      numbers = .dataCombinedNumericFields
-    )
-  }
-  # The other columns of these two sheets keep their type, which the settings of
-  # a plot need.
-  idColumns <- list(
-    plotConfiguration = c("plotID", "DataCombinedName"),
-    plotGrids = c("name", "plotIDs")
+  sheets$DataCombined <- .v5TypedColumns(
+    .v5DropRowsWithoutId(sheets$DataCombined, "DataCombinedName"),
+    "DataCombined",
+    file,
+    numbers = .dataCombinedNumericFields,
+    .call = .call
   )
+  sheets$plotConfiguration <- .v5TypedColumns(
+    .v5DropRowsWithoutId(sheets$plotConfiguration, "plotID"),
+    "plotConfiguration",
+    file,
+    numberLists = .v5PlotFieldsOfType("number"),
+    .call = .call
+  )
+  # The other columns keep their type, which the settings of a grid need.
+  sheets$plotGrids <- .v5TextIds(
+    .v5DropRowsWithoutId(sheets$plotGrids, "name"),
+    c("name", "plotIDs")
+  )
+  idColumns <- c(plotConfiguration = "plotID", plotGrids = "name")
   for (sheet in names(idColumns)) {
-    df <- .v5TextIds(sheets[[sheet]], idColumns[[sheet]])
-    idColumn <- idColumns[[sheet]][[1]]
-    df <- .v5DropRowsWithoutId(df, idColumn)
-    .v5RequireUniqueIds(
-      .stripWrappingQuotes(as.character(df[[idColumn]])),
-      idColumn,
-      sheet,
-      file,
-      .call
-    )
-    sheets[[sheet]] <- df
+    column <- idColumns[[sheet]]
+    .v5RequireUniqueIds(sheets[[sheet]][[column]], column, sheet, file, .call)
   }
   unknownColumns <- list()
   known <- .v5PlotColumns(names(sheets$plotGrids))
@@ -2243,7 +1921,7 @@ convertProjectToV6 <- function(
   list(
     sections = list(
       dataCombined = .v5ReadDataCombined(sheets$DataCombined),
-      plots = .v5ReadPlots(sheets$plotConfiguration),
+      plots = .v5ReadPlots(sheets$plotConfiguration, file, .call),
       plotGrids = .v5ReadPlotGrids(sheets$plotGrids)
     ),
     unknownColumns = unknownColumns
@@ -2257,9 +1935,7 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5ReadDataCombined <- function(df) {
-  # Grouped on the unquoted name, the name the definition is stored under:
-  # a sheet can spell one name both with and without quotes.
-  names <- .stripWrappingQuotes(as.character(df[["DataCombinedName"]]))
+  names <- as.character(df[["DataCombinedName"]])
   curves <- lapply(seq_along(names), function(i) {
     .v5RowFields(df, i, drop = c("DataCombinedName", "dataType"))
   })
@@ -2286,7 +1962,7 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5RequirePlotCells <- function(sheets, file, .call = NULL) {
-  dataType <- .stripWrappingQuotes(as.character(sheets$DataCombined$dataType))
+  dataType <- sheets$DataCombined$dataType
   emptyCells <- function(sheet, idColumn, columns, rows = TRUE) {
     df <- sheets[[sheet]]
     sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
@@ -2332,18 +2008,27 @@ convertProjectToV6 <- function(
 # become `id` and `dataCombined`, and `"lin"`, the esqlabsR 5 spelling of the
 # linear axis scale, becomes `"linear"`.
 #
-# @param df The sheet, or `NULL`.
+# @param df The sheet.
+# @param file The workbook, named when a boolean cell cannot be read.
+# @param .call The frame that abort is attributed to.
 # @keywords internal
 # @noRd
-.v5ReadPlots <- function(df) {
+.v5ReadPlots <- function(df, file, .call = NULL) {
   .v5ReadPlotRows(
     df,
     idColumn = "plotID",
     field = "dataCombined",
     column = "DataCombinedName",
     convert = function(plot) {
-      for (field in names(plot)) {
-        plot[[field]] <- .v5PlotFieldValue(field, plot[[field]])
+      for (field in intersect(.v5PlotFieldsOfType("number"), names(plot))) {
+        # Several numbers in one cell stay the text a v6 plot has for them.
+        numbers <- .v5Numbers(plot[[field]])
+        if (length(numbers) == 1L) {
+          plot[[field]] <- numbers
+        }
+      }
+      for (field in intersect(.v5PlotFieldsOfType("logical"), names(plot))) {
+        plot[[field]] <- .v5ToLogical(plot[[field]], field, file, .call)
       }
       for (scale in intersect(c("xAxisScale", "yAxisScale"), names(plot))) {
         if (identical(plot[[scale]], "lin")) {
@@ -2402,47 +2087,12 @@ convertProjectToV6 <- function(
   records
 }
 
-# One plot setting as the type `addPlot()` stores it with: a number for a cell
-# that holds one as text, `TRUE` / `FALSE` for a boolean. A cell that does not convert is kept, so validation reports it.
+# The settings of a plot whose cells hold a `"number"` or a `"logical"`.
 #
 # @keywords internal
 # @noRd
-.v5PlotFieldValue <- function(field, value) {
-  type <- .plotFields[[field]]$type
-  if (identical(type, "logical")) {
-    return(tryCatch(.v5ToLogical(value, field), error = function(e) value))
-  }
-  if (identical(type, "number")) {
-    number <- suppressWarnings(as.numeric(value))
-    return(if (is.na(number)) value else number)
-  }
-  value
-}
-
-# Report an esqlabsR 5 `exportConfiguration` sheet that holds rows.
-#
-# The sheet says where each grid's figure is written and at what size, and a v6
-# project has no field for any of it: figures are saved by the caller, from the
-# plot objects `createPlots()` returns.
-#
-# @param exportDf The sheet.
-# @param plotsFile The workbook, named in the warning.
-# @keywords internal
-# @noRd
-.v5WarnSkippedPlotExportConfiguration <- function(exportDf, plotsFile) {
-  grids <- if ("plotGridName" %in% names(exportDf)) {
-    unique(as.character(exportDf$plotGridName))
-  } else {
-    character()
-  }
-  cli::cli_warn(
-    .esqlabsR5Messages$skippedPlotExportConfiguration(
-      plotsFile,
-      nrow(exportDf),
-      grids[!is.na(grids)]
-    ),
-    class = "esqlabsR_convertSkippedPlotExportConfiguration"
-  )
+.v5PlotFieldsOfType <- function(type) {
+  names(Filter(\(field) identical(field$type, type), .plotFields))
 }
 
 # Parameter identification ----
@@ -2513,7 +2163,8 @@ convertProjectToV6 <- function(
         sheet,
         file,
         numbers = .v5PINumbers[[sheet]],
-        numberLists = "Weight"
+        numberLists = "Weight",
+        .call = .call
       )
       df <- df[
         !duplicated(df[.v5Layout$parameterIdentificationFile[[sheet]]]),
@@ -2526,7 +2177,7 @@ convertProjectToV6 <- function(
     sheets[[sheet]] <- df
   }
   .v5RequireUniqueIds(
-    .stripWrappingQuotes(as.character(sheets$PIConfiguration$PITaskName)),
+    sheets$PIConfiguration$PITaskName,
     "PITaskName",
     "PIConfiguration",
     file,
@@ -2572,16 +2223,13 @@ convertProjectToV6 <- function(
 # @noRd
 .v5ParsePI <- function(sheets, file, .call = NULL) {
   # A task is one that has parameters or output mappings, as in esqlabsR 5.
-  # Gathered unquoted, as `.v5PITaskRows()` matches them, so a sheet quoting a
-  # task name still describes the same task.
-  taskNames <- unique(unlist(lapply(
-    sheets[c("PIParameters", "PIOutputMappings")],
-    \(df) .stripWrappingQuotes(as.character(df$PITaskName))
-  )))
-  taskNames <- taskNames[!is.na(taskNames)]
+  taskNames <- unique(c(
+    sheets$PIParameters$PITaskName,
+    sheets$PIOutputMappings$PITaskName
+  ))
 
   lapply(taskNames, function(task) {
-    params <- .v5ParsePIParams(sheets$PIParameters, task)
+    params <- .v5ParsePIParams(sheets$PIParameters, task, .call)
     mappings <- .v5ParsePIMappings(sheets$PIOutputMappings, task, .call)
     # A task's scenarios are those its parameters and mappings name: the layout
     # has no list of its own.
@@ -2613,10 +2261,10 @@ convertProjectToV6 <- function(
 #
 # @keywords internal
 # @noRd
-.v5ParsePIParams <- function(df, task) {
+.v5ParsePIParams <- function(df, task, .call = NULL) {
   rows <- .v5PITaskRows(df, task)
   ids <- character()
-  lapply(.v5PIParameterGroups(rows, task), function(group) {
+  lapply(.v5PIParameterGroups(rows, task, .call), function(group) {
     row <- rows[group[[1]], ]
     id <- .v5UniqueImportedId(as.character(row[["Parameter Name"]]), ids)
     ids[[length(ids) + 1L]] <<- id
@@ -2641,19 +2289,20 @@ convertProjectToV6 <- function(
 # parameter estimated across the scenarios they name between them. A blank
 # `Group` is a parameter of its own, and two rows of one group at different
 # paths are two parameters, as esqlabsR 5 read the sheet. One parameter has one
-# set of bounds, so a group whose rows disagree about them is left unmerged (one
-# parameter per row) and named in a warning; esqlabsR 5 refused such a task.
+# set of bounds, so a group whose rows differ in them is refused, as esqlabsR 5
+# does.
 #
 # @param rows One task's rows of the sheet.
-# @param task The task id, for the warning.
+# @param task The task id, for the abort.
+# @param .call The frame the abort is attributed to.
 # @returns A list of integer vectors of row indices, one per parameter.
 # @keywords internal
 # @noRd
-.v5PIParameterGroups <- function(rows, task) {
+.v5PIParameterGroups <- function(rows, task, .call = NULL) {
   if (nrow(rows) == 0L) {
     return(list())
   }
-  cell <- function(column, i) as.character(.v5CellValue(rows, column, i))
+  cell <- function(column, i) as.character(rows[[column]][i])
   # `\r` cannot occur in an Excel cell, so it separates the key parts without a
   # path or a name holding the separator merging two parameters.
   keys <- vapply(
@@ -2672,47 +2321,25 @@ convertProjectToV6 <- function(
     },
     character(1)
   )
-  boundsOf <- function(i) {
-    vapply(
-      c("MinValue", "MaxValue", "StartValue"),
-      function(column) {
-        suppressWarnings(as.numeric(.v5CellValue(rows, column, i)))
-      },
-      numeric(1)
-    )
-  }
-
-  groups <- list()
-  mismatched <- character()
-  for (key in unique(keys)) {
-    members <- which(keys == key)
-    bounds <- boundsOf(members[[1]])
-    agree <- all(vapply(
-      members,
-      function(i) isTRUE(all.equal(bounds, boundsOf(i))),
-      logical(1)
-    ))
-    if (agree) {
-      groups[[length(groups) + 1L]] <- members
-      next
-    }
-    mismatched <- c(
-      mismatched,
-      .v5PIPath(
-        cell("Container Path", members[[1]]),
-        cell("Parameter Name", members[[1]])
-      ) %||%
-        cell("Parameter Name", members[[1]])
-    )
-    for (i in members) {
-      groups[[length(groups) + 1L]] <- i
-    }
-  }
-
-  if (length(mismatched) > 0L) {
-    cli::cli_warn(
-      .esqlabsR5Messages$unmergedPIParameterGroups(task, mismatched),
-      class = "esqlabsR_convertUnmergedPIParameterGroups"
+  groups <- unname(split(seq_along(keys), factor(keys, unique(keys))))
+  bounds <- rows[c("MinValue", "MaxValue", "StartValue")]
+  differ <- vapply(
+    groups,
+    \(group) nrow(unique(bounds[group, ])) > 1L,
+    logical(1)
+  )
+  if (any(differ)) {
+    first <- vapply(groups[differ], \(group) group[[1]], integer(1))
+    cli::cli_abort(
+      .esqlabsR5Messages$piGroupBoundsDiffer(
+        task,
+        paste(
+          cell("Container Path", first),
+          cell("Parameter Name", first),
+          sep = "|"
+        )
+      ),
+      call = .call
     )
   }
   groups
@@ -2824,7 +2451,7 @@ convertProjectToV6 <- function(
   }
   df[
     !is.na(df$PITaskName) &
-      .stripWrappingQuotes(as.character(df$PITaskName)) == task,
+      df$PITaskName == task,
     ,
     drop = FALSE
   ]
@@ -2948,7 +2575,8 @@ convertProjectToV6 <- function(
     .v5DropRowsWithoutId(demographics, "PopulationName"),
     "Demographics",
     file,
-    numbers = names(.v5DemographicsFields)[.v5DemographicsFields == "number"]
+    numbers = names(.v5DemographicsFields)[.v5DemographicsFields == "number"],
+    .call = .call
   )
   .v5RequireUniqueIds(
     demographics$PopulationName,
@@ -2966,10 +2594,25 @@ convertProjectToV6 <- function(
 # @param file The esqlabsR 5 populations workbook.
 # @param demographics Its `Demographics` sheet.
 # @param csvPopulations The populations read from a CSV file.
+# @param .call The frame an abort is attributed to.
 # @returns `list(sections, unknownColumns)`.
 # @keywords internal
 # @noRd
-.v5ReadPopulationsWorkbook <- function(file, demographics, csvPopulations) {
+.v5ReadPopulationsWorkbook <- function(
+  file,
+  demographics,
+  csvPopulations,
+  .call = NULL
+) {
+  # A row can have the name `<PopulationId>_CSV` that a population read from a
+  # file got.
+  .v5RequireUniqueIds(
+    c(demographics$PopulationName, vapply(csvPopulations, \(x) x$id, "")),
+    "PopulationName",
+    "Demographics",
+    file,
+    .call
+  )
   populations <- lapply(seq_len(NROW(demographics)), function(i) {
     cells <- .v5RowReader(demographics, i)
     id <- cells$text("PopulationName")
@@ -3010,13 +2653,12 @@ convertProjectToV6 <- function(
 # Turn `ReadPopulationFromCSV` into populations read from a CSV file.
 #
 # A scenario with `TRUE` uses such a population, which reads
-# `<PopulationId>.csv`. The population keeps the id, unless the id also stands
-# for a population created from demographics: one of the `Demographics` sheet, or
-# one a scenario without `TRUE` names. It then gets the id `<PopulationId>_CSV`,
-# and the scenarios that read the file use that id.
+# `<PopulationId>.csv`. The population keeps the id, unless a population of the
+# `Demographics` sheet has it. It then gets the id `<PopulationId>_CSV`, and the
+# scenarios that read the file use that id.
 #
 # @param scenarios The scenario records, with `readsCsv`.
-# @param demographicsIds The ids of the `Demographics` sheet, or `NULL`.
+# @param demographicsIds The ids of the `Demographics` sheet.
 # @returns A list: `scenarios`, the records without `readsCsv`; `populations`,
 #   the records of the populations read from a file; and `renamed`,
 #   `list(from, to)` with the ids that changed.
@@ -3028,18 +2670,10 @@ convertProjectToV6 <- function(
     !is.na(ids)
 
   populations <- unique(ids[readsCsv])
-  own <- .v5CanonicalIds(populations)
-  taken <- .v5CanonicalIds(c(
-    as.character(demographicsIds),
-    ids[!readsCsv & !is.na(ids)]
-  ))
-  clashes <- own %in% taken | duplicated(own)
-  taken <- c(taken, own[!clashes])
+  clashes <- .v5CanonicalIds(populations) %in%
+    .v5CanonicalIds(demographicsIds)
   newIds <- populations
-  for (i in which(clashes)) {
-    newIds[[i]] <- .v5UniqueSheetName(paste0(populations[[i]], "_CSV"), taken)
-    taken <- c(taken, .v5CanonicalIds(newIds[[i]]))
-  }
+  newIds[clashes] <- paste0(populations[clashes], "_CSV", recycle0 = TRUE)
 
   for (i in seq_along(scenarios)) {
     if (readsCsv[[i]]) {
@@ -3058,31 +2692,6 @@ convertProjectToV6 <- function(
     }),
     renamed = list(from = populations[clashes], to = newIds[clashes])
   )
-}
-
-# Abort when a population is read from a file outside the populations folder,
-# which a v6 project refuses to read.
-#
-# @param populations The populations read from a CSV file.
-# @param props The property lookup, with the folder values of the v6 project.
-# @param projectDir The project folder.
-# @param .call The frame the abort is attributed to.
-# @keywords internal
-# @noRd
-.v5CheckPopulationFiles <- function(populations, props, projectDir, .call) {
-  folder <- .resolvePathValue(props("populationsFolder") %||% ".", projectDir)
-  for (population in populations) {
-    if (.pathEscapesRoot(population$file, folder)) {
-      cli::cli_abort(
-        .esqlabsR5Messages$populationFileOutside(
-          population$id,
-          population$file
-        ),
-        call = .call
-      )
-    }
-  }
-  invisible(NULL)
 }
 
 # One row's protein ontogenies: the entries of its `Protein Ontogenies` cell,
@@ -3220,19 +2829,31 @@ convertProjectToV6 <- function(
   df
 }
 
+# The columns that hold `TRUE` or `FALSE`, beside those of a plot, read by `.v5ToLogical()`.
+.v5Flags <- c(
+  "ReadPopulationFromCSV",
+  "SteadyState",
+  "PrintEvaluationFeedback",
+  "AutoEstimateCI",
+  "checkForNegativeValues",
+  "ScaleVar"
+)
+
 # Give each column of a sheet the type its content has in esqlabsR 5.
 #
 # readxl takes the type of a column from its cells: a column of names that are
 # all numbers arrives as numbers, and one cell with text turns a column of
-# numbers into text. A cell that holds text where a number belongs is reported
-# and left empty.
+# numbers into text. The conversion stops when a cell holds text where a number
+# belongs, naming all such cells of the sheet.
 #
 # @param df The sheet, without the rows that are not used.
-# @param sheet,file Named in the warning.
+# @param sheet,file Named in the error.
 # @param numbers The columns that hold numbers. Every other column of numbers
-#   becomes text.
+#   becomes text, except those of `TRUE` / `FALSE` cells, where Excel can hold
+#   `1` and `0`.
 # @param numberLists The columns whose cells hold one number or several, between
 #   commas. They keep their type, for `.v5Numbers()` to read.
+# @param .call The frame the abort is attributed to.
 # @returns `df` with the types changed.
 # @keywords internal
 # @noRd
@@ -3241,7 +2862,8 @@ convertProjectToV6 <- function(
   sheet,
   file,
   numbers = character(),
-  numberLists = character()
+  numberLists = character(),
+  .call = NULL
 ) {
   sheetRow <- attr(df, "sheetRow") %||% seq_len(nrow(df))
   rows <- integer()
@@ -3263,22 +2885,32 @@ convertProjectToV6 <- function(
     rows <- c(rows, sheetRow[unusable] + 1L)
     columns <- c(columns, rep(column, length(unusable)))
     values <- c(values, as.character(df[[column]][unusable]))
-    df[[column]][unusable] <- NA
-    if (column %in% numbers) {
-      df[[column]] <- as.numeric(df[[column]])
-    }
   }
   if (length(rows) > 0L) {
-    cli::cli_warn(
+    cli::cli_abort(
       .esqlabsR5Messages$notNumbers(file, sheet, rows, columns, values),
-      class = "esqlabsR_convertNotNumbers"
+      call = .call
     )
   }
-  .v5TextIds(df, setdiff(names(df), c(numbers, numberLists)))
+  for (column in intersect(numbers, names(df))) {
+    df[[column]] <- as.numeric(df[[column]])
+  }
+  .v5TextIds(
+    df,
+    setdiff(
+      names(df),
+      c(
+        numbers,
+        numberLists,
+        .v5Flags,
+        .v5PlotFieldsOfType("logical")
+      )
+    )
+  )
 }
 
 # The numbers of a cell that holds one or several, between commas. `NULL` for a
-# blank cell, and `NA` for a part that is not a number.
+# blank cell, and `NA` for a part that is not a number. Each can be in quotes.
 #
 # @param cell The cell.
 # @keywords internal
@@ -3290,7 +2922,11 @@ convertProjectToV6 <- function(
   if (is.numeric(cell)) {
     return(cell)
   }
-  suppressWarnings(as.numeric(strsplit(cell, ",", fixed = TRUE)[[1L]]))
+  suppressWarnings(as.numeric(strsplit(
+    gsub("\"", "", cell),
+    ",",
+    fixed = TRUE
+  )[[1L]]))
 }
 
 # Abort when two rows of a sheet have the same id. esqlabsR 5 stops at such an
