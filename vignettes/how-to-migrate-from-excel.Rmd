@@ -59,10 +59,9 @@ The conversion writes no Excel files. Models, observed data and population files
 
 The simulations stay the same. These parts of the project look different afterwards:
 
-* **Parameter sets.** The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. Each protocol becomes an application that uses the parameter set of its sheet. As in esqlabsR 5, an individual uses the sheet with exactly the individual's name. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name, and one workbook two names that give the same id (`Dose A` and `Dose_A`). The later sheet is renamed (`Indiv1` becomes `Indiv1_2`), the references to it follow, and a warning names each rename. Two protocols whose sheet names give the same id are handled the same way.
+* **Parameter sets.** The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. Each protocol becomes an application that uses the parameter set of its sheet. As in esqlabsR 5, an individual uses the sheet with exactly the individual's name. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name. The later sheet is renamed (`Indiv1` becomes `Indiv1_2`), its individual or application still uses it, and a warning names each rename.
 * **Populations.** In esqlabsR 5, `ReadPopulationFromCSV` in the scenarios workbook decided whether a scenario creates its population from the demographics or reads it from `<PopulationId>.csv`. In 6.0.0 the population decides: each CSV file a scenario reads becomes a population, and the scenario only names it. If some scenarios create a population from the demographics and others read a CSV file with the same `PopulationId`, the population read from the file gets its own id (`TestPopulation_CSV`), and the summary names it.
-* **Scenarios.** A scenario name that the id does not keep, such as `Aciclovir IV 2.5 mg/kg`, becomes the scenario's `label`, so the project keeps the name as you typed it.
-* **Output paths.** An output path now has an id of its own. If the `OutputPaths` sheet lists one `OutputPathId` for several paths, the later rows become `<OutputPathId>_2`, `<OutputPathId>_3`, and so on, and a scenario with this id gets all of them, as in esqlabsR 5.
+* **Scenarios.** The name of a scenario becomes its `label`, exactly as you typed it, because the id is written in lowercase and without some special characters.
 * **Plots.** An axis scale written `"lin"` becomes `"linear"`.
 * **Parameter identification.** The rows of a `PIParameters` sheet that share a `Group` become one parameter estimated across their scenarios.
 * **Folders.** `modelFolder` becomes `simulationsFolder`, and `populationsFolder`, which esqlabsR 5 read inside the configurations folder, becomes its path from the project folder (`Configurations/PopulationsCSV`). A folder that names an environment variable as part of its path (`SHARED/Data`, with `SHARED` set) is written as `${SHARED}/Data`, which 6.0.0 reads; a part containing "path" is kept as written, as esqlabsR 5 did, and a rewritten `populationsFolder` stays inside the configurations folder (`Configurations/${POPCSV}`). The summary lists each value it rewrote.
@@ -70,20 +69,24 @@ The simulations stay the same. These parts of the project look different afterwa
 Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabsR5/`.
 
 * **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added.
-* **Sheets without a counterpart** are not converted, and the summary does not list them: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, the `UserDefinedVariability` sheet, and any sheet you added.
-* **A warning names** content that esqlabsR 5 used: the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`) and a filled `exportConfiguration` sheet of the plots workbook (save figures from the plot objects `createPlots()` returns instead).
-* **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet, and each parameter row whose `Value` cell holds text (`lower`, or `1,5` with a comma). Check this warning: a row left out because of a typing error is a parameter your simulations no longer set. Text in any other cell that holds a number, such as `60 kg` for a weight, is left out as well, and a warning names each cell.
+* **Sheets without a counterpart** are not converted, and the summary does not list them: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, the `UserDefinedVariability` sheet, the `exportConfiguration` sheet with the size and file name of each figure (save figures from the plot objects `createPlots()` returns instead), and any sheet you added.
+* **A warning names** the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), which esqlabsR 5 used.
+* **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet.
 * **Rows esqlabsR 5 did not use** are left out without a message: a row without an id, such as a remark below the table, a repeated row in the parameter identification workbook, and the settings of a task that has no parameters and no output mappings.
 
 The conversion refuses, before changing anything:
 
 * a folder that already holds `Project.json`, `Project.xlsx`, a `definitions/` folder or an `esqlabsR5/` folder: a 6.0.0 project, an earlier conversion, or a folder of your own with one of these names, which you move or rename first;
 * a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
-* a workbook name that points outside the configurations folder, a data file outside the data folder, or a population file outside the populations folder;
+* a workbook name that points outside the configurations folder, or a data file outside the data folder;
 * a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
 * a missing sheet or column that esqlabsR 5.7.0 needs, or a property in `ProjectConfiguration.xlsx` that it does not know;
-* a scenario with a simulation time or a steady-state time but no unit for it, or with a text other than `TRUE` or `FALSE` in a cell that holds one of them;
-* two rows with the same scenario name, individual id, population name, plot id or plot grid name, or two different rows for one task in the `PIConfiguration` sheet: esqlabsR 5 stops at them, too;
+* a scenario with a simulation time or a steady-state time but no unit for it;
+* a text other than `TRUE` or `FALSE` in a cell that holds one of them;
+* text in a cell that holds a number, such as `60 kg` for a weight or `1,5` with a comma. This includes every parameter sheet, also one that no scenario uses: delete a sheet that holds `lower` and `upper` in its `Value` column, or move it to another workbook;
+* two rows with the same scenario name, output path id, individual id, population name, plot id or plot grid name, or two different rows for one task in the `PIConfiguration` sheet;
+* two names that give the same id, such as the scenarios `Adult 1` and `Adult_1`, or two parameter sheets of one workbook called like this;
+* rows of the `PIParameters` sheet with the same `Group` and parameter, but a different `MinValue`, `MaxValue` or `StartValue`;
 * an empty cell that a plot needs: `label`, `dataType`, `scenario` and `path` of a simulated curve or `dataSet` of an observed curve in the `DataCombined` sheet, `DataCombinedName` or `plotType` in `plotConfiguration`, or `plotIDs` in `plotGrids`;
 * a `ProjectConfiguration.xlsx` with an empty `Value`, except for the `outputFolder` and the `esqlabsRVersion`, or an output mapping of a parameter identification without an output path;
 * a `ProjectConfiguration.xlsx` that names a folder or a file that is not found, except for the `outputFolder`: correct its `Value`;

@@ -480,7 +480,7 @@
       ]
     },
     "plotConfiguration": {
-      "column_names": ["plotID", "DataCombinedName", "plotType", "title", "xUnit", "yUnit", "xAxisScale", "yAxisScale", "xValuesLimits", "yValuesLimits", "aggregation", "quantiles", "nsd", "foldDistance", "subtitle"],
+      "column_names": ["plotID", "DataCombinedName", "plotType", "title", "xUnit", "yUnit", "xAxisScale", "yAxisScale", "xValuesLimits", "yValuesLimits", "aggregation", "quantiles", "nsd", "foldDistance", "subtitle", "linesColor", "legendPosition", "titleSize", "displayLLOQ"],
       "rows": [
         {
           "plotID": "P1",
@@ -489,7 +489,7 @@
           "title": "PlotTitle",
           "xUnit": "h",
           "yUnit": null,
-          "xAxisScale": null,
+          "xAxisScale": "lin",
           "yAxisScale": null,
           "xValuesLimits": "0, 24",
           "yValuesLimits": null,
@@ -497,7 +497,11 @@
           "quantiles": null,
           "nsd": null,
           "foldDistance": null,
-          "subtitle": "PlotSubtitle"
+          "subtitle": "PlotSubtitle",
+          "linesColor": "red, blue",
+          "legendPosition": "insideTopRight",
+          "titleSize": "14",
+          "displayLLOQ": "FALSE"
         },
         {
           "plotID": "P2",
@@ -514,7 +518,11 @@
           "quantiles": null,
           "nsd": null,
           "foldDistance": "2, 3",
-          "subtitle": null
+          "subtitle": null,
+          "linesColor": null,
+          "legendPosition": null,
+          "titleSize": null,
+          "displayLLOQ": null
         },
         {
           "plotID": "P3",
@@ -523,7 +531,7 @@
           "title": null,
           "xUnit": null,
           "yUnit": null,
-          "xAxisScale": null,
+          "xAxisScale": "log",
           "yAxisScale": null,
           "xValuesLimits": null,
           "yValuesLimits": null,
@@ -531,7 +539,11 @@
           "quantiles": null,
           "nsd": null,
           "foldDistance": null,
-          "subtitle": null
+          "subtitle": null,
+          "linesColor": null,
+          "legendPosition": null,
+          "titleSize": null,
+          "displayLLOQ": null
         },
         {
           "plotID": "P4",
@@ -548,7 +560,11 @@
           "quantiles": null,
           "nsd": "1.96",
           "foldDistance": null,
-          "subtitle": null
+          "subtitle": null,
+          "linesColor": null,
+          "legendPosition": null,
+          "titleSize": null,
+          "displayLLOQ": null
         }
       ]
     },
@@ -557,7 +573,7 @@
       "rows": [
         {
           "name": "Aciclovir",
-          "plotIDs": "P1, P2, P3",
+          "plotIDs": "\"P1\", \"P2\", \"P3\"",
           "title": "GridTitle",
           "subtitle": "GridSubtitle"
         },
@@ -753,14 +769,14 @@
           "CIMethod": "hessian",
           "PrintEvaluationFeedback": "TRUE",
           "AutoEstimateCI": "FALSE",
-          "numberOfCores": null,
-          "checkForNegativeValues": null,
-          "ObjectiveFunctionType": null,
-          "ResidualWeightingMethod": null,
-          "RobustMethod": null,
-          "ScaleVar": null,
-          "LinScaleCV": null,
-          "LogScaleSD": null
+          "numberOfCores": "2",
+          "checkForNegativeValues": "0",
+          "ObjectiveFunctionType": "lsq",
+          "ResidualWeightingMethod": "std",
+          "RobustMethod": "huber",
+          "ScaleVar": "TRUE",
+          "LinScaleCV": "0.2",
+          "LogScaleSD": "0.1"
         }
       ]
     },

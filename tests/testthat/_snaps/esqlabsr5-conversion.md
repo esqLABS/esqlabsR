@@ -72,7 +72,7 @@
       i Fix what the error below points at in the esqlabsR 5 workbooks, then convert again.
       Caused by error in `.canonicalizeId()`:
       ! Ids collide after canonicalization:
-      x "Adult Scenario" and "Adult,Scenario" -> "adult_scenario"
+      x "Test Scenario" and "Test,Scenario" -> "test_scenario"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
 # all sheets and columns missing from the esqlabsR 5.7 layout are named at once
@@ -446,6 +446,18 @@
           "ciMethod": "hessian",
           "printEvaluationFeedback": true,
           "autoEstimateCI": false,
+          "objectiveFunction": {
+            "type": "lsq",
+            "residualWeightingMethod": "std",
+            "robustMethod": "huber",
+            "scaleVar": true,
+            "linScaleCV": 0.2,
+            "logScaleSD": 0.1
+          },
+          "simulationRunOptions": {
+            "numberOfCores": 2,
+            "checkForNegativeValues": false
+          },
           "algorithmOptions": {
             "maxeval": 100,
             "ftol_rel": 0
@@ -572,8 +584,13 @@
         "plotType": "individual",
         "title": "PlotTitle",
         "xUnit": "h",
+        "xAxisScale": "linear",
         "xValuesLimits": "0, 24",
-        "subtitle": "PlotSubtitle"
+        "subtitle": "PlotSubtitle",
+        "linesColor": "red, blue",
+        "legendPosition": "insideTopRight",
+        "titleSize": 14,
+        "displayLLOQ": false
       }
       ## definitions/plots/p2.json 
       {
@@ -586,7 +603,8 @@
       {
         "id": "p3",
         "dataCombined": "aciclovirpvb",
-        "plotType": "residualsVsSimulated"
+        "plotType": "residualsVsSimulated",
+        "xAxisScale": "log"
       }
       ## definitions/plots/p4.json 
       {
@@ -634,6 +652,7 @@
       ## definitions/scenarios/childscenario.json 
       {
         "id": "childscenario",
+        "label": "ChildScenario",
         "individual": "child",
         "population": null,
         "parameterSets": [
@@ -655,6 +674,7 @@
       ## definitions/scenarios/piscenario_250mg.json 
       {
         "id": "piscenario_250mg",
+        "label": "PIScenario_250mg",
         "individual": null,
         "population": null,
         "parameterSets": [
@@ -674,6 +694,7 @@
       ## definitions/scenarios/piscenario_500mg.json 
       {
         "id": "piscenario_500mg",
+        "label": "PIScenario_500mg",
         "individual": null,
         "population": null,
         "parameterSets": [
@@ -693,6 +714,7 @@
       ## definitions/scenarios/pitestscenario.json 
       {
         "id": "pitestscenario",
+        "label": "PITestScenario",
         "individual": null,
         "population": null,
         "parameterSets": [],
@@ -710,6 +732,7 @@
       ## definitions/scenarios/populationscenario.json 
       {
         "id": "populationscenario",
+        "label": "PopulationScenario",
         "individual": "indiv1",
         "population": "testpopulation",
         "parameterSets": [
@@ -729,6 +752,7 @@
       ## definitions/scenarios/populationscenariofromcsv.json 
       {
         "id": "populationscenariofromcsv",
+        "label": "PopulationScenarioFromCSV",
         "individual": "indiv1",
         "population": "testpopulation_csv",
         "parameterSets": [
@@ -748,6 +772,7 @@
       ## definitions/scenarios/testscenario.json 
       {
         "id": "testscenario",
+        "label": "TestScenario",
         "individual": "indiv1",
         "population": null,
         "parameterSets": [
@@ -769,6 +794,7 @@
       ## definitions/scenarios/testscenario2.json 
       {
         "id": "testscenario2",
+        "label": "TestScenario2",
         "individual": "indiv1",
         "population": null,
         "parameterSets": [
@@ -793,6 +819,7 @@
       ## definitions/scenarios/testscenario_missingparam.json 
       {
         "id": "testscenario_missingparam",
+        "label": "TestScenario_missingParam",
         "individual": "indiv1",
         "population": null,
         "parameterSets": [
@@ -824,7 +851,7 @@
       * dataImporterConfigurationFile: 'esqlabs_dataImporter_configuration.xml'
       i Correct the Value of each, then convert again.
 
-# convertProjectToV6() refuses a data file outside the data folder
+# convertProjectToV6() refuses a data file and a workbook outside their folders
 
     Code
       convertProjectToV6(configPath)
@@ -833,7 +860,7 @@
       x dataFile points outside dataFolder: '../Elsewhere/Data.xlsx'.
       i Move the file into that folder, or point dataFolder at the folder that holds it, then convert again.
 
-# convertProjectToV6() refuses a workbook file name outside the configurations folder
+---
 
     Code
       convertProjectToV6(configPath)
@@ -845,47 +872,19 @@
 # convertProjectToV6() refuses a folder outside the project folder
 
     Code
-      convertProjectToV6(configPath)
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
-      x A folder of the project points outside the project folder:
-      * dataFolder: '<tmp-path>'
-      i A v6 project keeps its folders inside the project folder, or names them through an environment variable. Move the folder into the project and give its path from the project folder, or write the value with the variable, such as "${SHARED}/Data", then convert again.
-
----
-
-    Code
-      convertProjectToV6(configPath)
-    Condition
-      Error in `convertProjectToV6()`:
-      x A folder of the project points outside the project folder:
-      * dataFolder: '../elsewhere'
-      i A v6 project keeps its folders inside the project folder, or names them through an environment variable. Move the folder into the project and give its path from the project folder, or write the value with the variable, such as "${SHARED}/Data", then convert again.
-
----
-
-    Code
-      convertProjectToV6(configPath)
-    Condition
-      Error in `convertProjectToV6()`:
-      x A folder of the project points outside the project folder:
+      x Folders of the project point outside the project folder:
       * modelFolder: '../Models/Simulations'
-      i A v6 project keeps its folders inside the project folder, or names them through an environment variable. Move the folder into the project and give its path from the project folder, or write the value with the variable, such as "${SHARED}/Data", then convert again.
-
----
-
-    Code
-      convertProjectToV6(configPath)
-    Condition
-      Error in `convertProjectToV6()`:
-      x A folder of the project points outside the project folder:
+      * dataFolder: '<tmp-path>'
       * outputFolder: 'Results/../../Results'
       i A v6 project keeps its folders inside the project folder, or names them through an environment variable. Move the folder into the project and give its path from the project folder, or write the value with the variable, such as "${SHARED}/Data", then convert again.
 
 ---
 
     Code
-      convertProjectToV6(configPath)
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
       x configurationsFolder points outside the project folder: '../Configurations'.
@@ -894,7 +893,7 @@
 ---
 
     Code
-      convertProjectToV6(configPath)
+      convertProjectToV6(legacyExcelProjectPath(projectDir))
     Condition
       Error in `convertProjectToV6()`:
       x configurationsFolder points outside the project folder: '${ESQLABSR_TEST_CONFIGURATIONS}'.
@@ -927,16 +926,7 @@
       x An output mapping of parameter identification task "AciclovirSimplePathId" has no output path.
       i Fill the OutputPath column in every row of the PIOutputMappings sheet, then convert again.
 
-# convertProjectToV6() refuses a population file outside the populations folder
-
-    Code
-      convertProjectToV6(legacyExcelProjectPath(projectDir))
-    Condition
-      Error in `convertProjectToV6()`:
-      x The population "../TestPopulation" is read from a file outside the populations folder: '../TestPopulation.csv'.
-      i Move the file into the populationsFolder, give its name without '.csv' as the PopulationId, and convert again.
-
-# the conversion summary names each folder value it rewrote
+# the conversion summary names the rewritten folders, the renamed populations and the next steps
 
     Code
       cat(summary, sep = "\n")
@@ -962,20 +952,19 @@
       * 'Plots.xlsx', sheet "plotConfiguration": Comment
       * 'Plots.xlsx', sheet "plotGrids": Comment
 
-# references to two sheets whose names give one id keep their own sheet
+# sheets and rows that are no parameters are left out
 
     Code
-      cat(.redactTmpDir(grep("renamed:", converted$warnings, value = TRUE)), sep = "\n")
+      cat(.redactTmpDir(converted$warnings), sep = "\n")
     Output
-      ! 1 parameter set in 'ModelParameters.xlsx' reuses an id that is already taken, so it was renamed:
-      * "Dose_A" -> "Dose_A_2"
-      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
-      ! 1 parameter set in 'Individuals.xlsx' reuses an id that is already taken, so it was renamed:
-      * "Child 1" -> "Child 1_2"
-      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
-      ! 1 parameter set in 'Applications.xlsx' reuses an id that is already taken, so it was renamed:
-      * "IV_5mg" -> "IV_5mg_2"
-      i All parameter sets of a v6 project share one list of ids, so one sheet name cannot serve two sets. The references to this sheet point at the renamed set. To choose the id yourself, rename the sheet and its references in the esqlabsR 5 workbooks and convert the project again, see `?convertProjectToV6`.
+      ! Skipped sheet "Notes {draft}" in '<tmp-path>': not a parameter sheet.
+      i A parameter sheet has the columns Container Path, Parameter Name, Value, and Units.
+      ! Skipped sheet "Child" in '<tmp-path>': not a parameter sheet.
+      i A parameter sheet has the columns Container Path, Parameter Name, Value, and Units.
+      ! 1 individual in '<tmp-path>' is converted without the parameter set of its own sheet, because the sheet is not a parameter sheet: "Child".
+      i Nothing else reports this: no parameter set is applied to the individual, and the project still validates, so every scenario using it runs on the unmodified model. Add the set with `addIndividualParameterSet()` and name it in the `parameterSets` of the individual with `setIndividual()`.
+      ! Skipped sheet "Notes" in '<tmp-path>': not a parameter sheet.
+      i A parameter sheet has the columns Container Path, Parameter Name, Value, and Units.
 
 # the conversion warns that the gestational age of a population is not converted
 
@@ -1027,6 +1016,15 @@
       convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
     Condition
       Error in `convertProjectToV6()`:
+      x More than one row of the OutputPaths sheet in '<tmp-path>' has the OutputPathId "Aciclovir_PVB".
+      i Give each row its own OutputPathId, or delete the extra rows, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
       x More than one row of the IndividualBiometrics sheet in '<tmp-path>' has the IndividualId "Indiv1".
       i Give each row its own IndividualId, or delete the extra rows, then convert again.
 
@@ -1066,21 +1064,47 @@
       x More than one row of the plotGrids sheet in '<tmp-path>' has the name "Aciclovir".
       i Give each row its own name, or delete the extra rows, then convert again.
 
-# text in a cell that holds a number is left out, and the cell is named
+# convertProjectToV6() stops at text in a cell that holds a number, and names the cell
 
     Code
-      cat(.redactTmpDir(converted$warnings), sep = "\n")
-    Output
-      ! 2 cells in the Demographics sheet of '<tmp-path>' hold text where a number belongs, so they were not converted:
-      x Row 3, column weightMin: "60 kg".
-      x Row 4, column weightMin: "60 kg".
-      i Set the values in the converted project, or correct the cells and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
-      ! 1 cell in the IndividualBiometrics sheet of '<tmp-path>' holds text where a number belongs, so it was not converted:
-      x Row 2, column Weight [kg]: "about {70}".
-      i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
-      ! 1 cell in the PIOutputMappings sheet of '<tmp-path>' holds text where a number belongs, so it was not converted:
-      x Row 2, column Weight: "1, x".
-      i Set the value in the converted project, or correct the cell and convert the project again, see `?convertProjectToV6`. The decimal separator is ".".
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x Cells in the Demographics sheet of '<tmp-path>' hold text where a number belongs:
+      * Row 3, column weightMin: "60 kg"
+      * Row 4, column weightMin: "60 kg"
+      * Row 3, column weightMax: "about {95}"
+      i Enter numbers, with "." as the decimal separator, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x A cell in the Global sheet of '<tmp-path>' holds text where a number belongs:
+      * Row 2, column Value: "1,5"
+      i Enter a number, with "." as the decimal separator, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x A cell in the plotConfiguration sheet of '<tmp-path>' holds text where a number belongs:
+      * Row 2, column titleSize: "large"
+      i Enter a number, with "." as the decimal separator, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x A cell in the PIOutputMappings sheet of '<tmp-path>' holds text where a number belongs:
+      * Row 2, column Weight: "1, x"
+      i Enter a number, with "." as the decimal separator, then convert again.
 
 # convertProjectToV6() stops when cells a plot needs are empty
 
@@ -1107,4 +1131,13 @@
       Error in `convertProjectToV6()`:
       x The ObservedDataSheet column of the PIOutputMappings sheet in '<tmp-path>' names a sheet that is not in the data workbook: "Laskin 1982.Group B".
       i Correct the name, or add the sheet to the data workbook, then convert again.
+
+# convertProjectToV6() stops when the rows of a parameter-identification Group differ
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The rows of a Group in the PIParameters sheet differ in MinValue, MaxValue or StartValue. Parameter identification task "AciclovirMultiScenario", parameter "Aciclovir|Lipophilicity".
+      i The rows of a Group are one parameter estimated for all their scenarios. Give them the same values, or a Group each, then convert again.
 
