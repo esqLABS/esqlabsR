@@ -466,6 +466,13 @@ importProjectFromExcel <- function(
   }
   schemaVersion <- "2.0"
 
+  # `modelFolder` is the esqlabsR 5 name of `simulationsFolder`, and the loader
+  # refuses a `Project.json` with `modelFolder` in `filePaths`, so the row is
+  # refused here, before anything is written.
+  if ("modelFolder" %in% names(pcProps)) {
+    cli::cli_abort(messages$importModelFolderRow(projectConfigPath))
+  }
+
   # Read before any section, so an invalid setting aborts the read before
   # anything else is reported about the workbooks.
   defaultSolverSettings <- .readExcelDefaultSolverSettings(
@@ -1028,7 +1035,9 @@ exportProjectToExcel <- function(
 )
 
 # The container path fields that belong to the Excel import/export bridge
-# (the `excel` block).
+# (the `excel` block). The import splits the property sheet of a workbook into
+# the `filePaths` and `excel` blocks by this list, and `loadProject()` refuses a
+# `Project.json` whose `filePaths` holds one of them.
 .excelFilePathFields <- names(.conventionalWorkbooks)
 
 #' The folder an Excel project keeps its workbooks in

@@ -154,6 +154,15 @@
       x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
 
+# importProjectFromExcel refuses a modelFolder row and writes nothing
+
+    Code
+      importProjectFromExcel(xlsx, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x The first sheet of '<tmp-path>' has a `modelFolder` row, which the workbook layout of esqlabsR 6 names `simulationsFolder`.
+      i Rename the `modelFolder` row to `simulationsFolder`.
+
 # importProjectFromExcel stops when configurationsFolder is empty or names no folder
 
     Code

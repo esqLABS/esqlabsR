@@ -67,7 +67,7 @@ If the conversion stops with an error, your project folder is as it was before. 
 
 ### If you only have the JSON file of an esqlabsR 5 project
 
-`snapshotProjectConfiguration()` of esqlabsR 5 saved a project as a JSON file, usually `ProjectConfiguration.json`. This file cannot be converted directly. Get the Excel files back first: run `restoreProjectConfiguration()` on the file in esqlabsR 5.7.0. Then update to this version and convert the restored `ProjectConfiguration.xlsx`.
+`snapshotProjectConfiguration()` of esqlabsR 5 saved a project as a JSON file, usually `ProjectConfiguration.json`. `loadProject()` does not open this file, and it cannot be converted directly. Get the Excel files back first: run `restoreProjectConfiguration()` on the file in esqlabsR 5.7.0. Then update to this version and convert the restored `ProjectConfiguration.xlsx`.
 
 ## Step 2: check the converted project
 
