@@ -18,21 +18,10 @@ knitr::opts_chunk$set(
 )
 ```
 
-This article explains how figures and observed data are described in an `esqlabsR` project, and why it works this way:
-
-* why a figure is described in the project and not drawn by a script,
-* why a figure consists of three parts,
-* why `createPlots()` returns plot grids,
-* why the project does not contain the observed data itself,
-* why observed data has two names.
+This article explains how figures and observed data are described in an `esqlabsR` project.
 
 You do not need this background to create figures. For instructions, see `vignette("how-to-plot-results")` and `vignette("how-to-use-observed-data")`. For a list of all plot settings, see `vignette("reference-definition-fields")`.
 
-## Figures are part of the project
-
-In `esqlabsR`, you do not write code that draws a figure. You describe in the project what the figure shows, and `createPlots()` draws it.
-
-The description is saved together with the scenarios it uses. If you change the model and run the scenarios again, you call `createPlots()` again and get the same figures with the new results. You do not have to look for the script that created a figure in a report.
 
 ## The three parts of a figure
 
@@ -74,23 +63,15 @@ With three parts, you can use each part more than once. For example, you want to
 
 The same applies to plots. You can use one plot in the figure for your report, in another figure for checking the model, and on its own.
 
-The disadvantage is that a simple figure needs more than one definition.
+## `createPlots()` returns plot grids
 
-## Why `createPlots()` returns plot grids
-
-A figure in a report often has several panels, for example a time profile next to its residuals. In `esqlabsR`, such a figure is a plot grid. Therefore, `createPlots()` creates all plot grids of the project if you do not say what you want. The result is a list, and the names in the list are the ids of the plot grids.
-
-To get a single plot, name it in the argument `plots`. To get only some of the plot grids, name them in `plotGrids`. You can use both arguments in one call.
+A figure in a report often has several panels, for example a time profile next to its residuals. In `esqlabsR`, such a figure is a "plot grid".  `createPlots()` is used to create plot grids of the project, or single plots when defined in the argument `plots`. The result is named a list, and the names in the list are the ids of the plot grids or single plots.
 
 You can change the figures afterwards like any other figure made with `{ggplot2}` and `{patchwork}`.
 
-## Why the observed data are not copied into the project
+## How observed data sources are defined
 
 A project does not save the observed values in its definitions. Instead, it has an **observed data source**, which says in which file the data are and how to read them. `esqlabsR` reads the file each time the data are needed, for example when it creates a figure.
-
-Observed data often come from somebody else and can change, for example when a study file is corrected. With a copy in the project, you would not notice this, and your figures would show old values. When the file is read each time, the figures always show the current data.
-
-The disadvantage is that the files have to be available. When you share a project, share its data files, too. If a file is missing, you get an error when the data are read. `validateProject()` also checks the observed data, so you can find such problems before you create the figures.
 
 There are three ways to add observed data:
 
