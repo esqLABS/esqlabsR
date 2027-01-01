@@ -592,6 +592,35 @@ test_that("initProject does not overwrite a README a user has edited", {
   )
 })
 
+test_that("initProject(overwrite = TRUE) leaves a project in a folder with a similar name alone", {
+  # As a search pattern, `Trial[1]` finds `Trial1`.
+  root <- withr::local_tempdir()
+  destination <- file.path(root, "Trial[1]")
+  other <- file.path(root, "Trial1")
+  for (dir in c(destination, other)) {
+    suppressMessages(initProject(dir, type = "example", createExcel = FALSE))
+  }
+  hashes <- function() {
+    tools::md5sum(list.files(other, "", full.names = TRUE, recursive = TRUE))
+  }
+  before <- hashes()
+
+  suppressMessages(
+    initProject(
+      destination,
+      type = "minimal",
+      createExcel = FALSE,
+      overwrite = TRUE
+    )
+  )
+
+  expect_identical(hashes(), before)
+  expect_length(
+    loadProject(file.path(destination, "Project.json"))$definitions$scenarios,
+    0L
+  )
+})
+
 test_that("initProject(overwrite = TRUE) refuses a definitionsFolder pointing outside the project", {
   # `.clearProjectArtifacts()` reads `definitionsFolder` straight out of the
   # container and unlinks it recursively, so an escaping value in a downloaded

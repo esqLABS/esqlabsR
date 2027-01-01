@@ -461,7 +461,7 @@ readExcel <- function(path, sheet = NULL, ...) {
     fileext = paste0(".", tools::file_ext(targetFile), ".tmp")
   )
   if (!isTRUE(file.copy(stagedFile, temporaryFile))) {
-    unlink(temporaryFile)
+    .deletePaths(temporaryFile)
     return(NULL)
   }
   temporaryFile
@@ -479,7 +479,7 @@ readExcel <- function(path, sheet = NULL, ...) {
   if (!moved && !dir.exists(targetFile)) {
     moved <- isTRUE(file.copy(temporaryFile, targetFile, overwrite = TRUE))
   }
-  unlink(temporaryFile)
+  .deletePaths(temporaryFile)
   moved && file.exists(targetFile) && !dir.exists(targetFile)
 }
 
@@ -509,4 +509,19 @@ readExcel <- function(path, sheet = NULL, ...) {
     drop(id)
   }
   invisible(NULL)
+}
+
+# Delete files or folders, taking each path literally. `unlink()` reads some
+# characters as wildcards, so for a project in the folder `Trial[1]` it deletes
+# the files of a project in `Trial1`. Use this for every path in a folder the
+# user chose.
+#
+# @param paths The paths.
+# @param ... Passed on to `unlink()`: `recursive`, `force`.
+# @returns As `unlink()`: 0 for success, 1 for failure.
+# @keywords internal
+# @noRd
+.deletePaths <- function(paths, ...) {
+  # `expand = FALSE` leaves a `~` as it is, so it is expanded here.
+  unlink(path.expand(as.character(paths)), ..., expand = FALSE)
 }
