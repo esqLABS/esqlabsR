@@ -33,7 +33,7 @@ The article uses these functions:
 | `loadProject()` | Warns about most references to a definition that does not exist, for example a misspelled individual id in a scenario. |
 | `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` | Check the parts of the project they use before they run (see below). |
 
-You should run a validation after you finish editing the project and before running. `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` each check the parts of the project they use before any simulation starts, and stop with a list of every critical error they find there. They do not show warnings, and they do not look at the other parts of the project. An explicit `validateProject()` gives you the whole picture: every section, warnings included. `vignette("about-the-project-model")` covers more details.
+You should run a validation after you finish editing the project and before running. `runScenarios()`, `buildSimulations()`, `createDataCombined()`, `createPlots()` and `runPI()` each check the parts of the project they use before any simulation starts, and stop with a list of every critical error they find there. They do not show warnings, and they do not look at the other parts of the project. An explicit `validateProject()` gives you the whole picture: every section, warnings included.
 
 If you want to follow the examples of this article, create a local copy of the example project:
 
@@ -67,7 +67,7 @@ isAnyCriticalErrors(results)
 
 ## Find a reference to a missing definition
 
-The most common problem is a reference to a definition that does not exist, usually because an id is misspelled. `addScenario()` refuses such a reference right away. A project loaded from disk can still contain one, for example after someone edited a definition file by hand: `loadProject()` opens the project anyway, so you can repair it (`vignette("about-the-project-model")` explains why).
+The most common problem is a reference to a definition that does not exist, usually because an id is misspelled. `addScenario()` refuses such a reference right away. A project loaded from disk can still contain one, for example after someone edited a definition file by hand: `loadProject()` opens the project anyway, so you can repair it.
 
 As an example, change the individual id `adult_male` to `adlt_male` in one scenario file of the example project, as a hand edit could. `loadProject()` warns about the misspelling when it reads the file:
 
@@ -181,4 +181,4 @@ Some problems belong to no single definition, for example an error in the projec
 
 With a clean project in hand, see `vignette("how-to-run-simulations")` to execute the scenarios and `vignette("how-to-plot-results")` to turn the results into figures. To write or repair the definitions a validation problem points at, see `vignette("how-to-design-scenarios")`.
 
-To look up which fields a definition requires, see `vignette("reference-definition-fields")`. For why validation reports two levels and checks a different slice of the project per entry point, see `vignette("about-the-project-model")`.
+To look up which fields a definition requires, see `vignette("reference-definition-fields")`.

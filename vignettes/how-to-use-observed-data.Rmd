@@ -23,7 +23,7 @@ Comparing a simulation against measured data is what turns a model run into a di
 
 It assumes you already know what a Project is and how to load one (see `vignette("how-to-set-up-a-project")`). To pair observed data with simulated curves in a figure, see `vignette("how-to-plot-results")`.
 
-A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data-sources/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. `vignette("about-the-plotting-model")` explains why, and `vignette("reference-definition-fields")` lists the required fields per source type.
+A project stores a **source definition**, not the numbers: a small record under `definitions/observed-data-sources/<id>.json` saying where the data comes from and how to read it. The data itself is loaded on demand, so it always reflects the current source file. The data files therefore have to be available: when you share a project, share its data files, too. `vignette("reference-definition-fields")` lists the required fields per source type.
 
 The three kinds differ only in where the data comes from: an Excel workbook (`excel`) is read through an OSPS data-importer configuration, a PKML file (`pkml`) holds a saved `DataSet`, and a `DataSet` is one you build in R. The project stores a `DataSet` as a `pkml` source, and saving the project writes its PKML file.
 
@@ -43,9 +43,19 @@ project$definitions$observedDataSources[["aciclovir_timevaluesdata"]]
 
 ## Choose the name a source is known by
 
-Two strings attach to every source, and they are not interchangeable. The **source id** is what `loadObservedData()` and `removeObservedDataSource()` match and what names the definition file. The **DataSet name** is what a DataCombined references and what `getObservedDataNames()` lists; it comes from the data itself, so an Excel sheet becomes a long, fully qualified name. `vignette("about-the-plotting-model")` explains why one string cannot serve both roles.
+Observed data has two names that are easy to confuse:
 
-The working rule: **read the DataSet name from `getObservedDataNames()` rather than typing it**, and use the source id to read, load or remove a source.
+- The **source id** is the name of the source in the project, and of its definition file. You can choose it.
+- The **DataSet name** is the name of one data set in the source. It comes from the data. For data from Excel, it is often long, because it is put together from several columns of the sheet.
+
+Two names are needed because one source can contain many data sets. For example, an Excel file with three sheets is one source, but gives at least three data sets.
+
+| What you want to do | Name to use |
+| --- | --- |
+| Show observed data in a figure, or use it in a parameter identification | DataSet name |
+| Load or remove a source | Source id |
+
+Do not type a DataSet name yourself. Copy it from the result of `getObservedDataNames()`.
 
 Every source requires an `id`. `addObservedDataSource()` takes the first of these that is present:
 
@@ -88,6 +98,8 @@ removeObservedDataSource(
 ```
 
 Two files with the same name, such as `laskin.xlsx` and `laskin.pkml`, give the same id, so the second one needs an `id` of its own.
+
+`getObservedDataNames()` lists the DataSet names available in the project:
 
 ```{r}
 getObservedDataNames(project)
@@ -266,4 +278,4 @@ If the source's file cannot be read, for example because it was deleted, `remove
 
 To pair observed data with simulated curves and turn it into report figures, see `vignette("how-to-plot-results")`. To check that every source and its references hang together, see `vignette("how-to-validate-a-project")`.
 
-For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`. For how the three kinds of source relate, and why a project never runs code to produce its data, see `vignette("about-the-plotting-model")`.
+For the required fields of each source type and the id rules, see `vignette("reference-definition-fields")`.
