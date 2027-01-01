@@ -22,9 +22,9 @@ library(esqlabsR)
 
 ## Who this guide is for
 
-You have a project made with esqlabsR 5, where everything is defined in Excel files, and you want to use it with esqlabsR 6.0.0. If you are starting a new project, you do not need this guide; see `vignette("how-to-set-up-a-project")` instead.
+This guide is for modelers who have a project made with esqlabsR 5 and want to update it to the project format of esqlabsR 6.0.0. If you are starting a new project, you do not need this guide; see `vignette("how-to-set-up-a-project")` instead.
 
-Your project has to work with esqlabsR 5.7.0, the last version before 6.0.0. If it was made with an older version, update it for esqlabsR 5.7.0 first.
+esqlabsR 6 can convert any project of version 5.7.0, the latest version 5 release. If your project was made with an older version, update it for esqlabsR 5.7.0 first.
 
 The migration has three steps:
 
@@ -32,9 +32,7 @@ The migration has three steps:
 2. Check the converted project and correct what is reported.
 3. Only if you want to keep working in Excel: write the new Excel files.
 
-The code in this guide is an example and is not run here. Replace `MyProject` with the path to your project.
-
-## What is different in 6.0.0
+## v5 vs v6 project structure
 
 * **The project is stored in text files instead of Excel files.** The file `Project.json` holds the general information about the project, such as its folders. The folder `definitions/` holds one file for each scenario, individual, population, plot, and so on. You can still edit the project in Excel: esqlabsR writes the Excel files for you and reads your changes back.
 
