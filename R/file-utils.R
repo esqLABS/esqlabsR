@@ -523,5 +523,5 @@ readExcel <- function(path, sheet = NULL, ...) {
 # @noRd
 .deletePaths <- function(paths, ...) {
   # `expand = FALSE` leaves a `~` as it is, so it is expanded here.
-  unlink(path.expand(as.character(paths)), ..., expand = FALSE)
+  unlink(path.expand(paths), ..., expand = FALSE)
 }
