@@ -1312,3 +1312,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 18:19: Merged the two esqlabsR 5 test projects into `TestProjectV5`. (#1426)
 - 2026-12-30 18:39: Removed a repeated test of an unreadable workbook and joined two others. (#1426)
 - 2026-12-31 15:34: Simplify the converter after the review of its tests (#1426)
+- 2027-01-01 13:05: Rewrite the migration vignette in plain language (#1426)
