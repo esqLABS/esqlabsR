@@ -600,10 +600,7 @@ test_that("initProject(overwrite = TRUE) leaves a project in a folder with a sim
   for (dir in c(destination, other)) {
     suppressMessages(initProject(dir, type = "example", createExcel = FALSE))
   }
-  hashes <- function() {
-    tools::md5sum(list.files(other, "", full.names = TRUE, recursive = TRUE))
-  }
-  before <- hashes()
+  before <- .fileChecksums(other)
 
   suppressMessages(
     initProject(
@@ -614,7 +611,7 @@ test_that("initProject(overwrite = TRUE) leaves a project in a folder with a sim
     )
   )
 
-  expect_identical(hashes(), before)
+  expect_identical(.fileChecksums(other), before)
   expect_length(
     loadProject(file.path(destination, "Project.json"))$definitions$scenarios,
     0L

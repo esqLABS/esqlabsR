@@ -1254,3 +1254,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2027-01-01 15:01: A failed conversion no longer deletes files of a project in a folder with a similar name, and a name written with and without quotes stops the conversion (#1426)
 - 2027-01-01 16:41: saveSensitivityCalculation(overwrite = TRUE) takes the path of the folder it deletes literally, too. (#1552)
 - 2027-01-01 17:13: The converter deletes files with the same function as initProject() and saveSensitivityCalculation(), instead of its own copy of it. (#1552)
+- 2027-01-01 17:13: The initProject() test of a folder with a similar name uses the checksum helper the other tests use. (#1552)
