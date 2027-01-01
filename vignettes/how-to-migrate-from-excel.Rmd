@@ -22,120 +22,121 @@ library(esqlabsR)
 
 ## Who this guide is for
 
-This guide is for modelers who have a project made with esqlabsR 5, driven by Excel workbooks, and want to work with it in esqlabsR 6.0.0, where a project is a `Project.json` file backed by a folder of one file per definition. If you are starting a new project, you do not need this guide; create the project directly in the new format instead.
+You have a project made with esqlabsR 5, where everything is defined in Excel files, and you want to use it with esqlabsR 6.0.0. If you are starting a new project, you do not need this guide; see `vignette("how-to-set-up-a-project")` instead.
 
-The project has to be one that esqlabsR 5.7.0 reads. If yours was made with an older version, update it for esqlabsR 5.7.0 first.
+Your project has to work with esqlabsR 5.7.0, the last version before 6.0.0. If it was made with an older version, update it for esqlabsR 5.7.0 first.
 
-The code below is shown but not run; substitute your own paths.
+The migration has three steps:
 
-## Before you start: what will look different
+1. Convert the project with `convertProjectToV6()`.
+2. Check the converted project and correct what is reported.
+3. Only if you want to keep working in Excel: write the new Excel files.
 
-An esqlabsR 5 project is a `ProjectConfiguration.xlsx` workbook pointing at a folder of configuration workbooks, one per concern (`Scenarios.xlsx`, `ModelParameters.xlsx`, `Individuals.xlsx`, `Populations.xlsx`, `Applications.xlsx`, `Plots.xlsx`, `ParameterIdentification.xlsx`). The migration keeps the same information and reshapes where it lives. `vignette("about-the-project-model")` explains why; three of the changes are ones you will notice while checking the result.
+The code in this guide is an example and is not run here. Replace `MyProject` with the path to your project.
 
-* **The workbooks become one `Project.json` plus a `definitions/` folder.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file. Excel stays an option: esqlabsR writes the workbooks from the project when you want to edit it there, and imports your edits.
+## What is different in 6.0.0
 
-* **Parameter sets share one list of ids.** esqlabsR 5 kept them in three workbooks (model parameters, individuals and applications), each with its own sheet names. In 6.0.0 they are general, individual and application parameter sets, but no two sets may have the same id, because a scenario, an individual or an application can name a set of any kind.
+* **The project is stored in text files instead of Excel files.** The file `Project.json` holds the general information about the project, such as its folders. The folder `definitions/` holds one file for each scenario, individual, population, plot, and so on. You can still edit the project in Excel: esqlabsR writes the Excel files for you and reads your changes back.
 
-* **Ids are lowercased and made filename-safe.** A scenario you called `MyScenario` gets the id `myscenario`, and every reference to it is rewritten the same way, so it still resolves. This matters when anything outside the project refers to an id by its old spelling.
+* **Ids are written in lowercase.** The scenario `MyScenario` gets the id `myscenario`. Spaces and some special characters become `_`. Everything in the project that uses the scenario is changed in the same way. Only your own R scripts are not: if they use the old names, change them to the new ids.
 
-The migration takes two steps: convert the esqlabsR 5 project, and check the result. A third step writes the Excel files, if you want to keep working in Excel.
+* **Every parameter set needs its own id.** In esqlabsR 5, a sheet in `ModelParameters.xlsx` and a sheet in `Individuals.xlsx` could have the same name. In 6.0.0, two parameter sets cannot have the same id. The conversion renames the second one and tells you about it.
 
-## Step 1: convert the esqlabsR 5 project
+`vignette("about-the-project-model")` explains why projects are stored this way.
 
-Point `convertProjectToV6()` at the project's `ProjectConfiguration.xlsx`. The conversion works in the project's own folder.
+## Step 1: convert the project
+
+Close the Excel files of the project, then call `convertProjectToV6()` with the path to `ProjectConfiguration.xlsx`:
 
 ```{r convert}
 jsonPath <- convertProjectToV6("MyProject/ProjectConfiguration.xlsx")
 ```
 
-`jsonPath` is the path to the `Project.json` the conversion wrote.
+The function returns the path to the new `Project.json`. Your project folder now has:
 
-Afterwards the folder holds:
+* `Project.json` and `definitions/`: the converted project.
+* `esqlabsR5/`: your old Excel files, unchanged. If there was a `ProjectConfiguration.json`, it is here as well.
 
-* `esqlabsR5/`, with `ProjectConfiguration.xlsx`, the `ProjectConfiguration.json` that `snapshotProjectConfiguration()` saved beside it if there is one, and the esqlabsR 5 workbooks it named, at the same places inside it (`esqlabsR5/Configurations/Scenarios.xlsx`, ...). Nothing in them is changed.
-* `Project.json` and the `definitions/` folder: the project of 6.0.0, with one file per scenario, individual, population and so on.
+Your models, observed data, and population files stay where they are.
 
-The conversion writes no Excel files. Models, observed data and population files are not moved. If any step fails, or you interrupt it, the folder is put back as it was, and the error tells you why.
+The conversion shows a summary and, if something needs your attention, warnings. Read them before you go on. The sections [What the conversion changes](#what-the-conversion-changes) and [What is not converted](#what-is-not-converted) explain them.
 
-The simulations stay the same. These parts of the project look different afterwards:
+If the conversion stops with an error, your project folder is as it was before. Correct what the error names and convert again. [When the conversion stops](#when-the-conversion-stops) lists the possible reasons.
 
-* **Parameter sets.** The sheets of the model parameters workbook become general parameter sets, those of the individuals workbook individual parameter sets, and those of the applications workbook application parameter sets. Each protocol becomes an application that uses the parameter set of its sheet. As in esqlabsR 5, an individual uses the sheet with exactly the individual's name. All parameter sets share one list of ids, while esqlabsR 5 let two workbooks use the same sheet name. The later sheet is renamed (`Indiv1` becomes `Indiv1_2`), its individual or application still uses it, and a warning names each rename.
-* **Populations.** In esqlabsR 5, `ReadPopulationFromCSV` in the scenarios workbook decided whether a scenario creates its population from the demographics or reads it from `<PopulationId>.csv`. In 6.0.0 the population decides: each CSV file a scenario reads becomes a population, and the scenario only names it. If some scenarios create a population from the demographics and others read a CSV file with the same `PopulationId`, the population read from the file gets its own id (`TestPopulation_CSV`), and the summary names it.
-* **Scenarios.** The name of a scenario becomes its `label`, exactly as you typed it, because the id is written in lowercase and without some special characters.
-* **Plots.** An axis scale written `"lin"` becomes `"linear"`.
-* **Parameter identification.** The rows of a `PIParameters` sheet that share a `Group` become one parameter estimated across their scenarios.
-* **Folders.** `modelFolder` becomes `simulationsFolder`, and `populationsFolder`, which esqlabsR 5 read inside the configurations folder, becomes its path from the project folder (`Configurations/PopulationsCSV`). A folder that names an environment variable as part of its path (`SHARED/Data`, with `SHARED` set) is written as `${SHARED}/Data`, which 6.0.0 reads; a part containing "path" is kept as written, as esqlabsR 5 did, and a rewritten `populationsFolder` stays inside the configurations folder (`Configurations/${POPCSV}`). The summary lists each value it rewrote.
+### If you only have the JSON file of an esqlabsR 5 project
 
-Some content has no place in 6.0.0. All of it stays in the workbooks in `esqlabsR5/`.
+`snapshotProjectConfiguration()` of esqlabsR 5 saved a project as a JSON file, usually `ProjectConfiguration.json`. `loadProject()` does not open this file, and it cannot be converted directly. Get the Excel files back first: run `restoreProjectConfiguration()` on the file in esqlabsR 5.7.0. Then update to this version and convert the restored `ProjectConfiguration.xlsx`.
 
-* **The summary lists** the filled columns that 6.0.0 does not know, such as a comment column you added.
-* **Sheets without a counterpart** are not converted, and the summary does not list them: the lookup lists `dataTypes`, `plotTypes` and `ObservedDataNames`, the `UserDefinedVariability` sheet, the `exportConfiguration` sheet with the size and file name of each figure (save figures from the plot objects `createPlots()` returns instead), and any sheet you added.
-* **A warning names** the gestational age of a population (`gestationalAgeMin`, `gestationalAgeMax` and `gestationalAgeUnit` in `Demographics`), which esqlabsR 5 used.
-* **A warning also names** a sheet beside the parameter sheets that is not a parameter sheet, such as a notes sheet.
-* **Rows esqlabsR 5 did not use** are left out without a message: a row without an id, such as a remark below the table, a repeated row in the parameter identification workbook, and the settings of a task that has no parameters and no output mappings.
+### Converting again
 
-The conversion refuses, before changing anything:
+You can correct one of the old Excel files and convert the project again. **All changes you made to the converted project are lost.**
 
-* a folder that already holds `Project.json`, `Project.xlsx`, a `definitions/` folder or an `esqlabsR5/` folder: a 6.0.0 project, an earlier conversion, or a folder of your own with one of these names, which you move or rename first;
-* a project configuration workbook that is already in the layout of 6.0.0 (it has a `schemaVersion` row): import it with `importProjectFromExcel()` instead;
-* a workbook name that points outside the configurations folder, or a data file outside the data folder;
-* a folder value that points outside the project folder, such as an absolute path or one starting with `../`. A 6.0.0 project keeps its folders inside the project folder, or reaches a shared folder through an environment variable: write the value as `${SHARED}/Data` in `ProjectConfiguration.xlsx` and convert again;
-* a missing sheet or column that esqlabsR 5.7.0 needs, or a property in `ProjectConfiguration.xlsx` that it does not know;
-* a scenario with a simulation time or a steady-state time but no unit for it;
-* a text other than `TRUE` or `FALSE` in a cell that holds one of them;
-* text in a cell that holds a number, such as `60 kg` for a weight or `1,5` with a comma. This includes every parameter sheet, also one that no scenario uses: delete a sheet that holds `lower` and `upper` in its `Value` column, or move it to another workbook;
-* two rows with the same scenario name, output path id, individual id, population name, plot id or plot grid name, or two different rows for one task in the `PIConfiguration` sheet;
-* two names that give the same id, such as the scenarios `Adult 1` and `Adult_1`, or two parameter sheets of one workbook called like this;
-* rows of the `PIParameters` sheet with the same `Group` and parameter, but a different `MinValue`, `MaxValue` or `StartValue`;
-* an empty cell that a plot needs: `label`, `dataType`, `scenario` and `path` of a simulated curve or `dataSet` of an observed curve in the `DataCombined` sheet, `DataCombinedName` or `plotType` in `plotConfiguration`, or `plotIDs` in `plotGrids`;
-* a `ProjectConfiguration.xlsx` with an empty `Value`, except for the `outputFolder` and the `esqlabsRVersion`, or an output mapping of a parameter identification without an output path;
-* a `ProjectConfiguration.xlsx` that names a folder or a file that is not found, except for the `outputFolder`: correct its `Value`;
-* an `ObservedDataSheet` in the `PIOutputMappings` sheet that is not a sheet of the data workbook.
+1. Delete `Project.json`, the folder `definitions/`, and the Excel files you wrote in step 3, if any.
+2. Move the content of `esqlabsR5/` back into the project folder.
+3. Delete the empty folder `esqlabsR5/`.
+4. Run `convertProjectToV6()` again.
 
-If you correct an esqlabsR 5 workbook afterwards, you can convert the project again. Delete `Project.json`, the `definitions/` folder and the Excel files you exported, if any, move the content of `esqlabsR5/` back into the project folder, and delete the empty `esqlabsR5/` folder. This discards every change you made to the project since the first conversion.
+## Step 2: check the converted project
 
-If all you have is the JSON file that `snapshotProjectConfiguration()` saved in esqlabsR 5, usually `ProjectConfiguration.json`, note that `loadProject()` does not open it, because it is not an esqlabsR 6 project. Get the workbooks back first: in esqlabsR 5.7.0, run `restoreProjectConfiguration()` on that file, then update to this version and convert the restored `ProjectConfiguration.xlsx`.
-
-## Step 2: check the project
-
-Load the project and validate it.
+Load the project and check it with `validateProject()`:
 
 ```{r validate}
 project <- loadProject(jsonPath)
-results <- validateProject(project)
-
-if (isAnyCriticalErrors(results)) {
-  print(validationSummary(results))
-}
+validateProject(project)
 ```
 
-`loadProject()` already warns about the most common cross-reference problems (for example a scenario that names an individual that does not exist), and `validateProject()` gives the full report, separating blocking **critical errors** from **warnings**; `vignette("how-to-validate-a-project")` covers reading it. After a migration the most useful part is the **"did you mean"** suggestion attached to an unresolved reference, which is the clue you need after the ids were lowercased:
+The report shows two kinds of messages:
+
+* **Critical errors** (`✖`) have to be corrected before you can use the project.
+* **Warnings** (`!`) point to something that may be wrong, but does not stop you.
+
+For example, this scenario uses an individual that does not exist, because it had no row in the `IndividualBiometrics` sheet:
 
 ```
-[crossReferences] Scenario 'myscenario' references undefined parameterSets:
-Global (did you mean 'global'?)
+crossReferences
+  ✖ [Invalid Reference] Scenario 'childscenario' references undefined individual 'child'
 ```
 
-Fix what the report and the warnings of the conversion point at in R, with the `add*`, `set*` and `remove*` functions, and save the project. Or write the Excel files first, as step 3 describes, and fix it there.
+`vignette("how-to-validate-a-project")` explains the report in detail.
+
+Correct the project with the functions whose names start with `add`, `set`, and `remove`, then save it. Here, the missing individual is added:
 
 ```{r fix}
-setIndividual(project, "adult", parameterSets = c("adult", "global"))
+addIndividual(
+  project,
+  "child",
+  species = "Human",
+  population = "European_ICRP_2002",
+  gender = "MALE",
+  weight = 30,
+  height = 140,
+  age = 10,
+  parameterSets = "child"
+)
 saveProject(project)
 ```
 
-Repeat this step until the project validates with no critical errors; then you can run scenarios (`vignette("how-to-run-simulations")`) and create plots (`vignette("how-to-plot-results")`) as normal. If you do not need Excel, the migration ends here.
+If you prefer to make the corrections in Excel, do step 3 first.
 
-## Step 3: write the Excel files, if you work in Excel
+Repeat this step until there are no critical errors. Then you can run the scenarios (`vignette("how-to-run-simulations")`) and create the plots (`vignette("how-to-plot-results")`). Compare some of the results with those from esqlabsR 5. If you do not need Excel, the migration is finished.
 
-`exportProjectToExcel()` writes the workbooks from the project.
+## Step 3: write the Excel files
+
+Do this step only if you want to edit the project in Excel. `exportProjectToExcel()` writes the Excel files:
 
 ```{r export}
 exportProjectToExcel(project)
 ```
 
-It writes `Project.xlsx` beside `Project.json`, and the workbooks into the configurations folder, under the names the esqlabsR 5 workbooks had. They are in the layout of 6.0.0, so some sheets and columns differ from the ones you know: for example, `Applications.xlsx` lists the applications in an `ApplicationProtocols` sheet, `Populations.xlsx` lists the CSV files in a `CSVPopulations` sheet, and the plot sheets name a plot in a `plotId` column.
+The main file is now called `Project.xlsx`. The other files are in the configurations folder and have the same names as before. Some sheets and columns are new or have a different name, for example:
 
-After editing the workbooks, import them to bring `Project.json` and `definitions/` in line with them.
+* `Applications.xlsx` has a sheet `ApplicationProtocols` with a list of all applications.
+* `Populations.xlsx` has a sheet `CSVPopulations` with the populations that are read from CSV files.
+* The id of a plot is in the column `plotId` instead of `plotID`.
+
+Use only these new files from now on, not the old ones in `esqlabsR5/`.
+
+After you have changed something in Excel, save the file and read the changes into the project:
 
 ```{r import}
 jsonPath <- importProjectFromExcel(
@@ -145,9 +146,7 @@ jsonPath <- importProjectFromExcel(
 project <- loadProject(jsonPath)
 ```
 
-The import replaces the project in the folder with the content of the workbooks, which deletes any definition you created only in R. It therefore stops when a project already exists, unless you pass `overwrite = TRUE`.
-
-From then on, edit the project either in R (every `add*`, `set*` and `remove*` function, followed by `saveProject()`) or in the workbooks followed by an import. `projectStatus(project)` tells you whether the workbooks still describe the project you loaded:
+`overwrite = TRUE` is needed because the import replaces the whole project with the content of the Excel files. **Anything you changed in R but did not write to Excel is lost.** To avoid this, check whether the project and the Excel files are the same before you edit them in Excel:
 
 ```{r status}
 status <- projectStatus(project)
@@ -155,25 +154,98 @@ status$excel_in_sync
 #> TRUE
 ```
 
-When `excel_in_sync` is `FALSE`, `status$details` describes the difference, and `exportProjectToExcel(project, overwrite = TRUE)` writes the workbooks from the project.
+If the result is `FALSE`, `status$details` shows the differences. To bring your changes from R into the Excel files, run `exportProjectToExcel(project, overwrite = TRUE)`.
 
-## Caveats to check by hand
+## What the conversion changes
 
-* **Update external scripts to the new ids.** Every id that was not already lowercase and filename-safe is rewritten, so the ids in the project differ from the esqlabsR 5 spellings. Scripts that refer to scenarios or parameter sets by their old names need the new ids.
+The simulations stay the same. These parts of the project look different afterwards:
 
-* **Plot settings are kept, and a few look different.** The columns of the `plotConfiguration` sheet are kept, and `exportProjectToExcel()` writes them back. Plots are now drawn with `{ospsuite.plots}`, so check a few figures:
-    * On a time profile, observed points take the color of their curve (`linesColor`). `pointsColor` applies only to observed-versus-simulated and residual plots, and validation warns when a time profile sets it.
-    * `lloqDirection` accepts only the directions a plot type can draw: `"horizontal"` on a time profile, `"vertical"` or `"both"` on an observed-versus-simulated plot. Another value is a critical validation error.
-    * The background, panel, axis-line, and grid settings and `errorbarsCapSize` had no effect with recent versions of the OSP Suite. They now change the plot, so a workbook that set them looks different.
-    * The watermark settings, `displayLLOQ`, `foldLinesLegendDiagonal`, and `linesLinetype` on an observed-versus-simulated plot are kept but have no effect yet, and validation warns about them. `vignette("reference-definition-fields")` lists them.
-    * A setting the workbook leaves empty takes the ESQlabs value, or else the `{ospsuite.plots}` default. For example, fold lines now appear in the legend, and axes keep a small space around the data.
+* **Scenarios.** The name of the scenario, exactly as you typed it, is kept as its `label`.
 
-* **A scenario's `solverSettings` is JSON only.** The scenario sheet has no solver-settings columns, so a scenario carrying a `solverSettings` block cannot be written to a workbook. `exportProjectToExcel()` warns and names those scenarios, and `projectStatus()` reports the project as out of sync with its workbooks for as long as the block is there. The project-wide `defaultSolverSettings` do travel: `exportProjectToExcel()` writes them to a `DefaultSolverSettings` sheet of `Project.xlsx`, and `importProjectFromExcel()` reads them back. A converted project has none until you set them.
+* **Parameter sets.** Each parameter sheet becomes a parameter set. There are three kinds: general (from `ModelParameters.xlsx`), individual (from `Individuals.xlsx`), and application parameter sets (from `Applications.xlsx`). If a sheet has the same name as one in another file, it is renamed: `Indiv1` becomes `Indiv1_2`. The individual or the application still uses the right sheet, and a warning names it.
 
-* **Keep the `esqlabsR5/` folder until you trust the new project.** It holds the workbooks exactly as esqlabsR 5 used them, including the sheets and columns that were not converted. If the project's `configurationsFolder` is the project folder itself (`.`), each `importProjectFromExcel()` warns that the workbooks in `esqlabsR5/` were not read; the warning stops once you move `esqlabsR5/` out of the project.
+* **Individuals.** In esqlabsR 5, an individual used the sheet with its name. Now the individual has a list of the parameter sets it uses, and this sheet is in the list.
 
-## Where to go next
+* **Applications.** Each sheet of `Applications.xlsx` becomes an application and a parameter set with the same name. The application uses this parameter set.
 
-With the project validating, work with it as any other: `vignette("how-to-design-scenarios")` to describe what to simulate, `vignette("how-to-run-simulations")` to run, `vignette("how-to-plot-results")` to plot. To hand the whole thing to a colleague, copy or zip the project folder.
+* **Populations.** In esqlabsR 5, the column `ReadPopulationFromCSV` of a scenario decided whether a population was read from a CSV file. Now each CSV file that a scenario uses is a population of its own. If the `Demographics` sheet has a population with the same name, the one from the file gets `_CSV` added to its name, such as `TestPopulation_CSV`. The summary names it.
 
-For the layout of the project files, see `vignette("reference-project-file")`. For why the workbooks are now a way to edit the project rather than its source of truth, see `vignette("about-the-project-model")`.
+* **Plots.** The axis scale `lin` is now called `linear`.
+
+* **Parameter identification.** Rows of the `PIParameters` sheet with the same `Group` and the same parameter become one parameter for several scenarios.
+
+* **Folders.** `modelFolder` is now called `simulationsFolder`. The `populationsFolder` is now given from the project folder, for example `Configurations/PopulationsCSV`. If a folder contains the name of an environment variable, such as `SHARED/Data`, it is now written as `${SHARED}/Data`. The summary names each folder that was rewritten for this reason. As in esqlabsR 5, a part of the folder that contains the word "path" is not treated as an environment variable.
+
+### Plots can look different
+
+Plots are now drawn with the package `{ospsuite.plots}`. Your settings from the `plotConfiguration` sheet are kept, but compare your figures with the old ones:
+
+* **Colors of points:** in a time profile, the observed points have the color of their curve (`linesColor`). `pointsColor` has an effect only in observed-versus-simulated and residual plots.
+* **Limit of quantification:** `lloqDirection` has to be `"horizontal"` in a time profile, and `"vertical"` or `"both"` in an observed-versus-simulated plot. Any other value is a critical error.
+* **Settings that work again:** the settings for the background, the panel, the axis lines, and the grid, and `errorbarsCapSize`, had no effect in recent versions of the OSP Suite. Now they do.
+* **Settings without an effect:** the watermark settings, `displayLLOQ`, `foldLinesLegendDiagonal`, and, in an observed-versus-simulated plot, `linesLinetype` do nothing yet. `validateProject()` warns about them.
+* **Settings you left empty:** some default values are different. For example, fold lines are now in the legend, and there is a small space between the data and the axes.
+
+`vignette("reference-definition-fields")` describes all plot settings.
+
+## What is not converted
+
+Some content of an esqlabsR 5 project has no place in 6.0.0. You still find it in the old files in `esqlabsR5/`.
+
+| What | How you are told |
+|:-----|:-----------------|
+| The gestational age of a population. esqlabsR 5 used it, so the converted population can be different. | Warning |
+| A sheet beside the parameter sheets that is not a parameter sheet, such as your notes | Warning |
+| Columns you added, such as a comment column | Summary |
+| The sheet `exportConfiguration` with the file names and sizes of the figures. Save a figure with `ospsuite.plots::exportPlot()` instead, see `vignette("how-to-plot-results")`. | Not reported |
+| The sheets `dataTypes`, `plotTypes`, `ObservedDataNames`, and `UserDefinedVariability`, and other sheets you added | Not reported |
+| Rows that esqlabsR 5 did not use: rows without an id, such as a remark below a table, and repeated rows or unused tasks in `ParameterIdentification.xlsx` | Not reported |
+
+## When the conversion stops
+
+The conversion checks the project before it changes anything. It stops with an error in the following cases.
+
+**The project folder**
+
+* The folder already has a `Project.json`, a `Project.xlsx`, a `definitions/`, or an `esqlabsR5/`. Either the project is already converted, or you have to move or rename your own file or folder with this name.
+* The Excel file is already a 6.0.0 file. Read it with `importProjectFromExcel()`.
+
+**`ProjectConfiguration.xlsx`**
+
+* A `Value` is empty. Only `outputFolder` and `esqlabsRVersion` can be empty.
+* A folder or a file does not exist. Only the `outputFolder` can be missing.
+* A folder is outside the project folder, for example because it is a full path or starts with `../`. Move the folder into the project. For a folder on a shared drive, define an environment variable with the path to the drive, and write the folder as `${SHARED}/Data`.
+* One of the Excel files is outside the configurations folder, or the data file is outside the data folder.
+* There is a property that esqlabsR 5.7.0 does not know.
+
+**All Excel files**
+
+* A sheet or a column that esqlabsR 5.7.0 needs is missing.
+* A cell that should hold a number holds text, such as `60 kg`, or `1,5` with a comma. This includes parameter sheets that no scenario uses. If you have a sheet with `lower` and `upper` in the `Value` column, delete it or move it to another file.
+* A cell that should hold `TRUE` or `FALSE` holds another text.
+* Two rows have the same name or id, for example two scenarios.
+* Two names would get the same id, such as the scenarios `Adult 1` and `Adult_1`, or two parameter sheets in one file with such names.
+
+**Scenarios**
+
+* A simulation time or a steady-state time has no unit.
+
+**Plots**
+
+* A cell that is needed for a plot is empty:
+    * in `DataCombined`: `label` or `dataType`, `scenario` or `path` of a simulated curve, or `dataSet` of an observed curve;
+    * in `plotConfiguration`: `DataCombinedName` or `plotType`;
+    * in `plotGrids`: `plotIDs`.
+
+**Parameter identification**
+
+* A row in `PIOutputMappings` has no `OutputPath`.
+* The `ObservedDataSheet` is not a sheet of the data file.
+* Rows with the same `Group` and the same parameter have a different `MinValue`, `MaxValue`, or `StartValue`.
+* A task has two different rows in `PIConfiguration`.
+
+## After the migration
+
+* **Keep the folder `esqlabsR5/`** until you are sure that the converted project gives the results you expect. Then you can delete it. If your Excel files are directly in the project folder and not in a folder such as `Configurations/`, `importProjectFromExcel()` warns that it did not read the files in `esqlabsR5/`. You can ignore this warning, or move the folder out of the project.
+* **Share the project** by copying or zipping the whole project folder.
+* **Continue** with `vignette("how-to-design-scenarios")` to add or change scenarios. `vignette("reference-project-file")` describes `Project.json` and the files in `definitions/`.
