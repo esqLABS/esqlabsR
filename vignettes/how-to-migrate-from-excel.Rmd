@@ -65,15 +65,6 @@ If the conversion stops with an error, your project folder is as it was before. 
 
 `snapshotProjectConfiguration()` of esqlabsR 5 saved a project as a JSON file, usually `ProjectConfiguration.json`. This file cannot be converted directly. Get the Excel files back first: run `restoreProjectConfiguration()` on the file in esqlabsR 5.7.0. Then update to this version and convert the restored `ProjectConfiguration.xlsx`.
 
-### Converting again
-
-You can correct one of the old Excel files and convert the project again. **All changes you made to the converted project are lost.**
-
-1. Delete `Project.json`, the folder `definitions/`, and the Excel files you wrote in step 3, if any.
-2. Move the content of `esqlabsR5/` back into the project folder.
-3. Delete the empty folder `esqlabsR5/`.
-4. Run `convertProjectToV6()` again.
-
 ## Step 2: check the converted project
 
 Load the project and check it with `validateProject()`:
@@ -120,7 +111,7 @@ Repeat this step until there are no critical errors. Then you can run the scenar
 
 ## Step 3: write the Excel files
 
-Do this step only if you want to edit the project in Excel. `exportProjectToExcel()` writes the Excel files:
+Do this step if you want to edit the project in Excel. `exportProjectToExcel()` writes the Excel files:
 
 ```{r export}
 exportProjectToExcel(project)
@@ -162,17 +153,17 @@ The simulations stay the same. These parts of the project look different afterwa
 
 * **Parameter sets.** Each parameter sheet becomes a parameter set. There are three kinds: general (from `ModelParameters.xlsx`), individual (from `Individuals.xlsx`), and application parameter sets (from `Applications.xlsx`). If a sheet has the same name as one in another file, it is renamed: `Indiv1` becomes `Indiv1_2`. The individual or the application still uses the right sheet, and a warning names it.
 
-* **Individuals.** In esqlabsR 5, an individual used the sheet with its name. Now the individual has a list of the parameter sets it uses, and this sheet is in the list.
+* **Individuals.** In esqlabsR 5, an individual used parameters from the sheet named after the individual. In v6, the individual has a list of the parameter sets it uses, and this sheet is in the list.
 
 * **Applications.** Each sheet of `Applications.xlsx` becomes an application and a parameter set with the same name. The application uses this parameter set.
 
-* **Populations.** In esqlabsR 5, the column `ReadPopulationFromCSV` of a scenario decided whether a population was read from a CSV file. Now each CSV file that a scenario uses is a population of its own. If the `Demographics` sheet has a population with the same name, the one from the file gets `_CSV` added to its name, such as `TestPopulation_CSV`. The summary names it.
+* **Populations.** In esqlabsR 5, the column `ReadPopulationFromCSV` of a scenario decided whether a population was read from a CSV file. Now each CSV file that a scenario uses is a population definition of its own. If the `Demographics` sheet has a population with the same name, the one from the file gets `_CSV` added to its name, such as `TestPopulation_CSV`. The summary names it.
 
 * **Plots.** The axis scale `lin` is now called `linear`.
 
 * **Parameter identification.** Rows of the `PIParameters` sheet with the same `Group` and the same parameter become one parameter for several scenarios.
 
-* **Folders.** `modelFolder` is now called `simulationsFolder`. The `populationsFolder` is now given from the project folder, for example `Configurations/PopulationsCSV`. If a folder contains the name of an environment variable, such as `SHARED/Data`, it is now written as `${SHARED}/Data`. The summary names each folder that was rewritten for this reason. As in esqlabsR 5, a part of the folder that contains the word "path" is not treated as an environment variable.
+* **Folders.** `modelFolder` is now called `simulationsFolder`. The `populationsFolder` is now given relative to the project folder, for example `Configurations/PopulationsCSV`. If a folder contains the name of an environment variable, such as `SHARED/Data`, it is now written as `${SHARED}/Data`. The summary names each folder that was rewritten for this reason.
 
 ### Plots can look different
 
@@ -182,7 +173,6 @@ Plots are now drawn with the package `{ospsuite.plots}`. Your settings from the 
 * **Limit of quantification:** `lloqDirection` has to be `"horizontal"` in a time profile, and `"vertical"` or `"both"` in an observed-versus-simulated plot. Any other value is a critical error.
 * **Settings that work again:** the settings for the background, the panel, the axis lines, and the grid, and `errorbarsCapSize`, had no effect in recent versions of the OSP Suite. Now they do.
 * **Settings without an effect:** the watermark settings, `displayLLOQ`, `foldLinesLegendDiagonal`, and, in an observed-versus-simulated plot, `linesLinetype` do nothing yet. `validateProject()` warns about them.
-* **Settings you left empty:** some default values are different. For example, fold lines are now in the legend, and there is a small space between the data and the axes.
 
 `vignette("reference-definition-fields")` describes all plot settings.
 
