@@ -1787,11 +1787,12 @@ projectStatus <- function(project, silent = FALSE) {
   # The three plots sections each persist as a keyed definition tree that keys
   # files by each record's canonical `id`, so canonicalize those ids and every
   # reference among the three together with the same deterministic helper, so
-  # the references among the imported definitions still resolve. A plot's `dataCombined` rows also reference a scenario by id;
-  # canonicalize that so it resolves against the (canonicalized) scenario
-  # definitions. The `dataSet` / `observedData` references name data sets inside
-  # the observed-data sources, not source ids; a data-set name is matched
-  # verbatim and never canonicalized, so they are deliberately left untouched.
+  # the references among the imported definitions still resolve. A plot's
+  # `dataCombined` rows also reference a scenario by id; canonicalize that so it
+  # resolves against the (canonicalized) scenario definitions. The `dataSet` /
+  # `observedData` references name data sets inside the observed-data sources,
+  # not source ids; a data-set name is matched verbatim and never canonicalized,
+  # so they are deliberately left untouched.
   if (!is.null(jsonData$dataCombined)) {
     checkRecordIds(jsonData$dataCombined, "id")
     canonEntryScenario <- function(entry) {

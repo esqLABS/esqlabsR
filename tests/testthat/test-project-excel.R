@@ -2452,7 +2452,8 @@ test_that(".parseExcelScenarios aborts on a renamed required column", {
 })
 
 # `OverwriteFormulasInSS` is optional: a hand-built sheet may omit it. Its
-# absence must default to FALSE rather than abort, matching the sibling `InitialConditions` column (#1158).
+# absence must default to FALSE rather than abort, matching the sibling
+# `InitialConditions` column (#1158).
 test_that(".parseExcelScenarios defaults OverwriteFormulasInSS when the column is absent", {
   # No `OverwriteFormulasInSS` column.
   scenarioDf <- scenarioSheetRow(OverwriteFormulasInSS = NULL)
@@ -2663,10 +2664,10 @@ test_that(".warnIncompleteObservedCurves names the affected combinations", {
 # Hand-edited Excel fixture: characterization of the #1213 findings ----
 #
 # These tests pin what the importer does with the cell spellings of a workbook
-# edited by hand, using the `TestProjectExcelLegacyV6/` fixture. Several of the behaviours pinned here are the defects reported in
-# #1213: each such test names the finding it covers, so it flips visibly if that
-# finding comes back rather than quietly keeping a green suite over a silent
-# data loss.
+# edited by hand, using the `TestProjectExcelLegacyV6/` fixture. Several of the
+# behaviours pinned here are the defects reported in #1213: each such test names
+# the finding it covers, so it flips visibly if that finding comes back rather
+# than quietly keeping a green suite over a silent data loss.
 
 # #1213 item 17: the imported observed-data source states its own `id`, the
 # canonicalized basename of the data file without its extension, the id the
@@ -2833,11 +2834,12 @@ test_that("a freshly exported workbook reports an imported project as in sync", 
   expect_true(status$excel_in_sync)
 })
 
-# #1213 item 10 / the residue #1207 recorded: a hand-typed multi-value cell can be quoted,
-# and a value may itself contain a comma, which is exactly what the quoting is
-# for. A single-value cell in the same workbook is quoted the same way and means
-# the same name without the quotes, so both sides of a `DataCombinedName`
-# reference read the name the modeller wrote rather than `_name_`.
+# #1213 item 10 / the residue #1207 recorded: a hand-typed multi-value cell can
+# be quoted, and a value may itself contain a comma, which is exactly what the
+# quoting is for. A single-value cell in the same workbook is quoted the same
+# way and means the same name without the quotes, so both sides of a
+# `DataCombinedName` reference read the name the modeller wrote rather than
+# `_name_`.
 test_that("quoted cells resolve to the names they were written with", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
 
