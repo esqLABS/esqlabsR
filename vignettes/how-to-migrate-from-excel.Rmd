@@ -212,6 +212,7 @@ The conversion checks the project before it changes anything. It stops with an e
 * A cell that should hold a number holds text, such as `60 kg`, or `1,5` with a comma. This includes parameter sheets that no scenario uses. If you have a sheet with `lower` and `upper` in the `Value` column, delete it or move it to another file.
 * A cell that should hold `TRUE` or `FALSE` holds another text.
 * Two rows have the same name or id, for example two scenarios.
+* The same name is written with and without quotes, such as `AciclovirPVB` and `"AciclovirPVB"`.
 * Two names would get the same id, such as the scenarios `Adult 1` and `Adult_1`, or two parameter sheets in one file with such names.
 
 **Scenarios**
