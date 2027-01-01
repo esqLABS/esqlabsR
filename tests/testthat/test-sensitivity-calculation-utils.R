@@ -54,6 +54,22 @@ test_that("saveSensitivityCalculation() writes files and respects overwrite flag
   )
 })
 
+test_that("saveSensitivityCalculation(overwrite = TRUE) leaves a folder with a similar name alone", {
+  results <- sensFixture()$results
+  # As a search pattern, `Run[1]` finds `Run1`.
+  root <- withr::local_tempdir()
+  outputDir <- file.path(root, "Run[1]")
+  otherFile <- file.path(root, "Run1", "results.csv")
+  dir.create(outputDir)
+  dir.create(dirname(otherFile))
+  file.create(file.path(outputDir, "old.csv"), otherFile)
+
+  saveSensitivityCalculation(results, outputDir = outputDir, overwrite = TRUE)
+
+  expect_true(file.exists(otherFile))
+  expect_false(file.exists(file.path(outputDir, "old.csv")))
+})
+
 test_that("loadSensitivityCalculation() restores functional results", {
   results <- sensFixture()$results
   tempDir <- withr::local_tempdir()

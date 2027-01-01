@@ -1585,7 +1585,7 @@ removeObservedDataSource <- function(project, id) {
       pendingIds[[i]]
     )
     if (is.null(temporaryFile)) {
-      unlink(written$temporaryFiles)
+      .deletePaths(written$temporaryFiles)
       cli::cli_abort(messages$unsavedDataWriteFailed(
         "observed-data source",
         pendingIds[[i]],

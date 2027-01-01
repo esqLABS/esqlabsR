@@ -1211,7 +1211,7 @@ setPopulation <- function(project, id, ...) {
       id
     )
     if (is.null(temporaryFile)) {
-      unlink(written$temporaryFiles)
+      .deletePaths(written$temporaryFiles)
       cli::cli_abort(messages$unsavedDataWriteFailed(
         "population",
         id,
