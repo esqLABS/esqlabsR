@@ -19,11 +19,15 @@ knitr::opts_chunk$set(
 library(esqlabsR)
 ```
 
-`esqlabsR` is built around a **Project**: the object that describes the models, individuals and populations, dosing, parameters, outputs, observed data, and figures of an analysis. This guide covers the project-level tasks: loading one into your R session, creating one from scratch, saving your edits, undoing them, and handing over the whole project to someone else.
+`esqlabsR` is built around a **Project**: the object that describes the models, individuals and populations, dosing, parameters, outputs, observed data, and figures of an analysis. The functions of the package, such as `runScenarios()` and `createPlots()`, read the project and do the work.
+
+In an R script, the decisions of an analysis, such as the model, the dose, and the parameter values, are mixed with the code that carries them out. A project keeps them apart. Your colleagues can see what a scenario does without reading R code, and if two scenarios differ only in the application, you see exactly this one difference.
+
+This guide covers the project-level tasks: loading one into your R session, creating one from scratch, saving your edits, undoing them, and handing over the whole project to someone else.
 
 ![esqlabsR workflow](Figures/esqlabs-workflow.svg)
 
-A project is stored as a folder, containing a `Project.json` file, a `definitions/` folder holding one file per definition, and working folders for models, data, populations, and results. A definition is one named piece of the analysis, such as a scenario, an individual, a parameter set, or a plot. `vignette("reference-project-file")` describes the layout and every field; `vignette("about-the-project-model")` explains why it is arranged this way.
+A project is stored as a folder, containing a `Project.json` file, a `definitions/` folder holding one file per definition, and working folders for models, data, populations, and results. A definition is one named piece of the analysis, such as a scenario, an individual, a parameter set, or a plot. `vignette("reference-project-file")` describes the layout and every field.
 
 ## Load an existing project
 
@@ -226,7 +230,7 @@ If you only want to change an option, you do not need Excel: assign the new valu
 
 ### Notes
 
-**Ids are always lowercase.** Every id in a project is lowercase and filename-safe, because each id is also the name of a definition file (`vignette("about-the-project-model")` explains why). Import applies that rule without a message, and rewrites the references along with it, so a scenario you called `MyScenario` in the spreadsheet comes back as `myscenario`, and the next export writes `myscenario` into the spreadsheet. In R you can keep typing `MyScenario`: `runScenarios(project, scenarios = "MyScenario")` runs `myscenario` and tells you so. A scenario keeps the name as you typed it in its `label`: the import stores `MyScenario` there when it changes the id, and a `Label` column in the scenarios spreadsheet sets it directly. `vignette("reference-definition-fields")` describes the field.
+**Ids are always lowercase.** Every id in a project is lowercase and filename-safe, because each id is also the name of a definition file. On Windows and macOS, `MyScenario.json` and `myscenario.json` are usually the same file, but on Linux they are two; with lowercase ids, a project works the same everywhere. Import applies that rule without a message, and rewrites the references along with it, so a scenario you called `MyScenario` in the spreadsheet comes back as `myscenario`, and the next export writes `myscenario` into the spreadsheet. In R you can keep typing `MyScenario`: `runScenarios(project, scenarios = "MyScenario")` runs `myscenario` and tells you so. To keep a readable name, fill in the `Label` column of the scenarios spreadsheet. If you leave it empty, the import stores the original name as the `label` only when it changes more than upper and lower case: `My/Scenario` becomes the id `my_scenario` with the label `My/Scenario`, but `MyScenario` gets no label. `vignette("reference-definition-fields")` describes the field.
 
 **Solver settings are not exported.** A scenario's `solverSettings` has no column in the spreadsheets, so exporting warns and leaves it out, and a project imported from those spreadsheets has no scenario solver settings. The project's `defaultSolverSettings` are exported, to the `DefaultSolverSettings` sheet of `Project.xlsx`.
 
@@ -238,8 +242,10 @@ If you only want to change an option, you do not need Excel: assign the new valu
 
 To share or archive a project, first save it with `saveProject()` so the folder holds your latest edits, then copy or zip the whole project folder. It holds `Project.json`, the `definitions/` folder, and the model, data, and population files the definitions point at, so a colleague can open it with `loadProject()` and run it. A folder the project reaches through an environment variable, such as `${SHARED_DATA}`, is not inside the project folder; your colleague sets that variable to their own copy. The project files are plain text, so the folder also works under version control such as Git, where every saved change shows up as a change to the definition files it touched.
 
+Because each definition is a file of its own, several people can work on a project at the same time. If two people each add a scenario, they create two different files. If two people change the same scenario, only this one file has to be sorted out.
+
 ## Where to go next
 
 Describe what you want to simulate with `vignette("how-to-design-scenarios")`, then check it with `vignette("how-to-validate-a-project")` before running it with `vignette("how-to-run-simulations")`.
 
-For the fields and layout referred to above, see `vignette("reference-project-file")` and `vignette("reference-definition-fields")`. For why projects behave this way, including why saving is explicit and why definition ids are rewritten when you create them, see `vignette("about-the-project-model")`.
+For the fields and layout referred to above, see `vignette("reference-project-file")` and `vignette("reference-definition-fields")`.
