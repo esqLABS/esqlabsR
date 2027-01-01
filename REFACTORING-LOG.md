@@ -1334,3 +1334,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-31 15:34: Simplify the converter after the review of its tests (#1426)
 - 2027-01-01 13:05: Rewrite the migration vignette in plain language (#1426)
 - 2027-01-01 13:05: Correct what status$details shows in the migration vignette (#1426)
+- 2027-01-01 15:01: A failed conversion no longer deletes files of a project in a folder with a similar name, and a name written with and without quotes stops the conversion (#1426)

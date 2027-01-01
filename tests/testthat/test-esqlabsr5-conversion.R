@@ -352,6 +352,30 @@ test_that("convertProjectToV6() puts the folder back when the project cannot be 
   expect_identical(.folderState(projectDir), before)
 })
 
+test_that("a failed conversion leaves a project in a folder with a similar name alone", {
+  projectDir <- .esqlabsR5ProjectDir()
+  # As a search pattern, `Trial[1]` finds `Trial1`.
+  bracketDir <- file.path(dirname(projectDir), "Trial[1]")
+  file.rename(projectDir, bracketDir)
+  otherDir <- file.path(dirname(projectDir), "Trial1")
+  dir.create(file.path(otherDir, "definitions", "scenarios"), recursive = TRUE)
+  writeLines("{}", file.path(otherDir, "Project.json"))
+  writeLines(
+    "{}",
+    file.path(otherDir, "definitions", "scenarios", "adult.json")
+  )
+  before <- .folderState(bracketDir)
+  otherBefore <- .folderState(otherDir)
+  .localFailingProjectWrite()
+
+  expect_error(
+    convertProjectToV6(legacyExcelProjectPath(bracketDir), silent = TRUE),
+    "The disk is full."
+  )
+  expect_identical(.folderState(bracketDir), before)
+  expect_identical(.folderState(otherDir), otherBefore)
+})
+
 test_that("a file the restore cannot move back is named, and kept in esqlabsR5/", {
   projectDir <- .esqlabsR5ProjectDir()
   local_mocked_bindings(
@@ -1005,6 +1029,33 @@ test_that("convertProjectToV6() stops when two rows have the same id", {
         again <- rows[1, ]
         again[[2]] <- "changed"
         sheets[[sheet[[2]]]] <- rbind(rows, again)
+        sheets
+      }
+    )
+    before <- .folderState(projectDir)
+    expect_snapshot(
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE),
+      error = TRUE,
+      transform = .redactTmpDir
+    )
+    expect_identical(.folderState(projectDir), before)
+  }
+})
+
+test_that("convertProjectToV6() stops when a name is written with and without quotes", {
+  for (cell in list(
+    c("Scenarios.xlsx", "Scenarios", "Scenario_name"),
+    c("Plots.xlsx", "DataCombined", "DataCombinedName"),
+    c("ParameterIdentification.xlsx", "PIOutputMappings", "PITaskName")
+  )) {
+    projectDir <- .esqlabsR5ProjectDir()
+    editWorkbookSheets(
+      file.path(projectDir, "Configurations", cell[[1]]),
+      function(sheets) {
+        column <- sheets[[cell[[2]]]][[cell[[3]]]]
+        name <- gsub("\"", "", column[[1]])
+        column[1:2] <- c(name, paste0("\"", name, "\""))
+        sheets[[cell[[2]]]][[cell[[3]]]] <- column
         sheets
       }
     )
