@@ -93,6 +93,7 @@ An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
 }
 \seealso{
 Other projectPersistence:
+\code{\link[=convertProjectToV6]{convertProjectToV6()}},
 \code{\link[=exampleProjectPath]{exampleProjectPath()}},
 \code{\link[=exportProjectToExcel]{exportProjectToExcel()}},
 \code{\link[=initProject]{initProject()}},

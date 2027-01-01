@@ -42,6 +42,7 @@ scenario's own \code{solverSettings} are not written and are lost on re-import.
 }
 \seealso{
 Other projectPersistence:
+\code{\link[=convertProjectToV6]{convertProjectToV6()}},
 \code{\link[=exampleProjectPath]{exampleProjectPath()}},
 \code{\link[=importProjectFromExcel]{importProjectFromExcel()}},
 \code{\link[=initProject]{initProject()}},
