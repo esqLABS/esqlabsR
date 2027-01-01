@@ -692,7 +692,7 @@ saveSensitivityCalculation <- function(
       }
     }
 
-    unlink(outputDir, recursive = TRUE)
+    .deletePaths(outputDir, recursive = TRUE)
   }
 
   dir.create(outputDir, recursive = TRUE)
