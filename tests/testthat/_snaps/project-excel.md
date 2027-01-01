@@ -143,7 +143,6 @@
       Error in `importProjectFromExcel()`:
       x 'data/TestProjectV5/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
-      i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 
 # importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values
 
@@ -154,7 +153,6 @@
       Error in `importProjectFromExcel()`:
       x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
-      i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 
 # importProjectFromExcel refuses a modelFolder row and writes nothing
 

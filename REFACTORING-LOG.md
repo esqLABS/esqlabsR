@@ -1345,3 +1345,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2027-01-01 17:14: .deletePaths() no longer converts its paths to text, because every caller passes text. (#1552)
 - 2027-01-01 17:28: Saving a sensitivity calculation to `~` with overwrite = TRUE does not delete the home folder: .deletePaths() leaves out a path that is `~` alone, as unlink() does. (#1552)
 - 2027-01-01 17:31: Moved the first log line of this change to its place by time. (#1552)
+- 2027-01-01 18:50: The message for a workbook that is not in the v6 layout names only the converter as a hint (#1423)

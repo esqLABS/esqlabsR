@@ -343,9 +343,7 @@ messages$importNotV6Workbook <- function(path) {
     "x" = "{.file {path}} is not in the workbook layout of esqlabsR 6: its \\
     first sheet has no row with Property {.code schemaVersion} and Value \\
     {.code 2.0}.",
-    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}.",
-    "i" = "For workbooks built by hand in the esqlabsR 6 layout, add a row \\
-    with Property {.code schemaVersion} and Value {.code 2.0}."
+    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}."
   )
 }
 
