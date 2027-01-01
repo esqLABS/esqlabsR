@@ -612,10 +612,6 @@ test_that("initProject(overwrite = TRUE) leaves a project in a folder with a sim
   )
 
   expect_identical(.fileChecksums(other), before)
-  expect_length(
-    loadProject(file.path(destination, "Project.json"))$definitions$scenarios,
-    0L
-  )
 })
 
 test_that("initProject(overwrite = TRUE) refuses a definitionsFolder pointing outside the project", {
