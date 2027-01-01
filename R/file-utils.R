@@ -522,6 +522,9 @@ readExcel <- function(path, sheet = NULL, ...) {
 # @keywords internal
 # @noRd
 .deletePaths <- function(paths, ...) {
+  # `unlink()` never deletes the home folder written as `~`. It cannot tell
+  # once the `~` is expanded, so such a path is left out here.
+  paths <- paths[paths != "~"]
   # `expand = FALSE` leaves a `~` as it is, so it is expanded here.
   unlink(path.expand(paths), ..., expand = FALSE)
 }

@@ -1257,3 +1257,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2027-01-01 17:13: The initProject() test of a folder with a similar name uses the checksum helper the other tests use. (#1552)
 - 2027-01-01 17:14: The initProject() test of a folder with a similar name no longer checks that the old definitions are gone: initProject() stops by itself when they are not. (#1552)
 - 2027-01-01 17:14: .deletePaths() no longer converts its paths to text, because every caller passes text. (#1552)
+- 2027-01-01 17:28: Saving a sensitivity calculation to `~` with overwrite = TRUE does not delete the home folder: .deletePaths() leaves out a path that is `~` alone, as unlink() does. (#1552)
