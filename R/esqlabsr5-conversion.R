@@ -1382,18 +1382,11 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5RestoreFolder <- function(state) {
-  # `expand = FALSE`: without it, `[1]` in the name of the project folder is a
-  # wildcard, and the files of another project can be deleted. It also leaves a
-  # `~` as it is, so that is expanded here.
-  projectDir <- path.expand(state$projectDir)
-  unlink(file.path(projectDir, "Project.json"), expand = FALSE)
+  projectDir <- state$projectDir
+  .deletePaths(file.path(projectDir, "Project.json"))
   # Nothing called `definitions` is there before the conversion
   # (`.v5CheckConvertible()`), so all of it was written by the conversion.
-  unlink(
-    file.path(projectDir, "definitions"),
-    recursive = TRUE,
-    expand = FALSE
-  )
+  .deletePaths(file.path(projectDir, "definitions"), recursive = TRUE)
 
   notRestored <- character()
   for (from in names(state$moved)) {
@@ -1416,7 +1409,7 @@ convertProjectToV6 <- function(
   if (dir.exists(archive)) {
     left <- fs::dir_info(archive, recurse = TRUE, all = TRUE)
     if (all(left$type == "directory")) {
-      unlink(archive, recursive = TRUE, expand = FALSE)
+      .deletePaths(archive, recursive = TRUE)
     }
   }
   if (length(notRestored) > 0L) {

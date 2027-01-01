@@ -337,7 +337,7 @@ saveProject <- function(project) {
   # After a save that succeeds the files are gone already: the move deletes each
   # one (`.moveOverTarget()`).
   on.exit(
-    unlink(c(
+    .deletePaths(c(
       writtenObservedData$temporaryFiles,
       writtenPopulations$temporaryFiles
     )),
@@ -874,7 +874,7 @@ initProject <- function(
 #     imported project's `<workbook-stem>.json` does not survive as a second,
 #     stale container beside the `Project.json` the scaffold writes.
 # Everything else in `destination` (working folders, and any unrelated user
-# file) is left untouched. `unlink()`/`file.remove()` return values are checked
+# file) is left untouched. `.deletePaths()`/`file.remove()` return values are checked
 # so a failed removal aborts loudly rather than leaving a half-cleared project.
 #
 # @keywords internal
@@ -900,7 +900,7 @@ initProject <- function(
         folder <- .readContainerField(path, "definitionsFolder")
         # The container is read straight off disk here, without building a
         # `Project`, so this is the only guard standing between an untrusted
-        # `definitionsFolder` and the recursive `unlink()` below. Refusing to
+        # `definitionsFolder` and the recursive delete below. Refusing to
         # clear is the safe outcome: better to abort the overwrite than to
         # delete a directory outside `destination`.
         .validateDefinitionsFolder(folder, call = callerEnv)
@@ -913,7 +913,7 @@ initProject <- function(
   for (folder in definitionsFolders) {
     definitionsDir <- file.path(destination, folder)
     if (dir.exists(definitionsDir)) {
-      failed <- unlink(definitionsDir, recursive = TRUE, force = TRUE)
+      failed <- .deletePaths(definitionsDir, recursive = TRUE, force = TRUE)
       if (failed != 0L || dir.exists(definitionsDir)) {
         cli::cli_abort(messages$failedToClearProjectArtifacts(definitionsDir))
       }
