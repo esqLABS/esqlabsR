@@ -34,7 +34,47 @@ Clear, consistent figures are a core part of model diagnostics and of any report
 
 Every figure below uses the example project bundled with the package and the results of two of its scenarios.
 
-Three building blocks recur below. A **DataCombined** says which simulated curves and which observed data belong together. A **Plot** describes one chart drawn from a DataCombined. A **Plot Grid** arranges Plots into one figure. All three are stored as definitions in the project. `vignette("about-the-plotting-model")` explains the structure in detail, and `vignette("reference-definition-fields")` lists the fields of each.
+## The three parts of a figure
+
+A figure is described by three kinds of definitions, all stored in the project:
+
+```{mermaid}
+classDiagram
+    direction LR
+    class DataCombined {
+        id
+        simulated: label, scenario, path
+        observed: label, dataSet
+        ...
+    }
+    class Plot {
+        id
+        dataCombined
+        plotType
+        title
+        ...
+    }
+    class PlotGrid {
+        id
+        plots
+        title
+        ...
+    }
+    DataCombined --> Plot
+    Plot --> PlotGrid
+
+    note for DataCombined "Simulation results paired with observed data"
+    note for Plot "The data and type of a single chart"
+    note for PlotGrid "Several plots arranged in one figure"
+```
+
+- A **DataCombined** says which simulated curves and which observed data belong together. It can also shift or scale a curve.
+- A **Plot** describes one chart: the DataCombined it shows, the plot type, and settings such as titles, axes, and colors.
+- A **Plot Grid** arranges one or more Plots in one figure.
+
+You can use each part more than once. For example, a time profile, an observed-versus-simulated plot, and a plot of the residuals over time can all show the same DataCombined. If you have to correct the data, you correct them in one place. In the same way, one Plot can be part of several Plot Grids.
+
+`vignette("reference-definition-fields")` lists the fields of each part.
 
 ## Load the example and run its scenarios
 
@@ -137,6 +177,8 @@ both <- createPlots(
 
 names(both)
 ```
+
+You can change the returned figures like any other figure made with `{ggplot2}` and `{patchwork}`.
 
 ## Observed data
 
@@ -566,4 +608,4 @@ Some chart types have no `plotType`. Look for them before you build a chart by h
 
 For loading the measurements these figures compare against, see `vignette("how-to-use-observed-data")`. For building and running the scenarios that feed them, see `vignette("how-to-design-scenarios")` and `vignette("how-to-run-simulations")`.
 
-For the plot types and every configuration field, see `vignette("reference-definition-fields")`. For why a figure takes three definitions and why `createPlots()` returns Plot Grids, see `vignette("about-the-plotting-model")`.
+For the plot types and every configuration field, see `vignette("reference-definition-fields")`.

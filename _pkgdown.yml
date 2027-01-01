@@ -45,7 +45,6 @@ articles:
       understand the design rather than complete a task.
     contents:
       - about-the-project-model
-      - about-the-plotting-model
   - title: Reference articles
     navbar: Reference articles
     desc: |

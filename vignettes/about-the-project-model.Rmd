@@ -138,4 +138,4 @@ If you have a project made with an older version, see `vignette("how-to-migrate-
 - `vignette("how-to-set-up-a-project")` and `vignette("how-to-design-scenarios")` show how to create a project and its definitions.
 - `vignette("reference-project-file")` describes `Project.json` and the folders of a project.
 - `vignette("reference-definition-fields")` lists all fields of each kind of definition.
-- `vignette("about-the-plotting-model")` explains how figures and observed data are described.
+- `vignette("how-to-plot-results")` and `vignette("how-to-use-observed-data")` show how figures and observed data are described.

@@ -176,4 +176,4 @@ You have seen the shape of the workflow. From here, pick the guide for whatever 
 - `vignette("how-to-customize-sensitivity-plots")` to restyle those sensitivity figures.
 - `vignette("how-to-migrate-from-excel")` if you have a pre-6.0.0 project driven by Excel workbooks.
 
-Two other kinds of article are worth knowing about. `vignette("about-the-project-model")` and `vignette("about-the-plotting-model")` explain why the package works the way it does, which helps when the package behaves in a way you did not expect. `vignette("reference-definition-fields")` and `vignette("reference-project-file")` are for looking things up: every field of every definition, whether it is required, and what happens when you leave it out.
+Two other kinds of article are worth knowing about. `vignette("about-the-project-model")` explains why the package works the way it does, which helps when the package behaves in a way you did not expect. `vignette("reference-definition-fields")` and `vignette("reference-project-file")` are for looking things up: every field of every definition, whether it is required, and what happens when you leave it out.
