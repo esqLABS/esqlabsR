@@ -22,13 +22,11 @@ library(esqlabsR)
 
 ## Who this guide is for
 
-This guide is for modelers who have a project made with esqlabsR 5, driven by Excel workbooks, and want to work with it in esqlabsR 6.0.0, where a project is a `Project.json` file backed by a folder of one file per definition. If you are starting a new project, you do not need this guide; create the project directly in the new format instead.
+This guide is for modelers who have a project made with esqlabsR 5 and want to update it to the project format of esqlabsR 6.0.0. If you are starting a new project, you do not need this guide; create the project directly in the new format instead.
 
-The project has to be one that esqlabsR 5.7.0 reads. If yours was made with an older version, update it for esqlabsR 5.7.0 first.
+Version 6 of the packages offers a conversion tool, converts any project of version 5.7.0 (latest version 5 release). If yours was made with an older version, update it for esqlabsR 5.7.0 first.
 
-The code below is shown but not run; substitute your own paths.
-
-## Before you start: what will look different
+## v5 vs v6 project structure
 
 An esqlabsR 5 project is a `ProjectConfiguration.xlsx` workbook pointing at a folder of configuration workbooks, one per concern (`Scenarios.xlsx`, `ModelParameters.xlsx`, `Individuals.xlsx`, `Populations.xlsx`, `Applications.xlsx`, `Plots.xlsx`, `ParameterIdentification.xlsx`). The migration keeps the same information and reshapes where it lives. `vignette("about-the-project-model")` explains why; three of the changes are ones you will notice while checking the result.
 
