@@ -22,107 +22,120 @@ library(esqlabsR)
 
 ## Who this guide is for
 
-This guide is for modelers who have an existing pre-6.0.0 esqlabsR project driven by Excel workbooks and want to move it to the 6.0.0 model, where a project is a single `Project.json` file backed by a tree of one-file-per-definition files. If you are starting a new project from scratch in 6.0.0, you do not need this guide; create the project directly in the new format instead.
+This guide is for modelers who have a project made with esqlabsR 5 and want to update it to the project format of esqlabsR 6.0.0. If you are starting a new project, you do not need this guide; see `vignette("how-to-set-up-a-project")` instead.
 
-The code below is shown but not run; the commands are correct against a real Excel project, so substitute your own paths.
+esqlabsR 6 can convert any project of version 5.7.0, the latest version 5 release. If your project was made with an older version, update it for esqlabsR 5.7.0 first.
 
-## Before you start: what will look different
+The migration has three steps:
 
-A pre-6.0.0 project is an *Excel project*: a `ProjectConfiguration.xlsx` (called `Project.xlsx` in later 5.x releases) pointing at a folder of configuration workbooks, one per concern (`Scenarios.xlsx`, `ModelParameters.xlsx`, `Individuals.xlsx`, `Populations.xlsx`, `Applications.xlsx`, `Plots.xlsx`). The migration keeps the same information and reshapes where it lives. `vignette("about-the-project-model")` explains why; three of the changes are ones you will notice while checking the result, so they are worth knowing before you run the import.
+1. Convert the project with `convertProjectToV6()`.
+2. Check the converted project and correct what is reported.
+3. Only if you want to keep working in Excel: write the new Excel files.
 
-* **The workbooks become one `Project.json` plus a `definitions/` tree.** Each scenario becomes its own file under `definitions/scenarios/`, so where you used to look at a row you now look at a file.
+## v5 vs v6 project structure
 
-* **Parameter sets share one list of ids.** Excel kept them in three places: the model parameters workbook, the non-biometrics sheets of the individuals workbook, and the non-protocol sheets of the applications workbook. The sets of the individuals workbook become individual parameter sets (`project$definitions$individualParameterSets`, saved in `definitions/individual-parameter-sets/`), those of the applications workbook application parameter sets (`project$definitions$applicationParameterSets`, saved in `definitions/application-parameter-sets/`), and those of the model parameters workbook general parameter sets (`project$definitions$parameterSets`, saved in `definitions/parameter-sets/`). Scenarios, individuals, and applications reference a set of any kind by its id, so all the sets share one list of ids. This is the change most likely to need your attention, since two sets that shared a name in different workbooks now collide.
+* **The project is stored in text files instead of Excel files.** The file `Project.json` holds the general information about the project, such as its folders. The folder `definitions/` holds one file for each scenario, individual, population, plot, and so on. You can still edit the project in Excel: esqlabsR writes the Excel files for you and reads your changes back.
 
-* **Ids are lowercased and made filename-safe.** An id you spelled `MyScenario` in Excel becomes `myscenario`, and every reference to it is rewritten the same way, so it still resolves. This matters when you read the imported project, and when anything outside the project refers to an id by its old spelling.
+* **Ids are written in lowercase.** The scenario `MyScenario` gets the id `myscenario`. Spaces and some special characters become `_`. Everything in the project that uses the scenario is changed in the same way. Only your own R scripts are not: if they use the old names, change them to the new ids.
 
-Two functions form the bridge:
+* **Every parameter set needs its own id.** In esqlabsR 5, a sheet in `ModelParameters.xlsx` and a sheet in `Individuals.xlsx` could have the same name. In 6.0.0, two parameter sets cannot have the same id. The conversion renames the second one and tells you about it.
 
-* `importProjectFromExcel(projectConfigPath, outputDir, silent)` reads an Excel project and writes the JSON project. It returns, invisibly, the path to the `Project.json` it wrote. The file is called `Project.json` whatever the Excel file was called; pass `projectFileName` to choose another name.
+`vignette("about-the-project-model")` explains why projects are stored this way.
 
-* `exportProjectToExcel(project, outputDir, silent)` writes the workbooks back out from a loaded `Project`, for when you still need to hand a colleague an Excel project or want to compare the two forms.
+## Step 1: convert the project
 
-## Step 1: run the import
+Close the Excel files of the project, then call `convertProjectToV6()` with the path to `ProjectConfiguration.xlsx`:
 
-Point `importProjectFromExcel()` at your project's top-level Excel file. If your project predates the `Project.xlsx` rename, that file is named `ProjectConfiguration.xlsx`; pass whichever name your project uses. Either way the import writes a `Project.json`, the same name a project created from scratch carries. The import reads only Excel files. If your project folder also holds the JSON file that `snapshotProjectConfiguration()` saved, import the Excel files beside it, not the JSON file. If all you have is the JSON file that `snapshotProjectConfiguration()` saved in esqlabsR 5, usually `ProjectConfiguration.json`, get the Excel files back first: in esqlabsR 5.7.0, the last esqlabsR 5 release, run `restoreProjectConfiguration()` on that file, which writes the top-level workbook and the `Configurations/` workbooks beside it. Then update to this version and import the restored workbook (`ProjectConfiguration.xlsx` for `ProjectConfiguration.json`) as described here.
+```{r convert}
+jsonPath <- convertProjectToV6("MyProject/ProjectConfiguration.xlsx")
+```
+
+The function returns the path to the new `Project.json`. Your project folder now has:
+
+* `Project.json` and `definitions/`: the converted project.
+* `esqlabsR5/`: your old Excel files, unchanged. If there was a `ProjectConfiguration.json`, it is here as well.
+
+Your models, observed data, and population files stay where they are.
+
+The conversion shows a summary and, if something needs your attention, warnings. Read them before you go on. The sections [What the conversion changes](#what-the-conversion-changes) and [What is not converted](#what-is-not-converted) explain them.
+
+If the conversion stops with an error, your project folder is as it was before. Correct what the error names and convert again. [When the conversion stops](#when-the-conversion-stops) lists the possible reasons.
+
+### If you only have the JSON file of an esqlabsR 5 project
+
+`snapshotProjectConfiguration()` of esqlabsR 5 saved a project as a JSON file, usually `ProjectConfiguration.json`. This file cannot be converted directly. Get the Excel files back first: run `restoreProjectConfiguration()` on the file in esqlabsR 5.7.0. Then update to this version and convert the restored `ProjectConfiguration.xlsx`.
+
+## Step 2: check the converted project
+
+Load the project and check it with `validateProject()`:
+
+```{r validate}
+project <- loadProject(jsonPath)
+validateProject(project)
+```
+
+The report shows two kinds of messages:
+
+* **Critical errors** (`✖`) have to be corrected before you can use the project.
+* **Warnings** (`!`) point to something that may be wrong, but does not stop you.
+
+For example, this scenario uses an individual that does not exist, because it had no row in the `IndividualBiometrics` sheet:
+
+```
+crossReferences
+  ✖ [Invalid Reference] Scenario 'childscenario' references undefined individual 'child'
+```
+
+`vignette("how-to-validate-a-project")` explains the report in detail.
+
+Correct the project with the functions whose names start with `add`, `set`, and `remove`, then save it. Here, the missing individual is added:
+
+```{r fix}
+addIndividual(
+  project,
+  "child",
+  species = "Human",
+  population = "European_ICRP_2002",
+  gender = "MALE",
+  weight = 30,
+  height = 140,
+  age = 10,
+  parameterSets = "child"
+)
+saveProject(project)
+```
+
+If you prefer to make the corrections in Excel, do step 3 first.
+
+Repeat this step until there are no critical errors. Then you can run the scenarios (`vignette("how-to-run-simulations")`) and create the plots (`vignette("how-to-plot-results")`). Compare some of the results with those from esqlabsR 5. If you do not need Excel, the migration is finished.
+
+## Step 3: write the Excel files
+
+Do this step if you want to edit the project in Excel. `exportProjectToExcel()` writes the Excel files:
+
+```{r export}
+exportProjectToExcel(project)
+```
+
+The main file is now called `Project.xlsx`. The other files are in the configurations folder and have the same names as before. Some sheets and columns are new or have a different name, for example:
+
+* `Applications.xlsx` has a sheet `ApplicationProtocols` with a list of all applications.
+* `Populations.xlsx` has a sheet `CSVPopulations` with the populations that are read from CSV files.
+* The id of a plot is in the column `plotId` instead of `plotID`.
+
+Use only these new files from now on, not the old ones in `esqlabsR5/`.
+
+After you have changed something in Excel, save the file and read the changes into the project:
 
 ```{r import}
 jsonPath <- importProjectFromExcel(
-  projectConfigPath = "MyProject/Project.xlsx",
-  outputDir = "MyProject"
+  "MyProject/Project.xlsx",
+  overwrite = TRUE
 )
-jsonPath
-#> "MyProject/Project.json"
-```
-
-A few details about what the import does:
-
-* It resolves the configuration workbooks relative to the configurations folder recorded in the Excel file, and reads whichever exist. Missing workbooks are skipped.
-* The non-biometrics sheets of the individuals workbook are read into `individualParameterSets`. An individual applies the sets named in its cell of the `ParameterSets` column of the `IndividualBiometrics` sheet. The parameter sheets of the applications workbook are read into `applicationParameterSets`, in both layouts it can have: with an `ApplicationProtocols` sheet, and with one sheet per protocol as in 5.x. The sheets of the model parameters workbook are read into `parameterSets`. A sheet name used in two workbooks is a collision; the import keeps the first one and renames the later one (see "Caveats to check by hand").
-* The import replaces any JSON project already in `outputDir`: it rewrites the project file and brings the whole `definitions/` tree in line with the Excel content, which deletes any definition you created only on the JSON side. To protect that work, the import aborts by default when a JSON project already exists in `outputDir`. Re-run it with `overwrite = TRUE` once you are sure you want the Excel state to win. This matters if you migrated once, then kept working in the JSON project: do not casually re-import over it.
-* The `configurationsFolder` and the per-workbook filenames recorded in the Excel file must stay under the project folder. A value that points outside it (a `../` climb or an absolute path) aborts the import naming the offending field, so a shared or downloaded Excel project cannot read a workbook from elsewhere on the machine. A folder deliberately kept outside the project (for example a shared drive) is still reachable through the `${VAR}` environment-variable form.
-
-## Step 2: load the project
-
-Load the JSON into an in-memory `Project`.
-
-```{r load}
 project <- loadProject(jsonPath)
 ```
 
-`loadProject()` already runs a quick check for the most common cross-reference problems (for example a scenario that points at an individual or population that no longer exists) and warns about them, but it still returns the project so you can inspect it. For the full picture, validate explicitly.
-
-The imported project is a normal tree project: every `add*`, `set*`, and `remove*` function (`addScenario()`, `setIndividual()`, and so on) edits the project in memory, and `saveProject(project)` writes those edits to the definition files under `definitions/`. To label the project file after the study rather than by the generic name, pass `projectFileName` (`importProjectFromExcel(..., projectFileName = "MyStudy")` writes `MyStudy.json`); `saveProject()` then updates that same file, since a project always saves back to the file it was loaded from. Note that this names the project file only: the `definitions/` tree and the copied `Models/` and `Data/` folders beside it are shared by whatever sits in `outputDir`, so migrating several Excel projects means giving each one its own `outputDir`, not just its own project file name.
-
-## Step 3: validate what carried over
-
-Run `validateProject()` to get a complete report. This is the step that catches references that did not survive the reshape, most often because an id was canonicalized on one side of a reference but you expected the original spelling, or because a parameter set the import expected was absent.
-
-```{r validate}
-results <- validateProject(project)
-
-if (isAnyCriticalErrors(results)) {
-  print(validationSummary(results))
-}
-```
-
-`validateProject()` prints a report grouped by section and separates blocking **critical errors** from non-blocking **warnings**; the article on validating a project (`vignette("how-to-validate-a-project")`) covers reading that report in full. After a migration the most useful part is the **"did you mean"** suggestion the validator attaches to an unresolved reference, which is exactly the clue you need after canonicalization. For instance, if a scenario references a parameter set written as `Global` in Excel but the canonical id is `global`, the report reads something like:
-
-```
-[crossReferences] Scenario 'myscenario' references undefined parameterSets:
-Global (did you mean 'global'?)
-```
-
-`isAnyCriticalErrors()` gives a single pass/fail check. Once the project validates with no critical errors, the migration is complete and you can run scenarios (`vignette("how-to-run-simulations")`) and create plots (`vignette("how-to-plot-results")`) from the JSON project as normal.
-
-## Caveats to check by hand
-
-The migration is faithful for the common case, but a few things deserve a manual look.
-
-* **Parameter-set id collisions are renamed.** Because model, individual, and application parameter sets now share one list of ids, two sets that had the same id in different Excel workbooks now collide. The import keeps the id for the workbook read first and renames the later set (`Indiv1` becomes `Indiv1_2`), pointing that workbook's own references at the new id, and a warning names each rename. To choose the id yourself, rename the clashing sheet in the source Excel and re-import. Even with no collision, skim `parameterSets`, `individualParameterSets` and `applicationParameterSets` after import to confirm each set landed where you expect.
-
-* **Update external scripts to the canonical ids.** Import rewrites any id that was not already lowercase and filename-safe (a warning names each `original -> canonical` change), so the ids in the JSON project and in the `definitions/scenarios/` filenames differ from the Excel spellings. If you have scripts that refer to scenarios or parameter sets by their old Excel names, change them to the canonical ids.
-
-* **The export does not reconstruct your old workbooks.** `exportProjectToExcel()` writes each parameter set back to the workbook of its kind, one sheet per set (the general sets to the model-parameters workbook, the individual parameter sets to the individuals workbook, the application parameter sets to the applications workbook), but under its new id and in the 6.0.0 layout: the applications workbook gets an `ApplicationProtocols` sheet, and the individuals workbook lists the sets of each individual in a `ParameterSets` column. Exporting a migrated project and re-importing it is stable, but it is not a route back to the layout you started from. Keep the original workbooks if you need them.
-
-* **Empty or absent sections are dropped, not preserved as empty.** A configuration workbook that did not exist, or a sheet with no rows, simply does not appear in the JSON project. Parameter sets and initial-condition sets are the exception: each sheet is one set, so a sheet with only the column headers is imported as an empty set. Only an empty sheet named `DefaultSet` is left out: `exportProjectToExcel()` writes it to show the columns when a project has no such set. If a section you expected is missing after import, check that its workbook and sheet actually held data.
-
-* **Plot settings are kept, and a few look different.** The columns of the `plotConfiguration` sheet in `Plots.xlsx` are imported as they are, and `exportProjectToExcel()` writes them back. An axis scale written as `"lin"` is imported as `"linear"`. Plots are now drawn with `{ospsuite.plots}`, so check a few figures:
-    * On a time profile, observed points take the color of their curve (`linesColor`). `pointsColor` applies only to observed-versus-simulated and residual plots, and validation warns when a time profile sets it.
-    * `lloqDirection` accepts only the directions a plot type can draw: `"horizontal"` on a time profile, `"vertical"` or `"both"` on an observed-versus-simulated plot. Another value is a critical validation error.
-    * The background, panel, axis-line, and grid settings and `errorbarsCapSize` had no effect with recent versions of the OSP Suite. They now change the plot, so a workbook that set them looks different.
-    * The watermark settings, `displayLLOQ`, `foldLinesLegendDiagonal`, and `linesLinetype` on an observed-versus-simulated plot are kept but have no effect yet, and validation warns about them. `vignette("reference-definition-fields")` lists them.
-    * A setting the workbook leaves empty takes the ESQlabs value, or else the `{ospsuite.plots}` default. For example, fold lines now appear in the legend, and axes keep a small space around the data.
-
-* **A scenario's `solverSettings` is JSON only.** The Excel scenario sheet has no solver-settings columns, so a scenario carrying a `solverSettings` block cannot be written to a workbook. `exportProjectToExcel()` warns and names the scenarios it dropped. A re-imported scenario then solves with the project's `defaultSolverSettings`, which the workbooks do carry (see the next point), or with a parameter-identification task's own block, and only where none of these sets a field does the model file's value apply. The scenario-level override itself is gone. `projectStatus()` also reports such a project as out of sync on the Excel axis for as long as the block is there, because the workbooks genuinely no longer describe it. Import is unaffected: it never produces a block.
-
-* **The project's `defaultSolverSettings` travel on a sheet of their own.** `exportProjectToExcel()` writes them to a `DefaultSolverSettings` sheet in `Project.xlsx`, after the sheet of project properties, with one row per setting (columns `Setting`, `Value`, and `Description`). `importProjectFromExcel()` reads that sheet back and checks it the way `loadProject()` checks `Project.json`: an unknown setting, a value of the wrong type, a setting named in two rows, or a value with no setting beside it stops the import and names the sheet. A workbook without the sheet, such as one from before 6.0.0, gives a project without `defaultSolverSettings`, so its scenarios solve with the settings stored in their model files.
-
-* **Keep the Excel project around until you trust the JSON one.** During the transition you can use `projectStatus(project)` to confirm the workbooks still match the loaded project before you retire them (see Step 4).
-
-## Step 4: confirm the two forms agree
-
-`projectStatus(project)` reports, for a loaded `Project`, whether it has unsaved in-memory edits (the memory-vs-tree axis) and whether a configured `Project.xlsx` side-car is a stale export of the current project (the memory-vs-Excel axis). During a migration the Excel axis is the one to watch: it tells you whether re-exporting would change the workbooks.
+`overwrite = TRUE` is needed because the import replaces the whole project with the content of the Excel files. **Anything you changed in R but did not write to Excel is lost.** To avoid this, check whether the project and the Excel files are the same before you edit them in Excel:
 
 ```{r status}
 status <- projectStatus(project)
@@ -130,10 +143,98 @@ status$excel_in_sync
 #> TRUE
 ```
 
-When `excel_in_sync` is `FALSE`, `status$details` describes the divergence, so you can see whether it is something you changed deliberately or a migration gap to investigate. Once you trust the JSON project, you can retire the Excel workbooks.
+If the result is `FALSE`, `status$details` names the parts of the project that differ. To bring your changes from R into the Excel files, run `exportProjectToExcel(project, overwrite = TRUE)`.
 
-## Where to go next
+## What the conversion changes
 
-With the project validating, work with it as any other: `vignette("how-to-design-scenarios")` to describe what to simulate, `vignette("how-to-run-simulations")` to run, `vignette("how-to-plot-results")` to plot. To hand the whole thing to a colleague, copy or zip the project folder.
+The simulations stay the same. These parts of the project look different afterwards:
 
-For the layout the import writes, see `vignette("reference-project-file")`. For why Excel is now an interchange format rather than the source of truth, see `vignette("about-the-project-model")`.
+* **Scenarios.** The name of the scenario, exactly as you typed it, is kept as its `label`.
+
+* **Parameter sets.** Each parameter sheet becomes a parameter set. There are three kinds: general (from `ModelParameters.xlsx`), individual (from `Individuals.xlsx`), and application parameter sets (from `Applications.xlsx`). If a sheet has the same name as one in another file, it is renamed: `Indiv1` becomes `Indiv1_2`. The individual or the application still uses the right sheet, and a warning names it.
+
+* **Individuals.** In esqlabsR 5, an individual used parameters from the sheet named after the individual. In v6, the individual has a list of the parameter sets it uses, and this sheet is in the list.
+
+* **Applications.** Each sheet of `Applications.xlsx` becomes an application and a parameter set with the same name. The application uses this parameter set.
+
+* **Populations.** In esqlabsR 5, the column `ReadPopulationFromCSV` of a scenario decided whether a population was read from a CSV file. Now each CSV file that a scenario uses is a population definition of its own. If the `Demographics` sheet has a population with the same name, the one from the file gets `_CSV` added to its name, such as `TestPopulation_CSV`. The summary names it.
+
+* **Plots.** The axis scale `lin` is now called `linear`.
+
+* **Parameter identification.** Rows of the `PIParameters` sheet with the same `Group` and the same parameter become one parameter for several scenarios.
+
+* **Folders.** `modelFolder` is now called `simulationsFolder`. The `populationsFolder` is now given relative to the project folder, for example `Configurations/PopulationsCSV`. If a folder contains the name of an environment variable, such as `SHARED/Data`, it is now written as `${SHARED}/Data`. The summary names each folder that was rewritten for this reason.
+
+### Plots can look different
+
+Plots are now drawn with the package `{ospsuite.plots}`. Your settings from the `plotConfiguration` sheet are kept, but compare your figures with the old ones:
+
+* **Colors of points:** in a time profile, the observed points have the color of their curve (`linesColor`). `pointsColor` has an effect only in observed-versus-simulated and residual plots.
+* **Limit of quantification:** `lloqDirection` has to be `"horizontal"` in a time profile, and `"vertical"` or `"both"` in an observed-versus-simulated plot. Any other value is a critical error.
+* **Settings that work again:** the settings for the background, the panel, the axis lines, and the grid, and `errorbarsCapSize`, had no effect in recent versions of the OSP Suite. Now they do.
+* **Settings without an effect:** the watermark settings, `displayLLOQ`, `foldLinesLegendDiagonal`, and, in an observed-versus-simulated plot, `linesLinetype` do nothing yet. `validateProject()` warns about them.
+
+`vignette("reference-definition-fields")` describes all plot settings.
+
+## What is not converted
+
+Some content of an esqlabsR 5 project has no place in 6.0.0. You still find it in the old files in `esqlabsR5/`.
+
+| What | How you are told |
+|:-----|:-----------------|
+| The gestational age of a population. esqlabsR 5 used it, so the converted population can be different. | Warning |
+| A sheet beside the parameter sheets that is not a parameter sheet, such as your notes | Warning |
+| Columns you added, such as a comment column | Summary |
+| The sheet `exportConfiguration` with the file names and sizes of the figures. Save a figure with `ospsuite.plots::exportPlot()` instead, see `vignette("how-to-plot-results")`. | Not reported |
+| The sheets `dataTypes`, `plotTypes`, `ObservedDataNames`, and `UserDefinedVariability`, and other sheets you added | Not reported |
+| Rows that esqlabsR 5 did not use: rows without an id, such as a remark below a table, and repeated rows or unused tasks in `ParameterIdentification.xlsx` | Not reported |
+
+## When the conversion stops
+
+The conversion checks the project before it changes anything. It stops with an error in the following cases.
+
+**The project folder**
+
+* The folder already has a `Project.json`, a `Project.xlsx`, a `definitions/`, or an `esqlabsR5/`. Either the project is already converted, or you have to move or rename your own file or folder with this name.
+* The Excel file is already a 6.0.0 file. Read it with `importProjectFromExcel()`.
+
+**`ProjectConfiguration.xlsx`**
+
+* A `Value` is empty. Only `outputFolder` and `esqlabsRVersion` can be empty.
+* A folder or a file does not exist. Only the `outputFolder` can be missing.
+* A folder is outside the project folder, for example because it is a full path or starts with `../`. Move the folder into the project. For a folder on a shared drive, define an environment variable with the path to the drive, and write the folder as `${SHARED}/Data`.
+* One of the Excel files is outside the configurations folder, or the data file is outside the data folder.
+* There is a property that esqlabsR 5.7.0 does not know.
+
+**All Excel files**
+
+* A sheet or a column that esqlabsR 5.7.0 needs is missing.
+* A cell that should hold a number holds text, such as `60 kg`, or `1,5` with a comma. This includes parameter sheets that no scenario uses. If you have a sheet with `lower` and `upper` in the `Value` column, delete it or move it to another file.
+* A cell that should hold `TRUE` or `FALSE` holds another text.
+* Two rows have the same name or id, for example two scenarios.
+* The same name is written with and without quotes, such as `AciclovirPVB` and `"AciclovirPVB"`.
+* Two names would get the same id, such as the scenarios `Adult 1` and `Adult_1`, or two parameter sheets in one file with such names.
+
+**Scenarios**
+
+* A simulation time or a steady-state time has no unit.
+
+**Plots**
+
+* A cell that is needed for a plot is empty:
+    * in `DataCombined`: `label` or `dataType`, `scenario` or `path` of a simulated curve, or `dataSet` of an observed curve;
+    * in `plotConfiguration`: `DataCombinedName` or `plotType`;
+    * in `plotGrids`: `plotIDs`.
+
+**Parameter identification**
+
+* A row in `PIOutputMappings` has no `OutputPath`.
+* The `ObservedDataSheet` is not a sheet of the data file.
+* Rows with the same `Group` and the same parameter have a different `MinValue`, `MaxValue`, or `StartValue`.
+* A task has two different rows in `PIConfiguration`.
+
+## After the migration
+
+* **Keep the folder `esqlabsR5/`** until you are sure that the converted project gives the results you expect. Then you can delete it. If your Excel files are directly in the project folder and not in a folder such as `Configurations/`, `importProjectFromExcel()` warns that it did not read the files in `esqlabsR5/`. You can ignore this warning, or move the folder out of the project.
+* **Share the project** by copying or zipping the whole project folder.
+* **Continue** with `vignette("how-to-design-scenarios")` to add or change scenarios. `vignette("reference-project-file")` describes `Project.json` and the files in `definitions/`.
