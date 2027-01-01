@@ -1153,3 +1153,4 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-30 11:19: importProjectFromExcel() names a Project.xlsx that opens but holds a damaged sheet. (#1478)
 - 2026-12-30 12:09: The comment of .readWorkbook() describes all its arguments. (#1478)
 - 2026-12-30 15:24: The test of the age unit says in its title what it checks. (#1543)
+- 2027-01-01 15:01: initProject(overwrite = TRUE) and saveProject() take the path of what they delete literally, so `Trial[1]` no longer stands for `Trial1`. (#1552)
