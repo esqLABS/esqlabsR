@@ -154,7 +154,7 @@ status$excel_in_sync
 #> TRUE
 ```
 
-If the result is `FALSE`, `status$details` shows the differences. To bring your changes from R into the Excel files, run `exportProjectToExcel(project, overwrite = TRUE)`.
+If the result is `FALSE`, `status$details` names the parts of the project that differ. To bring your changes from R into the Excel files, run `exportProjectToExcel(project, overwrite = TRUE)`.
 
 ## What the conversion changes
 
