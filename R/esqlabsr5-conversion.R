@@ -274,6 +274,15 @@
   )
 }
 
+.esqlabsR5Messages$quotedAndUnquoted <- function(filePath, column, names) {
+  cliBullets(
+    "x" = "The {.field {column}} column in {.file {filePath}} has the same \\
+    name with and without quotes: {names}.",
+    "i" = "A v6 project does not keep the quotes. Write the name the same way \\
+    everywhere, or use different names, then convert again."
+  )
+}
+
 .esqlabsR5Messages$unparametrizedIndividuals <- function(filePath, ids) {
   n <- length(ids)
   cliBullets(
@@ -1373,11 +1382,18 @@ convertProjectToV6 <- function(
 # @keywords internal
 # @noRd
 .v5RestoreFolder <- function(state) {
-  projectDir <- state$projectDir
-  unlink(file.path(projectDir, "Project.json"))
+  # `expand = FALSE`: without it, `[1]` in the name of the project folder is a
+  # wildcard, and the files of another project can be deleted. It also leaves a
+  # `~` as it is, so that is expanded here.
+  projectDir <- path.expand(state$projectDir)
+  unlink(file.path(projectDir, "Project.json"), expand = FALSE)
   # Nothing called `definitions` is there before the conversion
   # (`.v5CheckConvertible()`), so all of it was written by the conversion.
-  unlink(file.path(projectDir, "definitions"), recursive = TRUE)
+  unlink(
+    file.path(projectDir, "definitions"),
+    recursive = TRUE,
+    expand = FALSE
+  )
 
   notRestored <- character()
   for (from in names(state$moved)) {
@@ -1400,7 +1416,7 @@ convertProjectToV6 <- function(
   if (dir.exists(archive)) {
     left <- fs::dir_info(archive, recurse = TRUE, all = TRUE)
     if (all(left$type == "directory")) {
-      unlink(archive, recursive = TRUE)
+      unlink(archive, recursive = TRUE, expand = FALSE)
     }
   }
   if (length(notRestored) > 0L) {
@@ -1911,6 +1927,12 @@ convertProjectToV6 <- function(
     column <- idColumns[[sheet]]
     .v5RequireUniqueIds(sheets[[sheet]][[column]], column, sheet, file, .call)
   }
+  .v5RequireSameQuotes(
+    sheets$DataCombined$DataCombinedName,
+    "DataCombinedName",
+    file,
+    .call
+  )
   unknownColumns <- list()
   known <- .v5PlotColumns(names(sheets$plotGrids))
   for (sheet in names(known)) {
@@ -2180,6 +2202,12 @@ convertProjectToV6 <- function(
     sheets$PIConfiguration$PITaskName,
     "PITaskName",
     "PIConfiguration",
+    file,
+    .call
+  )
+  .v5RequireSameQuotes(
+    unlist(lapply(sheets, \(df) df$PITaskName)),
+    "PITaskName",
     file,
     .call
   )
@@ -2929,8 +2957,9 @@ convertProjectToV6 <- function(
   )[[1L]]))
 }
 
-# Abort when two rows of a sheet have the same id. esqlabsR 5 stops at such an
-# id too, and which of the rows is the right one cannot be told.
+# Abort when two rows of a sheet have the same id, also when only one of them
+# is in quotes. esqlabsR 5 stops at a repeated id too, and which of the rows is
+# the right one cannot be told.
 #
 # @param ids The ids of the rows.
 # @param column,sheet,file Named in the error.
@@ -2942,6 +2971,27 @@ convertProjectToV6 <- function(
   if (length(repeated) > 0L) {
     cli::cli_abort(
       .esqlabsR5Messages$duplicateIds(file, sheet, column, repeated),
+      call = .call
+    )
+  }
+  .v5RequireSameQuotes(ids, column, file, .call)
+}
+
+# Abort when a name is written with and without quotes. esqlabsR 5 read two
+# names, but both give the same id, so one of the two definitions would be lost.
+#
+# @param names The names, which can repeat.
+# @param column,file Named in the error.
+# @param .call The frame the abort is attributed to.
+# @keywords internal
+# @noRd
+.v5RequireSameQuotes <- function(names, column, file, .call = NULL) {
+  names <- unique(as.character(names))
+  unquoted <- .stripWrappingQuotes(names)
+  clashing <- names[unquoted %in% unquoted[duplicated(unquoted)]]
+  if (length(clashing) > 0L) {
+    cli::cli_abort(
+      .esqlabsR5Messages$quotedAndUnquoted(file, column, clashing),
       call = .call
     )
   }

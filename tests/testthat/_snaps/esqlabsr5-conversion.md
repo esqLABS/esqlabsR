@@ -1064,6 +1064,33 @@
       x More than one row of the plotGrids sheet in '<tmp-path>' has the name "Aciclovir".
       i Give each row its own name, or delete the extra rows, then convert again.
 
+# convertProjectToV6() stops when a name is written with and without quotes
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The Scenario_name column in '<tmp-path>' has the same name with and without quotes: TestScenario and "TestScenario".
+      i A v6 project does not keep the quotes. Write the name the same way everywhere, or use different names, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The DataCombinedName column in '<tmp-path>' has the same name with and without quotes: AciclovirPVB and "AciclovirPVB".
+      i A v6 project does not keep the quotes. Write the name the same way everywhere, or use different names, then convert again.
+
+---
+
+    Code
+      convertProjectToV6(legacyExcelProjectPath(projectDir), silent = TRUE)
+    Condition
+      Error in `convertProjectToV6()`:
+      x The PITaskName column in '<tmp-path>' has the same name with and without quotes: AciclovirSimple and "AciclovirSimple".
+      i A v6 project does not keep the quotes. Write the name the same way everywhere, or use different names, then convert again.
+
 # convertProjectToV6() stops at text in a cell that holds a number, and names the cell
 
     Code
