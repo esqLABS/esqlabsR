@@ -71,25 +71,8 @@
     logical(1)
   )]
   if (length(clashing) > 0L) {
-    bullets <- vapply(
-      clashing,
-      function(c) {
-        offenders <- unique(ids[canonical == c])
-        # Interpolate the variables (so cli quotes each safely) rather than
-        # inlining user text into the glue expression itself.
-        cli::format_inline("{.val {offenders}} -> {.val {c}}")
-      },
-      character(1)
-    )
-    cli::cli_abort(
-      c(
-        "Ids collide after canonicalization:",
-        stats::setNames(bullets, rep("x", length(bullets))),
-        "i" = "Two distinct ids that canonicalize to the same id are ambiguous; \\
-      rename so they differ by more than case or forbidden characters."
-      ),
-      call = call
-    )
+    offenders <- lapply(clashing, function(c) unique(ids[canonical == c]))
+    cli::cli_abort(messages$idsCollide(offenders, clashing), call = call)
   }
 
   canonical

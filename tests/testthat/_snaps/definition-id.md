@@ -43,6 +43,18 @@
       x "a/b" and "a:b" -> "a_b"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
 
+# .canonicalizeId names colliding ids that contain braces
+
+    Code
+      suppressWarnings(.canonicalizeId(c("Fit {old}", "Fit_{old}", "{stop('run')} a",
+        "{stop('run')}_a")))
+    Condition
+      Error in `.canonicalizeId()`:
+      ! Ids collide after canonicalization:
+      x "Fit {old}" and "Fit_{old}" -> "fit_{old}"
+      x "{stop('run')} a" and "{stop('run')}_a" -> "{stop('run')}_a"
+      i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
 # .canonicalizeId names the function passed as `call` in its errors
 
     Code

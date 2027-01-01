@@ -1187,6 +1187,7 @@ One bullet per commit, newest at the bottom: `- YYYY-MM-DD HH:MM: plain-language
 - 2026-12-28 23:46: Removed three tests of the Excel export, import and sync status that other tests cover or that check an unlikely case, and shortened the one for a project without an excel block. (#1316)
 - 2026-12-28 23:48: Shorter text on parameter sets in the vignettes on designing scenarios and on the project model. (#1316)
 - 2026-12-28 23:55: Shorter NEWS bullet for initProject(), the project-model vignette says that the Excel import creates a project, and the test that removes sets from every section saves them first. (#1316)
+- 2026-12-29 18:39: The message for ids that become the same id shows ids with { or } as written instead of failing. (#1544)
 - 2026-12-29 18:39: exportProjectToExcel() writes the age unit of a population in an ageUnit column of the Demographics sheet, and the import reads it. (#1543)
 - 2026-12-29 11:06: Merged v6; the overwrite check moved along to R/authoring-checks.R, the shared checks for TRUE / FALSE and NA arguments are in R/utils.R, and the ones for readPopulationFromCSV left with that argument. (#1478)
 - 2026-12-29 11:07: Merged the shared-messages branch, and with it v6; the import keeps individual and application parameter sets in their own sections and no longer links a sheet to an individual by its name. (#1426)
