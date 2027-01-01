@@ -89,6 +89,7 @@
 - `addPopulationFromCSV(project, id, file)` adds a population that is read from a CSV file in the populations folder, for example a population exported from PK-Sim or written with `ospsuite::exportPopulationToCSV()`. (#1508)
 - `importProjectFromExcel()` and `exportProjectToExcel()` support populations read from a CSV file, in the `CSVPopulations` sheet of `Populations.xlsx` with the columns `PopulationName` and `file`. The import requires the sheet; it has no rows when no population is read from a CSV file. The example project has such a population, `test_population`. (#1513)
 - `exportProjectToExcel()` writes a population added with `addPopulationObject()` and not saved yet to its CSV file in the populations folder. (#1513)
+- A scenario can overwrite parameters that a formula defines with their steady-state values. Set it with `addScenario(overwriteFormulasInSS = TRUE)` or `setScenario(overwriteFormulasInSS = TRUE)`, or in the `OverwriteFormulasInSS` column of the `Scenarios` sheet. By default, these parameters keep their formula. (#981)
 
 ## Minor improvements and bug fixes
 
@@ -181,21 +182,13 @@
 
 # esqlabsR 5.7.0
 
-## Breaking changes
-
-- Individual parameter sets in `Individuals.xlsx` must now be specified
-  explicitly via the new required column `Individual Parameter Sets` in the
-  `IndividualBiometrics` sheet. The column must contain a comma-separated list
-  of sheet names (in the same file) whose parameters will be applied to the
-  simulation in order. Previously, a sheet named after the `IndividualId` was
-  applied automatically; this fallback is removed. Existing `Individuals.xlsx`
-  files must be updated to add the `Individual Parameter Sets` column and
-  populate it with the relevant sheet names. (#970)
-
 ## New features
 
-- Added `overwriteFormulasInSS` property to `ScenarioConfiguration`. When set to `TRUE`, formula-defined parameters will be overwritten with their steady-state values (corresponds to `ignoreIfFormula = FALSE` in `ospsuite::getSteadyState()`). Default is `FALSE` (formula-defined parameters are kept, i.e. `ignoreIfFormula = TRUE`). The property can be set via a new `OverwriteFormulasInSS` column in the `Scenarios` sheet of `Scenarios.xlsx` (placed after `SteadyStateTimeUnit`). Also available as a parameter in `createScenarioConfigurationsFromPKML()`.
 - Added Excel-based parameter identification (PI) workflow: `readPITaskConfigurationFromExcel()`, `createPITasks()`, and `runPI()` enable defining and running PI tasks from `ParameterIdentification.xlsx`. Supports multi-scenario fitting, parameter grouping, residual scaling, and optional confidence interval estimation. See `vignette("pi-workflow")` (\#928).
+
+## Breaking changes
+
+- Bumped minimum required `ospsuite` version to 12.4.2; earlier versions fail to load data correctly (#1000).
 
 ## Minor improvements and bug fixes
 
