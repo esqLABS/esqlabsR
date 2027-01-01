@@ -593,7 +593,6 @@ The rules of the other Excel files apply here too:
 - **An empty cell leaves the setting unset**, so the Plot takes the ESQlabs default value or the default of the plotting function, as when you leave the setting out of `addPlot()`.
 - **A cell with several values separates them with commas**: `p1, aciclovir_profile` in `plots`, `0, 24` in `xValuesLimits`, or `0.05, 0.5, 0.95` in `quantiles`.
 - **Ids are made lowercase** on import, together with every reference to them.
-- **An `exportConfiguration` sheet** from a project made with an earlier version of `{esqlabsR}` is not read: the import warns about its rows. Save figures with `exportPlot()` instead (see "Export a finished figure").
 
 To change a figure in Excel, edit its rows and save the file, then read the Excel files back with `importProjectFromExcel()`, load the project with `loadProject()`, and build the figure with `createPlots()`.
 

@@ -1,29 +1,6 @@
 # convertProjectToV6() runs only on throwaway copies of the fixtures: it moves
 # the workbooks of the folder it is given.
 
-# A throwaway copy of the `TestProjectV5/` fixture with the test model, returning
-# its directory. The copy is removed when the calling test finishes.
-# `.copyExcelFixture()` is not used here, because it adjusts the copy for the
-# import.
-#
-# The fixture is the example project of esqlabsR 5.7.0 with a second individual,
-# `Child`, and its scenario, names in quotes, more settings of a plot and of a
-# parameter identification, a number stored as text, and an observed data set that
-# exists for every output mapping.
-.esqlabsR5ProjectDir <- function(envir = parent.frame()) {
-  projectDir <- file.path(
-    withr::local_tempdir(.local_envir = envir),
-    "TestProjectV5"
-  )
-  dir.create(projectDir)
-  file.copy(
-    list.files(testthat::test_path("data", "TestProjectV5"), full.names = TRUE),
-    projectDir,
-    recursive = TRUE
-  )
-  .addTestModel(projectDir)
-}
-
 # Every file and folder under `dir`, with the content hash of each file, so a
 # test can say the folder is exactly as it was.
 .folderState <- function(dir) {
@@ -52,6 +29,22 @@
 # The `filePaths` block of a converted project's `Project.json`.
 .convertedFilePaths <- function(projectDir) {
   jsonlite::read_json(file.path(projectDir, "Project.json"))$filePaths
+}
+
+# A throwaway copy of the `TestProjectV5/` fixture, returning its directory. The
+# copy is removed when the calling test finishes.
+#
+# The fixture is the example project of esqlabsR 5.7.0 with a second individual,
+# `Child`, and its scenario, names in quotes, more settings of a plot and of a
+# parameter identification, a number stored as text, and an observed data set that
+# exists for every output mapping.
+.esqlabsR5ProjectDir <- function(envir = parent.frame()) {
+  projectDir <- file.path(
+    withr::local_tempdir(.local_envir = envir),
+    "TestProjectV5"
+  )
+  dir.create(projectDir)
+  .copyExcelFixture("TestProjectV5", projectDir)
 }
 
 # Refusals ----

@@ -14,9 +14,8 @@ importProjectFromExcel(
 )
 }
 \arguments{
-\item{projectConfigPath}{Path to the project's top-level Excel file,
-\code{Project.xlsx} (\code{ProjectConfiguration.xlsx} in projects created with v5
-esqlabsR). Defaults to \code{"Project.xlsx"}.}
+\item{projectConfigPath}{Path to the project's top-level Excel file.
+Defaults to \code{"Project.xlsx"}.}
 
 \item{outputDir}{Directory where the JSON project is created. If \code{NULL}
 (default), it is created in the same directory as the Excel file.}
@@ -61,6 +60,13 @@ Imports the Excel configuration files of a project and writes
 them as a \code{Project.json} file and a \verb{definitions/} folder. Open the result
 with \code{\link[=loadProject]{loadProject()}}.
 
+The workbooks must be in the layout of esqlabsR 6, the one
+\code{\link[=exportProjectToExcel]{exportProjectToExcel()}} and \code{\link[=initProject]{initProject()}} write. In that layout the
+first sheet of \code{projectConfigPath} has a row with Property \code{schemaVersion}
+and Value \code{2.0}; a workbook without that row stops the import, and so does
+one with another value. Convert an esqlabsR 5 project with
+\code{\link[=convertProjectToV6]{convertProjectToV6()}} instead.
+
 The \code{DefaultSolverSettings} sheet of the workbook, when there is one,
 becomes the project's \code{defaultSolverSettings}. It is checked the way
 \code{\link[=loadProject]{loadProject()}} checks \code{Project.json}: an unknown setting, a value of the
@@ -81,12 +87,19 @@ parameter set (\code{project$definitions$individualParameterSets}); every sheet
 of \code{Applications.xlsx} other than \code{ApplicationProtocols} becomes an
 application parameter set (\code{project$definitions$applicationParameterSets}).
 An individual applies the sets named in its \code{ParameterSets} cell in
-\code{IndividualBiometrics}. The \code{ApplicationProtocols} sheet is optional:
-without it, as in workbooks of esqlabsR 5.x, each parameter sheet is read
-as an application parameter set and also becomes an application of the same
-name. All parameter sets share one list of ids, so when two workbooks use
-the same sheet name, the sheet read later is renamed (\code{Indiv1} becomes
-\code{Indiv1_2}).
+\code{IndividualBiometrics}, and an application those named in its
+\code{ParameterSets} cell in \code{ApplicationProtocols}. An \code{Applications.xlsx}
+without the \code{ApplicationProtocols} sheet stops the import.
+
+A parameter sheet has the columns \verb{Container Path}, \verb{Parameter Name},
+\code{Value} and \code{Units}. A sheet without one of them stops the import, and so
+does text in a \code{Value} cell; the message names the workbook, the sheet and
+the row. Keep notes and other tables out of these three workbooks. All
+parameter sets share one list of ids, so two parameter sheets whose names
+give the same id stop the import, also when they are in different
+workbooks. An id is the sheet name in lowercase, with \verb{_} for each space
+and other character an id cannot hold: \verb{Dose A} and \code{dose_a} give the same
+id.
 
 An empty sheet named \code{DefaultSet} in \code{ModelParameters.xlsx} or
 \code{InitialConditions.xlsx} is not imported.

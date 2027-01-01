@@ -4,14 +4,14 @@
 
 Ship the 6.0.0 JSON-driven project model. A project is a `definitions/` tree of small one-per-definition JSON files, and that tree is the single source of truth. It loads into an in-memory `Project`; edits stay in memory until `saveProject()` reconciles the tree (explicit-save, not write-through).
 
-Excel is demoted from a source of truth to an interchange format: import a legacy Excel project, export to Excel, or round-trip. It stays a supported *secondary* entrypoint; JSON is primary.
+Excel is demoted from a source of truth to an interchange format: the JSON files are the stored project, and the v6 workbooks are the modelers' editing view of it, written by `exportProjectToExcel()` and read back by `importProjectFromExcel()`. An esqlabsR 5 project is converted once with `convertProjectToV6()`. Excel stays a supported *secondary* entrypoint; JSON is primary.
 
 Design record/remaining issues: issue #1088. Project branch: `v6`.
 
 ## Rules
 
 - **Read callers before changing.** Before touching any exported function or R6 method, grep and read every caller in `R/` and `tests/`. Never refactor a public interface in isolation.
-- **Excel stays as secondary entrypoint.** Do not remove the Excel-based configuration path. It stays functional; JSON is primary, Excel is the fallback. Any change to shared code must keep both entrypoints working.
+- **Excel stays as secondary entrypoint.** Do not remove the Excel-based configuration path (the v6 workbooks `exportProjectToExcel()` writes and `importProjectFromExcel()` reads). It stays functional; JSON is primary, Excel is the fallback. Any change to shared code must keep both entrypoints working.
 - **Tests green after every step.** Run `testthat` after each step, not each session. Where coverage is thin on code being refactored, write characterization tests first.
 - **One thing per step, one step per commit.** One file extracted, one caller updated, one test run, one commit. Never combine steps.
 - **Plan before code.** For any non-trivial extraction, propose the plan (new files, moved functions, prop/argument changes) and get approval before writing code.
@@ -51,7 +51,7 @@ _What shipped structurally. Shipped is not bug-free: for open gaps see the "GitH
 - runScenarios, data combination, plotting, and parameter identification all driven from a parsed `Project`
 - Programmatic `add*`/`remove*` mutation API on `Project`
 - Convention-based validation dispatcher (`R/validation.R`)
-- Excel bridge: import/export kept as secondary entrypoint (`R/project-excel.R`)
+- Excel bridge: import/export of the v6 workbooks kept as secondary entrypoint (`R/project-excel.R`); esqlabsR 5 projects converted by `convertProjectToV6()` (`R/esqlabsr5-conversion.R`)
 - Restructures: plots (three per-definition kinds), PI reshape, sensitivity split into calc + plot files
 - Utilities collapsed: `utilities-*.R` -> focused per-domain files (`R/utils.R`, `R/file-utils.R`, etc.)
 - Docs: vignettes, README, NEWS, pkgdown, slide decks; regenerated `man/*.Rd` + NAMESPACE

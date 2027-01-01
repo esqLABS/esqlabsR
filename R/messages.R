@@ -227,24 +227,6 @@ messages$invalidProteinOntogenies <- function(given) {
   )
 }
 
-# Warned from the Excel import when a sheet declares protein ontogenies that
-# cannot be read as protein/ontogeny pairs. The legacy two-column spelling pairs
-# the two cells positionally, so an unmatched count means one of the two values
-# would be dropped; saying so is the difference between a reported gap and
-# ontogenies vanishing from the imported project.
-messages$excelOntogeniesNotReadable <- function(
-  recordType,
-  recordId,
-  proteins,
-  ontogenies
-) {
-  cliBullets(
-    "!" = "The protein ontogenies of {recordType} {.val {recordId}} are not imported: the {.field Protein} and {.field Ontogeny} columns cannot be paired.",
-    "i" = "{length(proteins)} protein{?s} against {length(ontogenies)} ontogen{?y/ies}; each protein needs exactly one ontogeny.",
-    "i" = "Fix the workbook, or write the pairs into a single {.field Protein Ontogenies} cell as {.val Protein:Ontogeny,Protein:Ontogeny}."
-  )
-}
-
 # utilities####
 messages$fileNotFound <- function(filePath) {
   ospsuite.utils::cliFormat("File not found: {.file {filePath}}")
@@ -340,6 +322,66 @@ messages$importWouldOverwriteProject <- function(outputDir) {
   )
 }
 
+# Raised by `.excelToProjectJson()` for a property sheet that does not state
+# `schemaVersion` 2.0: every esqlabsR 5 workbook, and a v6 one built by hand
+# without the row.
+messages$importNotV6Workbook <- function(path) {
+  cliBullets(
+    "x" = "{.file {path}} is not in the workbook layout of esqlabsR 6: its \\
+    first sheet has no row with Property {.code schemaVersion} and Value \\
+    {.code 2.0}.",
+    "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}."
+  )
+}
+
+# Raised by `.parseExcelParameterIdentification()` for a workbook without the
+# `PITasks` sheet the v6 layout lists its tasks on.
+messages$importPIWorkbookWithoutTasks <- function(path) {
+  cliBullets(
+    "x" = "{.file {path}} has no {.field PITasks} sheet, so it holds no \\
+    parameter-identification task to import.",
+    "i" = "List the tasks on a {.field PITasks} sheet, one row per task, as \\
+    {.fn exportProjectToExcel} writes it."
+  )
+}
+
+# Raised by `.checkParameterSheetIds()`. `sheets` and `workbooks` are lists with
+# one vector per id. A sheet name is free text, so the names are reached through
+# variables and the entry is built with `cliBullets()`.
+messages$importParameterSheetIdsCollide <- function(ids, sheets, workbooks) {
+  clashes <- lapply(seq_along(ids), function(i) {
+    named <- sprintf(
+      "sheet {.val {sheets[[%1$d]][[%2$d]]}} of \\
+      {.file {workbooks[[%1$d]][[%2$d]]}}",
+      i,
+      seq_along(sheets[[i]])
+    )
+    paste0("{.val {ids[[", i, "]]}}: ", paste(named, collapse = ", "), ".")
+  })
+  cliBullets(
+    "x" = "{cli::qty(length(ids))}{?A parameter-set id is/Parameter-set ids \\
+    are} given by more than one sheet:",
+    stats::setNames(unlist(clashes), rep("*", length(clashes))),
+    "i" = "Each sheet becomes a parameter set named after the sheet, in \\
+    lowercase and with spaces and other characters an id cannot hold \\
+    replaced by {.val _}, and all parameter sets of a project share one list \\
+    of ids. Rename the sheets so their names differ by more than that, and \\
+    change the cells that name them."
+  )
+}
+
+# Raised from `.excelImportSections()`. A workbook with a sheet per protocol and
+# no list of them would otherwise import without any application.
+messages$importApplicationsWithoutProtocols <- function(path) {
+  cliBullets(
+    "x" = "{.file {path}} has no {.val ApplicationProtocols} sheet, so it \\
+    defines no application.",
+    "i" = "Add the sheet with the columns {.field ApplicationId} and \\
+    {.field ParameterSets}, one row per application. Leave it without rows \\
+    when the project has no application."
+  )
+}
+
 messages$importUncopiedAssetFolders <- function(folders) {
   ospsuite.utils::cliFormat(
     "{length(folders)} folder{?s} named by the project configuration {cli::qty(length(folders))}{?was/were} not copied: {.file {folders}}.",
@@ -357,32 +399,6 @@ messages$importUncopiedAssetFiles <- function(files) {
   )
 }
 
-# Raised by `.appendParameterSets()` when a workbook's sheet reuses a
-# parameter-set id already taken, whether by an earlier workbook or by another
-# sheet of the same workbook, so the wording names neither. `bullets` are the
-# pre-bound `old -> new` templates from `.canonicalizedIdBullets()`; the caller
-# binds `sourceLabel` and `renamedCount` into the same environment and passes it
-# as `.envir`, so the whole message is glue-parsed exactly once and a sheet name
-# containing `{` is never evaluated.
-#
-# `cli::qty()` re-arms the plural quantity after each interpolation: cli binds a
-# `{?}` marker to the nearest preceding substitution, so the length-1
-# `{.file {sourceLabel}}` would otherwise force every later marker in its bullet
-# to the singular no matter how many sets were renamed.
-messages$importRenamedDuplicateParameterSets <- function(bullets) {
-  c(
-    "!" = "{renamedCount} parameter set{?s} from {.file {sourceLabel}} \\
-    {cli::qty(renamedCount)}{?was/were} renamed, because \\
-    {?its id is/their ids are} already used by another set:",
-    bullets,
-    "i" = "In the project, everything from {.file {sourceLabel}} that used \\
-    {cli::qty(renamedCount)}{?this set/these sets} now uses the new \\
-    id{?s}. The Excel file is not changed.",
-    "i" = "To choose the id{cli::qty(renamedCount)}{?s} yourself, rename the \\
-    sheet{?s} in Excel and import again."
-  )
-}
-
 messages$importSkippedObservedData <- function(dataFile) {
   cliBullets(
     "!" = "The configured data file {.file {dataFile}} was not found, so no \\
@@ -393,8 +409,21 @@ messages$importSkippedObservedData <- function(dataFile) {
   )
 }
 
+# Raised by `.parseExcelObservedData()`: the data workbook is read from
+# `dataFolder`, so a `dataFile` climbing out of it names a file the project
+# cannot reach. The data folder itself may be anywhere a `${VAR}` points, so the
+# message names the folder boundary, not the project's.
+messages$importDataFileOutsideDataFolder <- function(dataFile) {
+  cliBullets(
+    "x" = "{.field dataFile} {.val {dataFile}} points outside \\
+    {.field dataFolder}.",
+    "i" = "The data file is read from {.field dataFolder}. Move the file into \\
+    that folder, or point {.field dataFolder} at the folder that holds it."
+  )
+}
+
 messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
-  # Unglued, like the sheet-skip warnings below: a definition id is free text.
+  # Unglued: a definition id is free text.
   envir <- new.env(parent = parent.frame())
   assign("ids", dataCombinedIds, envir = envir)
   assign("n", length(dataCombinedIds), envir = envir)
@@ -408,92 +437,6 @@ messages$importIncompleteObservedCurves <- function(dataCombinedIds) {
       "i" = "{.fn validateProject} reports each one as a critical error until \\
       the cell is filled in Excel and the project imported again, or the curve \\
       is completed with {.fn addDataCombined}."
-    ),
-    envir = envir
-  )
-}
-
-# The two boundaries are different sizes and take different remedies, so each
-# gets its own message rather than one wording stretched over both: a `dataFile`
-# that escapes `dataFolder` is very often still inside the project, where
-# "outside the project folder" would be plainly untrue and "copy it under the
-# project folder" would describe a state that already holds. Neither message
-# names the offending path: it is absolute in the `dataFolder` case, so quoting
-# it would put the user's account name in the output.
-
-messages$importSkippedOutOfProjectDataFolder <- function() {
-  cliBullets(
-    "!" = "{.field dataFolder} points outside the project folder, so no \\
-    observed data was imported.",
-    "i" = "Data kept outside the project (a synced drive shared between \\
-    projects) is named with a {.code ${{VAR}}} environment variable, which \\
-    resolves from wherever the project is opened. Set one, or copy the data \\
-    under the project folder, then import again.",
-    "i" = "Any plot or parameter-identification mapping that references \\
-    observed data will not resolve, and {.fn validateProject} will report it, \\
-    until then."
-  )
-}
-
-messages$importSkippedOutOfProjectDataFile <- function() {
-  cliBullets(
-    "!" = "{.field dataFile} points outside {.field dataFolder}, so no \\
-    observed data was imported.",
-    "i" = "The loader resolves {.field dataFile} under {.field dataFolder}. \\
-    Move the file under that folder, or point {.field dataFolder} at the \\
-    folder that holds it, then import again.",
-    "i" = "Any plot or parameter-identification mapping that references \\
-    observed data will not resolve, and {.fn validateProject} will report it, \\
-    until then."
-  )
-}
-
-messages$importIncompletePIOutputMappings <- function(taskId, scenarios) {
-  # Unglued, like the two below: a task id and a scenario name are both free text.
-  envir <- new.env(parent = parent.frame())
-  assign("taskId", taskId, envir = envir)
-  assign("scenarios", scenarios, envir = envir)
-  assign("n", length(scenarios), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} output {?mapping/mappings} of \\
-      parameter-identification task {.val {taskId}} {?has/have} no output path.",
-      stats::setNames(
-        sprintf(
-          "Scenarios cell {.val {scenarios[[%1$d]]}}.",
-          seq_along(scenarios)
-        ),
-        rep("x", length(scenarios))
-      ),
-      "i" = "This {.field PIOutputMappings} sheet has no {.field OutputPath} \\
-      column, so each mapping takes its outputs from the {.field OutputPathsIds} \\
-      of the scenarios it names. Give those scenarios an output path, or add an \\
-      {.field OutputPath} column, then import again.",
-      "i" = "The mappings are kept as they were authored, so {.fn validateProject} \\
-      reports each one until then; {.fn addPIOutputMapping} with \\
-      {.code overwrite = TRUE} completes one in place."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUnmergedPIParameterGroups <- function(taskId, paths) {
-  # Unglued, like the entry above: a task id and a parameter path are free text.
-  envir <- new.env(parent = parent.frame())
-  assign("taskId", taskId, envir = envir)
-  assign("paths", paths, envir = envir)
-  assign("n", length(paths), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} {.field Group}{?s} of parameter-identification \\
-      task {.val {taskId}} {?does/do} not agree on the bounds, so {?its/their} \\
-      rows were imported as one parameter each: {.val {paths}}.",
-      "i" = "The rows of one {.field Group} are one parameter estimated across \\
-      the scenarios they name, so they share one {.field MinValue}, \\
-      {.field MaxValue} and {.field StartValue}. Make them agree in Excel and \\
-      import again to estimate them together.",
-      "i" = "As imported, each row is estimated independently, which is not what \\
-      the group asked for."
     ),
     envir = envir
   )
@@ -558,105 +501,6 @@ messages$importUndeclaredWorkbooks <- function(files) {
   )
 }
 
-messages$importUnparametrizedIndividuals <- function(filePath, ids, sheets) {
-  # Unglued, like its neighbours: an individual id and a sheet name are free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("ids", ids, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(ids), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} individual{?s} in {.file {filePath}} {?is/are} \\
-      imported without the parameter set {?it/they} declare{?s/}, because the \\
-      sheet did not parse as a parameter sheet:",
-      stats::setNames(
-        sprintf(
-          "Individual {.val {ids[[%1$d]]}}: sheet {.val {sheets[[%1$d]]}}.",
-          seq_along(ids)
-        ),
-        rep("x", length(ids))
-      ),
-      "i" = "Nothing else reports this: the individual imports without the \\
-      parametrization and the project still validates, so every scenario using \\
-      it runs on the unmodified model. Fix the sheet's columns in Excel and \\
-      import again."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUndefinedIndividualSheets <- function(filePath, sheets) {
-  # Unglued, like its neighbours: a sheet name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(sheets), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} parameter {?sheet/sheets} of {.file {filePath}} \\
-      {?names/name} an individual that {.field IndividualBiometrics} does not \\
-      define, so that individual is not imported: {.val {sheets}}.",
-      "i" = "An individual comes from its {.field IndividualBiometrics} row, so \\
-      the sheet is imported as a parameter set that no individual uses, and the \\
-      {cli::qty(n)}scenario{?s} naming the individual {?has/have} nothing to \\
-      resolve to.",
-      "i" = "Add a biometrics row for it in Excel and import again."
-    ),
-    envir = envir
-  )
-}
-
-messages$importUnimportedPIObservedDataSheets <- function(sheets) {
-  # Unglued: a sheet name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("sheets", sheets, envir = envir)
-  assign("n", length(sheets), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}{n} {.field ObservedDataSheet} {?sheet/sheets} named \\
-      by the {.field PIOutputMappings} sheet {?is/are} not among the imported \\
-      observed data: {.val {sheets}}.",
-      "i" = "Observed data is imported from the project's data file, one \\
-      definition listing that workbook's sheets, so a sheet that is not in it \\
-      holds no data set the project can resolve; the mapping's \\
-      {.field DataSet} will not resolve either, and {.fn validateProject} \\
-      reports it.",
-      "i" = "Point {.field dataFile} at the workbook that holds \\
-      {cli::qty(n)}{?it/them} and import again."
-    ),
-    envir = envir
-  )
-}
-
-messages$importSkippedPlotExportConfiguration <- function(
-  filePath,
-  rows,
-  grids
-) {
-  # Unglued: a grid name is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("rows", rows, envir = envir)
-  assign("grids", grids, envir = envir)
-  assign("n", length(grids), envir = envir)
-  list(
-    bullets = c(
-      "!" = "The {.field exportConfiguration} sheet of {.file {filePath}} is \\
-      not imported: {cli::qty(rows)}{rows} {?row/rows} describing where a plot \\
-      grid's figure is written and at what size.",
-      if (length(grids) > 0L) {
-        c("x" = "{cli::qty(n)}Plot grid{?s} {.val {grids}}.")
-      },
-      "i" = "A project has no field for a figure's filename, width or height: \\
-      {.fn createPlots} returns the plot objects and the caller saves them, for \\
-      example with {.fn ospsuite.plots::exportPlot}, so the settings are not \\
-      imported and an export does not write them back."
-    ),
-    envir = envir
-  )
-}
-
 messages$importDuplicatePlotIds <- function(sheet, ids) {
   # Unglued, like its neighbours: a plot id is free text.
   envir <- new.env(parent = parent.frame())
@@ -675,89 +519,53 @@ messages$importDuplicatePlotIds <- function(sheet, ids) {
   )
 }
 
-messages$importConflictingPlotIdColumns <- function(sheet, columns, pairs) {
-  # Unglued, like its neighbours: a plot id is free text.
-  envir <- new.env(parent = parent.frame())
-  assign("sheet", sheet, envir = envir)
-  assign("used", columns[[1]], envir = envir)
-  assign("other", columns[[2]], envir = envir)
-  assign("pairs", pairs, envir = envir)
-  assign("n", length(pairs), envir = envir)
-  list(
-    bullets = c(
-      "!" = "The {.field {sheet}} sheet has both a {.field {used}} and a \\
-      {.field {other}} column, and they hold different ids in {n} \\
-      row{?s} ({.field {used}} / {.field {other}}): {.val {pairs}}.",
-      "i" = "The id is taken from {.field {used}}. Keep one id column in \\
-      Excel and import again to use the other."
+# Raised by `.parseExcelParameterSheets()`. `missingColumns` holds the columns
+# each sheet lacks, by sheet name. A sheet name is free text, so it is reached
+# through a variable and the entry is built with `cliBullets()`.
+messages$importNotParameterSheets <- function(filePath, missingColumns) {
+  sheets <- names(missingColumns)
+  n <- length(sheets)
+  cliBullets(
+    "x" = "{cli::qty(n)}{?A sheet/Sheets} of {.file {filePath}} \\
+    {cli::qty(n)}{?is not a parameter sheet/are not parameter sheets}:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}} has no \\
+        {.field {missingColumns[[%1$d]]}} \\
+        column{cli::qty(length(missingColumns[[%1$d]]))}{?s}.",
+        seq_len(n)
+      ),
+      rep("*", n)
     ),
-    envir = envir
+    "i" = "Every sheet of the workbook, except {.val IndividualBiometrics} and \\
+    {.val ApplicationProtocols}, is a parameter set with the columns \\
+    {.field {(.parameterSheetColumns)}}. Correct the column names, or remove \\
+    {cli::qty(n)}{?the sheet/the sheets} from the workbook."
   )
 }
 
-messages$importSkippedNonNumericRows <- function(
+# Raised by `.parseExcelParameterSheets()`. A sheet name and a cell's text are
+# free text, so both are reached through variables.
+messages$importNonNumericParameterValues <- function(
   filePath,
   sheets,
   rows,
   values
 ) {
-  # Same unglued `bullets`/`envir` contract, and for the same reason, as
-  # `importSkippedNonParameterSheets()` below: a sheet name and a cell's own
-  # text are both free text that can contain `{`/`}`.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("rows", rows, envir = envir)
-  assign("values", values, envir = envir)
-  assign("n", length(rows), envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(n)}Skipped {n} {?row/rows} in {.file {filePath}}: \\
-      the {.field Value} cell is not a number.",
-      # One bullet per skipped row rather than one summary line: a row has to be
-      # findable in the workbook to be fixed. Each bullet indexes the vectors in
-      # `envir` rather than embedding the cell's text, the same way
-      # `.canonicalizedIdBullets()` keeps user text behind a variable.
-      stats::setNames(
-        sprintf(
-          "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
-          {.val {values[[%1$d]]}}.",
-          seq_along(rows)
-        ),
-        rep("x", length(rows))
+  n <- length(rows)
+  cliBullets(
+    "x" = "{cli::qty(n)}{n} {.field Value} cell{?s} in {.file {filePath}} \\
+    {cli::qty(n)}{?does/do} not hold a number:",
+    stats::setNames(
+      sprintf(
+        "Sheet {.val {sheets[[%1$d]]}}, row {rows[[%1$d]]}: \\
+        {.val {values[[%1$d]]}}.",
+        seq_len(n)
       ),
-      "i" = "A blank cell is allowed; a non-blank cell must be numeric \\
-      (use {.val .} as the decimal separator)."
+      rep("*", n)
     ),
-    envir = envir
-  )
-}
-
-messages$importSkippedNonParameterSheets <- function(
-  filePath,
-  sheets,
-  columns
-) {
-  # A sheet name is free text, so it can contain `{`/`}` (`Fit {old}`, `PK
-  # {2019}`). Returns the templates still unglued together with an environment
-  # binding their variables, the shape `.canonicalizedIdBullets()` uses and for
-  # the same reason: the caller hands both to one `cli_warn()`, so each template
-  # is glue-parsed exactly once and a value is only ever reached through a
-  # variable, never parsed. Pre-rendering with `cli::format_inline()` instead
-  # would leave the value's braces in the rendered text for the emitting
-  # `cli_warn()` to evaluate.
-  envir <- new.env(parent = parent.frame())
-  assign("filePath", filePath, envir = envir)
-  assign("sheets", sheets, envir = envir)
-  assign("columns", columns, envir = envir)
-  list(
-    bullets = c(
-      "!" = "{cli::qty(length(sheets))}Skipped {?sheet/sheets} {.val {sheets}} \\
-      in {.file {filePath}}: {cli::qty(length(sheets))}not \\
-      {?a parameter sheet/parameter sheets}.",
-      "i" = "A parameter sheet carries the columns {.field {columns}}."
-    ),
-    envir = envir
+    "i" = "Enter a number, with {.val .} as the decimal separator, or leave \\
+    the cell empty."
   )
 }
 
@@ -808,9 +616,10 @@ messages$noProjectContainerInFolder <- function(folder) {
     "x" = "No esqlabsR project found in the folder {.file {folder}}.",
     "i" = "A project is a JSON container file (usually {.file Project.json}) \\
     with a {.file definitions/} folder beside it.",
-    "i" = "Turn a pre-6.0.0 Excel project into one with \\
-    {.fn importProjectFromExcel}, or create a new project with \\
-    {.fn initProject}."
+    "i" = "Convert an esqlabsR 5 project into one with \\
+    {.fn convertProjectToV6}, import Excel workbooks in the workbook layout \\
+    of esqlabsR 6 with {.fn importProjectFromExcel}, or create a new project \\
+    with {.fn initProject}."
   )
 }
 

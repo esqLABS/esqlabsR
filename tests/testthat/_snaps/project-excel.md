@@ -141,6 +141,26 @@
       Error in `importProjectFromExcel()`:
       ! '<tmp-path>' cannot be read as an Excel workbook.
 
+# importProjectFromExcel refuses a workbook without a schemaVersion row and writes nothing
+
+    Code
+      importProjectFromExcel(test_path("data", "TestProjectV5",
+        "ProjectConfiguration.xlsx"), outputDir = outputDir)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x 'data/TestProjectV5/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
+# importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
+      i Convert an esqlabsR 5 project with `convertProjectToV6()`.
+
 # importProjectFromExcel stops when configurationsFolder is empty or names no folder
 
     Code
@@ -155,6 +175,26 @@
     Condition
       Error in `importProjectFromExcel()`:
       ! Cannot import the project: the configurationsFolder in 'ProjectConfiguration.xlsx' is missing or does not exist.
+
+# importProjectFromExcel aborts on an applications workbook without ApplicationProtocols
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' has no "ApplicationProtocols" sheet, so it defines no application.
+      i Add the sheet with the columns ApplicationId and ParameterSets, one row per application. Leave it without rows when the project has no application.
+
+# importProjectFromExcel aborts on a parameter-identification workbook without PITasks
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = withr::local_tempdir(), silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x '<tmp-path>' has no PITasks sheet, so it holds no parameter-identification task to import.
+      i List the tasks on a PITasks sheet, one row per task, as `exportProjectToExcel()` writes it.
 
 # the individuals and populations import stay quiet on a sheet with no Protein Ontogenies column
 
@@ -174,6 +214,50 @@
       x The "Demographics" sheet is missing required columns: PopulationName and population.
       i Add them to the workbook, or re-export the project with `exportProjectToExcel()` to get a sheet with the columns this version reads.
 
+# importProjectFromExcel aborts on a dataFolder or dataFile outside the project
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFolder "/srv/shared/Data" resolves outside the project folder.
+      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
+
+---
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x dataFile "../TestProject_TimeValuesData.xlsx" points outside dataFolder.
+      i The data file is read from dataFolder. Move the file into that folder, or point dataFolder at the folder that holds it.
+
+# importProjectFromExcel aborts on a sheet that is not a parameter sheet
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x Sheets of '<tmp-path>' are not parameter sheets:
+      * Sheet "Indiv1" has no Container Path column.
+      * Sheet "Notes {draft}" has no Container Path, Parameter Name, and Units columns.
+      i Every sheet of the workbook, except "IndividualBiometrics" and "ApplicationProtocols", is a parameter set with the columns Container Path, Parameter Name, Value, and Units. Correct the column names, or remove the sheets from the workbook.
+
+# importProjectFromExcel aborts on a parameter Value that is not a number
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x 2 Value cells in '<tmp-path>' do not hold a number:
+      * Sheet "Protocol_250mg", row 4: "1,5".
+      * Sheet "Protocol_250mg", row 5: "lower".
+      i Enter a number, with "." as the decimal separator, or leave the cell empty.
+
 # importProjectFromExcel aborts when two ids canonicalize to the same value
 
     Code
@@ -184,6 +268,18 @@
       ! Ids collide after canonicalization:
       x "Aciclovir_PVB" and "aciclovir_pvb" -> "aciclovir_pvb"
       i Two distinct ids that canonicalize to the same id are ambiguous; rename so they differ by more than case or forbidden characters.
+
+# importProjectFromExcel aborts on two parameter sheets that canonicalize alike
+
+    Code
+      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
+      outputDir = outputDir, silent = TRUE)
+    Condition
+      Error in `importProjectFromExcel()`:
+      x Parameter-set ids are given by more than one sheet:
+      * "global_settings": sheet "Global Settings" of 'ModelParameters.xlsx', sheet "Global_Settings" of 'ModelParameters.xlsx'.
+      * "indiv1": sheet "INDIV1" of 'ModelParameters.xlsx', sheet "Indiv1" of 'Individuals.xlsx'.
+      i Each sheet becomes a parameter set named after the sheet, in lowercase and with spaces and other characters an id cannot hold replaced by "_", and all parameter sets of a project share one list of ids. Rename the sheets so their names differ by more than that, and change the cells that name them.
 
 # importProjectFromExcel rejects a projectFileName that is a path
 

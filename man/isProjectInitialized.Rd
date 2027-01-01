@@ -24,7 +24,7 @@ interchange format, not a source of truth.
 A folder holding only Excel configuration files (a \code{Project.xlsx} and a
 \verb{Configurations/} folder, i.e. a pre-6.0.0 project that has not been
 migrated yet) is therefore reported as \emph{not} initialized. Turn it into a
-project with \code{\link[=importProjectFromExcel]{importProjectFromExcel()}}.
+project with \code{\link[=convertProjectToV6]{convertProjectToV6()}}.
 }
 \examples{
 \dontrun{
