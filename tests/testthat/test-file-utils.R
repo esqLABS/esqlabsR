@@ -264,3 +264,17 @@ test_that("readExcel leaves a header-only sheet alone", {
   expect_identical(nrow(data), 0L)
   expect_named(data, c("A", "B"))
 })
+
+test_that(".deletePaths() leaves the home folder written as `~` alone", {
+  home <- withr::local_tempdir()
+  # R reads the home folder from R_USER on Windows.
+  withr::local_envvar(HOME = home, R_USER = home)
+  # Where `~` still stands for the real home folder, a defect would delete it.
+  skip_if_not(identical(path.expand("~"), home))
+  results <- file.path(home, "results.csv")
+  file.create(results)
+
+  .deletePaths("~", recursive = TRUE)
+
+  expect_true(file.exists(results))
+})
