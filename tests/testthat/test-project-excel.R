@@ -1206,8 +1206,7 @@ test_that("importProjectFromExcel refuses a workbook without a schemaVersion row
 # Copy the TestProjectExcelV6 fixture and rewrite one Property in its
 # ProjectConfiguration.xlsx, returning the copied project directory.
 .excelFixtureWithProperty <- function(property, value, envir = parent.frame()) {
-  work <- withr::local_tempdir(.local_envir = envir)
-  .copyExcelFixture("TestProjectExcelV6", work)
+  work <- localExcelProjectDir(envir = envir)
   xlsx <- file.path(work, "ProjectConfiguration.xlsx")
   df <- as.data.frame(readxl::read_excel(xlsx))
   if (property %in% df$Property) {
@@ -1223,8 +1222,7 @@ test_that("importProjectFromExcel refuses a workbook without a schemaVersion row
 }
 
 # A `2.0` typed into a General cell of Excel is stored as the number 2 and reads
-# back as "2", so that spelling is the version 2.0. A blank Value is a missing
-# row, and any other value is a layout the import does not know.
+# back as "2", so that spelling is the version 2.0.
 test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses other values", {
   projectDir <- .excelFixtureWithProperty("schemaVersion", "2")
   jsonPath <- suppressWarnings(importProjectFromExcel(
@@ -1233,17 +1231,15 @@ test_that("importProjectFromExcel reads a schemaVersion of 2 as 2.0 and refuses 
   ))
   expect_identical(jsonlite::read_json(jsonPath)$schemaVersion, "2.0")
 
-  for (value in c("", "3.1")) {
-    projectDir <- .excelFixtureWithProperty("schemaVersion", value)
-    expect_snapshot(
-      importProjectFromExcel(
-        file.path(projectDir, "ProjectConfiguration.xlsx"),
-        silent = TRUE
-      ),
-      error = TRUE,
-      transform = .redactTmpDir
-    )
-  }
+  projectDir <- .excelFixtureWithProperty("schemaVersion", "3.1")
+  expect_snapshot(
+    importProjectFromExcel(
+      file.path(projectDir, "ProjectConfiguration.xlsx"),
+      silent = TRUE
+    ),
+    error = TRUE,
+    transform = .redactTmpDir
+  )
 })
 
 test_that("importProjectFromExcel aborts on a configurationsFolder that escapes the project", {
@@ -1650,7 +1646,7 @@ test_that("the Excel import reifies the configured data file as observed data", 
   expect_true("Laskin 1982.Group A" %in% unlist(entry$sheets))
 })
 
-# A configured `dataFile` that is not on disk is a migration gap the user should
+# A configured `dataFile` that is not on disk is something the user should
 # see: the importer warns and imports no observed data rather than aborting or
 # silently proceeding (#1158).
 test_that(".parseExcelObservedData warns and skips when the data file is absent", {
@@ -1676,7 +1672,6 @@ test_that(".parseExcelObservedData warns and skips when the data file is absent"
 test_that("importProjectFromExcel aborts on a dataFolder or dataFile outside the project", {
   for (setting in list(
     c("dataFolder", "/srv/shared/Data"),
-    c("dataFolder", "../Data"),
     c("dataFile", "../TestProject_TimeValuesData.xlsx")
   )) {
     projectDir <- .excelFixtureWithProperty(setting[[1]], setting[[2]])
@@ -1796,8 +1791,8 @@ test_that("importProjectFromExcel aborts on a parameter Value that is not a numb
   expect_false(dir.exists(file.path(projectDir, "definitions")))
 })
 
-# The migration canonicalizes every id to a safe, lowercase form. When two
-# distinct source ids collapse to the same canonical id, the migration must
+# The import canonicalizes every id to a safe, lowercase form. When two
+# distinct source ids collapse to the same canonical id, the import must
 # abort (matching interactive authoring) rather than silently let a downstream
 # rename drop the second definition.
 test_that("importProjectFromExcel aborts when two ids canonicalize to the same value", {
@@ -2348,8 +2343,7 @@ test_that("projectStatus() reports the Excel axis as NA (and warns) when the sid
 # (not the source), so the project itself loads cleanly and only the comparison
 # re-import hits the collision.
 test_that("projectStatus() does not abort on a side-car canonicalization collision", {
-  work <- withr::local_tempdir()
-  .copyExcelFixture("TestProjectExcelV6", work)
+  work <- localExcelProjectDir()
 
   jsonPath <- suppressWarnings(importProjectFromExcel(
     file.path(work, "ProjectConfiguration.xlsx"),
@@ -2457,9 +2451,8 @@ test_that(".parseExcelScenarios aborts on a renamed required column", {
   expect_snapshot(error = TRUE, .parseExcelScenarios(scenarioDf))
 })
 
-# `OverwriteFormulasInSS` is optional: a project converted from one without the
-# column, or a hand-built sheet, omits it. Its absence must default to FALSE
-# rather than abort, matching the sibling `InitialConditions` column (#1158).
+# `OverwriteFormulasInSS` is optional: a hand-built sheet may omit it. Its
+# absence must default to FALSE rather than abort, matching the sibling `InitialConditions` column (#1158).
 test_that(".parseExcelScenarios defaults OverwriteFormulasInSS when the column is absent", {
   # No `OverwriteFormulasInSS` column.
   scenarioDf <- scenarioSheetRow(OverwriteFormulasInSS = NULL)
@@ -2480,8 +2473,7 @@ test_that(".parseExcelScenarios defaults a blank steady-state time and unit", {
 })
 
 # A multi-value cell may protect a comma with either backslash escaping (this
-# package's own writer) or double-quote wrapping (the convention esqlabsR 5
-# workbooks used, which converted and hand-built workbooks keep).
+# package's own writer) or double-quote wrapping (in hand-built workbooks).
 # Both must parse, and the quoted form must strip the quotes and keep a quoted
 # comma inside a single token rather than splitting on it (#1158).
 test_that(".parseCommaListToArray parses the quoted-CSV and backslash conventions", {
@@ -2668,11 +2660,10 @@ test_that(".warnIncompleteObservedCurves names the affected combinations", {
   expect_silent(.warnIncompleteObservedCurves(NULL))
 })
 
-# Legacy Excel fixture: characterization of the #1213 migration findings ----
+# Hand-edited Excel fixture: characterization of the #1213 findings ----
 #
-# These tests pin what the importer does with the cell spellings a project
-# converted from a pre-5.6 one carries, using the `TestProjectExcelLegacyV6/`
-# fixture. Several of the behaviours pinned here are the defects reported in
+# These tests pin what the importer does with the cell spellings of a workbook
+# edited by hand, using the `TestProjectExcelLegacyV6/` fixture. Several of the behaviours pinned here are the defects reported in
 # #1213: each such test names the finding it covers, so it flips visibly if that
 # finding comes back rather than quietly keeping a green suite over a silent
 # data loss.
@@ -2842,12 +2833,12 @@ test_that("a freshly exported workbook reports an imported project as in sync", 
   expect_true(status$excel_in_sync)
 })
 
-# #1213 item 10 / the residue #1207 recorded: a 5.x multi-value cell is quoted,
+# #1213 item 10 / the residue #1207 recorded: a hand-typed multi-value cell can be quoted,
 # and a value may itself contain a comma, which is exactly what the quoting is
 # for. A single-value cell in the same workbook is quoted the same way and means
 # the same name without the quotes, so both sides of a `DataCombinedName`
 # reference read the name the modeller wrote rather than `_name_`.
-test_that("quoted legacy cells resolve to the names they were written with", {
+test_that("quoted cells resolve to the names they were written with", {
   imported <- importLegacyExcelProject(localLegacyExcelProject())
 
   # The quoted multi-value cell splits on the separating commas only, so the

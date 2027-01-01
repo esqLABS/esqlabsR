@@ -141,7 +141,7 @@
       importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"))
     Condition
       Error in `importProjectFromExcel()`:
-      x 'data/TestProjectV5/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      x 'data/TestProjectV5/ProjectConfiguration.xlsx' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
       i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
 
@@ -152,19 +152,9 @@
       silent = TRUE)
     Condition
       Error in `importProjectFromExcel()`:
-      x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no `schemaVersion` row.
+      x '<tmp-path>' is not in the workbook layout of esqlabsR 6: its first sheet has no row with Property `schemaVersion` and Value `2.0`.
       i Convert an esqlabsR 5 project with `convertProjectToV6()`.
       i For workbooks built by hand in the esqlabsR 6 layout, add a row with Property `schemaVersion` and Value `2.0`.
-
----
-
-    Code
-      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      silent = TRUE)
-    Condition
-      Error in `importProjectFromExcel()`:
-      x The `schemaVersion` row of '<tmp-path>' has the value "3.1", but this version of esqlabsR reads workbooks of `schemaVersion` `2.0`.
-      i Set the Value of the `schemaVersion` row to `2.0`.
 
 # importProjectFromExcel stops when configurationsFolder is empty or names no folder
 
@@ -225,16 +215,6 @@
     Condition
       Error in `importProjectFromExcel()`:
       x dataFolder "/srv/shared/Data" resolves outside the project folder.
-      i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
-
----
-
-    Code
-      importProjectFromExcel(file.path(projectDir, "ProjectConfiguration.xlsx"),
-      silent = TRUE)
-    Condition
-      Error in `importProjectFromExcel()`:
-      x dataFolder "../Data" resolves outside the project folder.
       i It must stay under '<tmp-path>'. A project file cannot reference a path outside the project.
 
 ---

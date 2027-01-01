@@ -15,7 +15,7 @@ Parse from `$ARGUMENTS` (both may be omitted; if so, ask for them before startin
 ## Rules
 
 - **Install esqlabsR exactly as a user would**: `remotes::install_github("esqLABS/esqlabsR@<ESQLABSR_REF>")` into a temp library, and record the resolved commit sha. Do not rely on whatever is already installed; a stale build invalidates the test. Anchor every finding to that sha.
-- **Confidentiality**: the source project may be confidential. In every artifact you produce (issue text, shareable logs, summaries), never name the source project, its repo, its domain, or any project-specific id. For a reproducible example prefer esqlabsR's own bundled fixture `tests/testthat/data/TestProjectExcel/` (standard legacy layout) or a `file:line` reference, not the source data.
+- **Confidentiality**: the source project may be confidential. In every artifact you produce (issue text, shareable logs, summaries), never name the source project, its repo, its domain, or any project-specific id. For a reproducible example prefer esqlabsR's own bundled fixture `tests/testthat/data/TestProjectV5/` (esqlabsR 5 layout) or a `file:line` reference, not the source data.
 - Keep the source Excel project pristine; all outputs go under a new working dir.
 - Confirm the runtime works before trusting run results: `ospsuite::loadSimulation()` on the project's `.pkml` must succeed (the .NET backend must be live). If it does not, say so and stop; never report simulated results you could not produce.
 
