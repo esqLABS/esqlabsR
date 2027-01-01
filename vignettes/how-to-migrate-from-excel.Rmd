@@ -40,7 +40,11 @@ The migration has three steps:
 
 * **Every parameter set needs its own id.** In esqlabsR 5, a sheet in `ModelParameters.xlsx` and a sheet in `Individuals.xlsx` could have the same name. In 6.0.0, two parameter sets cannot have the same id. The conversion renames the second one and tells you about it.
 
-`vignette("about-the-project-model")` explains why projects are stored this way.
+There are three reasons for storing projects in text files:
+
+* **Changes are easy to see.** A version control system such as Git can tell you that an Excel file has changed, but not which cell. In a text file, it shows the changed line.
+* **Changes can be combined.** If two people change their own copy of the same Excel file, somebody has to bring the two together by hand.
+* **Ids are checked.** In Excel, a misspelled id in a cell looks like any other text. In R, adding a scenario with an individual that does not exist stops with an error.
 
 ## Step 1: convert the project
 

@@ -147,11 +147,9 @@ The articles on the [package
 website](https://esqlabs.github.io/esqlabsR/) are grouped by what you
 need from them. **Get started** is a single lesson through the whole
 workflow. The **How-to** guides each take one task, such as designing
-scenarios, running simulations, or plotting results. **Explanation**
-covers why the project model and the plotting model work the way they
-do. The **Reference articles** describe the project file and every
-definition field, including which fields are required and what happens
-when you omit one.
+scenarios, running simulations, or plotting results. The **Reference
+articles** describe the project file and every definition field,
+including which fields are required and what happens when you omit one.
 
 ## Related Work
 
