@@ -322,13 +322,14 @@ messages$importWouldOverwriteProject <- function(outputDir) {
   )
 }
 
-# Raised by `.excelToProjectJson()` for a property sheet without a
-# `schemaVersion` row: every esqlabsR 5 workbook, and a v6 one built by hand
+# Raised by `.excelToProjectJson()` for a property sheet that does not state
+# `schemaVersion` 2.0: every esqlabsR 5 workbook, and a v6 one built by hand
 # without the row.
 messages$importNotV6Workbook <- function(path) {
   cliBullets(
     "x" = "{.file {path}} is not in the workbook layout of esqlabsR 6: its \\
-    first sheet has no {.code schemaVersion} row.",
+    first sheet has no row with Property {.code schemaVersion} and Value \\
+    {.code 2.0}.",
     "i" = "Convert an esqlabsR 5 project with {.fn convertProjectToV6}.",
     "i" = "For workbooks built by hand in the esqlabsR 6 layout, add a row \\
     with Property {.code schemaVersion} and Value {.code 2.0}."
@@ -343,17 +344,6 @@ messages$importPIWorkbookWithoutTasks <- function(path) {
     parameter-identification task to import.",
     "i" = "List the tasks on a {.field PITasks} sheet, one row per task, as \\
     {.fn exportProjectToExcel} writes it."
-  )
-}
-
-# Raised by `.excelToProjectJson()` for a `schemaVersion` row whose value is
-# not 2.0, the one version of the workbook layout this reader knows.
-messages$importUnsupportedSchemaVersion <- function(path, version) {
-  cliBullets(
-    "x" = "The {.code schemaVersion} row of {.file {path}} has the value \\
-    {.val {version}}, but this version of esqlabsR reads workbooks of \\
-    {.code schemaVersion} {.code 2.0}.",
-    "i" = "Set the Value of the {.code schemaVersion} row to {.code 2.0}."
   )
 }
 

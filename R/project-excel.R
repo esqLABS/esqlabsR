@@ -115,7 +115,10 @@
     list(
       property = "plotsFile",
       parse = function(file, jsonData) {
-        jsonData$plots <- .parseExcelPlots(file)
+        sheets <- .parseExcelPlots(file)
+        jsonData$dataCombined <- sheets$dataCombined
+        jsonData$plots <- sheets$plotConfiguration
+        jsonData$plotGrids <- sheets$plotGrids
         jsonData
       }
     ),
@@ -486,22 +489,12 @@ importProjectFromExcel <- function(
     if (length(val) == 0 || is.na(val)) NULL else val
   }
 
-  # The v6 layout states its schema version; a workbook without it is in the
-  # esqlabsR 5 layout (or a hand-built one missing the row), which this reader
-  # does not read.
-  # A blank Value counts as a missing row. Excel stores a `2.0` typed into a
-  # General cell as the number 2, which reads back as "2", so any spelling of
-  # the number 2 is the version `2.0`; any other value names a layout this
-  # reader does not know.
-  schemaVersion <- prop("schemaVersion")
-  if (is.null(schemaVersion) || !nzchar(trimws(schemaVersion))) {
+  # This reader knows only the v6 layout, `schemaVersion` 2.0. Excel stores a
+  # `2.0` typed into a General cell as the number 2, which reads back as "2", so
+  # any spelling of the number 2 is accepted.
+  schemaVersion <- suppressWarnings(as.numeric(prop("schemaVersion")))
+  if (!identical(schemaVersion, 2)) {
     cli::cli_abort(messages$importNotV6Workbook(projectConfigPath))
-  }
-  if (!identical(suppressWarnings(as.numeric(schemaVersion)), 2)) {
-    cli::cli_abort(messages$importUnsupportedSchemaVersion(
-      projectConfigPath,
-      schemaVersion
-    ))
   }
   schemaVersion <- "2.0"
 
@@ -1711,7 +1704,7 @@ projectStatus <- function(project, silent = FALSE) {
 #' after canonicalization. Used by `importProjectFromExcel()` so the imported
 #' project carries safe, lowercase, single-path-segment ids that the definition
 #' tree can key files by. Silent (no per-id warning): an Excel import renames in
-#' bulk and the migrate-from-excel guide documents the renaming.
+#' bulk.
 #'
 #' @keywords internal
 #' @noRd
@@ -1747,9 +1740,8 @@ projectStatus <- function(project, silent = FALSE) {
       # that two ids collapsing to the same canonical id abort the import
       # (matching interactive authoring), rather than letting a downstream
       # rename silently drop the second definition. `.canonicalizeId()` also warns
-      # per changed id; an Excel import renames in bulk and the migrate guide
-      # documents that, so the per-id warning is suppressed while the
-      # collision abort is allowed to propagate.
+      # per changed id; an Excel import renames in bulk, so the per-id warning
+      # is suppressed while the collision abort is allowed to propagate.
       names(section) <- .silentlyCanonicalized(
         .canonicalizeId(.stripWrappingQuotes(nms))
       )
@@ -1830,30 +1822,10 @@ projectStatus <- function(project, silent = FALSE) {
     })
   }
 
-  # `.parseExcelPlots()` reads the three plot sheets of the plots workbook into
-  # one nested `plots` object (`plots = {dataCombined, plotConfiguration,
-  # plotGrids}`). A project holds them as three top-level sections
-  # (`dataCombined`, `plots` the plot list, `plotGrids`), so lift the nested
-  # object to those keys. A `plots` that is already the plot list (an array of
-  # plot records, not an object with a `dataCombined` field) is left alone.
-  nestedPlots <- jsonData$plots
-  if (
-    is.list(nestedPlots) &&
-      !is.null(names(nestedPlots)) &&
-      any(
-        c("dataCombined", "plotConfiguration", "plotGrids") %in%
-          names(nestedPlots)
-      )
-  ) {
-    jsonData$dataCombined <- nestedPlots$dataCombined
-    jsonData$plots <- nestedPlots$plotConfiguration
-    jsonData$plotGrids <- nestedPlots$plotGrids
-  }
-
   # The three plots sections each persist as a keyed definition tree that keys
-  # files by each record's canonical `id`, so canonicalize those ids and every reference among the three together with the
-  # same deterministic helper, so the migrated tree's inner cross-references
-  # still resolve. A plot's `dataCombined` rows also reference a scenario by id;
+  # files by each record's canonical `id`, so canonicalize those ids and every
+  # reference among the three together with the same deterministic helper, so
+  # the references among the imported definitions still resolve. A plot's `dataCombined` rows also reference a scenario by id;
   # canonicalize that so it resolves against the (canonicalized) scenario
   # definitions. The `dataSet` / `observedData` references name data sets inside
   # the observed-data sources, not source ids; a data-set name is matched
@@ -1909,8 +1881,8 @@ projectStatus <- function(project, silent = FALSE) {
   # A parameter-identification task is keyed by its `id` (the definition-file id)
   # and references scenarios and output paths; canonicalize the task id and
   # every scenario / output-path reference it carries (at the task level and on
-  # each parameter and output mapping) so the migrated tree's foreign keys
-  # resolve. A mapping's `observedData` references observed data (verbatim
+  # each parameter and output mapping) so the references of the imported
+  # project resolve. A mapping's `observedData` references observed data (verbatim
   # ids), and a parameter's / mapping's own `id` is an inner id, not an
   # definition-file id, so those are left untouched.
   if (!is.null(jsonData$parameterIdentification)) {
@@ -2444,7 +2416,7 @@ projectStatus <- function(project, silent = FALSE) {
 }
 
 # The columns a Scenarios sheet must carry. `InitialConditions` and `Label` are
-# newer, optional columns (an older sheet omits them), so they are not listed.
+# optional columns (a hand-built sheet may omit them), so they are not listed.
 # Column access below uses `[[` (exact match) rather than `$` (partial match),
 # so a renamed column (e.g. `OutputPathsId` for `OutputPathsIds`) is caught by
 # the schema guard instead of silently resolving to a partial-prefix match or
@@ -2520,16 +2492,16 @@ projectStatus <- function(project, silent = FALSE) {
     row <- scenarioDf[i, ]
     scenario <- list(
       id = as.character(row[["Scenario_name"]]),
-      # `Label` is a newer column; an older Scenarios sheet omits it, and a blank
-      # cell means the scenario has no label.
+      # `Label` is optional: a hand-built sheet may omit it, and a blank cell
+      # means the scenario has no label.
       label = if ("Label" %in% names(row)) {
         .naToNull(as.character(row[["Label"]]))
       },
       individual = .naToNull(as.character(row[["IndividualId"]])),
       population = .naToNull(as.character(row[["PopulationId"]])),
       parameterSets = .parseCommaListToArray(row[["ModelParameterSheets"]]),
-      # `InitialConditions` is a newer column; an older Scenarios sheet omits it,
-      # so guard the lookup rather than abort on its absence.
+      # `InitialConditions` is optional: a hand-built sheet may omit it, so
+      # guard the lookup rather than abort on its absence.
       initialConditions = .parseCommaListToArray(
         if ("InitialConditions" %in% names(row)) {
           row[["InitialConditions"]]
@@ -2560,10 +2532,9 @@ projectStatus <- function(project, silent = FALSE) {
         as.character(row[["SteadyStateTimeUnit"]]),
         "min"
       ),
-      # `OverwriteFormulasInSS` is optional: a sheet converted from one without
-      # it, or built by hand, omits it, so guard the lookup rather than abort
-      # on its absence (matching `InitialConditions` above). An absent or blank
-      # value defaults to FALSE.
+      # `OverwriteFormulasInSS` is optional: a hand-built sheet may omit it, so
+      # guard the lookup rather than abort on its absence (matching
+      # `InitialConditions` above). An absent or blank value defaults to FALSE.
       overwriteFormulasInSS = .naToNull(
         .toLogical(
           if ("OverwriteFormulasInSS" %in% names(row)) {
@@ -4375,13 +4346,13 @@ projectStatus <- function(project, silent = FALSE) {
 #' Parse a comma-separated string into a character vector, or NULL
 #'
 #' Two conventions for protecting a comma inside a value are honored, so both
-#' the values this package writes and the quoted cells of a converted or
-#' hand-built workbook parse:
+#' the values this package writes and the quoted cells of a hand-built workbook
+#' parse:
 #'   - backslash escaping (`.formatArrayToCommaList()`'s output): `\\` is a
 #'     literal backslash and `\,` a literal comma.
-#'   - double-quote wrapping (the esqlabsR 5 `"A", "B", "C, with comma"` cell,
-#'     which a converted workbook keeps): a comma inside a quoted run is
-#'     literal, and the wrapping quotes are stripped from the token.
+#'   - double-quote wrapping (a hand-typed `"A", "B", "C, with comma"` cell): a
+#'     comma inside a quoted run is literal, and the wrapping quotes are stripped
+#'     from the token.
 #'
 #' @keywords internal
 #' @noRd

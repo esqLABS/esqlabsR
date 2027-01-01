@@ -446,7 +446,7 @@ testProjectExcelPath <- function(envir = parent.frame()) {
   .addTestModel(dest)
 }
 
-# Legacy Excel fixture (issue #1213) ----
+# Hand-edited Excel fixture (issue #1213) ----
 #
 # `TestProjectExcelLegacyV6/` keeps cell spellings that a hand-maintained workbook
 # carries: no `OverwriteFormulasInSS` column, a blank `SimulationTimeUnit`, quoted
