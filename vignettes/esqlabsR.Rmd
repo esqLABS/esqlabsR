@@ -170,10 +170,10 @@ You have seen the shape of the workflow. From here, pick the guide for whatever 
 - `vignette("how-to-validate-a-project")` to check that a project is consistent before running it.
 - `vignette("how-to-run-simulations")` to run many scenarios, populations, and steady-state runs, and to save and reload results.
 - `vignette("how-to-plot-results")` for richer figures, observed data overlays, population percentile bands, and the ESQlabs house style.
-- `vignette("how-to-use-observed-data")` for the four ways measured data enters a project.
+- `vignette("how-to-use-observed-data")` for the three ways measured data enters a project.
 - `vignette("how-to-identify-parameters")` to estimate model parameters by fitting them to observed data.
 - `vignette("how-to-run-a-sensitivity-analysis")` to see which parameters your PK outcomes are sensitive to.
 - `vignette("how-to-customize-sensitivity-plots")` to restyle those sensitivity figures.
 - `vignette("how-to-migrate-from-excel")` if you have a pre-6.0.0 project driven by Excel workbooks.
 
-Two other kinds of article are worth knowing about. `vignette("about-the-project-model")` and `vignette("about-the-plotting-model")` explain why the package works the way it does, which helps when the package behaves in a way you did not expect. `vignette("reference-definition-fields")` and `vignette("reference-project-file")` are for looking things up: every field of every definition, whether it is required, and what happens when you leave it out.
+`vignette("reference-definition-fields")` and `vignette("reference-project-file")` are for looking things up: every field of every definition, whether it is required, and what happens when you leave it out.

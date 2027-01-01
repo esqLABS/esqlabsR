@@ -72,7 +72,7 @@ The following sections of this article describe how to set up scenarios that are
 
 A scenario can only reference definitions (e.g., an individual) that already exist in the project, so before you create the scenario you typically define the pieces it will use.
 
-When you assign a new id (i.e., its unique name) to a definition, it is made lowercase and safe as a file name, because the id is also the name of its file. The function warns you when that changes what you typed, as the `addOutputPath()` call below shows. `vignette("about-the-project-model")` explains why.
+When you assign a new id (i.e., its unique name) to a definition, it is made lowercase and safe as a file name, because the id is also the name of its file. The function warns you when that changes what you typed, as the `addOutputPath()` call below shows.
 
 ### Output paths
 

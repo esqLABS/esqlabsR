@@ -38,14 +38,6 @@ articles:
       - how-to-run-a-sensitivity-analysis
       - how-to-customize-sensitivity-plots
       - how-to-migrate-from-excel
-  - title: Explanation
-    navbar: Explanation
-    desc: |
-      Why the package works the way it does. Read these when you want to
-      understand the design rather than complete a task.
-    contents:
-      - about-the-project-model
-      - about-the-plotting-model
   - title: Reference articles
     navbar: Reference articles
     desc: |

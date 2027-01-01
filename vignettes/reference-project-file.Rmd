@@ -19,7 +19,7 @@ knitr::opts_chunk$set(
 
 Technical description of a project's on-disk layout, the fields of the `Project.json` file, the in-memory `Project` field groups those fields are read through, and the record `runScenarios()` returns.
 
-For why the layout is shaped this way, see `vignette("about-the-project-model")`. For the fields of an individual definition, see `vignette("reference-definition-fields")`.
+For the fields of an individual definition, see `vignette("reference-definition-fields")`.
 
 ## Project directory
 
@@ -179,4 +179,4 @@ A Scenario Result is **not** an OSPS `SimulationResults`. The `SimulationResults
 
 ## Where to go next
 
-For the fields of each definition kind, see `vignette("reference-definition-fields")`. For why the model is shaped this way, see `vignette("about-the-project-model")`. To act on any of it, see `vignette("how-to-set-up-a-project")`.
+For the fields of each definition kind, see `vignette("reference-definition-fields")`. To act on any of it, see `vignette("how-to-set-up-a-project")`.
